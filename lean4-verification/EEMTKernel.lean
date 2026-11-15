@@ -8,3 +8,5 @@ import EEMTKernel.Climate
 import EEMTKernel.ClimateLegacy
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
+import EEMTKernel.Cases.Climate
+import EEMTKernel.Cases.ClimateLegacy

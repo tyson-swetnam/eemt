@@ -3534,8 +3534,100 @@
    ],
    "latex": "\\rho_a = \\frac{1000\\,P}{T_{Kv}\\,R} = 3.486\\,\\frac{P}{T_{Kv}},\\qquad T_{Kv} \\approx 1.01\\,(T + 273)",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.airDensity_real'",
+     "EEMT.Climate.airDensity_real",
+     "EEMT.Climate.virtualTemp_real'",
+     "EEMT.Climate.virtualTemp_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.airDensity"
+    "kernel": "EEMT.Climate.airDensity",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_degC": [
+        -60.0,
+        60.0
+       ],
+       "p_Pa": [
+        1000.0,
+        110000.0
+       ]
+      },
+      "inputs": [
+       "p_Pa",
+       "T_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.rhoA",
+      "outputs": [
+       "rho_a_kg_m3"
+      ],
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-12
+      }
+     },
+     {
+      "domain": {
+       "T_degC": [
+        -60.0,
+        60.0
+       ],
+       "z_m": [
+        -430.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z_m",
+       "T_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.rhoAReemt",
+      "outputs": [
+       "rho_a_kg_m3"
+      ],
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Atmosphere",
+    "refvec": {
+     "domain": {
+      "P_kPa": [
+       30.0,
+       110.0
+      ],
+      "T_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "P_kPa",
+      "T_degC"
+     ],
+     "outputs": [
+      "rho_a_kg_m3"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kg m-3 guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.virtualTemp_pos",
+     "EEMT.Climate.airDensity_pos",
+     "EEMT.Climate.airDensity_mono",
+     "EEMT.Climate.airDensity_printed_forms",
+     "EEMT.Climate.rhoA_diverges"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.airDensity_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:177",
@@ -3678,27 +3770,40 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall T > -273: 1.01 * (T + 273) > 0, so the division is by a positive number. T = -273 stays out of the vectors."
+     "lean": "EEMT.Climate.virtualTemp_pos",
+     "statement": "forall T > -273: 1.01 * (T + 273) > 0, so the division is by a positive number. T = -273 stays out of the vectors.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall P > 0, T > -273: 0 < airDensity P T."
+     "lean": "EEMT.Climate.airDensity_pos",
+     "statement": "forall P > 0, T > -273: 0 < airDensity P T.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "Strictly increasing in P (T fixed, T > -273); strictly decreasing in T on (-273, inf) (P > 0 fixed)."
+     "lean": "EEMT.Climate.airDensity_mono",
+     "statement": "Strictly increasing in P (T fixed, T > -273); strictly decreasing in T on (-273, inf) (P > 0 fixed).",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "The two printed forms agree to rounding: |1000 / 287 - 3.486| < 0.002 (norm_num; 1000/287 = 3.4843)."
+     "lean": "EEMT.Climate.airDensity_printed_forms",
+     "statement": "The two printed forms agree to rounding: |1000 / 287 - 3.486| < 0.002 (norm_num; 1000/287 = 3.4843).",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Pa / ((J kg-1 K-1) K) = kg m-3: (M L-1 T-2) / (L2 T-2) = M L-3; the factor 1000 converts kPa to Pa."
+     "lean": "EEMT.Climate.airDensity_units",
+     "statement": "Pa / ((J kg-1 K-1) K) = kg m-3: (M L-1 T-2) / (L2 T-2) = M L-3; the factor 1000 converts kPa to Pa.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Legacy: rhoLegacy p T = p / (287.35 * T * 273.125). For p > 0 it is negative for T < 0, undefined at T = 0, and equals (R * (T + 273.15)) / (287.35 * 273.125 * T) times the ideal-gas value p / (R * (T + 273.15)). With the numerator error included, at z = 2500 m and T = 12.5 degC the legacy value is 0.0053309 kg m-3, 1/170.2 of this row's canonical FAO value 0.9071 kg m-3 (and 1/172.3 of the SDR-008d option B ideal-gas value 0.9187). Near the pole the legacy value is too LARGE: it equals the canonical value at T = 0.070 degC (2500 m) / 0.430 degC (800 m) and exceeds it for smaller T > 0."
+     "lean": "EEMT.Climate.rhoA_diverges",
+     "reason": "Proved: for p > 0 the legacy value is negative for T < 0; for T != 0 it is the fixed multiple R (T + 273.15) / (287.35 * 273.125 * T) of the ideal-gas value p / (R (T + 273.15)); it is unbounded as T -> 0+; and reemt.sh:177 is rhoA of the tenfold-molar-mass pressure. The numbers (0.0053309 vs 0.9071 kg m-3 at 2500 m and 12.5 degC; crossings at 0.070 degC (2500 m) and 0.430 degC (800 m)) are carried by the vectors (climate_legacy.json rhoAReemt cases), not by theorems. AbsTemp has no multiplication, so the legacy T * 273.125 does not elaborate (#check_failure in EEMTVerify/Climate/Atmosphere.lean).",
+     "statement": "Legacy: rhoLegacy p T = p / (287.35 * T * 273.125). For p > 0 it is negative for T < 0, undefined at T = 0, and equals (R * (T + 273.15)) / (287.35 * 273.125 * T) times the ideal-gas value p / (R * (T + 273.15)). With the numerator error included, at z = 2500 m and T = 12.5 degC the legacy value is 0.0053309 kg m-3, 1/170.2 of this row's canonical FAO value 0.9071 kg m-3 (and 1/172.3 of the SDR-008d option B ideal-gas value 0.9187). Near the pole the legacy value is too LARGE: it equals the canonical value at T = 0.070 degC (2500 m) / 0.430 degC (800 m) and exceeds it for smaller T > 0.",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -3794,8 +3899,48 @@
    ],
    "latex": "T_{dew} = \\frac{237.3\\,\\ln(e_a / e_0)}{17.27 - \\ln(e_a / e_0)},\\qquad e_0 = 0.6108\\ \\mathrm{kPa}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.dewPoint_real'",
+     "EEMT.Climate.dewPoint_real",
+     "EEMT.Climate.dewPointWith_real'",
+     "EEMT.Climate.dewPointWith_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.dewPoint"
+    "kernel": "EEMT.Climate.dewPoint",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "e_a_kPa": [
+       0.001,
+       20.0
+      ]
+     },
+     "inputs": [
+      "e_a_kPa"
+     ],
+     "outputs": [
+      "T_dew_degC"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (log); rel 1e-12 per the design tolerance table; abs 1e-12 degC guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.dewPoint_welldefined",
+     "EEMT.Climate.dewPoint_svp",
+     "EEMT.Climate.dewPointWith_left_inv",
+     "EEMT.Climate.svp_dewPoint",
+     "EEMT.Climate.dewPointWith_right_inv",
+     "EEMT.Climate.dewPoint_strictMonoOn",
+     "EEMT.Climate.dewPoint_at_e0",
+     "EEMT.Climate.dewPointDocsPa_eq"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.dewPoint_units"
+    ]
    },
    "legacy": [],
    "name": "Dew-point temperature from actual vapour pressure (inverse of the Tetens kernel)",
@@ -3804,31 +3949,51 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall 0 < ea < 0.6108 * exp 17.27: log is applied to a positive number and 17.27 - log (ea / 0.6108) > 0. Real.log of a non-positive number is totalised differently from Float.log: ea <= 0 stays out of the vectors."
+     "lean": "EEMT.Climate.dewPoint_welldefined",
+     "statement": "forall 0 < ea < 0.6108 * exp 17.27: log is applied to a positive number and 17.27 - log (ea / 0.6108) > 0. Real.log of a non-positive number is totalised differently from Float.log: ea <= 0 stays out of the vectors.",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "Left inverse: forall T > -237.3, dewPoint (svp T) = T."
+     "lean": "EEMT.Climate.dewPoint_svp",
+     "lean_also": [
+      "EEMT.Climate.dewPointWith_left_inv"
+     ],
+     "statement": "Left inverse: forall T > -237.3, dewPoint (svp T) = T.",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "Right inverse: forall 0 < ea < 0.6108 * exp 17.27, svp (dewPoint ea) = ea."
+     "lean": "EEMT.Climate.svp_dewPoint",
+     "lean_also": [
+      "EEMT.Climate.dewPointWith_right_inv"
+     ],
+     "statement": "Right inverse: forall 0 < ea < 0.6108 * exp 17.27, svp (dewPoint ea) = ea.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMonoOn dewPoint (Set.Ioo 0 (0.6108 * exp 17.27))."
+     "lean": "EEMT.Climate.dewPoint_strictMonoOn",
+     "statement": "StrictMonoOn dewPoint (Set.Ioo 0 (0.6108 * exp 17.27)).",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "dewPoint 0.6108 = 0."
+     "lean": "EEMT.Climate.dewPoint_at_e0",
+     "statement": "dewPoint 0.6108 = 0.",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "Docs form in Pa: forall vp > 0, 237.3 * log (vp / 611) / (17.27 - log (vp / 611)) is the exact inverse of 611 * exp (17.27 T / (T + 237.3)); it equals dewPoint evaluated with e_0 = 0.611 at vp / 1000."
+     "lean": "EEMT.Climate.dewPointDocsPa_eq",
+     "statement": "Docs form in Pa: forall vp > 0, 237.3 * log (vp / 611) / (17.27 - log (vp / 611)) is the exact inverse of 611 * exp (17.27 T / (T + 237.3)); it equals dewPoint evaluated with e_0 = 0.611 at vp / 1000.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "The argument of log is a ratio of pressures (dimensionless); the result carries the unit of 237.3 (degC)."
+     "lean": "EEMT.Climate.dewPoint_units",
+     "statement": "The argument of log is a ratio of pressures (dimensionless); the result carries the unit of 237.3 (degC).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -3896,8 +4061,55 @@
    ],
    "latex": "T(h) = \\begin{cases} T_{min} + (T_{max}-T_{min})\\,\\sin\\!\\left(\\dfrac{\\pi\\,(h-6)}{18}\\right), & 6 \\le h \\le 15 \\\\ T_{ss} - (T_{ss}-T_{min})\\,\\sin\\!\\left(\\dfrac{\\pi\\,\\tau(h)}{30}\\right), & \\text{otherwise} \\end{cases}\\quad T_{ss} = T_{min} + 0.39\\,(T_{max}-T_{min})",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.diurnalTemp_real'",
+     "EEMT.Climate.diurnalTemp_real",
+     "EEMT.Climate.diurnalDay_real'",
+     "EEMT.Climate.diurnalDay_real",
+     "EEMT.Climate.diurnalNight_real'",
+     "EEMT.Climate.diurnalNight_real",
+     "EEMT.Climate.sunsetTemp_real'",
+     "EEMT.Climate.sunsetTemp_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "none planned unless the owner keeps the formula (SDR-024)"
+    "kernel": "EEMT.Climate.diurnalTemp",
+    "module": "EEMTVerify.Climate.Temperature",
+    "refvec": {
+     "domain": {
+      "T_max_degC": [
+       -60.0,
+       60.0
+      ],
+      "T_min_degC": [
+       -60.0,
+       60.0
+      ],
+      "h_hour": [
+       0.0,
+       23.999
+      ]
+     },
+     "inputs": [
+      "h_hour",
+      "T_min_degC",
+      "T_max_degC"
+     ],
+     "outputs": [
+      "T_degC"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (sin); rel 1e-12 per the design tolerance table; abs 1e-9 degC guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.diurnalTemp_ends",
+     "EEMT.Climate.diurnalTemp_bounds",
+     "EEMT.Climate.diurnalTemp_jump"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "name": "Hourly temperature from daily extremes (documented sinusoid, not implemented)",
@@ -3906,15 +4118,21 @@
    "property": [
     {
      "kind": "limit",
-     "statement": "Day branch end values: T(6) = T_min and T(15) = T_max (sin 0 = 0, sin (pi/2) = 1)."
+     "lean": "EEMT.Climate.diurnalTemp_ends",
+     "statement": "Day branch end values: T(6) = T_min and T(15) = T_max (sin 0 = 0, sin (pi/2) = 1).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall T_min <= T_max, h in [0, 24): T_min <= T(h) <= T_max."
+     "lean": "EEMT.Climate.diurnalTemp_bounds",
+     "statement": "forall T_min <= T_max, h in [0, 24): T_min <= T(h) <= T_max.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Jump at h = 15: the day branch gives T_max at 15 while the night branch tends to T_ss = T_min + 0.39 (T_max - T_min) as h -> 15+, a drop of 0.61 (T_max - T_min) (9.15 degC for a 15 degC range). The night branch reaches T_min as h -> 6-, so there is no jump at 6."
+     "lean": "EEMT.Climate.diurnalTemp_jump",
+     "statement": "Jump at h = 15: the day branch gives T_max at 15 while the night branch tends to T_ss = T_min + 0.39 (T_max - T_min) as h -> 15+, a drop of 0.61 (T_max - T_min) (9.15 degC for a 15 degC range). The night branch reaches T_min as h -> 6-, so there is no jump at 6.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -4025,11 +4243,98 @@
    ],
    "latex": "T_{loc} = T_{ref} - \\Gamma\\,(z - z_{ref})",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.lapseAdjust_real'",
+     "EEMT.Climate.lapseAdjust_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.lapseAdjust",
     "existing_matches": true,
     "existing_module": "EEMTVerify.Climate.LapseRate",
     "existing_note": "LapseRate.lean:31 defines tRef - lapseRate * (z - zRef) with lapseRate = 0.00649 fixed in Foundation/Constants.lean:60 (the comment there says 'negative', the value is positive). Seven theorems exist (at_ref, antitone, decreasing, diff, per_km, meanTemp_bounded, lapse_mean_commute). The planned kernel takes Gamma as an argument.",
-    "planned_kernel": "EEMT.Kernel.lapseAdjust"
+    "kernel": "EEMT.Climate.lapseAdjust",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_ref_degC": [
+        -60.0,
+        60.0
+       ],
+       "z_m": [
+        -430.0,
+        9000.0
+       ],
+       "z_ref_m": [
+        -430.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "T_ref_degC",
+       "z_ref_m",
+       "z_m"
+      ],
+      "kernel": "EEMT.Climate.Legacy.lapseReemt",
+      "outputs": [
+       "T_loc_degC"
+      ],
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Temperature",
+    "refvec": {
+     "domain": {
+      "Gamma_degC_per_m": [
+       0.0,
+       0.01
+      ],
+      "T_ref_degC": [
+       -60.0,
+       60.0
+      ],
+      "z_m": [
+       -430.0,
+       9000.0
+      ],
+      "z_ref_m": [
+       -430.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "Gamma_degC_per_m",
+      "T_ref_degC",
+      "z_ref_m",
+      "z_m"
+     ],
+     "outputs": [
+      "T_loc_degC"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 degC guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.lapseAdjust_continuous",
+     "EEMT.Climate.lapseAdjust_at_ref",
+     "EEMT.Climate.lapseAdjust_strictAnti_z",
+     "EEMT.Climate.lapseAdjust_strictMono_T",
+     "EEMT.Climate.lapseAdjust_bounds",
+     "EEMT.Climate.lapseAdjust_abs_sub_le",
+     "EEMT.Climate.lapseAdjust_default_abs_sub_le",
+     "EEMT.Climate.lapseClimateDocs_eq",
+     "EEMT.Climate.lapseWorkflowsDocs_diverges",
+     "EEMT.Climate.lapseReemt_eq_default",
+     "EEMT.Climate.lapseAdjust_affine_sum"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.lapseAdjust_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:141",
@@ -4051,43 +4356,68 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "lapseAdjust is a polynomial in its arguments: defined for all real inputs, no division, no branch."
+     "lean": "EEMT.Climate.lapseAdjust_continuous",
+     "reason": "Formalised as continuity of the kernel on its whole argument space: the kernel has no division by a variable and no branch, so there is no totalisation point to exclude.",
+     "statement": "lapseAdjust is a polynomial in its arguments: defined for all real inputs, no division, no branch.",
+     "status": "restated"
     },
     {
      "kind": "limit",
-     "statement": "forall T zr G, lapseAdjust G T zr zr = T."
+     "lean": "EEMT.Climate.lapseAdjust_at_ref",
+     "statement": "forall T zr G, lapseAdjust G T zr zr = T.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "forall G > 0, T, zr, z1 < z2: lapseAdjust G T zr z2 < lapseAdjust G T zr z1 (strictly antitone in z)."
+     "lean": "EEMT.Climate.lapseAdjust_strictAnti_z",
+     "statement": "forall G > 0, T, zr, z1 < z2: lapseAdjust G T zr z2 < lapseAdjust G T zr z1 (strictly antitone in z).",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "forall G, zr, z, T1 < T2: lapseAdjust G T1 zr z < lapseAdjust G T2 zr z (slope 1 in T_ref)."
+     "lean": "EEMT.Climate.lapseAdjust_strictMono_T",
+     "statement": "forall G, zr, z, T1 < T2: lapseAdjust G T1 zr z < lapseAdjust G T2 zr z (slope 1 in T_ref).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall G >= 0, |z - zr| <= D: |lapseAdjust G T zr z - T| <= G * D; with G = 0.00649 and D = 4000 the bound is 25.96 degC."
+     "lean": "EEMT.Climate.lapseAdjust_bounds",
+     "lean_also": [
+      "EEMT.Climate.lapseAdjust_abs_sub_le",
+      "EEMT.Climate.lapseAdjust_default_abs_sub_le"
+     ],
+     "statement": "forall G >= 0, |z - zr| <= D: |lapseAdjust G T zr z - T| <= G * D; with G = 0.00649 and D = 4000 the bound is 25.96 degC.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Qty(Theta L-1) * Qty(L) = Qty(Theta); and the km form equals the m form: Gkm * ((z - zr) / 1000) = (Gkm / 1000) * (z - zr)."
+     "lean": "EEMT.Climate.lapseAdjust_units",
+     "statement": "Qty(Theta L-1) * Qty(L) = Qty(Theta); and the km form equals the m form: Gkm * ((z - zr) / 1000) = (Gkm / 1000) * (z - zr).",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "docs/algorithms/climate-integration.md:195 form T + (-6.5) * (z - zr) / 1000 equals lapseAdjust 0.0065 T zr z (identity); it differs from the legacy constant 0.00649 by exactly 0.00001 * (z - zr)."
+     "lean": "EEMT.Climate.lapseClimateDocs_eq",
+     "statement": "docs/algorithms/climate-integration.md:195 form T + (-6.5) * (z - zr) / 1000 equals lapseAdjust 0.0065 T zr z (identity); it differs from the legacy constant 0.00649 by exactly 0.00001 * (z - zr).",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "docs/workflows/index.md:301-307 form T - (-6.5) * ((z - zb) / 1000) equals T + 0.0065 * (z - zb): strictly increasing in z, equal to the canonical form only at z = zb."
+     "lean": "EEMT.Climate.lapseWorkflowsDocs_diverges",
+     "statement": "docs/workflows/index.md:301-307 form T - (-6.5) * ((z - zb) / 1000) equals T + 0.0065 * (z - zb): strictly increasing in z, equal to the canonical form only at z = zb.",
+     "status": "proved"
     },
     {
      "kind": "cross_impl_equiv",
-     "statement": "reemt.sh:141 and the four Python copies are the same expression tree tRef - 0.00649 * (z - zRef): one kernel, one vector set."
+     "lean": "EEMT.Climate.lapseReemt_eq_default",
+     "statement": "reemt.sh:141 and the four Python copies are the same expression tree tRef - 0.00649 * (z - zRef): one kernel, one vector set.",
+     "status": "proved"
     },
     {
      "kind": "cross_impl_equiv",
-     "statement": "Affine commutation with resampling: for weights w_k summing to 1, sum_k w_k * lapseAdjust G T_k zr_k z = lapseAdjust G (sum_k w_k T_k) (sum_k w_k zr_k) z. Temperature and reference elevation must therefore be resampled with the same weights."
+     "lean": "EEMT.Climate.lapseAdjust_affine_sum",
+     "statement": "Affine commutation with resampling: for weights w_k summing to 1, sum_k w_k * lapseAdjust G T_k zr_k z = lapseAdjust G (sum_k w_k T_k) (sum_k w_k zr_k) z. Temperature and reference elevation must therefore be resampled with the same weights.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -4184,8 +4514,44 @@
    ],
    "latex": "\\lambda = 2.45\\ \\mathrm{MJ\\,kg^{-1}}\\quad\\text{or}\\quad \\lambda(T) = 2.501 - 0.002361\\,T",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.latentHeat_real'",
+     "EEMT.Climate.latentHeat_real",
+     "EEMT.Climate.latentHeatLinear_real'",
+     "EEMT.Climate.latentHeatLinear_real"
+    ],
     "existing_note": "No Lean declaration exists in this family (pet.latent_heat_vaporization covers the same constant).",
-    "planned_kernel": "EEMT.Kernel.latentHeat"
+    "kernel": "EEMT.Climate.latentHeat",
+    "module": "EEMTVerify.Climate.Atmosphere",
+    "refvec": {
+     "domain": {
+      "T_degC": [
+       0.0,
+       40.0
+      ]
+     },
+     "inputs": [
+      "T_degC"
+     ],
+     "outputs": [
+      "lambda_MJ_kg",
+      "lambda_linear_MJ_kg"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Output 1 is the constant kernel 2.45 MJ kg-1 (canonical, supplement p.3); output 2 is the linear alternative latentHeatLinear T. Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 MJ kg-1 guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.latentHeatLinear_continuous",
+     "EEMT.Climate.latentHeat_bounds",
+     "EEMT.Climate.latentHeatLinear_strictAnti"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.latentHeat_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:181",
@@ -4298,19 +4664,28 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "Both forms are total (constant; affine)."
+     "lean": "EEMT.Climate.latentHeatLinear_continuous",
+     "reason": "The constant form needs no statement; the linear form is formalised as continuity on R (affine: no division, no branch).",
+     "statement": "Both forms are total (constant; affine).",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall T in [0, 40]: 2.40656 <= lambdaLin T <= 2.501, and |2.45 / lambdaLin T - 1| < 0.021."
+     "lean": "EEMT.Climate.latentHeat_bounds",
+     "statement": "forall T in [0, 40]: 2.40656 <= lambdaLin T <= 2.501, and |2.45 / lambdaLin T - 1| < 0.021.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictAnti lambdaLin (slope -0.002361)."
+     "lean": "EEMT.Climate.latentHeatLinear_strictAnti",
+     "statement": "StrictAnti lambdaLin (slope -0.002361).",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "2.45 MJ kg-1 = 2450000 J kg-1 (factor 1e6): the legacy constant equals the published constant."
+     "lean": "EEMT.Climate.latentHeat_units",
+     "statement": "2.45 MJ kg-1 = 2450000 J kg-1 (factor 1e6): the legacy constant equals the published constant.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -4479,11 +4854,76 @@
    ],
    "latex": "T_{mean} = \\frac{T_{max} + T_{min}}{2}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.meanTemp_real'",
+     "EEMT.Climate.meanTemp_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.meanTemp",
     "existing_matches": true,
     "existing_module": "EEMTVerify.Climate.LapseRate",
     "existing_note": "LapseRate.lean:73; theorems meanTemp_bounded and lapse_mean_commute exist and are true as stated.",
-    "planned_kernel": "EEMT.Kernel.meanTemp"
+    "kernel": "EEMT.Climate.meanTemp",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_max_degC": [
+        -60.0,
+        60.0
+       ],
+       "T_min_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_min_degC",
+       "T_max_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.tmeanReemt",
+      "outputs": [
+       "T_mean_degC"
+      ],
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Temperature",
+    "refvec": {
+     "domain": {
+      "T_max_degC": [
+       -60.0,
+       60.0
+      ],
+      "T_min_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_min_degC",
+      "T_max_degC"
+     ],
+     "outputs": [
+      "T_mean_degC"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 degC guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.meanTemp_continuous",
+     "EEMT.Climate.meanTemp_between",
+     "EEMT.Climate.meanTemp_self_comm",
+     "EEMT.Climate.meanTemp_lapse_comm"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.meanTemp_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:149",
@@ -4504,23 +4944,34 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "Total; division by the literal 2.0."
+     "lean": "EEMT.Climate.meanTemp_continuous",
+     "reason": "Formalised as continuity of the kernel on its whole argument space: the kernel has no division by a variable and no branch, so there is no totalisation point to exclude.",
+     "statement": "Total; division by the literal 2.0.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall a <= b: a <= meanTemp a b and meanTemp a b <= b."
+     "lean": "EEMT.Climate.meanTemp_between",
+     "statement": "forall a <= b: a <= meanTemp a b and meanTemp a b <= b.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "meanTemp a a = a; meanTemp a b = meanTemp b a."
+     "lean": "EEMT.Climate.meanTemp_self_comm",
+     "statement": "meanTemp a a = a; meanTemp a b = meanTemp b a.",
+     "status": "proved"
     },
     {
      "kind": "cross_impl_equiv",
-     "statement": "Commutes with the lapse adjustment: meanTemp (lapseAdjust G a zr z) (lapseAdjust G b zr z) = lapseAdjust G (meanTemp a b) zr z."
+     "lean": "EEMT.Climate.meanTemp_lapse_comm",
+     "statement": "Commutes with the lapse adjustment: meanTemp (lapseAdjust G a zr z) (lapseAdjust G b zr z) = lapseAdjust G (meanTemp a b) zr z.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Affine quantity: (Theta + Theta) / 2 stays Theta; shifting both inputs by c shifts the mean by c: meanTemp (a + c) (b + c) = meanTemp a b + c (so degC and K give the same result up to the offset)."
+     "lean": "EEMT.Climate.meanTemp_units",
+     "statement": "Affine quantity: (Theta + Theta) / 2 stays Theta; shifting both inputs by c shifts the mean by c: meanTemp (a + c) (b + c) = meanTemp a b + c (so degC and K give the same result up to the offset).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -4599,8 +5050,65 @@
    ],
    "latex": "P = 101.3\\left(\\frac{293 - 0.0065\\,z}{293}\\right)^{5.26}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.pressureFao_real'",
+     "EEMT.Climate.pressureFao_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.pressureFao"
+    "kernel": "EEMT.Climate.pressureFao",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "z_m": [
+        -430.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z_m"
+      ],
+      "kernel": "EEMT.Climate.Legacy.pressureReemt",
+      "outputs": [
+       "P_kPa"
+      ],
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Atmosphere",
+    "refvec": {
+     "domain": {
+      "z_m": [
+       -430.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "z_m"
+     ],
+     "outputs": [
+      "P_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (pow); rel 1e-12 per the design tolerance table; abs 1e-12 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.pressureFao_base_pos",
+     "EEMT.Climate.pressureFao_zero",
+     "EEMT.Climate.pressureFao_strictAntiOn",
+     "EEMT.Climate.pressureFao_bounds",
+     "EEMT.Climate.pressureFao_exponent_provenance",
+     "EEMT.Climate.pressureFao_le_legacy"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.pressureFao_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:165",
@@ -4732,31 +5240,45 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall z < 45076.9: 0 < (293 - 0.0065 * z) / 293, so rpow has a positive base. For a non-positive base Real.rpow and Float.pow disagree: such z stay out of the vectors."
+     "lean": "EEMT.Climate.pressureFao_base_pos",
+     "statement": "forall z < 45076.9: 0 < (293 - 0.0065 * z) / 293, so rpow has a positive base. For a non-positive base Real.rpow and Float.pow disagree: such z stay out of the vectors.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "pressureFao 0 = 101.3."
+     "lean": "EEMT.Climate.pressureFao_zero",
+     "statement": "pressureFao 0 = 101.3.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictAntiOn pressureFao (Set.Iio 45076.9)."
+     "lean": "EEMT.Climate.pressureFao_strictAntiOn",
+     "statement": "StrictAntiOn pressureFao (Set.Iio 45076.9).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall 0 <= z < 45076.9: 0 < pressureFao z <= 101.3."
+     "lean": "EEMT.Climate.pressureFao_bounds",
+     "statement": "forall 0 <= z < 45076.9: 0 < pressureFao z <= 101.3.",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "Exponent provenance: |9.807 / (0.0065 * 287) - 5.26| < 0.003 (norm_num; the quotient is 5.2570)."
+     "lean": "EEMT.Climate.pressureFao_exponent_provenance",
+     "statement": "Exponent provenance: |9.807 / (0.0065 * 287) - 5.26| < 0.003 (norm_num; the quotient is 5.2570).",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Legacy constant: forall 0 <= z < 45076.9, pressureFao z <= pressureLegacy z where pressureLegacy uses 0.00649 (larger base, positive exponent). Computed ratio 1.00015 at 800 m, 1.00048 at 2500 m, 1.00079 at 4000 m."
+     "lean": "EEMT.Climate.pressureFao_le_legacy",
+     "statement": "Legacy constant: forall 0 <= z < 45076.9, pressureFao z <= pressureLegacy z where pressureLegacy uses 0.00649 (larger base, positive exponent). Computed ratio 1.00015 at 800 m, 1.00048 at 2500 m, 1.00079 at 4000 m.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "0.0065 [K m-1] * z [m] is a temperature; the base is a ratio of temperatures (dimensionless); the result carries the unit of 101.3 (kPa)."
+     "lean": "EEMT.Climate.pressureFao_units",
+     "statement": "0.0065 [K m-1] * z [m] is a temperature; the base is a ratio of temperatures (dimensionless); the result carries the unit of 101.3 (kPa).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -4852,11 +5374,93 @@
    ],
    "latex": "p = p_0\\,\\exp\\!\\left(-\\frac{g\\,M\\,z}{R\\,T_0}\\right)",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.pressureIso_real'",
+     "EEMT.Climate.pressureIso_real"
+    ],
     "existing_decl": "EEMTVerify.Solar.elevationCorrection",
     "existing_matches": false,
     "existing_module": "EEMTVerify.Solar.AirMass",
     "existing_note": "AirMass.lean:53 defines elevationCorrection as exp(-elevation / 8434.5), the dimensionless ratio p/p0 used by r.sun; it is the same law with the scale height as a literal. There is no declaration in Pa and none with g, M, R, T0. The name was read in the source file, not in the compiled audit.",
-    "planned_kernel": "EEMT.Kernel.pressureIso"
+    "kernel": "EEMT.Climate.pressureIso",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "z_m": [
+        -430.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z_m"
+      ],
+      "kernel": "EEMT.Climate.Legacy.pressureIsoReemt",
+      "outputs": [
+       "p_Pa"
+      ],
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Atmosphere",
+    "refvec": {
+     "domain": {
+      "M_kg_mol": [
+       0.028,
+       0.03
+      ],
+      "R_J_mol_K": [
+       8.3,
+       8.4
+      ],
+      "T0_K": [
+       250.0,
+       320.0
+      ],
+      "g_m_s2": [
+       9.7,
+       9.9
+      ],
+      "p0_Pa": [
+       50000.0,
+       110000.0
+      ],
+      "z_m": [
+       -430.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "p0_Pa",
+      "g_m_s2",
+      "M_kg_mol",
+      "R_J_mol_K",
+      "T0_K",
+      "z_m"
+     ],
+     "outputs": [
+      "p_Pa"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-9 Pa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.pressureIso_exponent_mul",
+     "EEMT.Climate.pressureIso_zero",
+     "EEMT.Climate.pressureIso_bounds",
+     "EEMT.Climate.pressureIso_strictAnti",
+     "EEMT.Climate.pressureIso_tenfold_molar_mass",
+     "EEMT.Climate.pressureIso_scale_height"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.pressureIso_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:177",
@@ -4999,31 +5603,48 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "Total for R * T0 != 0; exp is defined everywhere."
+     "lean": "EEMT.Climate.pressureIso_exponent_mul",
+     "reason": "Formalised as: for R T0 != 0 the exponent -(g M z)/(R T0) times R T0 is -(g M z) (a true division); exp is total.",
+     "statement": "Total for R * T0 != 0; exp is defined everywhere.",
+     "status": "restated"
     },
     {
      "kind": "limit",
-     "statement": "pressureIso 0 = p0."
+     "lean": "EEMT.Climate.pressureIso_zero",
+     "statement": "pressureIso 0 = p0.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall z: 0 < pressureIso z; forall z >= 0: pressureIso z <= p0 (for positive constants)."
+     "lean": "EEMT.Climate.pressureIso_bounds",
+     "statement": "forall z: 0 < pressureIso z; forall z >= 0: pressureIso z <= p0 (for positive constants).",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictAnti pressureIso (for positive constants)."
+     "lean": "EEMT.Climate.pressureIso_strictAnti",
+     "statement": "StrictAnti pressureIso (for positive constants).",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Tenfold molar mass: forall z, p0 * exp (-(g * (10 * M) * z) / (R * T0)) = p0 * (pressureIso z / p0)^10. At 2500 m: 5229.8 Pa instead of 75334.4 Pa."
+     "lean": "EEMT.Climate.pressureIso_tenfold_molar_mass",
+     "reason": "Proved: p0 exp(-(g (10 M) z)/(R T0)) = p0 (pressureIso z / p0)^10 for p0 > 0, and the reemt.sh:177 numerator is pressureIso with M = 10 * 0.0289644. The values at 2500 m (5229.8 vs 75334.4 Pa) are carried by the vectors (climate.json sdr043_isa_2500m, climate_legacy.json sdr043_2500m).",
+     "statement": "Tenfold molar mass: forall z, p0 * exp (-(g * (10 * M) * z) / (R * T0)) = p0 * (pressureIso z / p0)^10. At 2500 m: 5229.8 Pa instead of 75334.4 Pa.",
+     "status": "restated"
     },
     {
      "kind": "cross_impl_equiv",
-     "statement": "Same relation as the r.sun elevation correction: pressureIso z / p0 = exp (-z / H) with H = R * T0 / (g * M); with the ISA constants |H - 8434.5| < 0.2 (norm_num on 8.31447 * 288.15 / (9.80665 * 0.0289644))."
+     "lean": "EEMT.Climate.pressureIso_scale_height",
+     "statement": "Same relation as the r.sun elevation correction: pressureIso z / p0 = exp (-z / H) with H = R * T0 / (g * M); with the ISA constants |H - 8434.5| < 0.2 (norm_num on 8.31447 * 288.15 / (9.80665 * 0.0289644)).",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "g M z / (R T0) is dimensionless: (L T-2)(M N-1)(L) / ((M L2 T-2 Theta-1 N-1)(Theta)) = 1."
+     "lean": "EEMT.Climate.pressureIso_units",
+     "reason": "The units layer has no amount-of-substance axis: M is given dimension M and R dimension M L2 T-2 Theta-1 (the mol cancels in g M z / (R T0)). With that, the exponent is proved to be a Qty Dim.one whose SI value is the kernel's exponent.",
+     "statement": "g M z / (R T0) is dimensionless: (L T-2)(M N-1)(L) / ((M L2 T-2 Theta-1 N-1)(Theta)) = 1.",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -5136,11 +5757,67 @@
    ],
    "latex": "\\gamma = \\frac{c_p\\,P}{\\varepsilon\\,\\lambda} \\approx 0.665\\times10^{-3}\\,P",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.psychro_real'",
+     "EEMT.Climate.psychro_real"
+    ],
     "existing_decl": "EEMTVerify.Constants.psychrometricConst",
     "existing_matches": false,
     "existing_module": "EEMTVerify.Foundation.Constants",
     "existing_note": "Constants.lean:55 defines the literal 0.665 with the comment 'at sea level [kPa/degC]'. FAO-56 gives 0.665e-3 * 101.3 = 0.0674. No function of pressure exists and no theorem uses the constant.",
-    "planned_kernel": "EEMT.Kernel.psychro"
+    "kernel": "EEMT.Climate.psychro",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "P_kPa": [
+        30.0,
+        110.0
+       ]
+      },
+      "inputs": [
+       "P_kPa"
+      ],
+      "kernel": "EEMT.Climate.Legacy.gPsy",
+      "outputs": [
+       "g_psy"
+      ],
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Atmosphere",
+    "refvec": {
+     "domain": {
+      "P_kPa": [
+       30.0,
+       110.0
+      ]
+     },
+     "inputs": [
+      "P_kPa"
+     ],
+     "outputs": [
+      "gamma_kPa_per_K"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa K-1 guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.psychro_linear_form",
+     "EEMT.Climate.psychro_bounds",
+     "EEMT.Climate.psychro_printed_forms",
+     "EEMT.Climate.gPsy_eq",
+     "EEMT.Climate.psychro_docs_constant"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.psychro_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:165",
@@ -5300,27 +5977,39 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "Defined for epsilon * lambda != 0; with the literal constants it is a product."
+     "lean": "EEMT.Climate.psychro_linear_form",
+     "statement": "Defined for epsilon * lambda != 0; with the literal constants it is a product.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall P > 0: 0 < psychro P; psychro is linear in P (psychro (k * P) = k * psychro P)."
+     "lean": "EEMT.Climate.psychro_bounds",
+     "statement": "forall P > 0: 0 < psychro P; psychro is linear in P (psychro (k * P) = k * psychro P).",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "The two printed forms agree to rounding: |1.013e-3 / (0.622 * 2.45) - 0.665e-3| < 3e-7 (norm_num; the quotient is 6.6474e-4). Also 1.013e-3 / 0.622 = 0.0016286 to 7 digits, the form on the page cited by reemt.sh."
+     "lean": "EEMT.Climate.psychro_printed_forms",
+     "statement": "The two printed forms agree to rounding: |1.013e-3 / (0.622 * 2.45) - 0.665e-3| < 3e-7 (norm_num; the quotient is 6.6474e-4). Also 1.013e-3 / 0.622 = 0.0016286 to 7 digits, the form on the page cited by reemt.sh.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Legacy: gPsyLegacy P = 1013 * P = (0.622 * 2.45e6) * (1.013e-3 * P / (0.622 * 2.45)) = 1523900 * gammaExact P. The legacy value is the psychrometric constant times 1.5239e6."
+     "lean": "EEMT.Climate.gPsy_eq",
+     "statement": "Legacy: gPsyLegacy P = 1013 * P = (0.622 * 2.45e6) * (1.013e-3 * P / (0.622 * 2.45)) = 1523900 * gammaExact P. The legacy value is the psychrometric constant times 1.5239e6.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Docs and Lean constant: 0.665 = 10 * (0.665e-3 * 100): ten times gamma at P = 100 kPa."
+     "lean": "EEMT.Climate.psychro_docs_constant",
+     "statement": "Docs and Lean constant: 0.665 = 10 * (0.665e-3 * 100): ten times gamma at P = 100 kPa.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "(L2 T-2 Theta-1)(M L-1 T-2) / (L2 T-2) = M L-1 T-2 Theta-1 (pressure per kelvin); c_p in MJ kg-1 K-1 and lambda in MJ kg-1 cancel the energy unit."
+     "lean": "EEMT.Climate.psychro_units",
+     "statement": "(L2 T-2 Theta-1)(M L-1 T-2) / (L2 T-2) = M L-1 T-2 Theta-1 (pressure per kelvin); c_p in MJ kg-1 K-1 and lambda in MJ kg-1 cancel the energy unit.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -5427,8 +6116,86 @@
    ],
    "latex": "z_{ref}(x) = \\sum_{k} w_k(x)\\,\\bar z_k,\\qquad \\bar z_k = \\frac{1}{|B_k|}\\sum_{j \\in B_k} z_j",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.refElevation_real'",
+     "EEMT.Climate.refElevation_real",
+     "EEMT.Climate.blockMean_real'",
+     "EEMT.Climate.blockMean_real",
+     "EEMT.Climate.weightedSum_real'",
+     "EEMT.Climate.weightedSum_real",
+     "EEMT.Climate.sumList_real'",
+     "EEMT.Climate.sumList_real",
+     "EEMT.Climate.countList_real'",
+     "EEMT.Climate.countList_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.blockMean (weights supplied by the driver)"
+    "kernel": "EEMT.Climate.refElevation",
+    "module": "EEMTVerify.Climate.Temperature",
+    "refvec": {
+     "domain": {
+      "w00": [
+       0.0,
+       1.0
+      ],
+      "w01": [
+       0.0,
+       1.0
+      ],
+      "w10": [
+       0.0,
+       1.0
+      ],
+      "w11": [
+       0.0,
+       1.0
+      ],
+      "zbar00_m": [
+       -430.0,
+       9000.0
+      ],
+      "zbar01_m": [
+       -430.0,
+       9000.0
+      ],
+      "zbar10_m": [
+       -430.0,
+       9000.0
+      ],
+      "zbar11_m": [
+       -430.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "w00",
+      "w10",
+      "w01",
+      "w11",
+      "zbar00_m",
+      "zbar10_m",
+      "zbar01_m",
+      "zbar11_m"
+     ],
+     "outputs": [
+      "z_ref_m",
+      "block_mean_m"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Four bilinear weights and four block means (a 2x2 neighbourhood); output 2 is blockMean of the same four values read as fine cells. Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 m guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.refElevation_bounds",
+     "EEMT.Climate.blockMean_ofFn",
+     "EEMT.Climate.refElevation_ofFn",
+     "EEMT.Climate.refElevation_const",
+     "EEMT.Climate.refElevation_same_weights",
+     "EEMT.Climate.refElevation_block_residual"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "scripts/eemt_smoke_test.py:522",
@@ -5448,19 +6215,32 @@
    "property": [
     {
      "kind": "bounds",
-     "statement": "Block mean: forall non-empty B, min_{j in B} z_j <= mean_B z <= max_{j in B} z_j; convex combination: min_k zbar_k <= z_ref x <= max_k zbar_k."
+     "lean": "EEMT.Climate.refElevation_bounds",
+     "lean_also": [
+      "EEMT.Climate.blockMean_ofFn",
+      "EEMT.Climate.refElevation_ofFn"
+     ],
+     "statement": "Block mean: forall non-empty B, min_{j in B} z_j <= mean_B z <= max_{j in B} z_j; convex combination: min_k zbar_k <= z_ref x <= max_k zbar_k.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "Constant DEM: if z_j = c for all j then z_ref x = c (sum of weights is 1)."
+     "lean": "EEMT.Climate.refElevation_const",
+     "statement": "Constant DEM: if z_j = c for all j then z_ref x = c (sum of weights is 1).",
+     "status": "proved"
     },
     {
      "kind": "cross_impl_equiv",
-     "statement": "Same-weights rule (with climate.lapse_adjust): sum_k w_k * lapseAdjust G T_k zbar_k z = lapseAdjust G (sum_k w_k T_k) (z_ref x) z. Temperatures and z_ref interpolated with the same weights give the same T_loc as adjusting on the coarse grid and interpolating the adjusted values."
+     "lean": "EEMT.Climate.refElevation_same_weights",
+     "statement": "Same-weights rule (with climate.lapse_adjust): sum_k w_k * lapseAdjust G T_k zbar_k z = lapseAdjust G (sum_k w_k T_k) (z_ref x) z. Temperatures and z_ref interpolated with the same weights give the same T_loc as adjusting on the coarse grid and interpolating the adjusted values.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Mean preservation fails at fine scale: sum over B_k of (z_j - z_ref) is 0 only where z_ref is constant over B_k; bilinear resampling makes z_ref vary inside B_k, so the domain-mean lapse correction is not 0 in general (vector check on the fixture, not a theorem)."
+     "lean": "EEMT.Climate.refElevation_block_residual",
+     "reason": "The statement itself is a fixture check, not a theorem. Proved instead: over a block of n fine cells, sum_j (z_j - r_j) = n (zbar_B - mean_B r), so the block-mean lapse correction is zero iff the fine-grid mean of the resampled reference equals the block mean. The fixture check (bilinear z_ref on the Daymet test grid) was not run in this step.",
+     "statement": "Mean preservation fails at fine scale: sum over B_k of (z_j - z_ref) is 0 only where z_ref is constant over B_k; bilinear resampling makes z_ref vary inside B_k, so the domain-mean lapse correction is not 0 in general (vector check on the fixture, not a theorem).",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -5526,11 +6306,51 @@
    ],
    "latex": "RH = 100\\,\\frac{e_a}{e^{\\circ}(T)}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.relHum_real'",
+     "EEMT.Climate.relHum_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.relativeHumidity",
     "existing_matches": true,
     "existing_module": "EEMTVerify.Climate.MagnusFormula",
     "existing_note": "MagnusFormula.lean:127 = vaporPressure / magnus T * 100; rh_bounded is true as stated but uses div_le_one_of_le, deprecated in current Mathlib.",
-    "planned_kernel": "EEMT.Kernel.relHum"
+    "kernel": "EEMT.Climate.relHum",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "T_degC": [
+       -60.0,
+       60.0
+      ],
+      "e_a_kPa": [
+       0.0,
+       20.0
+      ]
+     },
+     "inputs": [
+      "e_a_kPa",
+      "T_degC"
+     ],
+     "outputs": [
+      "RH_percent"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-12 percent guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.relHum_mul_svp",
+     "EEMT.Climate.svp_pos",
+     "EEMT.Climate.relHum_bounds",
+     "EEMT.Climate.relHum_special",
+     "EEMT.Climate.relHum_inverse"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.relHum_units"
+    ]
    },
    "legacy": [],
    "name": "Relative humidity",
@@ -5539,23 +6359,36 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall T: svp T > 0, so the division is by a positive number."
+     "lean": "EEMT.Climate.relHum_mul_svp",
+     "lean_also": [
+      "EEMT.Climate.svp_pos"
+     ],
+     "statement": "forall T: svp T > 0, so the division is by a positive number.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall 0 <= ea <= svp T: 0 <= relHum ea T and relHum ea T <= 100."
+     "lean": "EEMT.Climate.relHum_bounds",
+     "statement": "forall 0 <= ea <= svp T: 0 <= relHum ea T and relHum ea T <= 100.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "relHum (svp T) T = 100; relHum (svp Td) T = 100 * svp Td / svp T (humidity from dew point)."
+     "lean": "EEMT.Climate.relHum_special",
+     "statement": "relHum (svp T) T = 100; relHum (svp Td) T = 100 * svp Td / svp T (humidity from dew point).",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "Inverse used at docs/workflows/index.md:633: (relHum ea T) * svp T / 100 = ea."
+     "lean": "EEMT.Climate.relHum_inverse",
+     "statement": "Inverse used at docs/workflows/index.md:633: (relHum ea T) * svp T / 100 = ea.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Ratio of pressures: invariant under a common pressure unit, relHum (k * ea) computed against k * svp T is unchanged for k != 0."
+     "lean": "EEMT.Climate.relHum_units",
+     "statement": "Ratio of pressures: invariant under a common pressure unit, relHum (k * ea) computed against k * svp T is unchanged for k != 0.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -5624,8 +6457,49 @@
    ],
    "latex": "S_i = \\frac{S_{topo,i}}{S_{flat,i}}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.solarIndex_real'",
+     "EEMT.Climate.solarIndex_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.solarIndex"
+    "kernel": "EEMT.Climate.solarIndex",
+    "module": "EEMTVerify.Climate.Temperature",
+    "refvec": {
+     "domain": {
+      "S_flat_Wh_m2": [
+       1.0,
+       500000.0
+      ],
+      "S_topo_Wh_m2": [
+       0.0,
+       500000.0
+      ]
+     },
+     "inputs": [
+      "S_topo_Wh_m2",
+      "S_flat_Wh_m2"
+     ],
+     "outputs": [
+      "S_i"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 (dimensionless) guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.solarIndex_mul_cancel",
+     "EEMT.Climate.solarIndex_nonneg",
+     "EEMT.Climate.solarIndex_self",
+     "EEMT.Climate.solarIndex_mono",
+     "EEMT.Climate.solarIndex_sum_eq_weighted",
+     "EEMT.Climate.solarIndex_sum_between"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.solarIndex_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:157",
@@ -5642,27 +6516,43 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall Sflat > 0: solarIndex Stopo Sflat is a real division by a non-zero number. Real x/0 = 0 while Float x/0 is inf or NaN: Sflat = 0 stays out of the vectors."
+     "lean": "EEMT.Climate.solarIndex_mul_cancel",
+     "reason": "Formalised as: for S_flat != 0 the kernel times S_flat is S_topo (a true quotient). The Float clause (x/0) is kept out by the registry domain (S_flat >= 1 Wh m-2 in the vectors), not by a theorem.",
+     "statement": "forall Sflat > 0: solarIndex Stopo Sflat is a real division by a non-zero number. Real x/0 = 0 while Float x/0 is inf or NaN: Sflat = 0 stays out of the vectors.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall Stopo >= 0, Sflat > 0: 0 <= solarIndex Stopo Sflat. No upper bound is claimed."
+     "lean": "EEMT.Climate.solarIndex_nonneg",
+     "statement": "forall Stopo >= 0, Sflat > 0: 0 <= solarIndex Stopo Sflat. No upper bound is claimed.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "forall S > 0: solarIndex S S = 1."
+     "lean": "EEMT.Climate.solarIndex_self",
+     "statement": "forall S > 0: solarIndex S S = 1.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "forall Sflat > 0: StrictMono (fun s => solarIndex s Sflat); forall Stopo > 0: StrictAntiOn (fun f => solarIndex Stopo f) (Set.Ioi 0)."
+     "lean": "EEMT.Climate.solarIndex_mono",
+     "statement": "forall Sflat > 0: StrictMono (fun s => solarIndex s Sflat); forall Stopo > 0: StrictAntiOn (fun f => solarIndex Stopo f) (Set.Ioi 0).",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Dimensionless: forall k != 0, solarIndex (k * a) (k * b) = solarIndex a b (so Wh m-2 versus J m-2, k = 3600, does not matter). Qty(M T-2) / Qty(M T-2) = Qty(1)."
+     "lean": "EEMT.Climate.solarIndex_units",
+     "statement": "Dimensionless: forall k != 0, solarIndex (k * a) (k * b) = solarIndex a b (so Wh m-2 versus J m-2, k = 3600, does not matter). Qty(M T-2) / Qty(M T-2) = Qty(1).",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Ratio of period sums is the flat-weighted mean of the daily ratios: if all f_d > 0 then (sum_d t_d) / (sum_d f_d) = sum_d (f_d / sum_e f_e) * (t_d / f_d); hence it lies between the least and greatest daily ratio."
+     "lean": "EEMT.Climate.solarIndex_sum_eq_weighted",
+     "lean_also": [
+      "EEMT.Climate.solarIndex_sum_between"
+     ],
+     "statement": "Ratio of period sums is the flat-weighted mean of the daily ratios: if all f_d > 0 then (sum_d t_d) / (sum_d f_d) = sum_d (f_d / sum_e f_e) * (t_d / f_d); hence it lies between the least and greatest daily ratio.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -5731,8 +6621,49 @@
    ],
    "latex": "\\tilde S_{i} = \\operatorname{clip}\\!\\left(\\frac{S_{topo,i}}{\\frac{1}{N}\\sum_{j=1}^{N} S_{topo,j}},\\ 0.01,\\ 100\\right)",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.Legacy.solarIndexProxy_real'",
+     "EEMT.Climate.Legacy.solarIndexProxy_real",
+     "EEMT.Climate.Legacy.clip_real'",
+     "EEMT.Climate.Legacy.clip_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.Legacy.solarIndexProxy"
+    "kernel": "EEMT.Climate.Legacy.solarIndexProxy",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "S_topo_Wh_m2": [
+        0.0,
+        500000.0
+       ],
+       "S_topo_domain_mean_Wh_m2": [
+        0.0,
+        500000.0
+       ]
+      },
+      "inputs": [
+       "S_topo_Wh_m2",
+       "S_topo_domain_mean_Wh_m2"
+      ],
+      "kernel": "EEMT.Climate.Legacy.solarIndexProxy",
+      "outputs": [
+       "S_proxy"
+      ],
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Temperature",
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.proxy_domain_mean_one",
+     "EEMT.Climate.proxy_vs_solarIndex",
+     "EEMT.Climate.proxy_clip_bounds",
+     "EEMT.Climate.proxy_daily_sum"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "scripts/seaz_eemt_streaming.py:315",
@@ -5760,19 +6691,27 @@
    "property": [
     {
      "kind": "finding",
-     "statement": "Normalisation (monthly mode, before the clip): if m = (1/N) * sum_j t_j > 0 then (1/N) * sum_i (t_i / m) = 1. The proxy therefore forces the domain mean of S to 1 whatever the terrain."
+     "lean": "EEMT.Climate.proxy_domain_mean_one",
+     "statement": "Normalisation (monthly mode, before the clip): if m = (1/N) * sum_j t_j > 0 then (1/N) * sum_i (t_i / m) = 1. The proxy therefore forces the domain mean of S to 1 whatever the terrain.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Relation to the canonical index: forall f_i > 0, m > 0: t_i / m = solarIndex t_i f_i * (f_i / m); and for t_i > 0 the two agree at pixel i iff f_i = m. (Without t_i > 0 only the 'if' direction holds: t_i = 0, f_i = 3, m = 5 gives agreement with f_i != m.)"
+     "lean": "EEMT.Climate.proxy_vs_solarIndex",
+     "statement": "Relation to the canonical index: forall f_i > 0, m > 0: t_i / m = solarIndex t_i f_i * (f_i / m); and for t_i > 0 the two agree at pixel i iff f_i = m. (Without t_i > 0 only the 'if' direction holds: t_i = 0, f_i = 3, m = 5 gives agreement with f_i != m.)",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall x: 0.01 <= clip x 0.01 100 <= 100 (max/min kernel); hence |S - 1/S| <= 99.99 after the clip."
+     "lean": "EEMT.Climate.proxy_clip_bounds",
+     "statement": "forall x: 0.01 <= clip x 0.01 100 <= 100 (max/min kernel); hence |S - 1/S| <= 99.99 after the clip.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Daily mode: with D days in the month, m the domain mean of the monthly raster, and the monthly raster equal to the sum of the D daily rasters, sum_d mean_i (t_{i,d} / (m / D)) = D."
+     "lean": "EEMT.Climate.proxy_daily_sum",
+     "statement": "Daily mode: with D days in the month, m the domain mean of the monthly raster, and the monthly raster equal to the sum of the D daily rasters, sum_d mean_i (t_{i,d} / (m / D)) = D.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -5865,8 +6804,66 @@
    ],
    "latex": "\\Delta T_{S,i} = C\\left(S_i - \\frac{1}{S_i}\\right)\\left(1 - \\frac{LAI_i}{LAI_{max}}\\right)",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.solarTerm_real'",
+     "EEMT.Climate.solarTerm_real",
+     "EEMT.Climate.invDiff_real'",
+     "EEMT.Climate.invDiff_real",
+     "EEMT.Climate.laiFactor_real'",
+     "EEMT.Climate.laiFactor_real"
+    ],
     "existing_note": "No Lean declaration exists (listed as missing in the lean audit).",
-    "planned_kernel": "EEMT.Kernel.solarTerm"
+    "kernel": "EEMT.Climate.solarTerm",
+    "module": "EEMTVerify.Climate.Temperature",
+    "refvec": {
+     "domain": {
+      "C_degC": [
+       0.0,
+       2.0
+      ],
+      "LAI": [
+       0.0,
+       10.0
+      ],
+      "LAI_max": [
+       1.0,
+       10.0
+      ],
+      "S_i": [
+       0.01,
+       100.0
+      ]
+     },
+     "inputs": [
+      "C_degC",
+      "S_i",
+      "LAI",
+      "LAI_max"
+     ],
+     "outputs": [
+      "DeltaT_S_degC"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 degC guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.solarTerm_mul_denoms",
+     "EEMT.Climate.solarTerm_special",
+     "EEMT.Climate.invDiff_inv",
+     "EEMT.Climate.invDiff_strictMonoOn",
+     "EEMT.Climate.solarTerm_mono",
+     "EEMT.Climate.invDiff_bounds",
+     "EEMT.Climate.solarTerm_abs_le",
+     "EEMT.Climate.invDiff_unbounded_near_zero",
+     "EEMT.Climate.solarTermWorkflowsDocs_diverges"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.solarTerm_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:159",
@@ -5884,39 +6881,61 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall S > 0, Lmax > 0: both divisions have non-zero denominators. S = 0 and Lmax = 0 stay out of the vectors (Real and Float totalise x/0 differently)."
+     "lean": "EEMT.Climate.solarTerm_mul_denoms",
+     "reason": "Formalised as: for S != 0 and LAI_max != 0 the term times S * LAI_max equals the polynomial C (S^2 - 1)(LAI_max - LAI), i.e. both divisions are true divisions. S = 0 and LAI_max = 0 are outside the vector domains (S_i >= 0.01, LAI_max >= 1).",
+     "statement": "forall S > 0, Lmax > 0: both divisions have non-zero denominators. S = 0 and Lmax = 0 stay out of the vectors (Real and Float totalise x/0 differently).",
+     "status": "restated"
     },
     {
      "kind": "limit",
-     "statement": "solarTerm C 1 L Lmax = 0; solarTerm C S Lmax Lmax = 0 (Lmax != 0); solarTerm C S 0 Lmax = C * (S - 1/S) (the implemented EEMT_TOPO form)."
+     "lean": "EEMT.Climate.solarTerm_special",
+     "statement": "solarTerm C 1 L Lmax = 0; solarTerm C S Lmax Lmax = 0 (Lmax != 0); solarTerm C S 0 Lmax = C * (S - 1/S) (the implemented EEMT_TOPO form).",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "Antisymmetry under inversion: forall S > 0, (1/S) - 1/(1/S) = -(S - 1/S)."
+     "lean": "EEMT.Climate.invDiff_inv",
+     "statement": "Antisymmetry under inversion: forall S > 0, (1/S) - 1/(1/S) = -(S - 1/S).",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMonoOn (fun S => S - 1/S) (Set.Ioi 0); hence for C > 0 and L < Lmax the term is strictly increasing in S, and for S > 1 (S < 1) it is strictly decreasing (increasing) in L."
+     "lean": "EEMT.Climate.invDiff_strictMonoOn",
+     "lean_also": [
+      "EEMT.Climate.solarTerm_mono"
+     ],
+     "statement": "StrictMonoOn (fun S => S - 1/S) (Set.Ioi 0); hence for C > 0 and L < Lmax the term is strictly increasing in S, and for S > 1 (S < 1) it is strictly decreasing (increasing) in L.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall 0 < a <= S <= b: a - 1/a <= S - 1/S <= b - 1/b; and S - 1/S < 0 iff S < 1 (for S > 0)."
+     "lean": "EEMT.Climate.invDiff_bounds",
+     "statement": "forall 0 < a <= S <= b: a - 1/a <= S - 1/S <= b - 1/b; and S - 1/S < 0 iff S < 1 (for S > 0).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall 0 <= L <= Lmax, Lmax > 0: 0 <= 1 - L/Lmax <= 1; hence |solarTerm C S L Lmax| <= |C| * |S - 1/S|."
+     "lean": "EEMT.Climate.solarTerm_abs_le",
+     "statement": "forall 0 <= L <= Lmax, Lmax > 0: 0 <= 1 - L/Lmax <= 1; hence |solarTerm C S L Lmax| <= |C| * |S - 1/S|.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "Unbounded near zero: forall M, exists d > 0, forall S in (0, d), S - 1/S < -M. A lower bound on S is therefore a modelling choice, not a consequence of the formula."
+     "lean": "EEMT.Climate.invDiff_unbounded_near_zero",
+     "statement": "Unbounded near zero: forall M, exists d > 0, forall S in (0, d), S - 1/S < -M. A lower bound on S is therefore a modelling choice, not a consequence of the formula.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "C carries the temperature-difference unit; S and L/Lmax are dimensionless: Qty(Theta) * Qty(1) * Qty(1) = Qty(Theta)."
+     "lean": "EEMT.Climate.solarTerm_units",
+     "statement": "C carries the temperature-difference unit; S and L/Lmax are dimensionless: Qty(Theta) * Qty(1) * Qty(1) = Qty(Theta).",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "docs/workflows/index.md:304 computes 2 * (S - 1/S) = 2 * solarTerm 1 S 0 Lmax: equal to the source form only at S = 1."
+     "lean": "EEMT.Climate.solarTermWorkflowsDocs_diverges",
+     "statement": "docs/workflows/index.md:304 computes 2 * (S - 1/S) = 2 * solarTerm 1 S 0 Lmax: equal to the source form only at S = 1.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -5990,8 +7009,46 @@
    ],
    "latex": "q = \\frac{0.622\\,e_a}{p - 0.378\\,e_a}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.specHum_real'",
+     "EEMT.Climate.specHum_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.specHum"
+    "kernel": "EEMT.Climate.specHum",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "e_a_Pa": [
+       0.0,
+       12000.0
+      ],
+      "p_Pa": [
+       30000.0,
+       110000.0
+      ]
+     },
+     "inputs": [
+      "e_a_Pa",
+      "p_Pa"
+     ],
+     "outputs": [
+      "q_kg_per_kg"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-15 kg kg-1 guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.specHum_denom_pos",
+     "EEMT.Climate.specHum_bounds",
+     "EEMT.Climate.specHum_strictMonoOn"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.specHum_units"
+    ]
    },
    "legacy": [],
    "name": "Specific humidity from vapour pressure",
@@ -6000,19 +7057,27 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall p > 0, 0 <= ea <= p: 0 < p - 0.378 * ea."
+     "lean": "EEMT.Climate.specHum_denom_pos",
+     "statement": "forall p > 0, 0 <= ea <= p: 0 < p - 0.378 * ea.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall p > 0, 0 <= ea <= p: 0 <= specHum ea p and specHum ea p <= 1; specHum p p = 1 because 0.622 + 0.378 = 1."
+     "lean": "EEMT.Climate.specHum_bounds",
+     "statement": "forall p > 0, 0 <= ea <= p: 0 <= specHum ea p and specHum ea p <= 1; specHum p p = 1 because 0.622 + 0.378 = 1.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "forall p > 0: StrictMonoOn (fun e => specHum e p) (Set.Icc 0 p)."
+     "lean": "EEMT.Climate.specHum_strictMonoOn",
+     "statement": "forall p > 0: StrictMonoOn (fun e => specHum e p) (Set.Icc 0 p).",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Ratio of pressures: specHum (k * ea) (k * p) = specHum ea p for k != 0."
+     "lean": "EEMT.Climate.specHum_units",
+     "statement": "Ratio of pressures: specHum (k * ea) (k * p) = specHum ea p for k != 0.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -6099,8 +7164,42 @@
    "inventory": [],
    "latex": "e_s = e_o\\,\\exp\\!\\left[\\frac{L_V}{R_V}\\left(\\frac{1}{T_o} - \\frac{1}{T}\\right)\\right]",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.svpCC_real'",
+     "EEMT.Climate.svpCC_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.svpClausiusClapeyron"
+    "kernel": "EEMT.Climate.svpCC",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "T_K": [
+       200.0,
+       340.0
+      ]
+     },
+     "inputs": [
+      "T_K"
+     ],
+     "outputs": [
+      "e_s_Pa"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-9 Pa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.svpCC_exponent_mul",
+     "EEMT.Climate.svpCC_at_ref",
+     "EEMT.Climate.svpCC_pos",
+     "EEMT.Climate.svpCC_strictMonoOn"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.svpCC_units"
+    ]
    },
    "legacy": [],
    "name": "Saturation vapour pressure, Clausius-Clapeyron form with constant latent heat (EEMT author's 2012 formula)",
@@ -6109,23 +7208,34 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall T > 0: 1/T is a division by a positive number; exp is total."
+     "lean": "EEMT.Climate.svpCC_exponent_mul",
+     "reason": "Formalised as: for T != 0 the factor (1/273.16 - 1/T) times T is T/273.16 - 1 (a true division); exp is total. T <= 0 K is outside the vector domain [200, 340] K.",
+     "statement": "forall T > 0: 1/T is a division by a positive number; exp is total.",
+     "status": "restated"
     },
     {
      "kind": "limit",
-     "statement": "svpCC 273.16 = 611.73 (the exponent is 0)."
+     "lean": "EEMT.Climate.svpCC_at_ref",
+     "statement": "svpCC 273.16 = 611.73 (the exponent is 0).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall T > 0: 0 < svpCC T."
+     "lean": "EEMT.Climate.svpCC_pos",
+     "statement": "forall T > 0: 0 < svpCC T.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMonoOn svpCC (Set.Ioi 0) (1/T is strictly decreasing and L_V/R_V > 0)."
+     "lean": "EEMT.Climate.svpCC_strictMonoOn",
+     "statement": "StrictMonoOn svpCC (Set.Ioi 0) (1/T is strictly decreasing and L_V/R_V > 0).",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "(L2 T-2) / (L2 T-2 Theta-1) * Theta-1 = 1: the exponent is dimensionless; the result carries the unit of e_o (Pa); dividing by 1000 gives kPa for comparison with climate.svp_tetens."
+     "lean": "EEMT.Climate.svpCC_units",
+     "statement": "(L2 T-2) / (L2 T-2 Theta-1) * Theta-1 = 1: the exponent is dimensionless; the result carries the unit of e_o (Pa); dividing by 1000 gives kPa for comparison with climate.svp_tetens.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -6213,8 +7323,97 @@
    ],
    "latex": "e_s = \\frac{e^{\\circ}(T_{max}) + e^{\\circ}(T_{min})}{2}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.svpMean_real'",
+     "EEMT.Climate.svpMean_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.svpMean"
+    "kernel": "EEMT.Climate.svpMean",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_max_degC": [
+        -60.0,
+        60.0
+       ],
+       "T_min_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_min_degC",
+       "T_max_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.esGuarded",
+      "outputs": [
+       "e_s_kPa"
+      ],
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-12
+      }
+     },
+     {
+      "domain": {
+       "T_max_degC": [
+        -60.0,
+        60.0
+       ],
+       "T_min_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_min_degC",
+       "T_max_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.vpSTopo",
+      "outputs": [
+       "vp_s_hPa"
+      ],
+      "tolerance": {
+       "abs": 1e-14,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "T_max_degC": [
+       -60.0,
+       60.0
+      ],
+      "T_min_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_min_degC",
+      "T_max_degC"
+     ],
+     "outputs": [
+      "e_s_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.svp_tetensExponent_mul",
+     "EEMT.Climate.svpMean_between",
+     "EEMT.Climate.svpMean_ge_svp_mean",
+     "EEMT.Climate.svp_midpoint_le",
+     "EEMT.Climate.svpMean_self",
+     "EEMT.Climate.esGuarded_diverges"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/reemt.sh:152",
@@ -6381,23 +7580,38 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "Defined whenever both svp arguments exceed -237.3."
+     "lean": "EEMT.Climate.svp_tetensExponent_mul",
+     "reason": "svpMean adds two e° values and divides by the literal 2.0; its only divisions by a variable are the Tetens exponents of the two terms, true divisions for T != -237.3 (svp_tetensExponent_mul, proved once for climate.svp_tetens).",
+     "statement": "Defined whenever both svp arguments exceed -237.3.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall -237.3 < a <= b: svp a <= svpMean a b and svpMean a b <= svp b."
+     "lean": "EEMT.Climate.svpMean_between",
+     "statement": "forall -237.3 < a <= b: svp a <= svpMean a b and svpMean a b <= svp b.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall a b in [-60, 60]: svp (meanTemp a b) <= svpMean a b (from midpoint convexity of svp)."
+     "lean": "EEMT.Climate.svpMean_ge_svp_mean",
+     "lean_also": [
+      "EEMT.Climate.svp_midpoint_le"
+     ],
+     "statement": "forall a b in [-60, 60]: svp (meanTemp a b) <= svpMean a b (from midpoint convexity of svp).",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "svpMean a a = svp a."
+     "lean": "EEMT.Climate.svpMean_self",
+     "statement": "svpMean a a = svp a.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Legacy form esLegacy a b = if 0 < meanTemp a b then (svpGuarded b + svpGuarded a)/2 else 0. For a <= 0 < b with a + b > 0 it equals svp b / 2, which is less than svpMean a b by svp a / 2. Example a = -5, b = 9: 0.5740 versus 0.7846 kPa."
+     "lean": "EEMT.Climate.esGuarded_diverges",
+     "reason": "Proved: for T_min <= 0 < T_max with T_min + T_max > 0 the legacy value is e°(T_max)/2 and falls short of e_s by e°(T_min)/2. The numeric example (-5, 9: 0.5740 vs 0.7846 kPa) is carried by the reference vectors (case sdr044_m5_9 in climate.json and climate_legacy.json), not by a theorem.",
+     "statement": "Legacy form esLegacy a b = if 0 < meanTemp a b then (svpGuarded b + svpGuarded a)/2 else 0. For a <= 0 < b with a + b > 0 it equals svp b / 2, which is less than svpMean a b by svp a / 2. Example a = -5, b = 9: 0.5740 versus 0.7846 kPa.",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -6487,8 +7701,45 @@
    ],
    "latex": "\\Delta(T) = \\frac{4098\\,\\left[0.6108\\,\\exp\\!\\left(\\frac{17.27\\,T}{T+237.3}\\right)\\right]}{(T + 237.3)^2}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.svpSlope_real'",
+     "EEMT.Climate.svpSlope_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.svpSlope"
+    "kernel": "EEMT.Climate.svpSlope",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "T_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_degC"
+     ],
+     "outputs": [
+      "Delta_kPa_per_K"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa K-1 guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.svpSlope_mul_sq",
+     "EEMT.Climate.svpSlope_pos",
+     "EEMT.Climate.svpSlope_deriv",
+     "EEMT.Climate.svp_hasDerivAt",
+     "EEMT.Climate.svpSlope_annex3_form",
+     "EEMT.Climate.svpSlope_strictMonoOn",
+     "EEMT.Climate.svp_div_sq_strictMonoOn"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.svpSlope_units"
+    ]
    },
    "legacy": [],
    "merged_row": [
@@ -6595,27 +7846,46 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall T > -237.3: (T + 237.3)^2 > 0."
+     "lean": "EEMT.Climate.svpSlope_mul_sq",
+     "reason": "Formalised as: for T != -237.3 the kernel times (T + 237.3)^2 is 4098 e°(T) (a true division). T = -237.3 is outside the vector domain.",
+     "statement": "forall T > -237.3: (T + 237.3)^2 > 0.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall T > -237.3: 0 < svpSlope T."
+     "lean": "EEMT.Climate.svpSlope_pos",
+     "statement": "forall T > -237.3: 0 < svpSlope T.",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "Derivative link: forall T > -237.3, HasDerivAt svp ((17.27 * 237.3) * svp T / (T + 237.3)^2) T; hence svpSlope T = (4098 / 4098.171) * deriv svp T (the printed 4098 is low by 4.2e-5 relative)."
+     "lean": "EEMT.Climate.svpSlope_deriv",
+     "lean_also": [
+      "EEMT.Climate.svp_hasDerivAt"
+     ],
+     "statement": "Derivative link: forall T > -237.3, HasDerivAt svp ((17.27 * 237.3) * svp T / (T + 237.3)^2) T; hence svpSlope T = (4098 / 4098.171) * deriv svp T (the printed 4098 is low by 4.2e-5 relative).",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "4098 * 0.6108 = 2503.0584 (norm_num): the FAO Annex 3 constant 2504 and the 2503.06 on the page cited by reemt.sh are roundings of the same product."
+     "lean": "EEMT.Climate.svpSlope_annex3_form",
+     "statement": "4098 * 0.6108 = 2503.0584 (norm_num): the FAO Annex 3 constant 2504 and the 2503.06 on the page cited by reemt.sh are roundings of the same product.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMonoOn svpSlope (Set.Ioo (-237.3) 1811.7) (svp is strictly convex there); the working range [-60, 60] is inside."
+     "lean": "EEMT.Climate.svpSlope_strictMonoOn",
+     "lean_also": [
+      "EEMT.Climate.svp_div_sq_strictMonoOn"
+     ],
+     "statement": "StrictMonoOn svpSlope (Set.Ioo (-237.3) 1811.7) (svp is strictly convex there); the working range [-60, 60] is inside.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Qty(pressure) / Qty(Theta difference): kPa K-1; multiplying by 1000 gives Pa K-1."
+     "lean": "EEMT.Climate.svpSlope_units",
+     "statement": "Qty(pressure) / Qty(Theta difference): kPa K-1; multiplying by 1000 gives Pa K-1.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -6688,8 +7958,62 @@
    ],
    "latex": "m = 0.04145\\,\\exp(0.06088\\,T)",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.svpSlopeFit_real'",
+     "EEMT.Climate.svpSlopeFit_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.svpSlopeFit"
+    "kernel": "EEMT.Climate.svpSlopeFit",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.mVp",
+      "outputs": [
+       "Delta_kPa_per_K"
+      ],
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "T_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_degC"
+     ],
+     "outputs": [
+      "Delta_kPa_per_K"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa K-1 guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.svpSlopeFit_continuous",
+     "EEMT.Climate.svpSlopeFit_bounds",
+     "EEMT.Climate.svpSlopeFit_strictMono",
+     "EEMT.Climate.mVp_eq_svpSlopeFit",
+     "EEMT.Climate.svpSlopeFit_vs_fao"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/reemt.sh:167",
@@ -6809,15 +8133,34 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "Total; no division."
+     "lean": "EEMT.Climate.svpSlopeFit_continuous",
+     "reason": "Formalised as continuity of the kernel on its whole argument space: the kernel has no division by a variable and no branch, so there is no totalisation point to exclude.",
+     "statement": "Total; no division.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall T: 0 < svpSlopeFit T; svpSlopeFit 0 = 0.04145."
+     "lean": "EEMT.Climate.svpSlopeFit_bounds",
+     "statement": "forall T: 0 < svpSlopeFit T; svpSlopeFit 0 = 0.04145.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMono svpSlopeFit."
+     "lean": "EEMT.Climate.svpSlopeFit_strictMono",
+     "statement": "StrictMono svpSlopeFit.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Climate.mVp_eq_svpSlopeFit",
+     "statement": "SDR-045 S: reemt.sh:167 m_vp and the Python copies (Legacy.mVp) are the canonical kernel svpSlopeFit, definitionally and for every carrier (Float included).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Climate.svpSlopeFit_vs_fao",
+     "statement": "SDR-045 S versus the documented FAO-56 Eq. 13 slope (climate.svp_slope): disagreement witness at T = 0, svpSlopeFit 0 = 0.04145 < 0.94 * svpSlope 0.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -6933,11 +8276,95 @@
    ],
    "latex": "e^{\\circ}(T) = 0.6108\\,\\exp\\!\\left(\\frac{17.27\\,T}{T + 237.3}\\right)",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.svp_real'",
+     "EEMT.Climate.svp_real",
+     "EEMT.Climate.tetensExponent_real'",
+     "EEMT.Climate.tetensExponent_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.magnus",
     "existing_matches": true,
     "existing_module": "EEMTVerify.Climate.MagnusFormula",
     "existing_note": "MagnusFormula.lean:37 = magnusRef * exp(magnusA * T / (T + magnusB)) with 0.6108, 17.27, 237.3: the canonical unguarded form. It does not model the if(T > 0) guard that every code copy has (the file says so at lines 152-154). magnus_strictMono_on uses div_lt_div_iff, deprecated in current Mathlib.",
-    "planned_kernel": "EEMT.Kernel.svp"
+    "kernel": "EEMT.Climate.svp",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.svpGuarded",
+      "outputs": [
+       "e0_kPa"
+      ],
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-12
+      }
+     },
+     {
+      "domain": {
+       "T_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.svpPrinted12",
+      "outputs": [
+       "e0_kPa"
+      ],
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Vapour",
+    "refvec": {
+     "domain": {
+      "T_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_degC"
+     ],
+     "outputs": [
+      "e0_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.svp_tetensExponent_mul",
+     "EEMT.Climate.svp_bounds",
+     "EEMT.Climate.svp_pos",
+     "EEMT.Climate.svp_zero",
+     "EEMT.Climate.svp_strictMonoOn",
+     "EEMT.Climate.svp_midpoint_le",
+     "EEMT.Climate.svp_convexOn",
+     "EEMT.Climate.svp_div_sq_strictMonoOn",
+     "EEMT.Climate.svp_hasDerivAt",
+     "EEMT.Climate.svp_doc_forms",
+     "EEMT.Climate.svpGuarded_diverges",
+     "EEMT.Climate.svpPrinted12_diverges"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.svp_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:150",
@@ -6968,35 +8395,66 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall T > -237.3: T + 237.3 > 0, so the quotient is a real division by a positive number. T = -237.3 stays out of the vectors."
+     "lean": "EEMT.Climate.svp_tetensExponent_mul",
+     "reason": "Formalised as: for T != -237.3 the Tetens exponent times (T + 237.3) is 17.27 T (a true division). T = -237.3 is outside every vector domain ([-60, 60] degC).",
+     "statement": "forall T > -237.3: T + 237.3 > 0, so the quotient is a real division by a positive number. T = -237.3 stays out of the vectors.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall T: 0 < svp T (exp is positive). On [-60, 60]: svp (-60) <= svp T <= svp 60, numerically 0.00177 to 19.93 kPa (svp 60 = 19.93312; endpoint values checked as vectors, not as theorems)."
+     "lean": "EEMT.Climate.svp_bounds",
+     "lean_also": [
+      "EEMT.Climate.svp_pos"
+     ],
+     "statement": "forall T: 0 < svp T (exp is positive). On [-60, 60]: svp (-60) <= svp T <= svp 60, numerically 0.00177 to 19.93 kPa (svp 60 = 19.93312; endpoint values checked as vectors, not as theorems).",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "svp 0 = 0.6108."
+     "lean": "EEMT.Climate.svp_zero",
+     "statement": "svp 0 = 0.6108.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMonoOn svp (Set.Ioi (-237.3)) (the exponent 17.27 T / (T + 237.3) is strictly increasing there)."
+     "lean": "EEMT.Climate.svp_strictMonoOn",
+     "statement": "StrictMonoOn svp (Set.Ioi (-237.3)) (the exponent 17.27 T / (T + 237.3) is strictly increasing there).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "Midpoint convexity on the working range: forall a b in [-60, 60], svp ((a + b)/2) <= (svp a + svp b)/2. (The second derivative is positive while T + 237.3 < 17.27 * 237.3 / 2, i.e. T < 1811.7.) This is the FAO-56 remark that e0(Tmean) underestimates the mean of e0(Tmax) and e0(Tmin)."
+     "lean": "EEMT.Climate.svp_midpoint_le",
+     "lean_also": [
+      "EEMT.Climate.svp_convexOn",
+      "EEMT.Climate.svp_div_sq_strictMonoOn",
+      "EEMT.Climate.svp_hasDerivAt"
+     ],
+     "statement": "Midpoint convexity on the working range: forall a b in [-60, 60], svp ((a + b)/2) <= (svp a + svp b)/2. (The second derivative is positive while T + 237.3 < 17.27 * 237.3 / 2, i.e. T < 1811.7.) This is the FAO-56 remark that e0(Tmean) underestimates the mean of e0(Tmax) and e0(Tmin).",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "kPa, hPa and Pa forms differ by exact powers of ten: 6.108 * exp(x) = 10 * (0.6108 * exp(x)); 610.8 * exp(x) = 1000 * (0.6108 * exp(x)). Qty(pressure kPa) to Qty(pressure Pa) is multiplication by 1000."
+     "lean": "EEMT.Climate.svp_units",
+     "statement": "kPa, hPa and Pa forms differ by exact powers of ten: 6.108 * exp(x) = 10 * (0.6108 * exp(x)); 610.8 * exp(x) = 1000 * (0.6108 * exp(x)). Qty(pressure kPa) to Qty(pressure Pa) is multiplication by 1000.",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "docs line 311 form 611 * exp(17.27 T/(T+237.3)) [Pa] = (611 / 610.8) * 1000 * svp T; the factor exceeds 1 by 0.2/610.8 (3.27e-4). FAO Eq. 48 form 0.611 * exp(...) = (0.611 / 0.6108) * svp T."
+     "lean": "EEMT.Climate.svp_doc_forms",
+     "statement": "docs line 311 form 611 * exp(17.27 T/(T+237.3)) [Pa] = (611 / 610.8) * 1000 * svp T; the factor exceeds 1 by 0.2/610.8 (3.27e-4). FAO Eq. 48 form 0.611 * exp(...) = (0.611 / 0.6108) * svp T.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Legacy guard: svpGuarded T = if 0 < T then svp T else 0. Then svpGuarded T = svp T for T > 0, svpGuarded T = 0 < svp T for -237.3 < T <= 0, and svpGuarded is Monotone but not continuous at 0 (it jumps from 0 to values above 0.6108)."
+     "lean": "EEMT.Climate.svpGuarded_diverges",
+     "statement": "Legacy guard: svpGuarded T = if 0 < T then svp T else 0. Then svpGuarded T = svp T for T > 0, svpGuarded T = 0 < svp T for -237.3 < T <= 0, and svpGuarded is Monotone but not continuous at 0 (it jumps from 0 to values above 0.6108).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Climate.svpPrinted12_diverges",
+     "statement": "SDR-047 divergence: the supplement as printed, svpPrinted12 T = 0.6108 exp(12.27 T/(T + 237.3)), satisfies svpPrinted12 T / svp T = exp(-5 T/(T + 237.3)) for every T; hence svpPrinted12 T < svp T for T > 0 and the two agree at T = 0.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -7059,8 +8517,43 @@
    ],
    "latex": "e^{\\circ}_{10}(T) = 6.11 \\times 10^{\\,7.5\\,T/(237.3 + T)}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.Legacy.svpBase10_real'",
+     "EEMT.Climate.Legacy.svpBase10_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.Legacy.svpBase10"
+    "kernel": "EEMT.Climate.Legacy.svpBase10",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.svpBase10",
+      "outputs": [
+       "e0_10_hPa"
+      ],
+      "tolerance": {
+       "abs": 1e-14,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Vapour",
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.svpBase10_exponent_mul",
+     "EEMT.Climate.svpBase10_eq_exp",
+     "EEMT.Climate.svpBase10_strictMonoOn",
+     "EEMT.Climate.svpBase10_ratio",
+     "EEMT.Climate.vpLocReemt_diverges"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/reemt.sh:171",
@@ -7075,23 +8568,37 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall T != -237.3 the exponent is defined; the base 10 is positive, so rpow agrees between Real and Float."
+     "lean": "EEMT.Climate.svpBase10_exponent_mul",
+     "lean_also": [
+      "EEMT.Climate.svpBase10_eq_exp"
+     ],
+     "reason": "Formalised as: for T != -237.3 the exponent 7.5 T/(237.3 + T) is a true division, and rpow with the positive base 10 is exp(log 10 * y) for every real y (svpBase10_eq_exp). That Float.pow agrees with Real.rpow is not a theorem; the vectors only check finiteness.",
+     "statement": "forall T != -237.3 the exponent is defined; the base 10 is positive, so rpow agrees between Real and Float.",
+     "status": "restated"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "forall T: 6.11 * rpow 10 (7.5 * T / (237.3 + T)) = 6.11 * exp (7.5 * log 10 * T / (237.3 + T)) (Real.rpow_def_of_pos)."
+     "lean": "EEMT.Climate.svpBase10_eq_exp",
+     "statement": "forall T: 6.11 * rpow 10 (7.5 * T / (237.3 + T)) = 6.11 * exp (7.5 * log 10 * T / (237.3 + T)) (Real.rpow_def_of_pos).",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMonoOn svp10 (Set.Ioi (-237.3))."
+     "lean": "EEMT.Climate.svpBase10_strictMonoOn",
+     "statement": "StrictMonoOn svp10 (Set.Ioi (-237.3)).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "Closeness to the canonical kernel (optional, needs an enclosure of log 10): forall T in [-40, 50], 1.0002 <= svp10 T / (10 * svp T) <= 1.0005. Computed endpoints: 1.00045 at -40, 1.00022 at 50."
+     "lean": "EEMT.Climate.svpBase10_ratio",
+     "statement": "Closeness to the canonical kernel (optional, needs an enclosure of log 10): forall T in [-40, 50], 1.0002 <= svp10 T / (10 * svp T) <= 1.0005. Computed endpoints: 1.00045 at -40, 1.00022 at 50.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "reemt.sh:171 computes vpLocReemt T = 6.11 * (rpow 10 (7.5 * T) / (237.3 + T)), not svp10 T. At T = 5: vpLocReemt 5 > 10^35 while svp10 5 < 9."
+     "lean": "EEMT.Climate.vpLocReemt_diverges",
+     "statement": "reemt.sh:171 computes vpLocReemt T = 6.11 * (rpow 10 (7.5 * T) / (237.3 + T)), not svp10 T. At T = 5: vpLocReemt 5 > 10^35 while svp10 5 < 9.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -7155,8 +8662,131 @@
    ],
    "latex": "T_i = T_b - T_{lapse}\\left(\\frac{z_i - z_b}{1000}\\right) + C\\left(S_i - \\frac{1}{S_i}\\right)\\left(1 - \\frac{LAI_i}{LAI_{max}}\\right)",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.topoTemp_real'",
+     "EEMT.Climate.topoTemp_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.topoTemp"
+    "kernel": "EEMT.Climate.topoTemp",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "S_i": [
+        0.01,
+        100.0
+       ],
+       "T_max_loc_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_max_loc_degC",
+       "S_i"
+      ],
+      "kernel": "EEMT.Climate.Legacy.tmaxTopoReemt",
+      "outputs": [
+       "T_max_topo_degC"
+      ],
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     },
+     {
+      "domain": {
+       "S_i": [
+        0.01,
+        100.0
+       ],
+       "T_max_loc_degC": [
+        -60.0,
+        60.0
+       ],
+       "T_min_loc_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_min_loc_degC",
+       "T_max_loc_degC",
+       "S_i"
+      ],
+      "kernel": "EEMT.Climate.Legacy.tmeanTopoSeaz",
+      "outputs": [
+       "T_mean_topo_degC"
+      ],
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Temperature",
+    "refvec": {
+     "domain": {
+      "C_degC": [
+       0.0,
+       2.0
+      ],
+      "Gamma_degC_per_m": [
+       0.0,
+       0.01
+      ],
+      "LAI": [
+       0.0,
+       10.0
+      ],
+      "LAI_max": [
+       1.0,
+       10.0
+      ],
+      "S_i": [
+       0.01,
+       100.0
+      ],
+      "T_b_degC": [
+       -60.0,
+       60.0
+      ],
+      "z_b_m": [
+       -430.0,
+       9000.0
+      ],
+      "z_m": [
+       -430.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "Gamma_degC_per_m",
+      "C_degC",
+      "T_b_degC",
+      "z_b_m",
+      "z_m",
+      "S_i",
+      "LAI",
+      "LAI_max"
+     ],
+     "outputs": [
+      "T_i_degC"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 degC guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.topoTemp_eq_doc",
+     "EEMT.Climate.topoTemp_flat",
+     "EEMT.Climate.tmeanTopoSeaz_eq",
+     "EEMT.Climate.topo_order_not_preserved",
+     "EEMT.Climate.legacy_reported_tmean_topo"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/reemt.sh:158",
@@ -7178,23 +8808,33 @@
    "property": [
     {
      "kind": "doc_impl_equiv",
-     "statement": "topoTemp G C Tb zb z S L Lmax = lapseAdjust G Tb zb z + solarTerm C S L Lmax (definitional bridge), with G = T_lapse / 1000."
+     "lean": "EEMT.Climate.topoTemp_eq_doc",
+     "statement": "topoTemp G C Tb zb z S L Lmax = lapseAdjust G Tb zb z + solarTerm C S L Lmax (definitional bridge), with G = T_lapse / 1000.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "topoTemp G C Tb zb z 1 L Lmax = lapseAdjust G Tb zb z (a flat-equivalent pixel gets the lapse-only temperature)."
+     "lean": "EEMT.Climate.topoTemp_flat",
+     "statement": "topoTemp G C Tb zb z 1 L Lmax = lapseAdjust G Tb zb z (a flat-equivalent pixel gets the lapse-only temperature).",
+     "status": "proved"
     },
     {
      "kind": "cross_impl_equiv",
-     "statement": "seaz_eemt_streaming.py:367 form (tmaxLoc + tminLoc)/2 + (S - 1/S)/2 equals meanTemp tminLoc (tmaxLoc + (S - 1/S)) (reemt.sh:158-160 and eemt_smoke_test.py:594-596 form), by ring."
+     "lean": "EEMT.Climate.tmeanTopoSeaz_eq",
+     "statement": "seaz_eemt_streaming.py:367 form (tmaxLoc + tminLoc)/2 + (S - 1/S)/2 equals meanTemp tminLoc (tmaxLoc + (S - 1/S)) (reemt.sh:158-160 and eemt_smoke_test.py:594-596 form), by ring.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Order is not preserved: with tminTopo = tminLoc and tmaxTopo = tmaxLoc + (S - 1/S), tminTopo <= tmaxTopo iff tminLoc - tmaxLoc <= S - 1/S. Example: S = 0.3 and a 2 degC diurnal range give tmaxTopo = tminTopo - 1.033."
+     "lean": "EEMT.Climate.topo_order_not_preserved",
+     "statement": "Order is not preserved: with tminTopo = tminLoc and tmaxTopo = tmaxLoc + (S - 1/S), tminTopo <= tmaxTopo iff tminLoc - tmaxLoc <= S - 1/S. Example: S = 0.3 and a 2 degC diurnal range give tmaxTopo = tminTopo - 1.033.",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Legacy reporting (daily scripts): reportedTmeanTopo = (1/n) * sum_d tmeanLoc_d, so reportedTmeanTopo - (1/n) * sum_d tmeanTopo_d = -(1/n) * sum_d (S_d - 1/S_d) / 2; the reported value equals the true monthly mean topo temperature iff the mean of (S_d - 1/S_d) over the month is 0."
+     "lean": "EEMT.Climate.legacy_reported_tmean_topo",
+     "statement": "Legacy reporting (daily scripts): reportedTmeanTopo = (1/n) * sum_d tmeanLoc_d, so reportedTmeanTopo - (1/n) * sum_d tmeanTopo_d = -(1/n) * sum_d (S_d - 1/S_d) / 2; the reported value equals the true monthly mean topo temperature iff the mean of (S_d - 1/S_d) over the month is 0.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -7300,8 +8940,39 @@
    ],
    "latex": "e_a = \\frac{vp_{Daymet}}{1000}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.paToKPa_real'",
+     "EEMT.Climate.paToKPa_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.paToKPa"
+    "kernel": "EEMT.Climate.paToKPa",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "vp_Pa": [
+       0.0,
+       10000.0
+      ]
+     },
+     "inputs": [
+      "vp_Pa"
+     ],
+     "outputs": [
+      "e_a_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.paToKPa_bounds"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.paToKPa_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:119",
@@ -7321,11 +8992,15 @@
    "property": [
     {
      "kind": "unit_bridge",
-     "statement": "Pa to kPa is division by 1000 and to hPa division by 100: vp / 1000 * 10 = vp / 100; Qty(pressure) is preserved."
+     "lean": "EEMT.Climate.paToKPa_units",
+     "statement": "Pa to kPa is division by 1000 and to hPa division by 100: vp / 1000 * 10 = vp / 100; Qty(pressure) is preserved.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "forall vp >= 0: 0 <= vp / 1000; monotone in vp."
+     "lean": "EEMT.Climate.paToKPa_bounds",
+     "statement": "forall vp >= 0: 0 <= vp / 1000; monotone in vp.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -7394,8 +9069,48 @@
    ],
    "latex": "e_a = \\frac{RH_m(z)}{100}\\,e_s,\\qquad RH_m(z) = a_m + b_m\\,z,\\qquad e_s = \\frac{e^{\\circ}(T_{max}) + e^{\\circ}(T_{min})}{2}",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.eaFromRh_real'",
+     "EEMT.Climate.eaFromRh_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.eaFromRh"
+    "kernel": "EEMT.Climate.eaFromRh",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "RH_percent": [
+       0.0,
+       100.0
+      ],
+      "e_s_kPa": [
+       0.0,
+       20.0
+      ]
+     },
+     "inputs": [
+      "RH_percent",
+      "e_s_kPa"
+     ],
+     "outputs": [
+      "e_a_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.eaFromRh_continuous",
+     "EEMT.Climate.eaFromRh_bounds",
+     "EEMT.Climate.eaFromRh_special",
+     "EEMT.Climate.eaFromRh_mono",
+     "EEMT.Climate.eaFromRh_relHumWrt"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.eaFromRh_units"
+    ]
    },
    "legacy": [],
    "merged_row": [
@@ -7499,27 +9214,40 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "Total (product); no division."
+     "lean": "EEMT.Climate.eaFromRh_continuous",
+     "reason": "Formalised as continuity of the kernel on its whole argument space: the kernel has no division by a variable and no branch, so there is no totalisation point to exclude.",
+     "statement": "Total (product); no division.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall 0 <= rh <= 100, es >= 0: 0 <= eaFromRh rh es <= es; hence 0 <= vpd es (eaFromRh rh es) for these inputs (unlike the T_min proxy, which needs T_min <= T_max)."
+     "lean": "EEMT.Climate.eaFromRh_bounds",
+     "statement": "forall 0 <= rh <= 100, es >= 0: 0 <= eaFromRh rh es <= es; hence 0 <= vpd es (eaFromRh rh es) for these inputs (unlike the T_min proxy, which needs T_min <= T_max).",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "eaFromRh 100 es = es; eaFromRh 0 es = 0."
+     "lean": "EEMT.Climate.eaFromRh_special",
+     "statement": "eaFromRh 100 es = es; eaFromRh 0 es = 0.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "Strictly increasing in rh for es > 0; strictly increasing in es for rh > 0."
+     "lean": "EEMT.Climate.eaFromRh_mono",
+     "statement": "Strictly increasing in rh for es > 0; strictly increasing in es for rh > 0.",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "Inverse of climate.relative_humidity when the reference saturation pressure is the same: relHumWrt ea es = 100 * ea / es and eaFromRh (relHumWrt ea es) es = ea for es > 0."
+     "lean": "EEMT.Climate.eaFromRh_relHumWrt",
+     "statement": "Inverse of climate.relative_humidity when the reference saturation pressure is the same: relHumWrt ea es = 100 * ea / es and eaFromRh (relHumWrt ea es) es = ea for es > 0.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Qty(1) * Qty(pressure) = Qty(pressure); the result carries the unit of e_s (kPa in the supplement)."
+     "lean": "EEMT.Climate.eaFromRh_units",
+     "statement": "Qty(1) * Qty(pressure) = Qty(pressure); the result carries the unit of e_s (kPa in the supplement).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -7623,8 +9351,83 @@
    ],
    "latex": "e_a = e^{\\circ}(T_{min})",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.vapourPressureFromTmin_real'",
+     "EEMT.Climate.vapourPressureFromTmin_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.vapourPressureFromTmin"
+    "kernel": "EEMT.Climate.vapourPressureFromTmin",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "T_min_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_min_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.vpLocPython",
+      "outputs": [
+       "vp_loc_hPa"
+      ],
+      "tolerance": {
+       "abs": 1e-14,
+       "rel": 1e-12
+      }
+     },
+     {
+      "domain": {
+       "T_min_degC": [
+        -40.0,
+        40.0
+       ]
+      },
+      "inputs": [
+       "T_min_degC"
+      ],
+      "kernel": "EEMT.Climate.Legacy.vpLocReemt",
+      "outputs": [
+       "vp_loc_hPa"
+      ],
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "T_min_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_min_degC"
+     ],
+     "outputs": [
+      "e_a_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.svp_tetensExponent_mul",
+     "EEMT.Climate.vpTmin_le_svpMean",
+     "EEMT.Climate.vpTmin_negative_deficit",
+     "EEMT.Climate.vpd_with_tmin_proxy",
+     "EEMT.Climate.legacy_mixed_coefficients_deficit",
+     "EEMT.Climate.svpBase10_ratio",
+     "EEMT.Climate.vpLoc_shell_vs_python"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/reemt.sh:171",
@@ -7746,23 +9549,44 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "As svp: T_min > -237.3."
+     "lean": "EEMT.Climate.svp_tetensExponent_mul",
+     "reason": "Formalised as: for T != -237.3 the Tetens exponent times (T + 237.3) is 17.27 T (a true division). T = -237.3 is outside every vector domain ([-60, 60] degC).",
+     "statement": "As svp: T_min > -237.3.",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "forall -237.3 < a <= b: svp a <= svpMean a b, i.e. the proxy never exceeds the mean saturation vapour pressure when T_min <= T_max (hypothesis a <= b required)."
+     "lean": "EEMT.Climate.vpTmin_le_svpMean",
+     "statement": "forall -237.3 < a <= b: svp a <= svpMean a b, i.e. the proxy never exceeds the mean saturation vapour pressure when T_min <= T_max (hypothesis a <= b required).",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "The hypothesis a <= b is not guaranteed in the EEMT_TOPO chain: with a = 5, b = 7 + (0.3 - 1/0.3) = 3.967, svpMean a b - svp a = -0.0305 kPa < 0 (vector; the negative-deficit case occurs whenever tmaxTopo < tminTopo, since svp is strictly increasing)."
+     "lean": "EEMT.Climate.vpTmin_negative_deficit",
+     "statement": "The hypothesis a <= b is not guaranteed in the EEMT_TOPO chain: with a = 5, b = 7 + (0.3 - 1/0.3) = 3.967, svpMean a b - svp a = -0.0305 kPa < 0 (vector; the negative-deficit case occurs whenever tmaxTopo < tminTopo, since svp is strictly increasing).",
+     "status": "proved"
     },
     {
      "kind": "doc_impl_equiv",
-     "statement": "With the proxy, vpd (svpMean a b) (svp a) = (svp b - svp a) / 2 (ring)."
+     "lean": "EEMT.Climate.vpd_with_tmin_proxy",
+     "statement": "With the proxy, vpd (svpMean a b) (svp a) = (svp b - svp a) / 2 (ring).",
+     "status": "proved"
     },
     {
      "kind": "finding",
-     "statement": "Legacy mixes coefficient sets: e_s from 6.108 * exp(17.27 ...) and e_a from 6.11 * 10^(7.5 ...). At T_max = T_min the legacy deficit is negative (-0.0027 hPa at 5 degC, -0.0065 hPa at 20 degC), where the single-kernel form gives exactly 0."
+     "lean": "EEMT.Climate.legacy_mixed_coefficients_deficit",
+     "lean_also": [
+      "EEMT.Climate.svpBase10_ratio"
+     ],
+     "reason": "Proved for 0 < T <= 50 with the base-10 form without the Python copies' +1e-10 in the exponent denominator (Legacy.svpBase10): vp_s_topo - vp_loc < 0 at T_min = T_max, while the single kernel gives 0. The numeric deficits (-0.0027 hPa at 5 degC, -0.0065 hPa at 20 degC) are carried by climate_legacy.json (vpSTopo equal_5C/equal_20C, vpLocPython sdr008c_5C/equal_20C), not by a theorem.",
+     "statement": "Legacy mixes coefficient sets: e_s from 6.108 * exp(17.27 ...) and e_a from 6.11 * 10^(7.5 ...). At T_max = T_min the legacy deficit is negative (-0.0027 hPa at 5 degC, -0.0065 hPa at 20 degC), where the single-kernel form gives exactly 0.",
+     "status": "restated"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Climate.vpLoc_shell_vs_python",
+     "statement": "SDR-008c divergence between the two legacy copies of vp_loc: Legacy.vpLocReemt 0 = 6.11/237.3 (reemt.sh:171, misplaced parenthesis) while Legacy.vpLocPython 0 = 6.11 (seaz:371, smoke:602).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -7933,8 +9757,46 @@
    ],
    "latex": "VPD = e_s - e_a",
    "lean": {
+    "bridges": [
+     "EEMT.Climate.vpd_real'",
+     "EEMT.Climate.vpd_real"
+    ],
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.vpd"
+    "kernel": "EEMT.Climate.vpd",
+    "module": "EEMTVerify.Climate.Humidity",
+    "refvec": {
+     "domain": {
+      "e_a_kPa": [
+       0.0,
+       20.0
+      ],
+      "e_s_kPa": [
+       0.0,
+       20.0
+      ]
+     },
+     "inputs": [
+      "e_s_kPa",
+      "e_a_kPa"
+     ],
+     "outputs": [
+      "VPD_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa guards outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Climate.vpd_bounds",
+     "EEMT.Climate.vpd_mono",
+     "EEMT.Climate.legacy_deficit_hPa"
+    ],
+    "unit_bridges": [
+     "EEMT.Climate.vpd_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:181",
@@ -8057,15 +9919,27 @@
    "property": [
     {
      "kind": "bounds",
-     "statement": "forall ea <= es: 0 <= vpd es ea; forall 0 <= ea: vpd es ea <= es."
+     "lean": "EEMT.Climate.vpd_bounds",
+     "statement": "forall ea <= es: 0 <= vpd es ea; forall 0 <= ea: vpd es ea <= es.",
+     "status": "proved"
     },
     {
      "kind": "unit_bridge",
-     "statement": "Homogeneous of degree 1: vpd (k * es) (k * ea) = k * vpd es ea, so a deficit in hPa is 10 times the deficit in kPa and 1/100 of the deficit in Pa."
+     "lean": "EEMT.Climate.vpd_units",
+     "statement": "Homogeneous of degree 1: vpd (k * es) (k * ea) = k * vpd es ea, so a deficit in hPa is 10 times the deficit in kPa and 1/100 of the deficit in Pa.",
+     "status": "proved"
     },
     {
      "kind": "monotone",
-     "statement": "Strictly increasing in es, strictly decreasing in ea."
+     "lean": "EEMT.Climate.vpd_mono",
+     "statement": "Strictly increasing in es, strictly decreasing in ea.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Climate.legacy_deficit_hPa",
+     "statement": "SDR-008e divergence: the legacy deficit is formed in hPa: Legacy.vpSTopo a b = 10 * Legacy.esGuarded a b and Legacy.svpGuardedHPa T = 10 * Legacy.svpGuarded T, next to a slope and a psychrometric term in kPa K-1.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
