@@ -16,4 +16,5 @@ import EEMTVerify.Solar.Position
 import EEMTVerify.Solar.Azimuth
 import EEMTVerify.Solar.Sunrise
 import EEMTVerify.Solar.Tier2
+import EEMTVerify.Solar.Legacy
 import EEMTVerify.NppEemt.LiethTemp
