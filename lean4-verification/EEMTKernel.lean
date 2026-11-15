@@ -6,3 +6,5 @@ import EEMTKernel.Solar.Conventions
 import EEMTKernel.NppEemt
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
+import EEMTKernel.Pet
+import EEMTKernel.PetLegacy
