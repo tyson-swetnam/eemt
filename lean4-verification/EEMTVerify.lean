@@ -8,4 +8,5 @@ import EEMTVerify.Units.Qty
 import EEMTVerify.Units.SI
 import EEMTVerify.Units.Temperature
 import EEMTVerify.Solar.Conventions
+import EEMTVerify.Solar.Bridges
 import EEMTVerify.NppEemt.LiethTemp

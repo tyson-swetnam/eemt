@@ -3,6 +3,8 @@
 import EEMTKernel.Elem
 import EEMTKernel.FloatInst
 import EEMTKernel.Solar.Conventions
+import EEMTKernel.Solar.Geometry
+import EEMTKernel.Solar.Legacy
 import EEMTKernel.NppEemt
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
