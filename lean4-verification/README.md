@@ -1,96 +1,70 @@
-# EEMT Lean 4 Formal Verification
+<!-- SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam -->
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
 
-Formal verification of mathematical equations in the [Effective Energy and Mass Transfer (EEMT)](https://github.com/tyson-swetnam/eemt) geospatial modeling toolkit using [Lean 4](https://lean-lang.org/) and [Mathlib](https://leanprover-community.github.io/mathlib4_docs/).
+# EEMT equations in Lean 4
 
-## What This Verifies
+Lean v4.35.0 and Mathlib v4.35.0 (pinned in `lean-toolchain` and the committed
+`lake-manifest.json`). One Lake package, two libraries and one executable:
 
-~60 mathematical equations spanning 6 domains, implemented across 4 languages (Rust, WGSL, Bash/GRASS, Python):
+| Target | Imports Mathlib | Contents |
+|---|---|---|
+| `EEMTKernel` | no | the `Elem` carrier class, the `Float` instance, every equation kernel (defined once, generic over `Elem`), the two solar sign conventions, the reference-vector case tables |
+| `EEMTVerify` | yes | the noncomputable `ℝ` instance, `atan2` over ℝ, bridges, theorems, the units layer (`Units/`) |
+| `refvec` (exe) | no | writes `../equations/refvec/<family>.json` and `index.json` from the Float instance |
 
-| Domain | Equations | Status |
-|--------|-----------|--------|
-| Solar Radiation | 10 | In Progress |
-| Climate Integration | 10 | In Progress |
-| Topographic Analysis | 15 | Planned |
-| EEMT Core | 15 | Planned |
-| Biomass/Energetics | 5 | Planned |
-| Thermodynamics | 5 | Planned |
+The registry `../equations/registry.toml` lists every equation; a row whose `lean.status` is
+`ported` names its kernel, bridges, theorems and unit bridges, and gives the reference-vector
+tolerance and input domain. `python3 -m tools.eqreg check` (repository root) verifies that each
+of those names is in the audit with the right kind.
 
-## Project Structure
+## What a proof here means
 
-```
-EEMTVerify/
-  Foundation/     -- Physical constants, trig helpers, real analysis utilities
-  Solar/          -- Declination, radiation, horizon angles
-  Climate/        -- Magnus formula, PET, Budyko, precipitation
-  Topographic/    -- Slope, aspect, TWI, flow direction
-  EEMT/           -- NPP, E_BIO, E_PPT, core energy balance
-  Biomass/        -- Allometric equations, landscape energy
-  Thermodynamic/  -- Exergy, Critical Zone energy
-  CrossImpl/      -- Cross-implementation consistency (Rust vs WGSL vs Bash)
-  Properties/     -- Global properties (non-negativity, conservation, monotonicity)
-  Numerical/      -- Floating-point error analysis
-```
+A theorem states a property of a formula over the real numbers (bounds, monotonicity, limits,
+unit consistency, agreement or disagreement between two forms). It does not show that an empirical
+regression describes nature, that input data are right, that a formula was transcribed correctly
+from its source (the registry's `source.verification` covers that), or that floating-point code
+stays within any bound of the real formula. Implementations are tested against reference
+vectors computed from the same Lean kernels.
 
-## Proof Pattern
+Bridges (`@[eemt_bridge]`) only show that a generic kernel at ℝ unfolds to a Mathlib expression;
+helpers (`@[eemt_helper]`) are infrastructure lemmas. Neither is counted as a theorem. Counts are
+read from `../equations/audit/lean-audit.json`, which is generated from the compiled environment;
+no count is written by hand anywhere.
 
-Each equation follows this standard structure:
+## Build, audit, vectors
 
-```lean
--- 1. Define the mathematical function over exact reals
-noncomputable def myFunction (x : ℝ) : ℝ := ...
-
--- 2. Prove range bounds
-theorem myFunction_bounded (x : ℝ) : a ≤ myFunction x ≤ b := by ...
-
--- 3. Prove monotonicity / continuity
-theorem myFunction_monotone : Monotone myFunction := by ...
-
--- 4. Document which source files implement this function
-/-! Corresponds to:
-  - Rust: path/to/file.rs `function_name()`
-  - WGSL: path/to/shader.wgsl line N
-  - Docs: docs/algorithms/page.md
--/
-```
-
-## Verification Categories
-
-| Category | Strategy | Example |
-|----------|----------|---------|
-| **Analytically derivable** | Full formal proof | Cos incidence angle, TWI definition |
-| **Empirical with known bounds** | Structural def + range/monotonicity proofs | Magnus formula, Lieth NPP |
-| **Purely empirical** | Structural def + dimensional plausibility | Process rates, allometric eqs |
-
-## Building
+The vectors and the audit in `../equations/` were produced in a container: Ubuntu 24.04 pinned by
+digest (glibc 2.39), elan v4.2.4 and the toolchain named in `lean-toolchain`, run as an
+unprivileged user. From this directory:
 
 ```bash
-# Install elan (Lean toolchain manager)
-curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
-
-# Build (first time downloads Mathlib — takes several minutes)
-cd lean4-verification
-lake update
-lake build
+lake exe cache get                     # Mathlib oleans; never build Mathlib from source
+lake build --wfail                     # any warning, including `sorry`, fails the build
+lake env lean --run scripts/Audit.lean ../equations/audit/lean-audit.json EEMTKernel EEMTVerify
+lake exe refvec ../equations/generated/registry.json ../equations/refvec
 ```
 
-## Tracking `sorry`
+The audit exits non-zero on `sorryAx`, on any axiom other than `propext`, `Classical.choice` and
+`Quot.sound` (so also `Lean.ofReduceBool` and project axioms), and on a theorem whose statement is
+`True` or whose conclusion is one of its hypotheses. `refvec` reads tolerances and domains from
+`../equations/generated/registry.json` (`python3 -m tools.eqreg build-index`), refuses points
+outside the domain and non-finite outputs, and writes sorted output without timestamps.
 
-Any theorem using `sorry` is incomplete. To find all remaining holes:
+## Conventions
 
-```bash
-grep -rn "sorry" EEMTVerify/
-```
+- Kernels use decimal literals only, no `^`, `if a < b` branches, and left folds for sums.
+- Every kernel `foo` has `foo_real'` (by `rfl`, decimal literals kept) and `foo_real`
+  (by `rw [foo_real']; norm_num`, Mathlib numerals). Property proofs start from `foo_real`.
+- Solar kernels state their convention: `AstroAngles` (latitude and declination positive north /
+  in June) or `GrassAngles` (both negated, as GRASS r.sun holds them internally).
+- `atan2` over ℝ is `Complex.arg (x + y i)`; its differences from IEEE `atan2` are documented in
+  `EEMTVerify/Atan2.lean` and such points are kept out of vectors.
+- Files are not Lean `module`s (`allowNonModules = true` in `lakefile.toml`).
 
-The goal is to minimize `sorry` instances. Some may remain permanently where:
-- Mathlib lacks needed lemmas (documented for upstream contribution)
-- Numerical evaluation of transcendental functions is needed
-- The property is empirical and cannot be formally derived
+## History
 
-## References
-
-- Hofierka & Suri (2002): r.sun solar radiation model
-- Spencer (1971): Solar declination formula
-- Kasten & Young (1989): Optical air mass
-- Rasmussen et al. (2011): EEMT framework
-- Lieth (1975): Miami NPP model
-- Beven & Kirkby (1979): TWI
+The previous project (Lean v4.16.0, `EEMTVerify/` with 28 modules) was removed from the build in
+this layout and stays in git history. Its measured axiom audit is
+`../equations/audit/baseline-v4.16.0.json`. `generate_report.py` and
+`EEMT_Lean4_Verification_Report.pdf` describe that previous project; they are kept until the owner
+decides whether to delete them or regenerate them from the audit.

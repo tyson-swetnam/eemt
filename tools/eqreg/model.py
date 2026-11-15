@@ -69,7 +69,9 @@ DECISION_REQUIRED = (
     "approved_on",
 )
 # Lean declaration kinds written by lean4-verification/scripts/Audit.lean.
-AUDIT_KINDS = frozenset({"def", "theorem", "bridge", "unit-bridge", "divergence"})
+AUDIT_KINDS = frozenset(
+    {"def", "theorem", "bridge", "unit-bridge", "divergence", "helper"}
+)
 
 
 @dataclass(frozen=True)
