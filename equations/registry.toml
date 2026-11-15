@@ -15858,10 +15858,11 @@ docs_locations = [
   'docs/getting-started/index.md:162 (wrong: 3000*(1 - np.exp(...)), form c; also labelled kg/m2/yr although the magnitude is g m-2 yr-1)',
 ]
 property = [
-  { kind = 'W', statement = 'For every real T, 1 + exp(1.315 - 0.119*T) > 1, so the division is never by zero; on T in [-60, 60] the Float evaluation is finite.' },
-  { kind = 'B', statement = 'For every real T: 0 < nppTemp T and nppTemp T < 3000.' },
-  { kind = 'M', statement = 'nppTemp is strictly increasing on the reals (StrictMono).' },
-  { kind = 'L', statement = 'nppTemp (1.315/0.119) = 1500 exactly; nppTemp tends to 0 as T -> -inf and to 3000 as T -> +inf.' },
+  { kind = 'W', statement = 'For every real T, 1 + exp(1.315 - 0.119*T) > 1, so the division is never by zero; on T in [-60, 60] the Float evaluation is finite.', status = 'restated', lean = 'EEMT.nppTemp_mul_denom', reason = 'Proved over the reals as nppTemp T * (1 + exp(1.315 - 0.119*T)) = 3000 for every T (the division is a true division). The Float clause is not a theorem: lake exe refvec checks that every emitted point in [-60, 60] has a finite output.' },
+  { kind = 'B', statement = 'For every real T: 0 < nppTemp T and nppTemp T < 3000.', status = 'proved', lean = 'EEMT.nppTemp_bounds' },
+  { kind = 'M', statement = 'nppTemp is strictly increasing on the reals (StrictMono).', status = 'proved', lean = 'EEMT.nppTemp_strictMono' },
+  { kind = 'L', statement = 'nppTemp (1.315/0.119) = 1500 exactly; nppTemp tends to 0 as T -> -inf and to 3000 as T -> +inf.', status = 'proved', lean = 'EEMT.nppTemp_midpoint', lean_also = ['EEMT.nppTemp_tendsto_atBot', 'EEMT.nppTemp_tendsto_atTop'] },
+  { kind = 'U', statement = 'Read as a quantity (absolute air temperature in, dry-matter mass flux out), nppTempQ (ofCelsius T) is nppTemp T in g m-2 yr-1 and nppTemp T / 1000 / (365 * 86400) in kg m-2 s-1.', status = 'proved', lean = 'EEMT.nppTemp_units' },
   { kind = 'E', statement = 'Refutation of docs/workflows/index.md:110 and the VZJ misprint: with g T = 3000/(1 - exp(1.315 - 0.119*T)), the denominator is 0 at T0 = 1.315/0.119, g T < 0 for T < T0 and g T > 3000 for T > T0; hence g T != nppTemp T for every T.' },
   { kind = 'E', statement = 'Refutation of docs/api/parameters.md:308: with h T = 3000*(1 - exp(1.315 - 0.119*T)), h T < nppTemp T for every real T, and h T < 0 for T < 1.315/0.119.' },
   { kind = 'X', statement = 'Legacy.Reemt.nppTrad tmax tmin = if (tmax+tmin)/2 > 0 then nppTemp ((tmax+tmin)/2) else 0; it agrees with nppTemp exactly on T > 0 and is 0 (not nppTemp T > 0) on T <= 0. Do NOT state continuity of the guarded form: it jumps at T = 0.' },
@@ -15872,11 +15873,36 @@ key = 'Lieth1975'
 locator = "restated in doi:10.5194/hess-16-725-2012 p. 729 (left column, 'NPP = 3000[1 + e^(1.315-0.119T)]^-1 [g m-2 yr-1]'); doi:10.5194/hess-17-3389-2013 p. 3391 sec. 2.2; doi:10.5194/hess-20-1103-2016 Eq. 6 p. 1107; doi:10.1016/j.ecolmodel.2004.03.014 Eq. A.1.2 p. 375 with Table B.3 p. 383 (k1=3000, k2=1.315, k3=0.119)"
 verification = 'secondary-read'
 [equation.lean]
-existing_module = 'EEMTVerify.EEMT.NPPLieth'
+status = 'ported'
+module = 'EEMTVerify.NppEemt.LiethTemp'
+kernel = 'EEMT.nppTemp'
+bridges = [
+  "EEMT.nppTemp_real'",
+  'EEMT.nppTemp_real',
+]
+theorems = [
+  'EEMT.nppTemp_mul_denom',
+  'EEMT.nppTemp_pos',
+  'EEMT.nppTemp_lt_3000',
+  'EEMT.nppTemp_bounds',
+  'EEMT.nppTemp_strictMono',
+  'EEMT.nppTemp_midpoint',
+  'EEMT.nppTemp_tendsto_atBot',
+  'EEMT.nppTemp_tendsto_atTop',
+]
+unit_bridges = [
+  'EEMT.nppTemp_units',
+]
+existing_module = 'EEMTVerify.EEMT.NPPLieth (legacy v4.16.0 project, removed in B1; audit in equations/audit/baseline-v4.16.0.json)'
 existing_decl = 'EEMTVerify.EEMT.nppTemp'
 existing_matches = 'yes'
 existing_note = 'Definition matches the canonical form (constants in Foundation/Constants.lean:80-86). Existing theorems nppTemp_pos, nppTemp_lt_max, nppTemp_strictMono are real statements. nppReemtBuggy and reemt_npp_* (NPPLieth.lean:119-169) model a line that commit 58601bc already fixed: move to Findings as a historical defect.'
-kernel = 'EEMT.Kernel.nppTemp'
+[equation.lean.refvec]
+inputs = ['T_degC']
+outputs = ['npp_g_m2_yr']
+domain = { T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-9 }
+tolerance_note = 'Short elementary kernel (one exp, one division): rel 1e-12 (design tolerance table). abs 1e-9 g m-2 yr-1 matters only near the lower domain end (nppTemp(-60) = 0.6384 to 4 digits, computed with python3 math). Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.equations:npp_lieth_temp', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }

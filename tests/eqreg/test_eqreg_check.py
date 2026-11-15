@@ -145,6 +145,15 @@ def test_audit_missing_name(tree: Path) -> None:
     assert any("EEMT.nppTemp_units not in" in e for e in errors(tree))
 
 
+def test_lean_also_names_are_audited(tree: Path) -> None:
+    replace_in(
+        tree / "equations" / "registry.toml",
+        "lean = 'EEMT.nppTemp_lt' }",
+        "lean = 'EEMT.nppTemp_lt', lean_also = ['EEMT.nppTemp_gone'] }",
+    )
+    assert any("EEMT.nppTemp_gone not in" in e for e in errors(tree))
+
+
 def test_refvec_tolerance_must_match_registry(tree: Path) -> None:
     idx = tree / "equations" / "refvec" / "index.json"
     data = json.loads(idx.read_text())

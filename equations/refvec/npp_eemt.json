@@ -1,0 +1,60 @@
+{"schema": "eemt-refvec/1",
+ "generated_by": {"lean": "4.35.0", "exe": "refvec"},
+ "family": "npp_eemt",
+ "equations":
+ [{"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
+   "outputs": ["npp_g_m2_yr"],
+   "lean_decl": "EEMT.nppTemp",
+   "inputs": ["T_degC"],
+   "id": "npp_eemt.lieth_temp",
+   "exact": false,
+   "domain": {"T_degC": [-60, 60]},
+   "cases":
+   [{"out": {"npp_g_m2_yr": {"repr": "0.638365", "bits": "0x3fe46d7c308cbbf5"}},
+     "name": "lower_bound_m60C",
+     "in": {"T_degC": {"repr": "-60.000000", "bits": "0xc04e000000000000"}},
+     "class": "boundary"},
+    {"out": {"npp_g_m2_yr": {"repr": "6.883110", "bits": "0x401b884df238dbec"}},
+     "name": "cold_m40C",
+     "in": {"T_degC": {"repr": "-40.000000", "bits": "0xc044000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "226.525212", "bits": "0x406c50ce8905a895"}},
+     "name": "frozen_m10C",
+     "in": {"T_degC": {"repr": "-10.000000", "bits": "0xc024000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "634.954098", "bits": "0x4083d7a1fe1e9698"}},
+     "name": "zero_C",
+     "in": {"T_degC": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "982.178949", "bits": "0x408eb16e7cb4ec86"}},
+     "name": "sdr001_5C",
+     "in": {"T_degC": {"repr": "5.000000", "bits": "0x4014000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "1499.962500", "bits": "0x40976fd9999999bd"}},
+     "name": "near_midpoint_11_05C",
+     "in": {"T_degC": {"repr": "11.050000", "bits": "0x402619999999999a"}},
+     "class": "interior"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "1846.151269", "bits": "0x409cd89ae64e651a"}},
+     "name": "typical_15C",
+     "in": {"T_degC": {"repr": "15.000000", "bits": "0x402e000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "2520.714009", "bits": "0x40a3b16d929c1bbd"}},
+     "name": "warm_25C",
+     "in": {"T_degC": {"repr": "25.000000", "bits": "0x4039000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "2907.245039", "bits": "0x40a6b67d75baf8f1"}},
+     "name": "hot_40C",
+     "in": {"T_degC": {"repr": "40.000000", "bits": "0x4044000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"npp_g_m2_yr": {"repr": "2991.167668", "bits": "0x40a75e55d88a1db7"}},
+     "name": "upper_bound_60C",
+     "in": {"T_degC": {"repr": "60.000000", "bits": "0x404e000000000000"}},
+     "class": "boundary"}]}]}

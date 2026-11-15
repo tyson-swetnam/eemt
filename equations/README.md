@@ -97,7 +97,8 @@ dimension = 'Theta (affine)'
   `pending` is legal only while `meta.strict.<target>` is false; `divergent` needs a decision on the
   row; `n/a` needs a `reason` (`not-implemented`, `doc-only`, `external-tool`,
   `replaced-by-python-core`, `not-in-rsun`, `analysis-only`, `unsourced`, `dead-code`).
-- **Property status**: `planned` (default), `proved` (needs `lean`, the declaration that proves it),
+- **Property status**: `planned` (default), `proved` (needs `lean`, the declaration that proves it;
+  `lean_also` lists further declarations when one property takes several theorems),
   `unproved`, `restated` (the proved statement is weaker or different; needs `lean` and `reason`)
   and `not-applicable` (needs `reason`). A statement is never weakened silently: a weaker proved
   form is recorded as `restated` with the reason.

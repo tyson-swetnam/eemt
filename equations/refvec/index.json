@@ -1,3 +1,11 @@
 {"schema": "eemt-refvec-index/1",
  "generated_by": {"lean": "4.35.0", "exe": "refvec"},
- "equations": []}
+ "equations":
+ [{"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
+   "outputs": ["npp_g_m2_yr"],
+   "n_cases": 10,
+   "lean_decl": "EEMT.nppTemp",
+   "inputs": ["T_degC"],
+   "id": "npp_eemt.lieth_temp",
+   "file": "npp_eemt.json",
+   "exact": false}]}

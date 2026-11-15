@@ -24,7 +24,7 @@ def hex64 (x : Float) : String :=
 def numJson (x : Float) : Json :=
   Json.mkObj [("bits", Json.str (hex64 x)), ("repr", Json.str (toString x))]
 
-def families : Array Family := #[]
+def families : Array Family := #[nppEemtFamily]
 
 def getObjVal (j : Json) (k : String) : Except String Json := j.getObjVal? k
 

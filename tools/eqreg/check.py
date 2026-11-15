@@ -216,6 +216,12 @@ def _lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
         for p in row.get("property", [])
         if p.get("status") in ("proved", "restated") and _is_text(p.get("lean"))
     ]
+    names += [
+        (x, frozenset({"theorem", "divergence", "unit-bridge"}))
+        for p in row.get("property", [])
+        if p.get("status") in ("proved", "restated")
+        for x in p.get("lean_also", [])
+    ]
     return names
 
 
