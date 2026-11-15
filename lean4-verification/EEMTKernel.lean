@@ -4,5 +4,8 @@ import EEMTKernel.Elem
 import EEMTKernel.FloatInst
 import EEMTKernel.Solar.Conventions
 import EEMTKernel.NppEemt
+import EEMTKernel.BiomassSupport
+import EEMTKernel.BiomassSupportLegacy
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
+import EEMTKernel.Cases.BiomassSupport
