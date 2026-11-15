@@ -7,8 +7,9 @@
 # An entry raised by several families has one unified option list (options[].from names the family options it covers),
 # one recommendation, and one [[decision.part]] per family contribution with the family's own options and an option_map.
 # evidence[] and effect[] carry 'family' and, in merged entries, 'part'. Texts quoted from the families keep old ids;
-# old_ids_in_text_now and [[id_map]] translate them. Only the owner sets approved_*; the one approval recorded here is
-# the owner's 2026-11-15 instruction on the saturation vapour pressure coefficient (SDR-047).
+# old_ids_in_text_now and [[id_map]] translate them. Only the owner sets approved_*. The owner approved SDR-047 by
+# instruction and the other open entries on the decision page (2026-11-15); SDR-068 and SDR-069 record the owner's
+# answers to decision-sheet questions Q6 and Q7; SDR-070 (nodata/mask policy) is a proposed draft for the owner.
 
 [[decision]]
 id = 'SDR-001'
@@ -5867,6 +5868,168 @@ merged_from = [
 related = [
   'water.decisions.toml: SDR-024 (rain/snow partition listed as a doc-only water formula)',
   'SDR-006',
+]
+
+
+[[decision]]
+id = "SDR-068"
+title = "Freezing rule for potential evapotranspiration: PET (Hamon and Penman) = 0 when the mean temperature is at or below 0 degC"
+equations = [
+  "pet.hamon_1961_haith_shoemaker",
+  "pet.hamon_period",
+  "pet.penman_combination",
+  "water.peff_trad",
+  "water.aet_budyko",
+  "npp_eemt.npp_trad_annual",
+  "npp_eemt.e_ppt_trad_month",
+]
+evidence = [
+  { family = "owner", text = "Decision sheet question Q6 (area-b/merged/decision-sheet.md:1055): 'Should PET (Hamon or Penman) be zero when T_mean <= 0 degC? Neither the paper nor the supplement prints such a rule.'" },
+  { family = "pet", text = "SDR-044 (approved A) keeps e0(T) unguarded for all T and states that any 'no PET at or below freezing' rule is applied to PET itself, not to e_s; this decision is that rule." },
+  { family = "pet", text = "The Hamon switch at T <= 0 is attributed to Haith and Shoemaker 1987 via LOICZ/NEST (secondary; Haith and Shoemaker 1987 not read). Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 (Eq. 8) and pp.2-3 (Eqs. 1-3) print no freezing rule." },
+  { family = "water", text = "water.aet_frozen_guard (SDR-052) gates Budyko AET at T_topo <= 0; with PET = 0 the Budyko AET is 0 for any PPT (AET_ZB(PPT, 0) = PPT + 0 - (PPT^w)^(1/w) = 0), so the two rules agree on PET-driven AET." },
+]
+options = [
+  { key = "A", formula = "PET_H = 0 and PET_pm = 0 when T_mean <= 0 degC, where T_mean is the mean temperature the PET formula itself uses in that step (T_i for Hamon; the step's mean air temperature for Penman); otherwise the canonical formula (SDR-007 B, SDR-008)", citation = "owner decision Q6 (2026-11-15); Hamon rule after Haith and Shoemaker 1987 (secondary, via LOICZ/NEST; not read); consistent with SDR-044 A" },
+  { key = "B", formula = "no freezing rule: evaluate PET_H and PET_pm for all T (as the supplement prints them)", citation = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq. 8 and pp.2-3 Eqs. 1-3 (no rule printed)" },
+  { key = "C", formula = "freezing rule on Hamon only (PET_H = 0 when T_i <= 0); Penman evaluated for all T", citation = "Haith and Shoemaker 1987 (secondary, not read) for Hamon; none for Penman" },
+]
+recommended = "A"
+rationale = "The owner answered Q6 'yes.' (2026-11-15). The rule is applied to PET itself, as SDR-044 A requires, and to both PET methods. It is an implementation rule without a source in the EEMT papers; the registry rows record it as such."
+output_change = "numeric"
+effect = [
+  { scenario = "Hamon, H = 9.5 h, Tmax 4 / Tmin -8 degC (T_mean -2), 31-day month", old = "12.431 mm", new = "0 mm", unit = "mm month-1", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+  { scenario = "Hamon, H = 9.5 h, Tmax 0 / Tmin -10 degC (T_mean -5), 31-day month", old = "9.820 mm", new = "0 mm", unit = "mm month-1", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+  { scenario = "Hamon, H = 9.5 h, Tmax 6 / Tmin -6 degC (T_mean exactly 0), 31-day month", old = "14.251 mm", new = "0 mm", unit = "mm month-1", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+  { scenario = "Hamon, H = 9.5 h, Tmax 8 / Tmin -6 degC (T_mean 1), 31-day month (rule inactive)", old = "15.674 mm", new = "15.674 mm", unit = "mm month-1", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+  { scenario = "Interaction with SDR-002 A (PPT > PET wet-month mask, no temperature guard on NPP): a frozen month with any PPT > 0 becomes 'wet', so its Lieth share counts", old = "month excluded when PPT <= PET_H (e.g. PPT < 12.4 mm at T_mean -2)", new = "month included: nppTemp(-2) * 31/365 = 44.501 g m-2; nppTemp(-10) * 31/365 = 19.239 g m-2", unit = "g m-2 month-1", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+]
+effect_notes = "P_eff = max(0, PPT - PET) (water.peff_trad) rises by the removed PET in frozen months; E_PPT stays 0 there because Delta T = max(0, T) = 0 (SDR-006). Penman values were not computed for a sample point here (they need R_n, wind and vapour-pressure inputs); the rule sets them to 0 in the same months. The NPP interaction above is a consequence of SDR-002 A as approved, not a new choice."
+status = "approved"
+approved_option = "A"
+approved_by = "human:tyson-swetnam"
+approved_on = "2026-11-15"
+approval_note = "Owner's answer to decision-sheet question Q6 (freezing rule for PET), 2026-11-15, recorded in owner-decisions.log: \"yes.\" Applied as: PET (Hamon and Penman) = 0 when T_mean <= 0 degC (INTERFACES.md, 'Owner answers to the decision sheet')."
+owner_family = "pet"
+related = [
+  "SDR-044",
+  "SDR-052",
+  "SDR-002",
+  "SDR-006",
+  "SDR-007",
+  "SDR-008",
+]
+
+[[decision]]
+id = "SDR-069"
+title = "Default Linke turbidity factor (linke_value): 1.9 everywhere, replacing 3.0"
+equations = [
+  "radiation.linke_turbidity_definition",
+  "radiation.beam_transmittance",
+  "radiation.diffuse_transmission",
+  "radiation.diffuse_coeff_a1_raw",
+  "radiation.diffuse_coeff_a1",
+  "radiation.diffuse_coeff_a2",
+  "radiation.diffuse_coeff_a3",
+]
+evidence = [
+  { family = "owner", text = "Decision sheet question Q7 (area-b/merged/decision-sheet.md:1056): 'Every pipeline uses 3.0. The r.sun manual lists 1.5-2.3 for mountains. Keep 3.0?'" },
+  { family = "radiation", text = "code defaults 3.0 (grep on the area-b worktree, 2026-11-15): web-interface/app.py:463; web-interface/templates/index.html:128; web-interface/containers/workflow_manager.py:890; docker/workflow/container-scripts/run-solar-workflow.py:32; docker/workflow/container-scripts/run-eemt-workflow.py:34; sol/sol/run-workflow:169; rsun/rsun-core/src/types.rs:20; rsun/rsun-wasm/src/lib.rs:88; rsun/rsun-cli/src/main.rs:36 (doc string); rsun/rsun-py/src/lib.rs:92,99,173,180; pinaleno/scripts/run_pinaleno_solar.sh:21; scripts/run_seaz_solar.sh:20; rsun/validation/compare.sh:21; test-deployment.sh:155" },
+  { family = "radiation", text = "The VZJ paper (p. 6) and its Supplemental Material (pp. 2-4) state no Linke factor: the published S_topo came from the ArcGIS 10.0 routine under uniform clear sky (registry radiation.linke_turbidity_definition, source_notes)." },
+  { family = "radiation", text = "Gridded, published monthly Linke climatologies (e.g. SoDa / Remund et al. 2003) are not evaluated yet: follow-up work item 4 (follow-up.md)." },
+]
+options = [
+  { key = "A", formula = "linke_value default = 1.9 in every pipeline, the web form and API, the CLIs, the rsun crates (core, cli, py, wasm) and the docs; still overridable per run within [1.0, 8.0]", citation = "owner decision Q7 (2026-11-15); within the 1.5-2.3 mountain range of the r.sun manual table as quoted on the decision sheet (GRASS r.sun.md:194-203; table values not re-read here)" },
+  { key = "B", formula = "keep the default 3.0", citation = "legacy code; r.sun option default (r.sun.md:91-95)" },
+  { key = "C", formula = "replace the scalar default by a monthly (or gridded) Linke climatology", citation = "none evaluated yet (follow-up work item 4)" },
+]
+recommended = "A"
+rationale = "The owner chose 1.9 ('reset to 1.9') and asked for a separate search for gridded published Linke values and APIs. A lower turbidity raises beam and lowers diffuse clear-sky irradiance; global irradiance on a horizontal plane rises by about 7 to 17 percent at sea level depending on solar altitude (effect table)."
+output_change = "numeric"
+effect = [
+  { scenario = "horizontal plane, sea level, G0 = 1367 W m-2, h0 = 10 deg (m = 5.5414)", old = "beam 82.51, diffuse 45.63, global 128.14", new = "beam 121.56, diffuse 28.37, global 149.92", ratio_new_over_old = "beam 1.4732, diffuse 0.6217, global 1.1700", unit = "W m-2", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+  { scenario = "horizontal plane, sea level, h0 = 20 deg (m = 2.8972)", old = "beam 233.50, diffuse 71.61, global 305.11", new = "beam 301.20, diffuse 42.59, global 343.79", ratio_new_over_old = "beam 1.2899, diffuse 0.5947, global 1.1268", unit = "W m-2", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+  { scenario = "horizontal plane, sea level, h0 = 45 deg (m = 1.4121)", old = "beam 639.44, diffuse 104.57, global 744.02", new = "beam 744.05, diffuse 59.54, global 803.59", ratio_new_over_old = "beam 1.1636, diffuse 0.5694, global 1.0801", unit = "W m-2", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+  { scenario = "horizontal plane, sea level, h0 = 70 deg (m = 1.0636)", old = "beam 923.08, diffuse 108.89, global 1031.97", new = "beam 1041.99, diffuse 60.43, global 1102.42", ratio_new_over_old = "beam 1.1288, diffuse 0.5550, global 1.0683", unit = "W m-2", method = "eemt-validation-inputs/area-b/b1/sdr_new_effects.py (python3 -I, stdlib math), output in sdr_new_effects.log" },
+]
+effect_notes = "Instantaneous clear-sky values from the registry kernels (refraction, Kasten air mass, Rayleigh, beam transmittance, Tn and A1-A3); no raster run. Daily and monthly totals, S_i (a ratio of two r.sun runs) and downstream EEMT_TOPO change accordingly; the raster-level before/after is Area C's measurement."
+status = "approved"
+approved_option = "A"
+approved_by = "human:tyson-swetnam"
+approved_on = "2026-11-15"
+approval_note = "Owner's answer to decision-sheet question Q7 (Linke turbidity), 2026-11-15, recorded in owner-decisions.log: \"reset to 1.9, include a new task to find gridded published link turbidity values and APIs\". Applied as: default linke_value 1.9 everywhere (pipelines, web form, CLI, rsun defaults, docs), replacing 3.0; changes solar output. The gridded-Linke search is follow-up work item 4."
+owner_family = "radiation"
+related = [
+  "SDR-017",
+  "SDR-009",
+]
+
+[[decision]]
+id = "SDR-070"
+title = "Nodata and mask policy: one validity rule from DEM to EEMT (NaN inside the core, sentinels only at I/O, isfinite(dem), slope/aspect edge cells, Daymet -9999, warps with -srcnodata)"
+equations = [
+  "terrain.horn_dzdx",
+  "terrain.horn_dzdy",
+  "terrain.slope_from_gradient",
+  "terrain.aspect_compass",
+  "terrain.northness",
+  "horizon.height",
+  "radiation.daily_irradiation",
+  "climate.solar_index",
+  "climate.reference_elevation",
+  "time.monthly_sum",
+  "time.monthly_mean",
+  "support.daymet_grid_index",
+  "npp_eemt.npp_topo",
+  "water.twi",
+]
+evidence = [
+  { family = "area-c", text = "smoke-test-16 (scripts/eemt_smoke_test.py:82,96,214,249,379,392,436,448,1093): no raster nodata value is ever applied; validity is only 'dem > 0'; Daymet fill values and uncovered areas enter the arithmetic (verified)." },
+  { family = "area-c", text = "smoke-test-8 (scripts/eemt_smoke_test.py:545-578,641-643,755): the 1 km reference DEM does not cover the DEM; 15% of valid mcn_10m cells get NaN and silently receive EEMT_Trad = 0 (verified)." },
+  { family = "area-c", text = "smoke-test-10 (scripts/eemt_smoke_test.py:205-219,294,651): gdaldem edge nodata (-9999 degrees) is converted to -174.5 rad instead of being masked (verified)." },
+  { family = "area-c", text = "smoke-test-7, streaming-reports-4, daymet-pinaleno-2 (scripts/eemt_smoke_test.py:737-769; scripts/seaz_eemt_streaming.py:319-364; pinaleno/scripts/eemt_pinaleno_year.py:131-136,188,206-209,236-244): one NaN in an r.sun raster makes the domain-mean flat reference NaN and S_i is silently forced to 1 for the whole grid (verified)." },
+  { family = "area-c", text = "streaming-reports-14 (scripts/seaz_eemt_streaming.py:163-191,345-347,415-423): Daymet -9999 is bilinearly blended into valid cells and DEM pixels outside the NetCDF subset are filled with 0, then used as temperature and precipitation (verified)." },
+  { family = "area-c", text = "streaming-reports-16, streaming-reports-3 (scripts/seaz_eemt_streaming.py:84-107,277-286,340-424,464-499,539-571): sentinels in cached slope, aspect, TWI and dem_1km rasters are used arithmetically; NaN from solar rasters is never masked, so one NaN cell turns monthly statistics into nan (verified)." },
+  { family = "area-c", text = "sol-pipeline-10, sol-pipeline-11, streaming-reports-2 (sol/sol/rsun_prep.sh:114; sol/sol/rsun_day.sh:161-170; sol/sol/rsun.sh:172-176; scripts/run_seaz_solar.sh:39-67,140-153): r.sun is fed raw r.slope.aspect maps with a NULL one-cell frame; outputs are NULL on that frame and beside every DEM nodata cell, and in GRASS 8.3.2 daily mode the NULL frame disables afternoon cast shadows from western terrain across the whole raster (verified)." },
+  { family = "area-c", text = "eemt-pipeline-36 (eemt/eemt/rsun.sh:176,180; eemt/eemt/reemt.sh:157): the flat reference run masks slope/aspect with if(dem>0,0,null()), so cells at or below 0 m get NULL S_i and EEMT_Topo (verified); eemt-pipeline-v4 (eemt/eemt/reemt.sh:157-160,215-217): S_i has no guard where the flat sum is 0 or NULL (verified)." },
+  { family = "area-c", text = "eemt-pipeline-15 (eemt/eemt/parser.py:176-198): convert_opentopo forces -dstnodata nan on DEMs of any data type (verified)." },
+  { family = "area-c", text = "rsun-core-6, rsun-gpu-cuda-9 (rsun/rsun-core/src/lib.rs:56-63,75-86,141-146; rsun/rsun-cuda/src/lib.rs:175-177; rsun/rsun-gpu/src/buffers.rs:54-58): validity is built from the DEM only, so cells with nodata slope/aspect get glob_rad = NaN but insol_time = 0.0, and finite nodata sentinels are computed as real slopes (verified)." },
+  { family = "area-c", text = "rsun-core-11, rsun-gpu-cuda-13 (rsun/rsun-core/src/horizon.rs:56,98-102,133-137; rsun/rsun-cuda/src/kernels/horizon.cu:28,53): nodata cells are treated as elevation 0 in the horizon search (false horizons below sea level); the WGSL shader skips them (verified)." },
+  { family = "area-c", text = "rsun-frontends-V2 (rsun/rsun-py/src/lib.rs:14-25,80-93): the Python array API hard-codes NaN as nodata, so a finite sentinel (-9999) is computed as terrain (verified)." },
+  { family = "area-c", text = "daymet-pinaleno-11 (pinaleno/scripts/eemt_pinaleno_year.py:109-113,234): northness is built from sentinel values on the border ring (verified)." },
+  { family = "area-b", text = "Existing approved decisions this policy must stay consistent with: SDR-041 (period totals with missing days), SDR-009 (S_i reference), SDR-013 (NPP_topo floor), SDR-037 (rsun horizon nodata), SDR-046 (1 km reference elevation), SDR-064 (Daymet window)." },
+]
+options = [
+  { key = "A", formula = "(1) Core kernels (src/eemt_core) take float64 arrays with NaN as the only nodata: a non-finite input gives NaN for that cell, and kernels never substitute a value. (2) Sentinels exist only at I/O: readers map the band's declared nodata, Daymet -9999 and any value <= -9000 in Daymet fields to NaN; writers write Float32 GeoTIFFs with NaN and declare nodata = nan. (3) The DEM validity mask is isfinite(dem) (not dem > 0): cells at or below 0 m are valid. (4) Each product's mask is the AND of isfinite over every input it reads (DEM, slope, aspect, solar, insolation time, Daymet fields, 1 km reference DEM, TWI). (5) Slope and aspect for r.sun come from r.slope.aspect -e (edge cells computed), so r.sun sees no NULL frame; the flat reference run uses slope_value=0 aspect_value=0 with no dem > 0 mask; rsun builds validity from DEM, slope, aspect and latitude so glob_rad and insol_time are NaN together, and the horizon march skips nodata cells. (6) Daymet warps use gdalwarp -r bilinear -srcnodata -9999 -dstnodata nan on a grid whose extent is the DEM footprint expanded outward to whole Daymet cells (SDR-064); a DEM cell not covered by valid Daymet data is NaN, never 0. (7) Spatial statistics (the S_i flat reference, report statistics) use only finite valid cells; a non-finite or non-positive reference is an error, never a silent S_i = 1. (8) Missing days inside a period follow SDR-041.", citation = "Area C audit findings listed in evidence (verified); GDAL gdalwarp -srcnodata/-dstnodata; GRASS r.slope.aspect -e" },
+  { key = "B", formula = "as A, but keep dem > 0 as an extra validity condition (cells at or below 0 m are nodata, as in the legacy scripts)", citation = "legacy scripts (scripts/eemt_smoke_test.py, scripts/seaz_eemt_streaming.py)" },
+  { key = "C", formula = "as A, but compute slope/aspect without -e and accept the one-cell NULL frame (documented loss of the DEM border; buffer the DEM by one cell before processing)", citation = "sol-pipeline-10 fix alternative" },
+  { key = "D", formula = "as A, but output GeoTIFFs use a finite sentinel (-9999, declared as nodata) instead of NaN, for tools that mishandle NaN", citation = "none (compatibility choice)" },
+  { key = "E", formula = "no common policy: each script keeps its own masking (status quo)", citation = "legacy code" },
+]
+recommended = "A"
+rationale = "A removes every verified nodata defect class in one rule: sentinels never reach arithmetic (smoke-test-10, -16, streaming-reports-14, -16, rsun-frontends-V2), NaN is never averaged into a reference (smoke-test-7, streaming-reports-4, daymet-pinaleno-2), uncovered Daymet cells are NaN instead of 0 or silent EEMT = 0 (smoke-test-8, streaming-reports-14), low-lying cells stay valid (eemt-pipeline-36), and both rsun outputs agree on validity (rsun-core-6, rsun-gpu-cuda-9). r.slope.aspect -e also removes the GRASS 8.3.2 cast-shadow side effect of the NULL frame (sol-pipeline-11). B keeps the legacy loss of cells at or below 0 m; C keeps a one-cell loss and the shadow side effect unless the DEM is buffered; D trades NaN for a sentinel that every reader must then honour; E keeps the defects."
+output_change = "numeric"
+effect = [
+  { scenario = "mcn_10m smoke test, 1 km reference DEM coverage (smoke-test-8)", old = "15% of valid DEM cells get NaN reference elevation and EEMT_Trad = 0", new = "the reference grid covers the DEM; no valid cell is set to 0", method = "Area C audit, verified run (area-c/audit/smoke-test.verified.json)" },
+  { scenario = "any r.sun raster with one NaN cell inside the valid mask (smoke-test-7, streaming-reports-4, daymet-pinaleno-2)", old = "flat reference NaN, S_i = 1 everywhere (EEMT_Topo ignores topography)", new = "reference over finite cells; S_i varies with terrain", method = "Area C audit, verified runs" },
+  { scenario = "DEM border ring and cells beside DEM nodata (sol-pipeline-10, streaming-reports-2)", old = "radiation NULL/NaN on a one-cell frame; insol_time 0 in rsun", new = "edge cells computed by r.slope.aspect -e; rsun outputs NaN together only where an input is nodata", method = "Area C audit, verified runs" },
+  { scenario = "cells at or below 0 m elevation (eemt-pipeline-36)", old = "NULL S_i and EEMT_Topo", new = "valid values (option A); unchanged NULL under option B", method = "Area C audit, verified run" },
+  { scenario = "Daymet cells near the subset edge or with -9999 (streaming-reports-14)", old = "-9999 blended bilinearly into temperature/precipitation; uncovered cells read as 0", new = "NaN; the product is nodata there", method = "Area C audit, verified run" },
+]
+effect_notes = "Effects are taken from the Area C audit findings (verified status); no new raster run was made for this draft. Option A changes numbers only where the legacy code used sentinels, NaN-poisoned references or uncovered cells, plus the DEM border ring."
+status = "proposed"
+approved_option = ""
+approved_by = ""
+approved_on = ""
+owner_family = "area-b"
+owner_question = "Owner asked (Q10, 2026-11-15): \"come up with a nodata/mask policy\". This is the draft; it is not implemented before approval, except where an already approved decision requires it."
+related = [
+  "SDR-041",
+  "SDR-009",
+  "SDR-013",
+  "SDR-037",
+  "SDR-046",
+  "SDR-064",
 ]
 
 [[id_map]]

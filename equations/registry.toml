@@ -2046,6 +2046,9 @@ claim = 'model'
 name = 'Clear-sky beam transmittance with the air-mass-2 Linke turbidity factor'
 latex = '\tau_b = \exp\{-0.8662\,T_{LK}\,m\,\delta_R(m)\}'
 domain = 'T_LK in [1, 8]; m in (0, 40]'
+related_decisions = [
+  'SDR-069',
+]
 source_notes = 'Factor 0.8662 from Kasten 1996 (not read; recalled).'
 inventory = [
   'math-rust:radiation.beam',
@@ -2359,6 +2362,9 @@ claim = 'empirical'
 name = 'Diffuse transmission function Tn(T_LK)'
 latex = 'Tn(T_{LK}) = -0.015843 + 0.030543\,T_{LK} + 0.0003797\,T_{LK}^2'
 domain = 'T_LK in [1, 8] (Tn > 0 needs T_LK > 0.51541)'
+related_decisions = [
+  'SDR-069',
+]
 source_notes = 'ESRA origin (Scharmer & Greif 2000; Rigollier et al. 2000) not read: recalled.'
 inventory = [
   'math-rust:radiation.diffuse_transmission',
@@ -2423,6 +2429,9 @@ claim = 'empirical'
 name = "Raw coefficient A1' of the diffuse solar-altitude function"
 latex = "A_1' = 0.26463 - 0.061581\\,T_{LK} + 0.0031408\\,T_{LK}^2"
 domain = 'T_LK in [1, 8]'
+related_decisions = [
+  'SDR-069',
+]
 source_notes = 'Split out of the former composite row radiation.diffuse_altitude_coefficients (reconciliation, checker item). Eq. 24 re-read 2026-11-15. ESRA origin not read: recalled.'
 inventory = [
   'math-rust:radiation.diffuse_transmission',
@@ -2481,6 +2490,9 @@ claim = 'empirical'
 name = 'Guarded coefficient A1 of the diffuse solar-altitude function'
 latex = "A_1 = \\begin{cases} 0.0022/Tn(T_{LK}) & A_1'\\,Tn(T_{LK}) < 0.0022 \\\\ A_1' & \\text{otherwise} \\end{cases}"
 domain = 'T_LK in [1, 8] (Tn > 0 there); the guard is active for T_LK > 5.821229'
+related_decisions = [
+  'SDR-069',
+]
 source_notes = 'Split out of the former composite row radiation.diffuse_altitude_coefficients. The guard is the only branch of the coefficient set; threshold T_LK = 5.821229 by bisection (researcher E5b and checker agree). ESRA origin not read: recalled.'
 inventory = [
   'math-rust:radiation.diffuse_transmission',
@@ -2550,6 +2562,9 @@ claim = 'empirical'
 name = 'Coefficient A2 of the diffuse solar-altitude function'
 latex = 'A_2 = 2.04020 + 0.018945\,T_{LK} - 0.011161\,T_{LK}^2'
 domain = 'T_LK in [1, 8]'
+related_decisions = [
+  'SDR-069',
+]
 source_notes = 'Split out of the former composite row radiation.diffuse_altitude_coefficients. ESRA origin not read: recalled.'
 inventory = [
   'math-rust:radiation.diffuse_transmission',
@@ -2605,6 +2620,9 @@ claim = 'empirical'
 name = 'Coefficient A3 of the diffuse solar-altitude function'
 latex = 'A_3 = -1.3025 + 0.039231\,T_{LK} + 0.0085079\,T_{LK}^2'
 domain = 'T_LK in [1, 8]'
+related_decisions = [
+  'SDR-069',
+]
 source_notes = 'Split out of the former composite row radiation.diffuse_altitude_coefficients. ESRA origin not read: recalled.'
 inventory = [
   'math-rust:radiation.diffuse_transmission',
@@ -4542,6 +4560,7 @@ related_decisions = [
   'SDR-030',
   'SDR-022',
   'SDR-009',
+  'SDR-070',
 ]
 merge_hint = 'the W m-2 x h = Wh m-2 unit bridge is time.power_time_energy'
 inventory = [
@@ -4846,6 +4865,9 @@ claim = 'identity'
 name = 'Linke turbidity factor (definition)'
 latex = 'T_L = \frac{\delta_{atm}}{\delta_{clean}}'
 domain = 'T_L >= 1; r.sun and the web form accept [1, 8]; default 3.0'
+related_decisions = [
+  'SDR-069',
+]
 source_notes = 'Relabelled from primary-read to recalled in the reconciliation pass (checker item, re-read H&S p. 3 on 2026-11-15): the verbal definition is primary-read, the ratio formula is not printed in any source read. The VZJ paper (p. 6) and its Supplemental Material (pp. 2-4) state no atmospheric parameter at all (no Linke factor, transmissivity or diffuse proportion): the published S_topo came from the ArcGIS 10.0 routine under uniform clear sky.'
 inventory = [
   'math-docs:solar.linke',
@@ -5312,6 +5334,9 @@ claim = 'model'
 name = 'Horn (1981) west-to-east gradient from a 3x3 window'
 latex = 'p = \frac{(z_{NE} + 2 z_{E} + z_{SE}) - (z_{NW} + 2 z_{W} + z_{SW})}{8\,\Delta x}'
 domain = 'six finite elevations (the centre cell is not used); dx > 0 (east-west cell size, same length unit as z after zscale)'
+related_decisions = [
+  'SDR-070',
+]
 sources_additional = [
   { key = 'GRASS-r.slope.aspect', locator = 'OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.slope.aspect/main.c:811 (dx = ((c1+2c4+c7)-(c3+2c6+c9))/H, i.e. west minus east = -p) with H at main.c:436-437 (= 8*ew_res/zscale in a projected CRS) and the window sketch at main.c:438-454', verification = 'primary-read' },
   { key = 'GRASS-r.slope.aspect-manual', locator = "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.slope.aspect/r.slope.aspect.md:129-130 ('Horn's formula is used to find the first order derivatives in x and y directions')", verification = 'primary-read' },
@@ -5384,6 +5409,9 @@ claim = 'model'
 name = 'Horn (1981) south-to-north gradient from a 3x3 window'
 latex = 'q = \frac{(z_{NW} + 2 z_{N} + z_{NE}) - (z_{SW} + 2 z_{S} + z_{SE})}{8\,\Delta y}'
 domain = 'six finite elevations; dy > 0 (north-south cell size)'
+related_decisions = [
+  'SDR-070',
+]
 sources_additional = [
   { key = 'GRASS-r.slope.aspect', locator = 'OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.slope.aspect/main.c:812 (dy = ((c7+2c8+c9)-(c1+2c2+c3))/V, south minus north = -q) with V at main.c:436', verification = 'primary-read' },
   { key = 'gdaldem', locator = 'OSGeo/gdal tag v3.12.3 apps/gdaldem_lib.cpp:1355-1357 (south minus north, divided by nsres*yscale, where nsres is geotransform[5] and is negative for north-up rasters)', verification = 'primary-read' },
@@ -5516,6 +5544,9 @@ name = 'Slope angle from the gradient'
 latex = '\beta = \arctan\sqrt{p^2 + q^2}'
 domain = 'p, q finite reals; output in [0, pi/2) rad'
 decision = 'SDR-034'
+related_decisions = [
+  'SDR-070',
+]
 sources_additional = [
   { key = 'gdaldem', locator = 'OSGeo/gdal tag v3.12.3 apps/gdaldem_lib.cpp:1359-1364 (atan(sqrt(key)/8) in degrees; percent = 100*sqrt(key)/8)', verification = 'primary-read' },
   { key = 'SAGA-ta_morphometry', locator = 'saga-gis/saga-gis master saga-gis/src/tools/terrain_analysis/ta_morphometry/Morphometry.cpp:516-523 (Set_Gradient: atan(Slope), radians by default)', verification = 'primary-read' },
@@ -5597,6 +5628,9 @@ name = 'Aspect as compass azimuth of the downslope direction (clockwise from nor
 latex = 'c = \operatorname{atan2}(-p,\,-q) \bmod 2\pi'
 domain = '(p, q) != (0, 0); output in [0, 2 pi) rad ([0, 360) deg): 0 = north, 90 = east, 180 = south, 270 = west. Undefined on flat cells.'
 decision = 'SDR-021'
+related_decisions = [
+  'SDR-070',
+]
 sources_additional = [
   { key = 'gdaldem', locator = 'OSGeo/gdal tag v3.12.3 apps/gdaldem_lib.cpp:1421-1450 (GDALAspectAlg: dx = east - west, dy = south - north, NOT divided by the cell sizes; aspect = atan2(dy, -dx); flat -> dstNoData (0 with -zero_for_flat); azimuth mode: > 90 -> 450 - a else 90 - a; 360 -> 0). Same code in v3.11.5 at :1330-1365.', verification = 'primary-read' },
   { key = 'SAGA-ta_morphometry', locator = "saga-gis/saga-gis master saga-gis/src/tools/terrain_analysis/ta_morphometry/Morphometry.cpp:154-158 ('Starting with 0 for the North direction angles are increasing clockwise'), :537-546 and :769-784 (aspect = pi + atan2(q, p) with p = dz/dnorth, q = dz/deast; flat -> NoData; so north-facing is written as 2 pi, not 0)", verification = 'primary-read' },
@@ -5956,6 +5990,9 @@ name = 'Northness (north component of the unit surface normal)'
 latex = 'n = \cos(c)\,\sin(\beta) = \frac{-q}{\sqrt{1 + p^2 + q^2}}'
 domain = 'beta in [0, pi/2), c compass aspect in [0, 2 pi); gradient form: any real p, q (n = 0 on flat cells with no aspect needed). Range (-1, 1).'
 decision = 'SDR-012'
+related_decisions = [
+  'SDR-070',
+]
 sources_additional = [
   { key = 'SAGA-ta_morphometry', locator = "saga-gis/saga-gis master saga-gis/src/tools/terrain_analysis/ta_morphometry/Morphometry.cpp:160-164 and :527 (SAGA 'Northness' output is cos(aspect) alone: a different quantity with the same name)", verification = 'primary-read' },
   { key = 'S1', locator = "eemt-validation-inputs/INTERFACES.md 'Established by execution in S1': r.mapcalc trig takes degrees", verification = 'primary-read' },
@@ -6087,6 +6124,9 @@ name = 'Horizon height in one direction by marching along a ray'
 latex = '\tan H(\varphi) = \max\!\Big(0,\ \max_{k=1..K} \frac{z_k - z_0 - \kappa(L_k)}{L_k}\Big),\qquad H = \arctan(\tan H)'
 domain = 'K >= 0 samples along the ray, distances 0 < L_1 < ... < L_K, finite elevations; kappa(L) >= 0 is the Earth-curvature drop (0 in rsun). H in [0, pi/2).'
 decision = 'SDR-037'
+related_decisions = [
+  'SDR-070',
+]
 sources_additional = [
   { key = 'GRASS-r.horizon-manual', locator = "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.horizon/r.horizon.md:3 ('angular height of terrain horizon in radians'), :115-129 (method, Earth curvature), :134-135 ('All horizon values are positive (or zero)')", verification = 'primary-read' },
 ]
@@ -7520,6 +7560,7 @@ decision = 'SDR-018'
 related_decisions = [
   'SDR-041',
   'SDR-007',
+  'SDR-070',
 ]
 inventory = [
   'math-code:rsun.monthly_sum',
@@ -7622,6 +7663,7 @@ related_decisions = [
   'SDR-007',
   'SDR-009',
   'SDR-041',
+  'SDR-070',
 ]
 inventory = [
   'math-code:daymet.monthly_agg',
@@ -9803,6 +9845,7 @@ decision = 'SDR-009'
 related_decisions = [
   'SDR-017',
   'SDR-015',
+  'SDR-070',
 ]
 inventory = [
   'math-code:topo.Si',
@@ -12220,6 +12263,7 @@ domain = 'B_k = fine-DEM cells inside 1-km climate cell k (non-empty); w_k(x) >=
 decision = 'SDR-046'
 related_decisions = [
   'SDR-010',
+  'SDR-070',
 ]
 inventory = [
   'math-code:lapse.tmin_tmax_loc',
@@ -12572,6 +12616,7 @@ domain = 'n_days in {1, 28, 29, 30, 31} (or any positive number of days); PET_H 
 decision = 'SDR-007'
 related_decisions = [
   'SDR-042',
+  'SDR-068',
 ]
 sources_additional = [
   { key = 'VZJ2015Supp', locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.8: 'For EEMT_TRAD a monthly PET_H value for each pixel was calculated as' the daily-form kernel; no period factor is printed (SDR-007 option S)", verification = 'primary-read' },
@@ -12645,6 +12690,7 @@ related_decisions = [
   'SDR-047',
   'SDR-042',
   'SDR-024',
+  'SDR-068',
 ]
 sources_additional = [
   { key = 'LOICZ', locator = "page cited at eemt/eemt/reemt.sh:147, image Image12.gif: 'E = 2.1 H_t^2 e_s/(T_t + 273.2)', E in mm day-1, e_s in kPa, H_t 'average number of daylight hours per day', 'Following Haith and Shoemaker (1987)'; 'On days when T_t <= 0, Haith and Shoemaker set E=0'", verification = 'secondary-read' },
@@ -13276,6 +13322,7 @@ related_decisions = [
   'SDR-049',
   'SDR-042',
   'SDR-051',
+  'SDR-068',
 ]
 sources_additional = [
   { key = 'VZJ2015', locator = "p.7: 'PET was calculated using a Penman-Montieth approach to estimate pan evaporation (see Supplemental Material)' incorporating 'solar radiation, temperature, wind speed, and vapor pressure deficit'", verification = 'primary-read' },
@@ -14252,6 +14299,7 @@ related_decisions = [
   'SDR-008',
   'SDR-042',
   'SDR-047',
+  'SDR-068',
 ]
 source_notes = "PET_pm is the Penman-Monteith pan-evaporation estimate, now primary-read in Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.2: PET_pm = [Delta(R_n - G) + rho_a c_p (e_s - e_a)/r_a] / [lambda(Delta + gamma)], labelled '(m s-1)', with G = 0 and 'The R_n was set equal to zero for any portions of the landscape with negative values prior to calculating PET_pm' (p.3), e_a from relative humidity times the mean saturation vapour pressure (p.3), r_a from Supplemental Material p.3 Eq.3 (open water). Consequence for this row: under the published chain PET_pm >= 0 by construction (property W2), so the kernel's PET >= 0 domain is met by the published method; the negative PET_topo values seen in the legacy code come from its defects (pet SDR-008), not from the method. The symmetric closed form is not printed in the paper; it is an algebraic consequence (property E) and is recommended as the documented guard-free statement. The paper prints no PPT = 0 case. The supplement says nothing about the Budyko step itself (pp. 2-4 read)."
 inventory = [
@@ -14477,6 +14525,7 @@ related_decisions = [
   'SDR-052',
   'SDR-042',
   'SDR-047',
+  'SDR-068',
 ]
 source_notes = "The max(0, .) is the reading of 'precipitation greater than or equal to ET_p' and 'months of P_eff'; no paper prints the max explicitly. doi:10.5194/hess-16-725-2012 p. 728 prints 'P_eff = PPT - PET [kg m-2 s-1]' (read). doi:10.2136/vzj2014.07.0102 p. 7 and p. 9: EEMT_TRAD uses 'the difference between monthly precipitation and potential evapotranspiration' with PET from Hamon's equation; p. 8 gives the clamp explicitly only for the TOPO-VEG variant ('For any months of AET_pm > PPT, we assumed that AET was equivalent to PPT and P_eff was set equal to zero'). The PET model and the legacy '*10' factor belong to the pet family (SDR-007). Supplement (reconciliation): the EEMT_TRAD PET is now primary-read in Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.8: 'a monthly PET_H value for each pixel was calculated as PET_H = 2.1 H^2 e_s/(T_i + 273.2)', labelled '(m s-1)', H daylight hours for the month and latitude, T_i the mean locally modified temperature, e_s the mean of e_s(T_max) and e_s(T_min) with e_s = 0.6108 exp(12.27 T/(T + 237.3)) as printed (FAO-56 Eq. 11 and every code copy: 17.27; SDR-NEW-water-4). Evaluated as mm per day with H in hours and multiplied by the days of the month, it gives plausible values (101 mm in July at 2512 m, water.final.effects.py); read literally as m s-1 it does not (SDR-NEW-water-3). The supplement prints no clamp for the TRAD difference either; Table S1 (p.7) lists Peff_TRAD as its own quantity."
 inventory = [
@@ -14629,6 +14678,7 @@ domain = 'a > 0 in METRES (specific catchment area), 0 < beta < pi/2 (local slop
 decision = 'SDR-016'
 related_decisions = [
   'SDR-011',
+  'SDR-070',
 ]
 source_notes = "Also restated in tool documentation read this session: OSGeo/grass 8.5.0 raster/r.watershed/front/r.watershed.md:92-98 (tci = ln(alpha / tan(beta)), alpha 'the cumulative upslope area draining through a point per unit contour length', negative if alpha/tan(beta) < 1) and SAGA TopographicIndices.cpp:71 ('TWI = ln(SCA / tan(Beta))'). The paper states beta 'in degrees'; that is the unit of the slope raster, the tangent is of the angle."
 inventory = [
@@ -16005,6 +16055,7 @@ decision = 'SDR-002'
 related_decisions = [
   'SDR-047',
   'SDR-007',
+  'SDR-068',
 ]
 source_notes = "Rasmussen2005 writes 'greater than or equal to'; the later papers write PPT > PET. No paper zeroes NPP for months with T <= 0 (VZJ p. 8, re-read 2026-11-15, prints no temperature clamp). PET: Thornthwaite in 2005/2012/2013/2016; in VZJ 2015 the EEMT_TRAD PET is Hamon's PET_H, now primary-read: Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.8, PET_H = 2.1 H^2 e_s/(T_i + 273.2), H = daylight hours for the month and latitude, e_s = mean of e_s(T_max) and e_s(T_min) with e_s = 0.6108 exp(12.27 T/(T + 237.3)) as printed, unit label '(m s-1)'. The coefficient 12.27 (FAO-56: 17.27) and the unit label change which months are wet; see SDR-NEW-npp_eemt-5 (npp_eemt effect) and the pet family's SDR-007 (the PET formula itself)."
 inventory = [
@@ -16088,6 +16139,7 @@ related_decisions = [
   'SDR-012',
   'SDR-003',
   'SDR-054',
+  'SDR-070',
 ]
 source_notes = "Attribution: the regression is Rasmussen et al. (VZJ) Eq. 11, 'an empirical function fit to NPP data presented by Whittaker and Niering (1975)'. Whittaker and Niering supplied the data, not the equation; their paper is not in pdfs/ and was not read. The response is ABOVEGROUND NPP, whereas the Lieth model gives total NPP."
 inventory = [
@@ -16614,6 +16666,7 @@ related_decisions = [
   'SDR-007',
   'SDR-015',
   'SDR-047',
+  'SDR-068',
 ]
 source_notes = "This is npp_eemt.e_ppt composed with npp_eemt.delta_t and the traditional effective precipitation P_eff = PPT - PET (water family). Rasmussen 2005 p. 1268 alone is ambiguous about the subtraction: it defines P_eff as 'the amount of precipitation (P_eff) greater than or equal to potential evapotranspiration (ET_p)', which can also be read as all precipitation of the months with P >= ET_p; the later papers and VZJ p. 7 (describing the 2005 method) print the difference, so the difference is used. The PET model and the legacy '*10' factor are decided in the pet family (SDR-007); the supplement's printed Hamon form (12.27 coefficient, H^2, unit label) and its effect on this row are in SDR-NEW-npp_eemt-5."
 inventory = [
@@ -19995,6 +20048,9 @@ name = 'Daymet V4 North America 1 km grid: cell index of a projected coordinate'
 latex = 'col = \left\lfloor \frac{x - x_0}{1000} + \frac12 \right\rfloor,\quad row = \left\lfloor \frac{y_0 - y}{1000} + \frac12 \right\rfloor,\qquad x_0 = -4560250\ \mathrm{m},\ y_0 = 4984000\ \mathrm{m}'
 domain = 'x, y in Daymet LCC metres; 0 <= col <= 7813, 0 <= row <= 8074. (x_0, y_0) is the CENTRE of cell (0, 0); cell centres are x_0 + 1000 col and y_0 - 1000 row.'
 decision = 'SDR-064'
+related_decisions = [
+  'SDR-070',
+]
 inventory = [
   'math-code:daymet.grid_index',
 ]
