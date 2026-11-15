@@ -4,5 +4,7 @@ import EEMTKernel.Elem
 import EEMTKernel.FloatInst
 import EEMTKernel.Solar.Conventions
 import EEMTKernel.NppEemt
+import EEMTKernel.Climate
+import EEMTKernel.ClimateLegacy
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
