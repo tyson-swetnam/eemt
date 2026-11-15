@@ -18,7 +18,7 @@ verification_labels_in_use = [
   'recalled',
   'unsourced',
 ]
-verification_labels_note = 'The families use primary-read | secondary-read | recalled | unsourced; the design (section 2) lists primary-read | secondary-in-repo | secondary | unverified. Not translated here: the vocabulary is an open question for the owner (README).'
+verification_labels_note = 'Owner decision 2026-11-15 (decision sheet Q10, "verification label can use the same labels as family"): the vocabulary is primary-read | secondary-read | recalled | unsourced. The design (section 2) labels primary-read | secondary-in-repo | secondary | unverified are not used.'
 
 [[equation]]
 id = 'solar.day_angle'
