@@ -9,3 +9,11 @@ import EEMTVerify.Units.SI
 import EEMTVerify.Units.Temperature
 import EEMTVerify.Solar.Conventions
 import EEMTVerify.NppEemt.LiethTemp
+import EEMTVerify.Pet.Bridges
+import EEMTVerify.Pet.Hamon
+import EEMTVerify.Pet.Aero
+import EEMTVerify.Pet.Radiation
+import EEMTVerify.Pet.Penman
+import EEMTVerify.Pet.Docs
+import EEMTVerify.Pet.Legacy
+import EEMTVerify.Pet.Units
