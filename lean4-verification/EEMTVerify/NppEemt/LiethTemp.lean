@@ -1,8 +1,6 @@
 -- SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
 -- SPDX-License-Identifier: BSD-3-Clause
-import EEMTVerify.RealInst
-import EEMTVerify.Units.SI
-import EEMTVerify.Units.Temperature
+import EEMTVerify.NppEemt.Common
 /-!
 # `npp_eemt.lieth_temp`: Lieth (Miami) temperature-limited NPP
 
@@ -101,5 +99,101 @@ that is `nppTemp T / 1000 / (365 · 86400)` kg m⁻² s⁻¹. -/
   simp only [nppTempQ, Units.AbsTemp.toCelsius_ofCelsius, Units.Qty.of_si, Units.gPerM2PerYr,
     Units.Unit.div_factor, Units.Unit.mul_factor, Units.gram, Units.meter, Units.year365]
   ring
+
+/-! ## Documented forms (SDR-001 options B and C) -/
+
+/-- The point where the misprinted denominator `1 - exp(1.315 - 0.119 T)` vanishes. -/
+noncomputable def nppTempT0 : ℝ := 1.315 / 0.119
+
+@[eemt_bridge] theorem Doc.nppTempMinus_real (T : ℝ) :
+    Doc.nppTempMinus T = 3000 / (1 - Real.exp (1.315 - 0.119 * T)) := by
+  show (3000.0 : ℝ) / (1.0 - Real.exp (1.315 - 0.119 * T)) = _; norm_num
+
+@[eemt_bridge] theorem Doc.nppTempOneMinus_real (T : ℝ) :
+    Doc.nppTempOneMinus T = 3000 * (1 - Real.exp (1.315 - 0.119 * T)) := by
+  show (3000.0 : ℝ) * (1.0 - Real.exp (1.315 - 0.119 * T)) = _; norm_num
+
+@[eemt_helper] theorem nppTemp_arg_pos {T : ℝ} (hT : T < nppTempT0) : 0 < 1.315 - 0.119 * T := by
+  unfold nppTempT0 at hT
+  rw [lt_div_iff₀ (by norm_num)] at hT
+  linarith
+
+@[eemt_helper] theorem nppTemp_arg_neg {T : ℝ} (hT : nppTempT0 < T) : 1.315 - 0.119 * T < 0 := by
+  unfold nppTempT0 at hT
+  rw [div_lt_iff₀ (by norm_num)] at hT
+  linarith
+
+/-- E (refutation of docs/workflows/index.md:110 and the VZJ p. 8 misprint), part 1: the
+denominator of `3000 / (1 - exp(1.315 - 0.119 T))` is zero at `T0 = 1.315 / 0.119`. -/
+theorem nppTempMinus_denom_zero : 1 - Real.exp (1.315 - 0.119 * nppTempT0) = 0 := by
+  have : (1.315 : ℝ) - 0.119 * nppTempT0 = 0 := by unfold nppTempT0; norm_num
+  rw [this, Real.exp_zero]; norm_num
+
+/-- E, part 2: the misprinted form is negative below `T0`. -/
+theorem nppTempMinus_neg {T : ℝ} (hT : T < nppTempT0) : Doc.nppTempMinus T < 0 := by
+  rw [Doc.nppTempMinus_real]
+  have h1 : 1 < Real.exp (1.315 - 0.119 * T) := Real.one_lt_exp_iff.mpr (nppTemp_arg_pos hT)
+  exact div_neg_of_pos_of_neg (by norm_num) (by linarith)
+
+/-- E, part 3: the misprinted form exceeds the asymptote 3000 above `T0`. -/
+theorem nppTempMinus_gt_3000 {T : ℝ} (hT : nppTempT0 < T) : 3000 < Doc.nppTempMinus T := by
+  rw [Doc.nppTempMinus_real]
+  have h1 : Real.exp (1.315 - 0.119 * T) < 1 := Real.exp_lt_one_iff.mpr (nppTemp_arg_neg hT)
+  have h2 := Real.exp_pos (1.315 - 0.119 * T)
+  rw [lt_div_iff₀ (by linarith)]
+  nlinarith
+
+/-- E: the misprinted form differs from the kernel at every real `T` (at `T0` Lean's `x / 0 = 0`
+gives 0, the kernel 1500). -/
+@[eemt_divergence] theorem nppTempMinus_ne (T : ℝ) : Doc.nppTempMinus T ≠ nppTemp T := by
+  rcases lt_trichotomy T nppTempT0 with h | h | h
+  · exact ne_of_lt ((nppTempMinus_neg h).trans (nppTemp_pos T))
+  · subst h
+    rw [Doc.nppTempMinus_real, nppTempMinus_denom_zero, div_zero]
+    exact (nppTemp_pos _).ne
+  · exact ne_of_gt ((nppTemp_lt_3000 T).trans (nppTempMinus_gt_3000 h))
+
+/-- E (refutation of docs/api/parameters.md:308): `3000 (1 - exp(1.315 - 0.119 T))` lies strictly
+below the kernel for every real `T`. -/
+@[eemt_divergence] theorem nppTempOneMinus_lt (T : ℝ) : Doc.nppTempOneMinus T < nppTemp T := by
+  rw [Doc.nppTempOneMinus_real, nppTemp_real]
+  have he := Real.exp_pos (1.315 - 0.119 * T)
+  rw [lt_div_iff₀ (by positivity)]
+  nlinarith [sq_pos_of_pos he]
+
+/-- E: and it is negative below `T0`. -/
+theorem nppTempOneMinus_neg {T : ℝ} (hT : T < nppTempT0) : Doc.nppTempOneMinus T < 0 := by
+  rw [Doc.nppTempOneMinus_real]
+  have h1 : 1 < Real.exp (1.315 - 0.119 * T) := Real.one_lt_exp_iff.mpr (nppTemp_arg_pos hT)
+  nlinarith
+
+/-! ## Legacy guard (`eemt/eemt/reemt.sh:199`, SDR-002) -/
+
+@[eemt_bridge] theorem Legacy.nppTradReemt_real (tmean tmax tmin : ℝ) :
+    Legacy.nppTradReemt tmean tmax tmin =
+      if 0 < tmean then 3000 / (1 + Real.exp (1.315 - 0.119 * (tmax + tmin) / 2)) else 0 := by
+  show (if (0.0 : ℝ) < tmean then
+      (3000.0 : ℝ) / (1.0 + Real.exp (1.315 - 0.119 * (tmax + tmin) / 2.0)) else 0.0) = _
+  norm_num
+
+/-- X: with `tmean = (tmax + tmin)/2`, the legacy line is `if T > 0 then nppTemp T else 0`. -/
+@[eemt_divergence] theorem nppTradReemt_eq (tmax tmin : ℝ) :
+    Legacy.nppTradReemt ((tmax + tmin) / 2) tmax tmin =
+      if 0 < (tmax + tmin) / 2 then nppTemp ((tmax + tmin) / 2) else 0 := by
+  rw [Legacy.nppTradReemt_real, nppTemp_real]
+  have : (1.315 : ℝ) - 0.119 * (tmax + tmin) / 2 = 1.315 - 0.119 * ((tmax + tmin) / 2) := by ring
+  rw [this]
+
+/-- X: the legacy guard agrees with the kernel on `T > 0` and is 0 (while `nppTemp T > 0`) on
+`T ≤ 0`; it jumps at `T = 0` (no continuity is claimed). -/
+@[eemt_divergence] theorem nppTradReemt_guard (tmax tmin : ℝ) :
+    (0 < (tmax + tmin) / 2 →
+        Legacy.nppTradReemt ((tmax + tmin) / 2) tmax tmin = nppTemp ((tmax + tmin) / 2)) ∧
+      ((tmax + tmin) / 2 ≤ 0 →
+        Legacy.nppTradReemt ((tmax + tmin) / 2) tmax tmin = 0 ∧
+          0 < nppTemp ((tmax + tmin) / 2)) := by
+  rw [nppTradReemt_eq]
+  refine ⟨fun h => by simp only [h, ↓reduceIte],
+    fun h => ⟨by simp only [not_lt.mpr h, ↓reduceIte], nppTemp_pos _⟩⟩
 
 end EEMT

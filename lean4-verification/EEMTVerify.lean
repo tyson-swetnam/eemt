@@ -8,4 +8,9 @@ import EEMTVerify.Units.Qty
 import EEMTVerify.Units.SI
 import EEMTVerify.Units.Temperature
 import EEMTVerify.Solar.Conventions
+import EEMTVerify.NppEemt.Common
 import EEMTVerify.NppEemt.LiethTemp
+import EEMTVerify.NppEemt.LiethPrecip
+import EEMTVerify.NppEemt.NppTrad
+import EEMTVerify.NppEemt.NppTopo
+import EEMTVerify.NppEemt.NppCanopy
