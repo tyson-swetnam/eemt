@@ -1,0 +1,74 @@
+-- SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+-- SPDX-License-Identifier: BSD-3-Clause
+import EEMTKernel.Elem
+/-!
+# External-tool forms of the terrain kernels (cross-implementation statements)
+
+Transcriptions of how GRASS r.slope.aspect (tag 8.5.0, commit 8d6ceba2) and gdaldem (GDAL tag
+v3.12.3) write the same relations, from the source locators recorded in the registry rows
+`terrain.horn_dzdx`, `terrain.horn_dzdy`, `terrain.slope_from_gradient`, `terrain.aspect_ccw_east`
+and `terrain.curvature_profile_tangential` (each primary-read there). They are not canonical
+kernels and have no reference vectors; `EEMTVerify.TerrainHorizon.*` proves how they relate to the
+canonical kernels. Window cells as in r.slope.aspect main.c:438-454: c1 NW, c2 N, c3 NE, c4 W,
+c5 centre, c6 E, c7 SW, c8 S, c9 SE.
+-/
+namespace EEMT.Terrain
+variable {α : Type} [Elem α]
+
+namespace Grass
+
+/-- r.slope.aspect main.c:811: `dx = ((c1 + 2 c4 + c7) - (c3 + 2 c6 + c9)) / H`, `H = 8 ew_res`
+(projected CRS, zscale 1): west minus east. -/
+def dx (c1 c3 c4 c6 c7 c9 H : α) : α := ((c1 + 2.0 * c4 + c7) - (c3 + 2.0 * c6 + c9)) / H
+
+/-- r.slope.aspect main.c:812: `dy = ((c7 + 2 c8 + c9) - (c1 + 2 c2 + c3)) / V`, `V = 8 ns_res`:
+south minus north. -/
+def dy (c1 c2 c3 c7 c8 c9 V : α) : α := ((c7 + 2.0 * c8 + c9) - (c1 + 2.0 * c2 + c3)) / V
+
+/-- r.slope.aspect main.c:815-817: slope `atan √(dx² + dy²)` (written in degrees there; radians
+here). -/
+def slope (dx dy : α) : α := Elem.atan (Elem.sqrt (dx * dx + dy * dy))
+
+/-- r.slope.aspect main.c:875-890, aspect from GRASS's own `dx, dy`: `0` when `dx² + dy² = 0`
+(`slp_in_perc == 0`); `90` or `270` when `dx = 0` (`dy > 0` gives 90); otherwise
+`atan2(dy, dx)` in degrees, `≤ 0 ↦ + 360`. (`dx = 0` is written with two order tests: `Elem` has
+no decidable equality.) -/
+def aspect (dx dy : α) : α :=
+  if dx * dx + dy * dy ≤ 0.0 then 0.0
+  else if dx ≤ 0.0 then
+    (if 0.0 ≤ dx then (if 0.0 < dy then 90.0 else 270.0)
+     else (let a := Elem.atan2 dy dx * (180.0 / Elem.pi); if a ≤ 0.0 then a + 360.0 else a))
+  else (let a := Elem.atan2 dy dx * (180.0 / Elem.pi); if a ≤ 0.0 then a + 360.0 else a)
+
+/-- r.slope.aspect main.c:978-992 profile curvature from GRASS's (negated) derivatives:
+`(dxx dx² + 2 dxy dx dy + dyy dy²) / (g² (1 + g²)^{3/2})`. -/
+def pcurv (dx dy dxx dxy dyy : α) : α :=
+  (dxx * dx * dx + 2.0 * dxy * dx * dy + dyy * dy * dy) /
+    ((dx * dx + dy * dy) * ((1.0 + (dx * dx + dy * dy)) * Elem.sqrt (1.0 + (dx * dx + dy * dy))))
+
+/-- r.slope.aspect main.c:978-992 tangential curvature:
+`(dxx dy² - 2 dxy dx dy + dyy dx²) / (g² (1 + g²)^{1/2})`. -/
+def tcurv (dx dy dxx dxy dyy : α) : α :=
+  (dxx * dy * dy - 2.0 * dxy * dx * dy + dyy * dx * dx) /
+    ((dx * dx + dy * dy) * Elem.sqrt (1.0 + (dx * dx + dy * dy)))
+
+end Grass
+
+namespace Gdal
+
+/-- gdaldem slope (apps/gdaldem_lib.cpp:1351-1353): `dx = ((c1 + 2 c4 + c7) - (c3 + 2 c6 + c9)) /
+ewres` (west minus east; the 1/8 is applied later). -/
+def slopeDx (c1 c3 c4 c6 c7 c9 ewres : α) : α :=
+  ((c1 + 2.0 * c4 + c7) - (c3 + 2.0 * c6 + c9)) / ewres
+
+/-- gdaldem slope (apps/gdaldem_lib.cpp:1355-1357): `dy = ((c7 + 2 c8 + c9) - (c1 + 2 c2 + c3)) /
+nsres` (south minus north; `nsres` is the signed geotransform entry). -/
+def slopeDy (c1 c2 c3 c7 c8 c9 nsres : α) : α :=
+  ((c7 + 2.0 * c8 + c9) - (c1 + 2.0 * c2 + c3)) / nsres
+
+/-- gdaldem slope (apps/gdaldem_lib.cpp:1359-1364): `atan(√(dx² + dy²) / 8)` (degrees there;
+radians here). -/
+def slope (dx dy : α) : α := Elem.atan (Elem.sqrt (dx * dx + dy * dy) / 8.0)
+
+end Gdal
+end EEMT.Terrain
