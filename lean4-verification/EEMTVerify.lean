@@ -10,3 +10,4 @@ import EEMTVerify.Units.Temperature
 import EEMTVerify.Solar.Conventions
 import EEMTVerify.NppEemt.LiethTemp
 import EEMTVerify.Climate.Bridges
+import EEMTVerify.Climate.Temperature
