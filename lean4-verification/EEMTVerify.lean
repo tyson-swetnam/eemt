@@ -13,3 +13,4 @@ import EEMTVerify.BiomassSupport.Common
 import EEMTVerify.BiomassSupport.Allometry
 import EEMTVerify.BiomassSupport.Energy
 import EEMTVerify.BiomassSupport.Process
+import EEMTVerify.BiomassSupport.Thermo
