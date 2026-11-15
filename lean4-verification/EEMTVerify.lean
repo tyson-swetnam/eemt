@@ -12,3 +12,5 @@ import EEMTVerify.NppEemt.LiethTemp
 import EEMTVerify.Water.Bridges
 import EEMTVerify.Water.Lemmas
 import EEMTVerify.Water.Budyko
+import EEMTVerify.Water.Peff
+import EEMTVerify.Water.Rain
