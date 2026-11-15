@@ -11,3 +11,5 @@ import EEMTVerify.Solar.Conventions
 import EEMTVerify.NppEemt.LiethTemp
 import EEMTVerify.Climate.Bridges
 import EEMTVerify.Climate.Temperature
+import EEMTVerify.Climate.Vapour
+import EEMTVerify.Climate.Humidity
