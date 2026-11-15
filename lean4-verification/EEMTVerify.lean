@@ -12,3 +12,5 @@ import EEMTVerify.NppEemt.LiethTemp
 import EEMTVerify.TerrainHorizon.Gradient
 import EEMTVerify.TerrainHorizon.Slope
 import EEMTVerify.TerrainHorizon.Aspect
+import EEMTVerify.TerrainHorizon.Northness
+import EEMTVerify.TerrainHorizon.Curvature
