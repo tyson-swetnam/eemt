@@ -15,3 +15,6 @@ import EEMTVerify.Water.Budyko
 import EEMTVerify.Water.Peff
 import EEMTVerify.Water.Rain
 import EEMTVerify.Water.Twi
+import EEMTVerify.Water.Mcwi
+import EEMTVerify.Water.Legacy
+import EEMTVerify.Water.Units
