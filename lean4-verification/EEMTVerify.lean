@@ -9,3 +9,6 @@ import EEMTVerify.Units.SI
 import EEMTVerify.Units.Temperature
 import EEMTVerify.Solar.Conventions
 import EEMTVerify.NppEemt.LiethTemp
+import EEMTVerify.TerrainHorizon.Gradient
+import EEMTVerify.TerrainHorizon.Slope
+import EEMTVerify.TerrainHorizon.Aspect
