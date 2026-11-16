@@ -30592,9 +30592,10 @@
       "domain": {
        "t_degC": [
         -60.0,
-        60.0
+        330.0
        ]
       },
+      "domain_note": "The documented form max(0, t - 273.15) is applied to Daymet temperatures in degC (-60..60), where it is always 0; the oracle's domain extends to 330 so that the vectors exercise the threshold 273.15 and the non-zero branch (review B3b: with t in {-60, 0, 25, 60} only, a consumer returning 0 everywhere passed).",
       "inputs": [
        "t_degC"
       ],

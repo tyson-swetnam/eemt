@@ -309,6 +309,7 @@ def whToJSpec : Spec where
   cases := #[
     mcase "zero" "anchor" [0.0], mcase "one" "anchor" [1.0],
     mcase "daily_glob_rad" "interior" [6543.21], mcase "negative" "interior" [-12.5],
+    mcase "mcn_day151_sdr022" "regression" [8780.8],
     mcase "lower" "boundary" [-10000000.0], mcase "upper" "boundary" [10000000.0]]
 
 def jToMJSpec : Spec where
@@ -333,6 +334,7 @@ def whToMJSpec : Spec where
   cases := #[
     mcase "zero" "anchor" [0.0], mcase "one" "interior" [1.0],
     mcase "daily_glob_rad" "interior" [6543.21], mcase "annual_sum" "interior" [2000000.0],
+    mcase "mcn_annual_sdr022" "regression" [2235276.0],
     mcase "lower" "boundary" [-10000000.0], mcase "upper" "boundary" [10000000.0]]
 
 def depthToArealMassSpec : Spec where
@@ -358,6 +360,7 @@ def mmToMSpec : Spec where
   exact := true
   eval := fun xs => #[mmToM xs[0]!]
   cases := #[mcase "zero" "anchor" [0.0], mcase "one_mm" "interior" [1.0],
+    mcase "peff_100mm_sdr038" "regression" [100.0],
     mcase "annual_precip" "interior" [650.0], mcase "negative" "interior" [-3.5],
     mcase "lower" "boundary" [-100000.0], mcase "upper" "boundary" [100000.0]]
 
@@ -552,7 +555,10 @@ def legacyDeltaTSpec : Spec where
   exact := true
   eval := fun xs => #[Legacy.docsDeltaT xs[0]!]
   cases := #[mcase "pipeline_low" "boundary" [-60.0], mcase "freezing" "interior" [0.0],
-    mcase "warm_sdr006" "regression" [25.0], mcase "pipeline_high" "boundary" [60.0]]
+    mcase "warm_sdr006" "regression" [25.0], mcase "pipeline_high" "interior" [60.0],
+    mcase "below_threshold_273" "guard" [273.0], mcase "at_threshold_273_15" "guard" [273.15],
+    mcase "above_threshold_273_16" "guard" [273.16], mcase "nonzero_branch_300" "interior" [300.0],
+    mcase "domain_upper_330" "boundary" [330.0]]
 
 def legacyMonthFluxSpec : Spec where
   id := "time.period_total_to_flux"
