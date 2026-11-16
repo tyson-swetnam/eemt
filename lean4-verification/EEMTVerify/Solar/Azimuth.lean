@@ -98,7 +98,7 @@ theorem azimuthFromVector_axes {a : ℝ} (ha : 0 < a) :
 
 /-- X (SDR-021 A, the two sign conventions): r.sun's own azimuth computation
 (`azimuthFromVector` of `(L_x, L_y)`, rsunlib.c:223-237) fed GRASS-internal signs
-(`AstroAngles.toGrass`: latitude and declination negated, main.c:1916-1917 and 2126) equals the
+(`AstroAngles.toGrass`: latitude and declination negated, main.c:1935-1936 and 2126) equals the
 canonical compass azimuth `solarAzimuth` of the astronomical angles. With astronomical signs the
 same computation is `Legacy.Rsun.solarAzimuth` (see `rsun_solarAzimuth_divergence`). -/
 theorem grassSigns_solarAzimuth (a : AstroAngles ℝ) (T : ℝ) :

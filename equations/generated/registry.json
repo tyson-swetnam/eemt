@@ -21770,7 +21770,7 @@
      "docs/algorithms/rsun-rust-implementation.md:93",
      "rsun/README.md:194",
      "docs/superpowers/plans/2026-03-22-rsun-core.md:408 (code copy)",
-     "lean4-verification/generate_report.py:696-700 (report: solarAltitude_bounded)"
+     "lean4-verification/generate_report.py:701-705 (report: solarAltitude_bounded)"
     ],
     "status": "pending"
    },
@@ -21839,15 +21839,15 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:77",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:193",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:75",
+    "rsun/rsun-core/src/solar.rs:81",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:197",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:79",
     "notebooks/01_background/02_solar_topography.ipynb#cell4:L68-71",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:191-211 (test oracle: altitude in [-pi/2, pi/2] at 5 points)",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:213-237 (test oracle: noon altitude is the daily maximum)"
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:195-215 (test oracle: altitude in [-pi/2, pi/2] at 5 points)",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:217-241 (test oracle: noon altitude is the daily maximum)"
    ],
    "name": "Solar altitude (elevation) angle",
-   "notes": "Float vs Real: rsun CPU calls asin with no clamp (solar.rs:77), WGSL and CUDA clamp to [-1, 1]. Over the reals the clamp is the identity; in floating point the unclamped argument can exceed 1 by rounding and return NaN, so reference vectors should keep exact-zenith cases guarded. GRASS degenerate branch (|C31| < 1e-4 and sin h0 <= -1e-4): altitude is set to 0 and the function returns early (rsunlib.c:199-217).",
+   "notes": "Float vs Real: rsun CPU calls asin with no clamp (solar.rs:81), WGSL and CUDA clamp to [-1, 1]. Over the reals the clamp is the identity; in floating point the unclamped argument can exceed 1 by rounding and return NaN, so reference vectors should keep exact-zenith cases guarded. GRASS degenerate branch (|C31| < 1e-4 and sin h0 <= -1e-4): altitude is set to 0 and the function returns early (rsunlib.c:199-217).",
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -22038,12 +22038,12 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:79-88",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:195-202",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:77-84"
+    "rsun/rsun-core/src/solar.rs:83-92",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:199-206",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:81-88"
    ],
    "name": "Solar azimuth from the horizontal sun vector (r.sun solarAzimuth)",
-   "notes": "Reference direction follows the sign convention of Ly. GRASS-internal signs (canonical, recommended in SDR-021): A0 is the compass azimuth, 0 = North, clockwise (East = pi/2, South = pi). Astronomical signs (rsun today): 0 = South, increasing toward East (East = pi/2, North = pi). Examples at 32.5 N: day 355 09:00 gives 136.52 deg (GRASS) vs 43.48 deg (rsun); solar noon gives 180 vs 0. The function jumps between 0 and just under 2*pi where Lx changes sign with Ly > 0: that is at solar noon in the rsun convention and only when the sun crosses due north in the GRASS convention. Float vs Real: rsun CPU does not clamp the acos argument (solar.rs:81); WGSL and CUDA do.",
+   "notes": "Reference direction follows the sign convention of Ly. GRASS-internal signs (canonical, recommended in SDR-021): A0 is the compass azimuth, 0 = North, clockwise (East = pi/2, South = pi). Astronomical signs (rsun today): 0 = South, increasing toward East (East = pi/2, North = pi). Examples at 32.5 N: day 355 09:00 gives 136.52 deg (GRASS) vs 43.48 deg (rsun); solar noon gives 180 vs 0. The function jumps between 0 and just under 2*pi where Lx changes sign with Ly > 0: that is at solar noon in the rsun convention and only when the sun crosses due north in the GRASS convention. Float vs Real: rsun CPU does not clamp the acos argument (solar.rs:85); WGSL and CUDA do.",
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -22169,7 +22169,7 @@
     "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [
      {
-      "reason": "false (differs by pi); this is the notebook defect recorded in SDR-NEW-solar-1",
+      "reason": "false (differs by pi); this is the notebook defect recorded in SDR-026",
       "statement": "A_nb equals the compass azimuth"
      }
     ],
@@ -22217,9 +22217,6 @@
    ],
    "name": "Solar azimuth, atan2 form used in the teaching notebook (South-origin, West positive)",
    "notes": "Scaling by cos delta > 0 gives atan2(-Lx, Ly_south): the angle is measured from South, positive toward West. The notebook wraps it to [0, 360) and plots it on an axis labelled 0 = N, 90 = E, 180 = S, 270 = W (cell 6, L74-78), so the plotted sun path is rotated by 180 deg: lat 35, day 180, 12:00 prints 0.0 deg (true compass azimuth 180.0); 09:00 prints 274.29 (true 94.29); 15:00 prints 85.71 (true 265.71). Compass azimuth = (A_nb + pi) mod 2*pi. The error is not only in the plot: cell 8 combines A_nb with a compass aspect, so its slope factor for aspect a is the true factor for aspect a + 180 deg (radiation.nb_slope_radiation_factor).",
-   "old_ids_in_text_now": {
-    "SDR-NEW-solar-1": "SDR-026"
-   },
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -22470,8 +22467,8 @@
      "docs/superpowers/plans/2026-03-22-rsun-core.md:246",
      "docs/superpowers/plans/2026-03-22-rsun-core.md:335 (code copy inside declination)",
      "docs/superpowers/plans/2026-03-22-rsun-core.md:344 (code copy inside corrected_solar_constant)",
-     "lean4-verification/generate_report.py:617 (LaTeX string written into the PDF report; moved here from legacy)",
-     "lean4-verification/generate_report.py:624 (Rust code quoted in the report)"
+     "lean4-verification/generate_report.py:622 (LaTeX string written into the PDF report; moved here from legacy)",
+     "lean4-verification/generate_report.py:629 (Rust code quoted in the report)"
     ],
     "status": "pending"
    },
@@ -22536,13 +22533,13 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:13",
-    "rsun/rsun-core/src/solar.rs:20",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:17",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:25"
+    "rsun/rsun-core/src/solar.rs:17",
+    "rsun/rsun-core/src/solar.rs:24",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:21",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:29"
    ],
    "name": "Day angle",
-   "notes": "Other day-angle conventions exist and are NOT this row: Spencer/NOAA 2*pi*(doy-1)/365 (notebook), Sandia and FAO-56 2*pi*J/365, FAO-56 Eq. 33 2*pi*(J-81)/364, Cooper 360*(284+n)/365 degrees. The CUDA device copies are dead code (host passes precomputed values: rsun/rsun-cuda/src/lib.rs:229-232, rsun/rsun-gpu/src/pipeline.rs:102-104).",
+   "notes": "Other day-angle conventions exist and are NOT this row: Spencer/NOAA 2*pi*(doy-1)/365 (notebook), Sandia and FAO-56 2*pi*J/365, FAO-56 Eq. 33 2*pi*(J-81)/364, Cooper 360*(284+n)/365 degrees. The CUDA device copies are dead code (host passes precomputed values: rsun/rsun-cuda/src/lib.rs:233-236, rsun/rsun-gpu/src/pipeline.rs:106-108).",
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -22616,7 +22613,7 @@
     },
     "python": {
      "status": "pending",
-     "symbol": "eemt_core.equations:day_length (only if SDR-NEW-solar-3 option A is approved)"
+     "symbol": "eemt_core.equations:day_length (SDR-028 A, approved 2026-11-15)"
     },
     "rust": {
      "reason": "not-implemented",
@@ -22627,10 +22624,10 @@
    "docs": {
     "locations": [
      "docs/algorithms/rsun-rust-implementation.md:91-92",
-     "docs/api/parameters.md:247 (RELATED VARIABLE, not a copy: documents the DAYMET 'dayl' variable in seconds; SDR-NEW-solar-3 option C)",
+     "docs/api/parameters.md:247 (RELATED VARIABLE, not a copy: documents the DAYMET 'dayl' variable in seconds; SDR-028 option C)",
      "rsun/README.md:193",
-     "lean4-verification/generate_report.py:666 (report LaTeX: L_day = 2 arccos(-tan phi tan delta) * 180 / (pi * 15), the normal-branch tan form)",
-     "lean4-verification/generate_report.py:680-684 (report: equinox_twelve_hours)"
+     "lean4-verification/generate_report.py:671 (report LaTeX: L_day = 2 arccos(-tan phi tan delta) * 180 / (pi * 15), the normal-branch tan form)",
+     "lean4-verification/generate_report.py:685-689 (report: equinox_twelve_hours)"
     ],
     "status": "pending"
    },
@@ -22708,14 +22705,11 @@
     ]
    },
    "legacy": [
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:147-166 (test oracle: sunset - sunrise in [0, 24] at 35 points; line 159 forms the difference)",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:168-185 (test oracle: day 80 day length = 12 +/- 0.5 h at 7 latitudes)"
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:151-170 (test oracle: sunset - sunrise in [0, 24] at 35 points; line 159 forms the difference)",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:172-189 (test oracle: day 80 day length = 12 +/- 0.5 h at 7 latitudes)"
    ],
    "name": "Astronomical day length (daylight hours)",
-   "notes": "No pipeline computes this today. The EEMT pipelines put r.sun insol_time (hours of beam insolation on the tilted, shaded cell, quantised to the step) where Hamon's formula takes day length: eemt/eemt/reemt.sh:153, scripts/seaz_eemt_streaming.py:361, pinaleno/scripts/eemt_pinaleno_year.py:204, scripts/eemt_smoke_test.py:589 and :766. Becomes tier 1 if SDR-NEW-solar-3 option A is approved. Values: 32.5 N day 172 14.138 h, day 355 9.862 h; 40 N day 172 14.845 h, day 355 9.156 h. DAYMET 'dayl' (seconds) is documented at docs/api/parameters.md:247 but not downloaded or used (eemt/eemt/run-workflow:67-69). VZJ supplement (p.2, Eq. 8): the paper's Hamon H is 'daylight hours for a given month and latitude', i.e. this quantity (aggregated to the month), not r.sun insol_time; see SDR-NEW-solar-3. Monthly aggregation (mean of daily N vs N on the middle day of the month) differs by at most 0.044 h at 32.5-40 N (solar.final.effects.py).",
-   "old_ids_in_text_now": {
-    "SDR-NEW-solar-3": "SDR-028"
-   },
+   "notes": "No pipeline computes this today. The EEMT pipelines put r.sun insol_time (hours of beam insolation on the tilted, shaded cell, quantised to the step) where Hamon's formula takes day length: eemt/eemt/reemt.sh:157, scripts/seaz_eemt_streaming.py:366, pinaleno/scripts/eemt_pinaleno_year.py:209, scripts/eemt_smoke_test.py:594 and :771. SDR-028 A (approved 2026-11-15) makes it the Hamon H input, so it becomes tier 1; the tier field is not changed in this step. Values: 32.5 N day 172 14.138 h, day 355 9.862 h; 40 N day 172 14.845 h, day 355 9.156 h. DAYMET 'dayl' (seconds) is documented at docs/api/parameters.md:247 but not downloaded or used (eemt/eemt/run-workflow:71-73). VZJ supplement (p.2, Eq. 8): the paper's Hamon H is 'daylight hours for a given month and latitude', i.e. this quantity (aggregated to the month), not r.sun insol_time; see SDR-028. Monthly aggregation (mean of daily N vs N on the middle day of the month) differs by at most 0.044 h at 32.5-40 N (solar.final.effects.py).",
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -22962,9 +22956,9 @@
      "lean4-verification/README.md:92",
      "rsun/README.md:191",
      "rsun/README.md:235",
-     "lean4-verification/generate_report.py:614 (report text: 'Spencer (1971) formula' - mislabel, SDR-020)",
-     "lean4-verification/generate_report.py:618 (LaTeX string; moved here from legacy)",
-     "lean4-verification/generate_report.py:625 (Rust code quoted in the report; it shows .asin() where solar.rs:14 calls asin_safe)"
+     "lean4-verification/generate_report.py:619 (report text: 'Spencer (1971) formula' - mislabel, SDR-020)",
+     "lean4-verification/generate_report.py:623 (LaTeX string; moved here from legacy)",
+     "lean4-verification/generate_report.py:630 (Rust code quoted in the report; it shows .asin() where solar.rs:18 calls asin_safe)"
     ],
     "status": "pending"
    },
@@ -23113,12 +23107,12 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:12-15",
-    "rsun/rsun-core/src/solar.rs:103-105",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:16-22",
-    "rsun/rsun-wasm/src/lib.rs:104-106",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:24-25 (test oracle: ARCSIN_AMPLITUDE = 0.40912, an upward rounding of asin 0.3978 = 0.409118)",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:33-54 (test oracle: |delta| <= 0.40912 on days 1..365; |delta(80)| < 0.05)"
+    "rsun/rsun-core/src/solar.rs:16-19",
+    "rsun/rsun-core/src/solar.rs:107-109",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:20-26",
+    "rsun/rsun-wasm/src/lib.rs:108-110",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:28-29 (test oracle: ARCSIN_AMPLITUDE = 0.40912, an upward rounding of asin 0.3978 = 0.409118)",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:37-58 (test oracle: |delta| <= 0.40912 on days 1..365; |delta(80)| < 0.05)"
    ],
    "name": "Solar declination (r.sun / ESRA form, attributed by the paper to Gruter 1984)",
    "notes": "Sign: this row is the astronomical declination (positive in northern summer), as in the paper and in rsun. GRASS stores and uses -delta internally (main.c:184-185, 2126; user override main.c:760-761) and prints +delta in the raster history (main.c:2052). Values (computed this session): day 1 -23.0089 deg, day 80 +0.2427, day 172 +23.4405, day 266 +0.0146, day 355 -23.4385. Confirmed against a GRASS 8.5.0 run: with solar.sin_altitude it reproduces the S1 flat-ground incidout at 15 points to 5.1e-5 deg (see notes file). The unfinished GRASS inverse check test() (main.c:2132-2146) uses a different amplitude 0.4093 and is registered separately as an exempt row (solar.declination_inverse_grass_test).",
@@ -23130,7 +23124,7 @@
      "lean_also": [
       "EEMT.Solar.Legacy.rsun_declination_eq"
      ],
-     "statement": "for all x : Real, -1 <= 0.3978 * sin x <= 1, so arcsin is applied inside its principal domain and the rsun clamp (solar.rs:103-105) is the identity over the reals",
+     "statement": "for all x : Real, -1 <= 0.3978 * sin x <= 1, so arcsin is applied inside its principal domain and the rsun clamp (solar.rs:107-109) is the identity over the reals",
      "status": "proved"
     },
     {
@@ -23764,7 +23758,7 @@
      "docs/algorithms/rsun-rust-implementation.md:87",
      "rsun/README.md:192 (DOC DEFECT: states 'Eccentricity factor in [0.967, 1.033]', which is not an enclosure - integer days reach 1.033440 (day 3) and 0.966561 (day 185); should read [0.96656, 1.03344])",
      "docs/superpowers/plans/2026-03-22-rsun-core.md:339-346 (code copy of corrected_solar_constant)",
-     "lean4-verification/generate_report.py:640-648 (report LaTeX and quoted Rust; moved here from legacy)"
+     "lean4-verification/generate_report.py:645-653 (report LaTeX and quoted Rust; moved here from legacy)"
     ],
     "status": "pending"
    },
@@ -23842,10 +23836,10 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:19-22",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:24-27",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:22 (test oracle: ECCENTRICITY_COEFF = 0.03344)",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:60-73 (test oracle: factor in [1 - 0.03344, 1 + 0.03344] on days 1..365)"
+    "rsun/rsun-core/src/solar.rs:23-26",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:28-31",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:26 (test oracle: ECCENTRICITY_COEFF = 0.03344)",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:64-77 (test oracle: factor in [1 - 0.03344, 1 + 0.03344] on days 1..365)"
    ],
    "name": "Earth-Sun distance (eccentricity) correction factor",
    "notes": "Not Spencer's series: lean4-verification/EEMTVerify/Solar/SolarConstant.lean:32 says the two constants are from Spencer (1971); the GRASS source derives them from the orbital eccentricity and the perigee date instead.",
@@ -24142,7 +24136,7 @@
      "docs/algorithms/rsun-rust-implementation.md:88",
      "rsun/README.md:163",
      "rsun/README.md:192",
-     "lean4-verification/generate_report.py:642, 651 (report LaTeX)"
+     "lean4-verification/generate_report.py:647, 656 (report LaTeX)"
     ],
     "status": "pending"
    },
@@ -24217,24 +24211,24 @@
     ]
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:19-22",
-    "rsun/rsun-core/src/types.rs:18",
-    "rsun/rsun-core/src/lib.rs:47",
-    "rsun/rsun-gpu/src/pipeline.rs:103-104",
-    "rsun/rsun-cuda/src/lib.rs:230-232",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:24-27",
-    "rsun/rsun-wasm/src/lib.rs:86",
-    "rsun/rsun-py/src/lib.rs:118",
-    "rsun/rsun-py/src/lib.rs:200",
-    "rsun/rsun-cli/src/main.rs:323",
-    "rsun/rsun-cli/src/main.rs:348",
-    "rsun/rsun-cli/src/main.rs:373",
+    "rsun/rsun-core/src/solar.rs:23-26",
+    "rsun/rsun-core/src/types.rs:22",
+    "rsun/rsun-core/src/lib.rs:51",
+    "rsun/rsun-gpu/src/pipeline.rs:107-108",
+    "rsun/rsun-cuda/src/lib.rs:234-236",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:28-31",
+    "rsun/rsun-wasm/src/lib.rs:90",
+    "rsun/rsun-py/src/lib.rs:122",
+    "rsun/rsun-py/src/lib.rs:204",
+    "rsun/rsun-cli/src/main.rs:327",
+    "rsun/rsun-cli/src/main.rs:352",
+    "rsun/rsun-cli/src/main.rs:377",
     "notebooks/01_background/02_solar_topography.ipynb#cell4:L5",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:21 (test oracle: SOLAR_CONSTANT = 1367.0)",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:75-88 (test oracle: G in [0.96656 * 1367, 1.03344 * 1367] on days 1..365)"
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:25 (test oracle: SOLAR_CONSTANT = 1367.0)",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:79-92 (test oracle: G in [0.96656 * 1367, 1.03344 * 1367] on days 1..365)"
    ],
    "name": "Extraterrestrial irradiance normal to the beam (corrected solar constant)",
-   "notes": "No shell pipeline passes solar_constant=, so every GRASS run uses the 1367 default (r.sun call sites checked: sol/sol/rsun.sh:176, sol/sol/rsun_day.sh:170, eemt/eemt/rsun_day.sh:170, scripts/run_seaz_solar.sh:63, pinaleno/scripts/run_pinaleno_solar.sh:62, rsun/validation/compare.sh:84; eemt/eemt/rsun.sh:171,180 call the r.sun.mp add-on, also without solar_constant=). rsun-cli hard-codes 1367.0 (no option). At I0 = 1367: G0 in [1321.28752, 1412.71248]; day 1 1412.690, day 172 1322.508, day 355 1411.558 W m-2.",
+   "notes": "No shell pipeline passes solar_constant=, so every GRASS run uses the 1367 default (r.sun call sites checked: sol/sol/rsun.sh:180, sol/sol/rsun_day.sh:174, eemt/eemt/rsun_day.sh:174, scripts/run_seaz_solar.sh:68, pinaleno/scripts/run_pinaleno_solar.sh:67, rsun/validation/compare.sh:89; eemt/eemt/rsun.sh:175,184 call the r.sun.mp add-on, also without solar_constant=). rsun-cli hard-codes 1367.0 (no option). At I0 = 1367: G0 in [1321.28752, 1412.71248]; day 1 1412.690, day 172 1322.508, day 355 1411.558 W m-2.",
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -24399,16 +24393,16 @@
     ]
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:8",
-    "rsun/rsun-core/src/solar.rs:94-96",
-    "rsun/rsun-core/src/lib.rs:49",
-    "rsun/rsun-core/src/lib.rs:100-101",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:36",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:285-286",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:11",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:276-278",
+    "rsun/rsun-core/src/solar.rs:12",
+    "rsun/rsun-core/src/solar.rs:98-100",
+    "rsun/rsun-core/src/lib.rs:53",
+    "rsun/rsun-core/src/lib.rs:104-105",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:40",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:289-290",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:15",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:280-282",
     "notebooks/01_background/02_solar_topography.ipynb#cell4:L42",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:94-123 (test oracles: hour_to_time_angle(12) = 0, negative before noon, positive after)"
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:98-127 (test oracles: hour_to_time_angle(12) = 0, negative before noon, positive after)"
    ],
    "name": "Hour (time) angle from local solar time",
    "notes": "Sign: negative before noon, positive after. GRASS mode 1 wraps a negative angle by +2*pi, which changes neither cos T nor sin T.",
@@ -24735,12 +24729,12 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:31-32",
-    "rsun/rsun-core/src/solar.rs:64-68",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:180-184",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:214-215",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:34-35",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:62-66"
+    "rsun/rsun-core/src/solar.rs:35-36",
+    "rsun/rsun-core/src/solar.rs:68-72",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:184-188",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:218-219",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:38-39",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:66-70"
    ],
    "name": "Day-constant direction coefficients C11, C13, C22, C31, C33 (lum_C*)",
    "origin": "solar.final.registry.toml",
@@ -24887,9 +24881,9 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:59-68",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:175-184",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:57-66"
+    "rsun/rsun-core/src/solar.rs:63-72",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:179-188",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:61-70"
    ],
    "name": "GRASS-internal sign convention (latitude and declination negated)",
    "notes": "rsun passes +latitude and +declination into formulas copied from com_par, so its lum_ly is the negative of GRASS's and its azimuth is measured from South (see solar.azimuth). Hofierka & Suri (2002) Eq. 14 prints the astronomical signs; the GRASS code is the only place the negation appears. Numeric check this session over 20 (lat, day, hour) points: max |Lx - Lx*|, |Ly + Ly*|, |h - h*| = 8.9e-16.",
@@ -24956,7 +24950,7 @@
      "docs/algorithms/rsun-rust-implementation.md:71",
      "docs/algorithms/rsun-rust-implementation.md:94",
      "docs/superpowers/plans/2026-03-22-rsun-core.md:406 (code copy inside solar_position)",
-     "lean4-verification/generate_report.py:688-694 (report LaTeX is correct; the quoted code '-- WGSL (radiation.wgsl:L174) let sin_h = cos(lat)*cos(decl)*cos(ha) + sin(lat)*sin(decl);' is FICTITIOUS: radiation.wgsl:174 is the solar_position signature and :191 computes lum_c31 * cos_time + lum_c33. Same defect as Declination.lean:150-154)"
+     "lean4-verification/generate_report.py:693-699 (report LaTeX is correct; the quoted code '-- WGSL (radiation.wgsl:L174) let sin_h = cos(lat)*cos(decl)*cos(ha) + sin(lat)*sin(decl);' is FICTITIOUS: radiation.wgsl:178 is the solar_position signature and :195 computes lum_c31 * cos_time + lum_c33. Same defect as Declination.lean:150-154)"
     ],
     "status": "pending"
    },
@@ -25033,9 +25027,9 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:75",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:191",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:73",
+    "rsun/rsun-core/src/solar.rs:79",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:195",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:77",
     "notebooks/01_background/02_solar_topography.ipynb#cell4:L68-71"
    ],
    "name": "Sine of the solar altitude",
@@ -25226,7 +25220,7 @@
    },
    "legacy": [],
    "name": "r.sun sunAzimuthAngle: compass azimuth converted to East-origin counter-clockwise",
-   "notes": "Not implemented anywhere in rsun: rsun passes its South-origin azimuth straight to HorizonGrid::interpolate (rsun/rsun-core/src/lib.rs:113; rsun/rsun-cuda/src/kernels/radiation.cu:296), whose grid is documented 0 = North clockwise (rsun/rsun-core/src/horizon.rs:61-62). Applying this conversion to the rsun azimuth would NOT fix it (it would give a north/south mirrored East-origin angle); see solar.azimuth_compass_bridge. GRASS quirk: A_N = pi/2 exactly (sun due East) gives s = 2*pi, not 0, and horizPos = s / interval then equals arrayNumInt, one past the last horizon slot (rsunlib.c:350-360) - measure-zero in floating point; flagged for the horizon family. Re-read: the wrap guard at rsunlib.c:354 (highPos == arrayNumInt -> 0) does not catch this case, because lowPos = arrayNumInt and highPos = arrayNumInt + 1; horizonpointer[arrayNumInt] is read with weight 1 and horizonpointer[arrayNumInt + 1] with weight 0 (both out of range). SDR-021 option A uses the mod-2*pi form instead (s = 0 there, horizon slot 0 = due East).",
+   "notes": "Not implemented anywhere in rsun: rsun passes its South-origin azimuth straight to HorizonGrid::interpolate (rsun/rsun-core/src/lib.rs:117; rsun/rsun-cuda/src/kernels/radiation.cu:300), whose grid is documented 0 = North clockwise (rsun/rsun-core/src/horizon.rs:65-66). Applying this conversion to the rsun azimuth would NOT fix it (it would give a north/south mirrored East-origin angle); see solar.azimuth_compass_bridge. GRASS quirk: A_N = pi/2 exactly (sun due East) gives s = 2*pi, not 0, and horizPos = s / interval then equals arrayNumInt, one past the last horizon slot (rsunlib.c:350-360) - measure-zero in floating point; flagged for the horizon family. Re-read: the wrap guard at rsunlib.c:354 (highPos == arrayNumInt -> 0) does not catch this case, because lowPos = arrayNumInt and highPos = arrayNumInt + 1; horizonpointer[arrayNumInt] is read with weight 1 and horizonpointer[arrayNumInt + 1] with weight 0 (both out of range). SDR-021 option A uses the mod-2*pi form instead (s = 0 there, horizon slot 0 = due East).",
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -25392,9 +25386,9 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:73-74",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:189-190",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:71-72"
+    "rsun/rsun-core/src/solar.rs:77-78",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:193-194",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:75-76"
    ],
    "name": "Horizontal components of the sun direction vector (lum_Lx, lum_Ly)",
    "notes": "Meaning depends on the sign convention of the C coefficients. Astronomical signs (paper Eq. 14, rsun): Lx = east component, Ly = SOUTH component (sin phi cos delta cos T - cos phi sin delta). GRASS-internal signs (negated latitude and declination): Lx = east component (unchanged), Ly = NORTH component (cos phi sin delta - sin phi cos delta cos T). With (Lx, Ly, sin h0) the vector has unit length, so sqrt(Lx^2 + Ly^2) = cos h0.",
@@ -25480,7 +25474,7 @@
     },
     "python": {
      "status": "pending",
-     "symbol": "eemt_core.equations:sunrise_hour_angle (only if SDR-NEW-solar-3 option A is approved)"
+     "symbol": "eemt_core.equations:sunrise_hour_angle (SDR-028 A, approved 2026-11-15)"
     },
     "rust": {
      "status": "pending",
@@ -25493,7 +25487,7 @@
      "docs/algorithms/rsun-rust-implementation.md:70",
      "docs/algorithms/solar-radiation.md:148-149",
      "docs/superpowers/plans/2026-03-22-rsun-core.md:369-371 (code copy, -C33/C31 form)",
-     "lean4-verification/generate_report.py:663 (report LaTeX, tan form: cos(omega_0) = -tan(phi) tan(delta))"
+     "lean4-verification/generate_report.py:668 (report LaTeX, tan form: cos(omega_0) = -tan(phi) tan(delta))"
     ],
     "status": "pending"
    },
@@ -25569,15 +25563,12 @@
     "unit_bridges": []
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:42-44",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:225-227",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:43-45"
+    "rsun/rsun-core/src/solar.rs:46-48",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:229-231",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:47-49"
    ],
    "name": "Sunrise / sunset hour angle over a horizontal surface",
    "notes": "Geometric sunrise (centre of the disc on the mathematical horizon, no refraction): r.sun does not use the 90.833 deg convention of the NOAA calculator. Invariant under the GRASS sign convention.",
-   "old_ids_in_text_now": {
-    "SDR-NEW-solar-3": "SDR-028"
-   },
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -25673,7 +25664,7 @@
     },
     "python": {
      "status": "pending",
-     "symbol": "eemt_core.equations:sunrise_sunset (only if SDR-NEW-solar-3 option A is approved)"
+     "symbol": "eemt_core.equations:sunrise_sunset (SDR-028 A, approved 2026-11-15)"
     },
     "rust": {
      "status": "pending",
@@ -25688,7 +25679,7 @@
      "docs/algorithms/solar-radiation.md:148-149",
      "rsun/README.md:193",
      "docs/superpowers/plans/2026-03-22-rsun-core.md:348-380 (full code copy of sunrise_sunset)",
-     "lean4-verification/generate_report.py:664-665 and :669-673 (DOC DEFECT, SDR-NEW-solar-4: prints t_rise = 12 - omega_0/15 + offset and quotes Rust code 'let ha = (-lat.tan() * decl.tan()).acos(); let sunrise = 12.0 - ha.to_degrees() / 15.0 + offset;' - solar.rs:26-53 has no offset term and uses -C33/C31 with polar branches; the quoted code does not exist)"
+     "lean4-verification/generate_report.py:669-670 and :674-678 (DOC DEFECT, SDR-029: prints t_rise = 12 - omega_0/15 + offset and quotes Rust code 'let ha = (-lat.tan() * decl.tan()).acos(); let sunrise = 12.0 - ha.to_degrees() / 15.0 + offset;' - solar.rs:30-57 has no offset term and uses -C33/C31 with polar branches; the quoted code does not exist)"
     ],
     "status": "pending"
    },
@@ -25821,18 +25812,14 @@
     ]
    },
    "legacy": [
-    "rsun/rsun-core/src/solar.rs:26-53",
-    "rsun/rsun-gpu/src/shaders/radiation.wgsl:208-236",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:29-53",
-    "rsun/rsun-wasm/src/lib.rs:111-116",
-    "rsun/rsun-core/tests/lean4_validation_tests.rs:125-145 (test oracle: sunrise + sunset = 24 at 35 points)"
+    "rsun/rsun-core/src/solar.rs:30-57",
+    "rsun/rsun-gpu/src/shaders/radiation.wgsl:212-240",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:33-57",
+    "rsun/rsun-wasm/src/lib.rs:115-120",
+    "rsun/rsun-core/tests/lean4_validation_tests.rs:129-149 (test oracle: sunrise + sunset = 24 at 35 points)"
    ],
    "name": "Sunrise and sunset in local solar time, with polar branches",
    "notes": "The canonical clamp form equals the rsun three-way branch (normal / pom < -1 / pom > 1) and is continuous at pom = -1 and pom = 1. It differs from GRASS only outside the normal branch: GRASS leaves sunrise_time/sunset_time unset (stale or uninitialised) when pom > 1 + 1e-4 and when |C31| < 1e-4 with the sun below the horizon; no radiation is accumulated there either way because solarAltitude <= 0. rsun adds its own rule for |C31| < 1e-4 (C33 > 0 -> (0, 24), else (12, 12)). Values at 32.5 N: day 172 (4.9310, 19.0690); day 355 (7.0689, 16.9311). At 40 N: day 172 (4.5777, 19.4223); day 355 (7.4222, 16.5778).",
-   "old_ids_in_text_now": {
-    "SDR-NEW-solar-3": "SDR-028",
-    "SDR-NEW-solar-4": "SDR-029"
-   },
    "origin": "solar.final.registry.toml",
    "property": [
     {
