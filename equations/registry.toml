@@ -15184,8 +15184,10 @@ family = 'water'
 tier = 1
 claim = 'model'
 name = 'Mass-conservative wetness index (MCWI) weight'
-latex = '\alpha_i = \frac{\lambda_i}{\bar\lambda}, \qquad \bar\lambda = \frac{1}{N}\sum_{j=1}^{N}\lambda_j, \qquad \sum_{i=1}^{N}\alpha_i = N'
-domain = 'N >= 1 cells of one catchment (or the whole valid domain), mean(lambda) != 0. Meaningful domain: lambda_i > 0 for every i (then alpha_i > 0). The weight is invariant under lambda -> c*lambda but NOT under lambda -> lambda + k, so it depends on the length unit and on the area convention of lambda (SDR-016).'
+latex = '\alpha_i = \frac{\max(0, \lambda_i)}{\frac{1}{N}\sum_{j=1}^{N}\max(0, \lambda_j)}, \qquad \sum_{i=1}^{N}\alpha_i = N; \qquad \alpha_i = \frac{\lambda_i}{\bar\lambda},\ \bar\lambda = \frac{1}{N}\sum_{j=1}^{N}\lambda_j \ \text{(VZJ Eq. 9) when every } \lambda_j > 0'
+latex_published = '\alpha_i = \frac{\lambda_i}{\bar\lambda}, \qquad \bar\lambda = \frac{1}{N}\sum_{j=1}^{N}\lambda_j, \qquad \sum_{i=1}^{N}\alpha_i = N'
+latex_note = 'Canonical form = SDR-011 option A as approved: VZJ Eq. 9 with lambda clamped at 0 before the mean. The clamp is an implementation rule with no published source (SDR-011 A note); the paper had no cell with lambda <= 0 (Supplemental Fig. S2: MCWI >= about 0.4). Where every lambda_j > 0 the clamped form is Eq. 9 as printed (latex_published), proved as the third conjunct of EEMT.mcwiAlpha_clamped. This is the form the kernel EEMT.mcwiAlpha and the reference vectors (lambda in [-5, 25]) implement; a consumer that implements latex_published fails the vector cases negative_clamped and bounds.'
+domain = 'N >= 1 cells of the normalisation domain (per catchment in the paper; the whole valid DEM domain per SDR-011 A), with at least one lambda_j > 0, so that the mean of the clamped values is > 0 (if every lambda_j <= 0 that mean is 0: 0/0 is NaN in Float and 0 over the reals; outside the domain). lambda_i may be any real: cells with lambda_i <= 0 get alpha_i = 0, the others alpha_i > 0, and sum alpha_i = N in every case. The weight is invariant under lambda -> c*lambda for c > 0 but NOT under lambda -> lambda + k, so it depends on the length unit and on the area convention of lambda (SDR-016).'
 decision = 'SDR-011'
 related_decisions = [
   'SDR-016',
