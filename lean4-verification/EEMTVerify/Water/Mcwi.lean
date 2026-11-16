@@ -23,16 +23,32 @@ open Real
   rw [mcwiMean_real] at h
   refine ⟨fun h0 => h (by rw [h0, zero_div]), fun h0 => h (by rw [h0, div_zero])⟩
 
-/-- W: if every cell has `λ > 0` the mean is positive; and for `mean ≠ 0` each weight is a true
-division (`α_i · mean = λ_i`). -/
+/-- W (canonical clamped kernel, SDR-011 A): if some `λ_j > 0`, the mean of the clamped values
+`m = mean_j max(0, λ_j)` is positive, so every weight of `mcwiAlpha` is a true division:
+`α_i · m = max(0, λ_i)`. If every `λ_j ≤ 0` that mean is `0` (outside the domain; Float `0/0`). -/
 theorem mcwiAlpha_wellDefined {l : List ℝ} :
-    (l ≠ [] → (∀ x ∈ l, 0 < x) → 0 < mcwiMean l) ∧
-      (mcwiMean l ≠ 0 → ∀ x ∈ l, x / mcwiMean l * mcwiMean l = x) := by
-  refine ⟨fun hne hpos => ?_, fun hm x _ => div_mul_cancel₀ x hm⟩
-  rw [mcwiMean_real]
-  have hs : 0 < l.sum := List.sum_pos l hpos hne
-  have hl : (0 : ℝ) < l.length := by exact_mod_cast List.length_pos_of_ne_nil hne
-  positivity
+    ((∃ x ∈ l, 0 < x) → 0 < mcwiMean (l.map fun x => max 0 x) ∧
+        (mcwiAlpha l).map (· * mcwiMean (l.map fun x => max 0 x)) = l.map fun x => max 0 x) ∧
+      ((∀ x ∈ l, x ≤ 0) → mcwiMean (l.map fun x => max 0 x) = 0) := by
+  refine ⟨fun hex => ?_, fun hle => ?_⟩
+  · obtain ⟨x0, hx0, hx0p⟩ := hex
+    set l' := l.map fun x => max 0 x with hl'
+    have hnn : ∀ y ∈ l', 0 ≤ y := by
+      intro y hy; rw [hl', List.mem_map] at hy; obtain ⟨x, _, rfl⟩ := hy; exact le_max_left _ _
+    have hmem : max 0 x0 ∈ l' := List.mem_map_of_mem hx0
+    have hsum : 0 < l'.sum := lt_of_lt_of_le (by rw [max_eq_right hx0p.le]; exact hx0p)
+      (List.single_le_sum hnn _ hmem)
+    have hn : (0 : ℝ) < l'.length := by
+      rw [hl', List.length_map]; exact_mod_cast List.length_pos_of_ne_nil (List.ne_nil_of_mem hx0)
+    have hm : 0 < mcwiMean l' := by rw [mcwiMean_real]; positivity
+    refine ⟨hm, ?_⟩
+    rw [mcwiAlpha_real, ← hl', mcwiAlphaEq9_real', List.map_map]
+    conv_rhs => rw [← List.map_id l']
+    exact List.map_congr_left fun x _ => div_mul_cancel₀ x hm.ne'
+  · have h0 : (l.map fun x => max 0 x) = l.map fun _ => (0 : ℝ) :=
+      List.map_congr_left fun x hx => max_eq_left (hle x hx)
+    rw [mcwiMean_real, h0]
+    simp
 
 /-- B (VZJ Eq. 9): `Σ α_i = N` for the mean normalisation (`mean ≠ 0`). -/
 theorem mcwiAlphaEq9_sum {l : List ℝ} (hm : mcwiMean l ≠ 0) :
@@ -263,14 +279,20 @@ theorem minmaxWeight_wellDefined {m mmin mmax c : ℝ} (hlt : mmin < mmax) (h1 :
   · rw [minmaxWeight_real]; nlinarith
   · rw [minmaxWeight_real]; simp
 
-/-- B: conservation by construction: `Σ_i P_i w_i (Σ P / Σ P w) = Σ P` whenever `Σ P w ≠ 0`. -/
-theorem minmax_conservation {N : ℕ} (p w : Fin N → ℝ) (h : ∑ i, p i * w i ≠ 0) :
-    ∑ i, p i * w i * ((∑ j, p j) / ∑ j, p j * w j) = ∑ i, p i := by
+/-- B (restated; true by construction): with the min-max weights
+`w_i = minmaxWeight m_i m_min m_max c` and `Σ P_i w_i ≠ 0`, the rescaled redistribution
+`R_i = P_i w_i (Σ P / Σ P w)` sums to `Σ P`. The identity holds for arbitrary weights, so it says
+nothing specific about the min-max weight; it is stated on the kernel only to name the row. -/
+theorem minmax_conservation {N : ℕ} (p m : Fin N → ℝ) (mmin mmax c : ℝ)
+    (h : ∑ i, p i * minmaxWeight (m i) mmin mmax c ≠ 0) :
+    ∑ i, p i * minmaxWeight (m i) mmin mmax c *
+        ((∑ j, p j) / ∑ j, p j * minmaxWeight (m j) mmin mmax c) = ∑ i, p i := by
   rw [← Finset.sum_mul]; field_simp
 
 /-! ## `water.flow_routing_docs` -/
 
-theorem mfdDen_pos {all : List ℝ} (hne : all ≠ []) (hpos : ∀ x ∈ all, 0 < x) (p : ℝ) :
+/-- Positivity of a sum of real powers of positive numbers (infrastructure for the MFD rows). -/
+@[eemt_helper] theorem mfdDen_pos {all : List ℝ} (hne : all ≠ []) (hpos : ∀ x ∈ all, 0 < x) (p : ℝ) :
     0 < (all.map fun x => x ^ p).sum :=
   List.sum_pos _ (by
     intro y hy; rw [List.mem_map] at hy; obtain ⟨x, hx, rfl⟩ := hy

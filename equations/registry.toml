@@ -14279,7 +14279,7 @@ docs_locations = [
   "docs/workflows/index.md:359-364 (labelled 'Zhang-Budyko equation', w = 2.63, but the formula is the different Zhang-2001 rational form: see water.aet_zhang2001)",
 ]
 property = [
-  { kind = 'W', statement = 'For phi >= 0 and omega > 0: 1 + phi^omega >= 1 > 0, so both real powers have a non-negative base and budykoRatio is the genuine real expression (no totalisation point is hit).', status = 'proved', lean = 'EEMT.budykoRatio_wellDefined' },
+  { kind = 'W', statement = 'For omega > 0 and every phi >= 0: phi^omega >= 0 and 1 + phi^omega >= 1 > 0, so both real powers have a non-negative base (no totalisation point of Real.rpow is hit), and fun phi => budykoRatio phi omega is continuous on [0, inf).', status = 'proved', lean = 'EEMT.budykoRatio_wellDefined', note = 'B3b review: the earlier statement only bounded phi^omega and never mentioned the kernel; it now also states continuity of the kernel on its domain.' },
   { kind = 'B', statement = 'For phi >= 0 and omega >= 1: 0 <= budykoRatio phi omega, budykoRatio phi omega <= 1 and budykoRatio phi omega <= phi (so AET/PPT <= min(1, phi)). The two upper bounds need only omega > 0. For phi > 0 and omega > 1 all three are strict. This closes the two sorry sites budykoRatio_le_one and budykoRatio_nonneg.', status = 'proved', lean = 'EEMT.budykoRatio_bounds', lean_also = ['EEMT.budykoRatio_nonneg', 'EEMT.budykoRatio_le_one', 'EEMT.budykoRatio_le_self', 'EEMT.budykoRatio_lt_one_and_lt_self', 'EEMT.budykoRatio_pos'] },
   { kind = 'B', statement = 'The lower bound is false for 0 < omega < 1: witness omega = 1/2, phi = 1 gives 1 + 1 - (1 + 1)^2 = -2. The hypothesis omega >= 1 cannot be dropped.', status = 'proved', lean = 'EEMT.budykoRatio_half_one' },
   { kind = 'M', statement = 'For omega > 1: StrictMonoOn (fun phi => budykoRatio phi omega) (Set.Ici 0). (Equivalent: g(phi) = (1 + phi^omega)^(1/omega) - phi is strictly decreasing.) For omega = 1 the function is identically 0.', status = 'proved', lean = 'EEMT.budykoRatio_strictMonoOn', lean_also = ['EEMT.budykoRatio_omega_one', 'EEMT.budykoRatio_hasDerivAt'] },
@@ -14395,7 +14395,7 @@ docs_locations = [
 ]
 property = [
   { kind = 'W', statement = "The kernel is 'if P <= 0 then 0 else P * budykoRatio (E / P) omega': on P > 0, E >= 0 the division is by a positive number and the ratio argument is >= 0; on P <= 0 no division is evaluated.", status = 'proved', lean = 'EEMT.aetBudykoW_wellDefined' },
-  { kind = 'W', statement = "Precondition met by the published PET (pet family states and proves it; recorded here because this row's domain relies on it): for Delta > 0, gamma > 0, lambda > 0, rho_a * c_p > 0, r_a > 0, e_s > 0, 0 <= RH <= 1 and any real R_n: (Delta * max 0 R_n + rho_a * c_p * (e_s - RH * e_s) / r_a) / (lambda * (Delta + gamma)) >= 0 (supplement p.2 Eq. 2 with the p.3 clamp on R_n and e_a = RH * e_s).", status = 'proved', lean = 'EEMT.petPm_nonneg', note = 'Needs only rho_a c_p >= 0, e_s >= 0 and RH <= 1. The PET kernel itself belongs to the pet family; this is the arithmetic of supp. Eq. 2 with the p.3 clamp.' },
+  { kind = 'W', statement = "Precondition PET >= 0, met by the published PET (supplement p.2 Eq. 2 with the p.3 clamp on R_n).", status = 'not-applicable', reason = "A property of the PET kernel, which the pet family owns: pet.penman_combination B (EEMT.penmanCombination_nonneg and EEMT.petPenman_nonneg on branch area-b/fam-pet, stated on the pet kernel with the SDR-042 B factor tau). The former water copy EEMT.petPm_nonneg was removed (B3b review): it was the positivity of an inline expression that mentions no kernel and omits tau = 86400 D_m. This row's own W (EEMT.aetBudykoW_wellDefined) takes PET >= 0 as its precondition." },
   { kind = 'E', statement = 'Closed form: for P > 0, E >= 0, omega > 0: P * budykoRatio (E / P) omega = P + E - (P ^ omega + E ^ omega) ^ (1 / omega). Over the reals the right-hand side is also 0 at P = 0 (E >= 0), so the guard branch is the value of the closed form.', status = 'proved', lean = 'EEMT.aetBudykoW_eq_closed', lean_also = ['EEMT.aetBudykoW_closed'] },
   { kind = 'B', statement = 'For P >= 0, E >= 0, omega >= 1: 0 <= aetBudyko P E omega <= min P E (water limit and energy limit).', status = 'proved', lean = 'EEMT.aetBudyko_bounds', lean_also = ['EEMT.aetBudykoW_bounds'] },
   { kind = 'L', statement = 'aetBudyko P 0 omega = 0 and aetBudyko 0 E omega = 0; and since 0 <= aetBudyko P E omega <= P, |aetBudyko P E omega - aetBudyko 0 E omega| <= P: the guard at P = 0 introduces no jump.', status = 'proved', lean = 'EEMT.aetBudykoW_zero_and_continuity' },
@@ -14420,7 +14420,6 @@ bridges = [
 ]
 theorems = [
   'EEMT.aetBudykoW_wellDefined',
-  'EEMT.petPm_nonneg',
   'EEMT.aetBudykoW_eq_closed',
   'EEMT.aetBudykoW_closed',
   'EEMT.aetBudyko_bounds',
@@ -14807,7 +14806,7 @@ property = [
   { kind = 'U', statement = 'Unit bridge: Kernel.sca n c = ((Qty.of (n * c * c) m2) / (Qty.of c m)).in m - an area divided by a length is a length.', status = 'proved', lean = 'EEMT.sca_units' },
   { kind = 'L', statement = 'Square cells with w = c: sca n c = n * c, and n >= 1 gives sca n c >= c.', status = 'proved', lean = 'EEMT.sca_square' },
   { kind = 'X', statement = 'Legacy total area: Legacy.Smoke.area n c = n * c * c = c * sca n c; with c = 10 the legacy value is 10 times the canonical one.', status = 'proved', lean = 'EEMT.legacySmoke_area_eq' },
-  { kind = 'X', statement = 'GRASS SFD contour width: for res > 0, w8 = tan(pi/8) * res and n >= 1: n * res * res / w8 = sca n res / tan(pi/8), so ln of the GRASS value exceeds ln of the pseudo-specific value by -ln(tan(pi/8)) = ln(1 + sqrt 2) (about 0.8814) for every cell routed to a single receiver.', status = 'proved', lean = 'EEMT.sca_grass_sfd', lean_also = ['EEMT.tan_pi_div_eight'] },
+  { kind = 'X', statement = 'GRASS SFD contour width: for res > 0, w8 = tan(pi/8) * res and n >= 1: n * res * res / w8 = sca n res / tan(pi/8), so ln of the GRASS value exceeds ln of the pseudo-specific value by -ln(tan(pi/8)) = ln(1 + sqrt 2) (about 0.8814) for every cell routed to a single receiver.', status = 'proved', lean = 'EEMT.sca_grass_sfd', helpers = ['EEMT.tan_pi_div_eight'] },
 ]
 origin = 'water.final.registry.toml'
 [equation.source]
@@ -14827,7 +14826,6 @@ theorems = [
   'EEMT.sca_square',
   'EEMT.legacySmoke_area_eq',
   'EEMT.sca_grass_sfd',
-  'EEMT.tan_pi_div_eight',
 ]
 unit_bridges = [
   'EEMT.sca_units',
@@ -14921,7 +14919,7 @@ property = [
   { kind = 'B', statement = 'Positivity on a grid: for n >= 1, c > 0, 0 < beta < pi/2: tan beta < c -> 0 < twi (n * c) beta. With a in metres and c = 10 m every cell steeper than 0 and flatter than about 84.3 degrees has lambda > 0; on sub-metre LiDAR grids (c = 0.5 m) lambda <= 0 is possible from 26.6 degrees, so the lambda <= 0 rule of SDR-011 matters there.', status = 'proved', lean = 'EEMT.twi_grid_pos' },
   { kind = 'U', statement = 'The index is not unit-free: for k > 0, twi (k * a) beta = twi a beta + Real.log k. Canonical unit: metres.', status = 'proved', lean = 'EEMT.twi_scale' },
   { kind = 'X', statement = 'Total-area variant: for n >= 1, c > 0: Real.log (n * c * c / tan beta) = twi (n * c) beta + Real.log c; with c = 10, a constant offset Real.log 10.', status = 'proved', lean = 'EEMT.twi_total_area', lean_also = ['EEMT.legacySmoke_twi'] },
-  { kind = 'X', statement = "Angle unit: tanDeg (radToDeg beta) = tan beta, whereas r.mapcalc's tan applied to a radian value computes tan (beta * pi / 180). For 0 < beta < pi/2: tan (beta * pi / 180) <= (pi / 180) * tan beta (convexity of tan on [0, pi/2)), hence Real.log (tan beta / tan (beta * pi / 180)) >= Real.log (180 / pi) (about 4.048), with equality only in the limit beta -> 0: the legacy offset is at least ln(180/pi) wherever the 0.001 floor is inactive and grows with slope.", status = 'proved', lean = 'EEMT.twi_degree_offset', lean_also = ['EEMT.tan_mul_le', 'EEMT.legacyPrecompute_twi'] },
+  { kind = 'X', statement = "Angle unit: tanDeg (radToDeg beta) = tan beta, whereas r.mapcalc's tan applied to a radian value computes tan (beta * pi / 180). For 0 < beta < pi/2: tan (beta * pi / 180) <= (pi / 180) * tan beta (convexity of tan on [0, pi/2)), hence Real.log (tan beta / tan (beta * pi / 180)) >= Real.log (180 / pi) (about 4.048), with equality only in the limit beta -> 0: the legacy offset is at least ln(180/pi) wherever the 0.001 floor is inactive and grows with slope.", status = 'proved', lean = 'EEMT.twi_degree_offset', lean_also = ['EEMT.legacyPrecompute_twi'], helpers = ['EEMT.tan_degree_bounds', 'EEMT.tan_mul_le'] },
 ]
 origin = 'water.final.registry.toml'
 [equation.source]
@@ -14946,7 +14944,6 @@ theorems = [
   'EEMT.twi_total_area',
   'EEMT.legacySmoke_twi',
   'EEMT.twi_degree_offset',
-  'EEMT.tan_mul_le',
   'EEMT.legacyPrecompute_twi',
 ]
 unit_bridges = []
@@ -15012,11 +15009,11 @@ docs_locations = [
   'docs/algorithms/topographic-analysis.md:57-58 (floors the ANGLE: np.maximum(slope_radians, 0.001)), :75-76 (inf -> NaN, negative TWI -> 0)',
 ]
 property = [
-  { kind = 'W', statement = 'a > 0, 0 <= beta < pi/2, t_min > 0 -> max (tan beta) t_min >= t_min > 0, so the logarithm argument is positive (this includes beta = 0, where water.twi is undefined).', status = 'proved', lean = 'EEMT.twiFloored_wellDefined' },
+  { kind = 'W', statement = 'a > 0, t_min > 0 -> for every beta (this includes beta = 0, where water.twi is undefined): max (tan beta) t_min >= t_min > 0, so the logarithm argument a / max (tan beta) t_min is positive, and twiFloored a beta t_min = Real.log a - Real.log (max (tan beta) t_min).', status = 'proved', lean = 'EEMT.twiFloored_wellDefined', note = 'B3b review: the earlier theorem mentioned only the floor, never the kernel; it now also states the kernel decomposition.' },
   { kind = 'E', statement = 't_min <= tan beta -> twiFloored a beta t_min = twi a beta.', status = 'proved', lean = 'EEMT.twiFloored_eq_twi' },
   { kind = 'B', statement = 'twiFloored a beta t_min <= Real.log (a / t_min); with t_min = 0.001 this is Real.log a + Real.log 1000.', status = 'proved', lean = 'EEMT.twiFloored_le' },
   { kind = 'M', statement = 'Strictly increasing in a; non-increasing in beta on [0, pi/2) (constant while tan beta <= t_min, so NOT strictly decreasing).', status = 'proved', lean = 'EEMT.twiFloored_mono' },
-  { kind = 'X', statement = 'Docs variant floors the angle: Real.log (a / tan (max beta 0.001)). It equals twiFloored a beta 0.001 for beta >= 0.001 and differs by at most Real.log (tan 0.001 / 0.001) < 4e-7 otherwise.', status = 'proved', lean = 'EEMT.twiFloored_vs_docs', lean_also = ['EEMT.tan_milli_bound'] },
+  { kind = 'X', statement = 'Docs variant floors the angle: Real.log (a / tan (max beta 0.001)). It equals twiFloored a beta 0.001 for beta >= 0.001 and differs by at most Real.log (tan 0.001 / 0.001) < 4e-7 otherwise.', status = 'proved', lean = 'EEMT.twiFloored_vs_docs', helpers = ['EEMT.tan_milli_bound'] },
 ]
 origin = 'water.final.registry.toml'
 [equation.source]
@@ -15037,7 +15034,6 @@ theorems = [
   'EEMT.twiFloored_le',
   'EEMT.twiFloored_mono',
   'EEMT.twiFloored_vs_docs',
-  'EEMT.tan_milli_bound',
 ]
 unit_bridges = []
 existing_module = ''
@@ -15211,7 +15207,7 @@ docs_locations = [
   'docs/api/cli.md:56, 77-78, 87 and docs/api-reference/index.md (mcwi_method parameter of an API that does not exist)',
 ]
 property = [
-  { kind = 'W', statement = 'For a non-empty list l with mean l != 0, every alpha is a division by a non-zero number; if all entries are > 0 then mean l > 0.', status = 'proved', lean = 'EEMT.mcwiAlpha_wellDefined' },
+  { kind = 'W', statement = 'Canonical clamped kernel: if some lambda_j > 0, then m = mean_j max(0, lambda_j) > 0 and every weight of mcwiAlpha is a true division, alpha_i * m = max(0, lambda_i); if every lambda_j <= 0 then m = 0 (outside the domain: 0/0).', status = 'proved', lean = 'EEMT.mcwiAlpha_wellDefined', note = 'B3b review: the earlier theorem was stated on the unclamped mean and its second conjunct was the field identity x / m * m = x, which mentions no kernel.' },
   { kind = 'B', statement = 'Normalisation identity (VZJ Eq. 9): for a non-empty list l with mean l != 0, (l.map (fun x => x / mean l)).sum = l.length.', status = 'proved', lean = 'EEMT.mcwiAlphaEq9_sum' },
   { kind = 'B', statement = 'If every lambda_j > 0 then 0 < alpha_i <= N for every i.', status = 'proved', lean = 'EEMT.mcwiAlphaEq9_mem_bounds' },
   { kind = 'L', statement = 'Constant field: if every lambda_j = c != 0 then every alpha_i = 1.', status = 'proved', lean = 'EEMT.mcwiAlphaEq9_const' },
@@ -15499,7 +15495,7 @@ docs_locations = [
 ]
 property = [
   { kind = 'W', statement = 'm_max != m_min and sum_j P_j * w_j != 0 are needed; on a constant index field the first denominator is 0 (docs code would produce NaN).', status = 'restated', lean = 'EEMT.minmaxWeight_wellDefined', reason = "Proved as: for m_min < m_max the denominator is non-zero and, for m in [m_min, m_max] and c >= 0, the weight lies in [1 - c, 1] with 1 - c at the minimum cell (0 at the default c = 1). The 'sum P w != 0' requirement is a hypothesis of minmax_conservation; the NaN of the docs code on a constant field is a Float fact, not stated." },
-  { kind = 'B', statement = "Conservation by construction: under the W hypotheses, sum_i R_i = sum_i P_i. Recommended action is removal or an 'illustrative' label rather than formalisation (SDR-024).", status = 'proved', lean = 'EEMT.minmax_conservation', note = 'Stated over Fin N -> R; the weights are arbitrary, so it covers the min-max weights.' },
+  { kind = 'B', statement = "Conservation by construction: under the W hypotheses, sum_i R_i = sum_i P_i. Recommended action is removal or an 'illustrative' label rather than formalisation (SDR-024).", status = 'restated', lean = 'EEMT.minmax_conservation', reason = 'True for arbitrary weights by construction: sum_i P_i w_i (sum P / sum P w) = sum P holds for any w with sum P w != 0, so it carries no information about the min-max weight. Stated with w_i = minmaxWeight m_i m_min m_max c and the hypothesis sum P w != 0 so that the theorem names this row (B3b review).' },
 ]
 origin = 'water.final.registry.toml'
 [equation.source]
@@ -16126,7 +16122,7 @@ docs_locations = [
   'docs/algorithms/topographic-analysis.md:174-371',
 ]
 property = [
-  { kind = 'W', statement = 'The MFD fractions are defined iff the cell has at least one strictly lower neighbour; then every s_ik > 0 and the denominator is > 0.', status = 'proved', lean = 'EEMT.mfdFraction_wellDefined', lean_also = ['EEMT.mfdDen_pos'] },
+  { kind = 'W', statement = 'The MFD fractions are defined iff the cell has at least one strictly lower neighbour; then every s_ik > 0 and the denominator is > 0.', status = 'proved', lean = 'EEMT.mfdFraction_wellDefined', helpers = ['EEMT.mfdDen_pos'] },
   { kind = 'B', statement = 'For p > 0: 0 < f_ik <= 1 and the fractions of a cell sum to 1.', status = 'proved', lean = 'EEMT.mfdFraction_bounds', note = 'Holds for every real p (all drops > 0), so p > 0 is not needed.' },
   { kind = 'L', statement = 'With exactly one lower neighbour the fraction is 1 (MFD reduces to single-direction routing there).', status = 'proved', lean = 'EEMT.mfdFraction_single' },
   { kind = 'E', statement = 'Refutation of the D8 labels as coded: the docs code gives the east neighbour (offset (0, +1) in (row, column)) the code 64, which its own diagram assigns to north.', status = 'proved', lean = 'EEMT.d8Docs_rotated' },
@@ -16146,7 +16142,6 @@ bridges = [
 ]
 theorems = [
   'EEMT.mfdFraction_wellDefined',
-  'EEMT.mfdDen_pos',
   'EEMT.mfdFraction_bounds',
   'EEMT.mfdFraction_single',
   'EEMT.d8Docs_rotated',

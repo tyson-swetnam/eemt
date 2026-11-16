@@ -81,7 +81,7 @@ smoke-test value by `ln(tan β / tan(β π/180)) ≥ ln(180/π)` (≈ 4.048). -/
       Legacy.Precompute.twi n β =
         Legacy.Smoke.twi n β + Real.log (Real.tan β / Real.tan (β * π / 180)) ∧
       Legacy.Smoke.twi n β + Real.log (180 / π) ≤ Legacy.Precompute.twi n β := by
-  have hdeg := twi_degree_offset h0 h1
+  have hdeg := tan_degree_bounds h0 h1
   have hs : 0 < Real.tan (β * π / 180) := lt_of_lt_of_le (by norm_num) hf
   have ht : 0.001 ≤ Real.tan β := by
     have : Real.tan (β * π / 180) ≤ Real.tan β := by

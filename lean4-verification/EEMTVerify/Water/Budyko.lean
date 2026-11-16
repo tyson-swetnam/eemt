@@ -51,12 +51,25 @@ theorem aridity_strictAntiOn_ppt {E : ℝ} (hE : 0 < E) :
     budykoRatio φ ω = 1 + φ - ((1 : ℝ) ^ ω + φ ^ ω) ^ (1 / ω) := by
   rw [budykoRatio_real, Real.one_rpow]
 
-/-- W: for `φ ≥ 0`, `ω > 0` both real powers have a non-negative base (`φ ≥ 0` and
-`1 + φ^ω ≥ 1`), so no totalisation point of `Real.rpow` is hit. -/
-theorem budykoRatio_wellDefined {φ ω : ℝ} (hφ : 0 ≤ φ) :
-    0 ≤ φ ^ ω ∧ 1 ≤ 1 + φ ^ ω := by
-  have := Real.rpow_nonneg hφ ω
-  exact ⟨this, by linarith⟩
+/-- W: for `ω > 0` and every `φ ≥ 0` both real powers of the kernel have a non-negative base
+(`φ ≥ 0` and `1 + φ^ω ≥ 1`), so no totalisation point of `Real.rpow` is hit, and the kernel is
+continuous in `φ` on `[0, ∞)` (no jump where the Float evaluation could differ). -/
+theorem budykoRatio_wellDefined {ω : ℝ} (hω : 0 < ω) :
+    (∀ φ : ℝ, 0 ≤ φ → 0 ≤ φ ^ ω ∧ 1 ≤ 1 + φ ^ ω) ∧
+      ContinuousOn (fun φ : ℝ => budykoRatio φ ω) (Set.Ici 0) := by
+  refine ⟨fun φ hφ => ?_, ?_⟩
+  · have := Real.rpow_nonneg hφ ω
+    exact ⟨this, by linarith⟩
+  · have hc : ContinuousOn (fun x : ℝ => 1 + x - (1 + x ^ ω) ^ (1 / ω)) (Set.Ici 0) := by
+      apply ContinuousOn.sub (by fun_prop)
+      apply ContinuousOn.rpow_const
+      · exact continuousOn_const.add (ContinuousOn.rpow_const continuousOn_id
+          (fun x _ => Or.inr hω.le))
+      · intro x hx
+        left
+        have := Real.rpow_nonneg (Set.mem_Ici.mp hx) ω
+        positivity
+    exact hc.congr fun x _ => budykoRatio_real x ω
 
 /-- B (former sorry `budykoRatio_nonneg`): `0 ≤ F_ω(φ)` for `φ ≥ 0`, `ω ≥ 1`. -/
 theorem budykoRatio_nonneg {φ ω : ℝ} (hφ : 0 ≤ φ) (hω : 1 ≤ ω) : 0 ≤ budykoRatio φ ω := by
@@ -130,17 +143,7 @@ theorem budykoRatio_strictMonoOn {ω : ℝ} (hω : 1 < ω) :
     StrictMonoOn (fun φ : ℝ => budykoRatio φ ω) (Set.Ici 0) := by
   have hω0 : 0 < ω := by linarith
   apply strictMonoOn_of_deriv_pos (convex_Ici 0)
-  · have hc : ContinuousOn (fun x : ℝ => 1 + x - (1 + x ^ ω) ^ (1 / ω)) (Set.Ici 0) := by
-      apply ContinuousOn.sub (by fun_prop)
-      apply ContinuousOn.rpow_const
-      · exact continuousOn_const.add (ContinuousOn.rpow_const continuousOn_id
-          (fun x _ => Or.inr hω0.le))
-      · intro x hx
-        left
-        have := Real.rpow_nonneg (Set.mem_Ici.mp hx) ω
-        positivity
-    refine hc.congr fun x _ => ?_
-    exact budykoRatio_real x ω
+  · exact (budykoRatio_wellDefined hω0).2
   · intro x hx
     rw [interior_Ici] at hx
     have hx0 : 0 < x := hx
@@ -281,16 +284,6 @@ theorem aetBudykoW_wellDefined {P E ω : ℝ} :
   refine ⟨fun h => by rw [aetBudykoW_real, ite_eq_left h], fun hP hE => ?_⟩
   exact ⟨div_nonneg hE hP.le, div_mul_cancel₀ E hP.ne', by
     rw [aetBudykoW_real, ite_eq_right (not_le.mpr hP)]⟩
-
-/-- W2 (the precondition `PET ≥ 0` is met by the published PET; the pet family owns the PET
-kernel): for `Δ > 0`, `γ > 0`, `λ > 0`, `ρ_a c_p ≥ 0`, `r_a > 0`, `e_s ≥ 0`, `0 ≤ RH ≤ 1` and any
-real `R_n`, supp. p.2 Eq. 2 with the p.3 clamp on `R_n` and `e_a = RH · e_s` is `≥ 0`. -/
-theorem petPm_nonneg {Δ γ lam rhoCp ra es RH Rn : ℝ} (hΔ : 0 < Δ) (hγ : 0 < γ) (hl : 0 < lam)
-    (hr : 0 ≤ rhoCp) (hra : 0 < ra) (hes : 0 ≤ es) (hRH1 : RH ≤ 1) :
-    0 ≤ (Δ * max 0 Rn + rhoCp * (es - RH * es) / ra) / (lam * (Δ + γ)) := by
-  have h1 : 0 ≤ es - RH * es := by nlinarith
-  have h2 : 0 ≤ max 0 Rn := le_max_left _ _
-  positivity
 
 @[eemt_helper] theorem aetBudyko_eq_W (P E : ℝ) : aetBudyko P E = aetBudykoW P E (2.63 : ℝ) := rfl
 

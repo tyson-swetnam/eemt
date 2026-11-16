@@ -39,8 +39,8 @@ times the canonical value. -/
     rw [Legacy.Smoke.area_real', specificCatchmentArea_real']; field_simp
   exact ⟨e c hc, e 10 (by norm_num)⟩
 
-/-- `tan(π/8) = √2 − 1`. -/
-theorem tan_pi_div_eight : Real.tan (π / 8) = √2 - 1 := by
+/-- `tan(π/8) = √2 − 1` (trigonometry only; used by `sca_grass_sfd`). -/
+@[eemt_helper] theorem tan_pi_div_eight : Real.tan (π / 8) = √2 - 1 := by
   set t := Real.tan (π / 8) with ht
   have hpos : 0 < t := Real.tan_pos_of_pos_of_lt_pi_div_two (by positivity) (by linarith [pi_pos])
   have h2 : Real.tan (2 * (π / 8)) = 2 * t / (1 - t ^ 2) := Real.tan_two_mul
@@ -133,8 +133,8 @@ theorem twi_total_area {n c β : ℝ} (hn : 1 ≤ n) (hc : 0 < c) (h0 : 0 < β) 
   rw [← this, twi_real']; ring_nf
 
 /-- `tan (t x) ≤ t tan x` for `0 ≤ t ≤ 1`, `0 ≤ x < π/2` (convexity of `tan` on `[0, π/2)` with
-`tan 0 = 0`). -/
-theorem tan_mul_le {t x : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hx0 : 0 ≤ x) (hx1 : x < π / 2) :
+`tan 0 = 0`). Trigonometry only; used by the degree-unit statements. -/
+@[eemt_helper] theorem tan_mul_le {t x : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hx0 : 0 ≤ x) (hx1 : x < π / 2) :
     Real.tan (t * x) ≤ t * Real.tan x := by
   let h : ℝ → ℝ := fun y => t * Real.tan y - Real.tan (t * y)
   have hcos : ∀ y ∈ Set.Ico (0 : ℝ) (π / 2), 0 < Real.cos y := fun y hy =>
@@ -175,10 +175,10 @@ theorem tan_mul_le {t x : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (hx0 : 0 ≤ x) (
   simp only [h, mul_zero, Real.tan_zero, sub_zero] at this
   linarith
 
-/-- X: angle unit. `tanDeg (radToDeg β) = tan β`, whereas r.mapcalc's `tan` applied to a radian
-value computes `tan(β π/180) ≤ (π/180) tan β`; hence the legacy offset
-`ln(tan β / tan(β π/180)) ≥ ln(180/π)` (≈ 4.048) for `0 < β < π/2`. -/
-theorem twi_degree_offset {β : ℝ} (h0 : 0 < β) (h1 : β < π / 2) :
+/-- Trigonometry only (used by `twi_degree_offset` and `legacyPrecompute_twi`):
+`tan((β·180/π)·π/180) = tan β`, `tan(β π/180) ≤ (π/180) tan β` and
+`ln(tan β / tan(β π/180)) ≥ ln(180/π)` for `0 < β < π/2`. -/
+@[eemt_helper] theorem tan_degree_bounds {β : ℝ} (h0 : 0 < β) (h1 : β < π / 2) :
     Real.tan (β * 180 / π * π / 180) = Real.tan β ∧
       Real.tan (β * π / 180) ≤ π / 180 * Real.tan β ∧
       Real.log (180 / π) ≤ Real.log (Real.tan β / Real.tan (β * π / 180)) := by
@@ -199,13 +199,35 @@ theorem twi_degree_offset {β : ℝ} (h0 : 0 < β) (h1 : β < π / 2) :
   calc 180 / π * Real.tan (β * π / 180) ≤ 180 / π * (π / 180 * Real.tan β) := by gcongr
     _ = Real.tan β := by field_simp
 
+/-- X: angle unit. r.mapcalc's `tan` takes degrees, so a radian slope `β` fed to it evaluates the
+index at `β π/180` instead of `β`. For `a > 0`, `0 < β < π/2`:
+`twi a (β π/180) − twi a β = ln(tan β / tan(β π/180)) ≥ ln(180/π)` (≈ 4.048). -/
+theorem twi_degree_offset {a β : ℝ} (ha : 0 < a) (h0 : 0 < β) (h1 : β < π / 2) :
+    twi a (β * π / 180) - twi a β = Real.log (Real.tan β / Real.tan (β * π / 180)) ∧
+      Real.log (180 / π) ≤ twi a (β * π / 180) - twi a β := by
+  have hpi := pi_pos
+  have hb := tan_degree_bounds h0 h1
+  have ht : 0 < Real.tan β := tan_pos_of_mem h0 h1
+  have hs : 0 < Real.tan (β * π / 180) :=
+    tan_pos_of_mem (by positivity) (by
+      calc β * π / 180 < β := by rw [div_lt_iff₀ (by norm_num)]; nlinarith [pi_lt_four]
+        _ < π / 2 := h1)
+  have e : twi a (β * π / 180) - twi a β = Real.log (Real.tan β / Real.tan (β * π / 180)) := by
+    rw [twi_real', twi_real', Real.log_div ha.ne' hs.ne', Real.log_div ha.ne' ht.ne',
+      Real.log_div ht.ne' hs.ne']
+    ring
+  exact ⟨e, by rw [e]; exact hb.2.2⟩
+
 /-! ## Floored wetness index -/
 
-/-- W: for `a > 0`, `t_min > 0` the argument is positive for every `β` (including `β = 0`, where
-`water.twi` is undefined), because `max(tan β, t_min) ≥ t_min > 0`. -/
+/-- W: for `a > 0`, `t_min > 0` the logarithm of the kernel is applied to a positive number for
+every `β` (including `β = 0`, where `water.twi` is undefined), because
+`max(tan β, t_min) ≥ t_min > 0`; then `λ_f = ln a − ln(max(tan β, t_min))`. -/
 theorem twiFloored_wellDefined {a β tmin : ℝ} (ha : 0 < a) (ht : 0 < tmin) :
-    tmin ≤ max (Real.tan β) tmin ∧ 0 < a / max (Real.tan β) tmin :=
-  ⟨le_max_right _ _, div_pos ha (lt_of_lt_of_le ht (le_max_right _ _))⟩
+    tmin ≤ max (Real.tan β) tmin ∧ 0 < a / max (Real.tan β) tmin ∧
+      twiFloored a β tmin = Real.log a - Real.log (max (Real.tan β) tmin) := by
+  have hm : 0 < max (Real.tan β) tmin := lt_of_lt_of_le ht (le_max_right _ _)
+  exact ⟨le_max_right _ _, div_pos ha hm, by rw [twiFloored_real, Real.log_div ha.ne' hm.ne']⟩
 
 /-- E: the floor is inactive where `t_min ≤ tan β`. -/
 theorem twiFloored_eq_twi {a β tmin : ℝ} (h : tmin ≤ Real.tan β) :
@@ -218,7 +240,7 @@ theorem twiFloored_le {a β tmin : ℝ} (ha : 0 < a) (ht : 0 < tmin) :
       (tmin = 0.001 → Real.log (a / tmin) = Real.log a + Real.log 1000) := by
   refine ⟨?_, fun h => ?_⟩
   · rw [twiFloored_real]
-    exact Real.log_le_log (twiFloored_wellDefined ha ht).2
+    exact Real.log_le_log (twiFloored_wellDefined ha ht).2.1
       (div_le_div_of_nonneg_left ha.le ht (le_max_right _ _))
   · rw [h, show a / (0.001 : ℝ) = a * 1000 by rw [div_eq_mul_inv]; norm_num,
       Real.log_mul ha.ne' (by norm_num)]
@@ -239,11 +261,12 @@ theorem twiFloored_mono {β tmin : ℝ} (ht : 0 < tmin) :
         ⟨by linarith [hy.1, pi_pos], hy.2⟩ hxy
     have hmx : 0 < max (Real.tan x) tmin := lt_of_lt_of_le ht (le_max_right _ _)
     simp only [twiFloored_real]
-    exact Real.log_le_log (twiFloored_wellDefined ha ht).2
+    exact Real.log_le_log (twiFloored_wellDefined ha ht).2.1
       (div_le_div_of_nonneg_left ha.le hmx (max_le_max htxy le_rfl))
 
-/-- `tan 0.001 / 0.001 < 1 + 4·10⁻⁷`, from `sin x ≤ x − x³/6 + x⁵/100` and `cos x ≥ 1 − x²/2`. -/
-theorem tan_milli_bound : Real.tan 0.001 / 0.001 < 1 + 4e-7 := by
+/-- `tan 0.001 / 0.001 < 1 + 4·10⁻⁷`, from `sin x ≤ x − x³/6 + x⁵/100` and `cos x ≥ 1 − x²/2`
+(trigonometry only; used by `twiFloored_vs_docs`). -/
+@[eemt_helper] theorem tan_milli_bound : Real.tan 0.001 / 0.001 < 1 + 4e-7 := by
   have hx : |(0.001 : ℝ)| ≤ 1 := by norm_num
   have hs := (abs_le.mp (Real.sin_bound hx)).2
   have hc := Real.one_sub_sq_div_two_le_cos (x := (0.001 : ℝ))

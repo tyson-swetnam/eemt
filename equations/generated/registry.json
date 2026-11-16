@@ -34929,7 +34929,6 @@
     "status": "ported",
     "theorems": [
      "EEMT.aetBudykoW_wellDefined",
-     "EEMT.petPm_nonneg",
      "EEMT.aetBudykoW_eq_closed",
      "EEMT.aetBudykoW_closed",
      "EEMT.aetBudyko_bounds",
@@ -34967,10 +34966,9 @@
     },
     {
      "kind": "W",
-     "lean": "EEMT.petPm_nonneg",
-     "note": "Needs only rho_a c_p >= 0, e_s >= 0 and RH <= 1. The PET kernel itself belongs to the pet family; this is the arithmetic of supp. Eq. 2 with the p.3 clamp.",
-     "statement": "Precondition met by the published PET (pet family states and proves it; recorded here because this row's domain relies on it): for Delta > 0, gamma > 0, lambda > 0, rho_a * c_p > 0, r_a > 0, e_s > 0, 0 <= RH <= 1 and any real R_n: (Delta * max 0 R_n + rho_a * c_p * (e_s - RH * e_s) / r_a) / (lambda * (Delta + gamma)) >= 0 (supplement p.2 Eq. 2 with the p.3 clamp on R_n and e_a = RH * e_s).",
-     "status": "proved"
+     "reason": "A property of the PET kernel, which the pet family owns: pet.penman_combination B (EEMT.penmanCombination_nonneg and EEMT.petPenman_nonneg on branch area-b/fam-pet, stated on the pet kernel with the SDR-042 B factor tau). The former water copy EEMT.petPm_nonneg was removed (B3b review): it was the positivity of an inline expression that mentions no kernel and omits tau = 86400 D_m. This row's own W (EEMT.aetBudykoW_wellDefined) takes PET >= 0 as its precondition.",
+     "statement": "Precondition PET >= 0, met by the published PET (supplement p.2 Eq. 2 with the p.3 clamp on R_n).",
+     "status": "not-applicable"
     },
     {
      "kind": "E",
@@ -35839,7 +35837,8 @@
     {
      "kind": "W",
      "lean": "EEMT.budykoRatio_wellDefined",
-     "statement": "For phi >= 0 and omega > 0: 1 + phi^omega >= 1 > 0, so both real powers have a non-negative base and budykoRatio is the genuine real expression (no totalisation point is hit).",
+     "note": "B3b review: the earlier statement only bounded phi^omega and never mentioned the kernel; it now also states continuity of the kernel on its domain.",
+     "statement": "For omega > 0 and every phi >= 0: phi^omega >= 0 and 1 + phi^omega >= 1 > 0, so both real powers have a non-negative base (no totalisation point of Real.rpow is hit), and fun phi => budykoRatio phi omega is continuous on [0, inf).",
      "status": "proved"
     },
     {
@@ -36184,7 +36183,6 @@
     "status": "ported",
     "theorems": [
      "EEMT.mfdFraction_wellDefined",
-     "EEMT.mfdDen_pos",
      "EEMT.mfdFraction_bounds",
      "EEMT.mfdFraction_single",
      "EEMT.d8Docs_rotated"
@@ -36197,11 +36195,11 @@
    "origin": "water.final.registry.toml",
    "property": [
     {
-     "kind": "W",
-     "lean": "EEMT.mfdFraction_wellDefined",
-     "lean_also": [
+     "helpers": [
       "EEMT.mfdDen_pos"
      ],
+     "kind": "W",
+     "lean": "EEMT.mfdFraction_wellDefined",
      "statement": "The MFD fractions are defined iff the cell has at least one strictly lower neighbour; then every s_ik > 0 and the denominator is > 0.",
      "status": "proved"
     },
@@ -36434,7 +36432,8 @@
     {
      "kind": "W",
      "lean": "EEMT.mcwiAlpha_wellDefined",
-     "statement": "For a non-empty list l with mean l != 0, every alpha is a division by a non-zero number; if all entries are > 0 then mean l > 0.",
+     "note": "B3b review: the earlier theorem was stated on the unclamped mean and its second conjunct was the field identity x / m * m = x, which mentions no kernel.",
+     "statement": "Canonical clamped kernel: if some lambda_j > 0, then m = mean_j max(0, lambda_j) > 0 and every weight of mcwiAlpha is a true division, alpha_i * m = max(0, lambda_i); if every lambda_j <= 0 then m = 0 (outside the domain: 0/0).",
      "status": "proved"
     },
     {
@@ -38188,9 +38187,9 @@
     {
      "kind": "B",
      "lean": "EEMT.minmax_conservation",
-     "note": "Stated over Fin N -> R; the weights are arbitrary, so it covers the min-max weights.",
+     "reason": "True for arbitrary weights by construction: sum_i P_i w_i (sum P / sum P w) = sum P holds for any w with sum P w != 0, so it carries no information about the min-max weight. Stated with w_i = minmaxWeight m_i m_min m_max c and the hypothesis sum P w != 0 so that the theorem names this row (B3b review).",
      "statement": "Conservation by construction: under the W hypotheses, sum_i R_i = sum_i P_i. Recommended action is removal or an 'illustrative' label rather than formalisation (SDR-024).",
-     "status": "proved"
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -38488,8 +38487,7 @@
      "EEMT.sca_pos",
      "EEMT.sca_square",
      "EEMT.legacySmoke_area_eq",
-     "EEMT.sca_grass_sfd",
-     "EEMT.tan_pi_div_eight"
+     "EEMT.sca_grass_sfd"
     ],
     "unit_bridges": [
      "EEMT.sca_units"
@@ -38529,11 +38527,11 @@
      "status": "proved"
     },
     {
-     "kind": "X",
-     "lean": "EEMT.sca_grass_sfd",
-     "lean_also": [
+     "helpers": [
       "EEMT.tan_pi_div_eight"
      ],
+     "kind": "X",
+     "lean": "EEMT.sca_grass_sfd",
      "statement": "GRASS SFD contour width: for res > 0, w8 = tan(pi/8) * res and n >= 1: n * res * res / w8 = sca n res / tan(pi/8), so ln of the GRASS value exceeds ln of the pseudo-specific value by -ln(tan(pi/8)) = ln(1 + sqrt 2) (about 0.8814) for every cell routed to a single receiver.",
      "status": "proved"
     }
@@ -38713,7 +38711,6 @@
      "EEMT.twi_total_area",
      "EEMT.legacySmoke_twi",
      "EEMT.twi_degree_offset",
-     "EEMT.tan_mul_le",
      "EEMT.legacyPrecompute_twi"
     ],
     "unit_bridges": []
@@ -38772,10 +38769,13 @@
      "status": "proved"
     },
     {
+     "helpers": [
+      "EEMT.tan_degree_bounds",
+      "EEMT.tan_mul_le"
+     ],
      "kind": "X",
      "lean": "EEMT.twi_degree_offset",
      "lean_also": [
-      "EEMT.tan_mul_le",
       "EEMT.legacyPrecompute_twi"
      ],
      "statement": "Angle unit: tanDeg (radToDeg beta) = tan beta, whereas r.mapcalc's tan applied to a radian value computes tan (beta * pi / 180). For 0 < beta < pi/2: tan (beta * pi / 180) <= (pi / 180) * tan beta (convexity of tan on [0, pi/2)), hence Real.log (tan beta / tan (beta * pi / 180)) >= Real.log (180 / pi) (about 4.048), with equality only in the limit beta -> 0: the legacy offset is at least ln(180/pi) wherever the 0.001 floor is inactive and grows with slope.",
@@ -38920,8 +38920,7 @@
      "EEMT.twiFloored_eq_twi",
      "EEMT.twiFloored_le",
      "EEMT.twiFloored_mono",
-     "EEMT.twiFloored_vs_docs",
-     "EEMT.tan_milli_bound"
+     "EEMT.twiFloored_vs_docs"
     ],
     "unit_bridges": []
    },
@@ -38936,7 +38935,8 @@
     {
      "kind": "W",
      "lean": "EEMT.twiFloored_wellDefined",
-     "statement": "a > 0, 0 <= beta < pi/2, t_min > 0 -> max (tan beta) t_min >= t_min > 0, so the logarithm argument is positive (this includes beta = 0, where water.twi is undefined).",
+     "note": "B3b review: the earlier theorem mentioned only the floor, never the kernel; it now also states the kernel decomposition.",
+     "statement": "a > 0, t_min > 0 -> for every beta (this includes beta = 0, where water.twi is undefined): max (tan beta) t_min >= t_min > 0, so the logarithm argument a / max (tan beta) t_min is positive, and twiFloored a beta t_min = Real.log a - Real.log (max (tan beta) t_min).",
      "status": "proved"
     },
     {
@@ -38958,11 +38958,11 @@
      "status": "proved"
     },
     {
-     "kind": "X",
-     "lean": "EEMT.twiFloored_vs_docs",
-     "lean_also": [
+     "helpers": [
       "EEMT.tan_milli_bound"
      ],
+     "kind": "X",
+     "lean": "EEMT.twiFloored_vs_docs",
      "statement": "Docs variant floors the angle: Real.log (a / tan (max beta 0.001)). It equals twiFloored a beta 0.001 for beta >= 0.001 and differs by at most Real.log (tan 0.001 / 0.001) < 4e-7 otherwise.",
      "status": "proved"
     }
