@@ -65,6 +65,34 @@ elevation `0 ≤ z < 45076.9`. -/
     div_le_div_of_nonneg_right (by nlinarith) (by norm_num)
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hb.le hle (by norm_num)) (by norm_num)
 
+/-- X (SDR-008g): on `0 ≤ z ≤ 4000` the legacy pressure (0.00649) exceeds the FAO-56 pressure
+(0.0065) by at most 0.1 %: `1 ≤ P_legacy / P_FAO ≤ 1.001`. -/
+@[eemt_divergence] theorem pressureLegacy_ratio_bounds {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 4000) :
+    1 ≤ Legacy.pressureReemt z / pressureFao z ∧
+      Legacy.pressureReemt z / pressureFao z ≤ 1.001 := by
+  have hb := pressureFao_base_pos (show z < 45076.9 by linarith)
+  have hpf : 0 < pressureFao z := (pressureFao_bounds h0 (by linarith)).1
+  have hle := pressureFao_le_legacy h0 (show z < 45076.9 by linarith)
+  refine ⟨by rw [le_div_iff₀ hpf]; linarith, ?_⟩
+  rw [pressureFao_real, Legacy.pressureReemt_real]
+  have hy0 : 0 < (293 - 0.00649 * z) / 293 := by apply div_pos _ (by norm_num); nlinarith
+  have hr1 : 1 ≤ (293 - 0.00649 * z) / 293 / ((293 - 0.0065 * z) / 293) := by
+    rw [le_div_iff₀ hb, one_mul]
+    exact div_le_div_of_nonneg_right (by nlinarith) (by norm_num)
+  have hr2 : (293 - 0.00649 * z) / 293 / ((293 - 0.0065 * z) / 293) ≤ 1.00015 := by
+    rw [div_le_iff₀ hb]; nlinarith
+  have hxp : 0 < ((293 - 0.0065 * z) / 293) ^ (5.26 : ℝ) := Real.rpow_pos_of_pos hb _
+  have e : 101.3 * ((293 - 0.00649 * z) / 293) ^ (5.26 : ℝ) /
+      (101.3 * ((293 - 0.0065 * z) / 293) ^ (5.26 : ℝ)) =
+      ((293 - 0.00649 * z) / 293 / ((293 - 0.0065 * z) / 293)) ^ (5.26 : ℝ) := by
+    rw [Real.div_rpow hy0.le hb.le]; field_simp
+  rw [e]
+  have h6 := Real.rpow_le_rpow_of_exponent_le hr1 (show (5.26 : ℝ) ≤ ((6 : ℕ) : ℝ) by norm_num)
+  rw [Real.rpow_natCast] at h6
+  have h7 := pow_le_pow_left₀ (by linarith) hr2 6
+  have h8 : (1.00015 : ℝ) ^ 6 ≤ 1.001 := by norm_num
+  linarith
+
 /-- The lapse term of the pressure formula as a quantity: (K m⁻¹) × m = K. -/
 noncomputable def lapseTempQ (G : Units.Qty Units.Dim.lapseRate) (z : Units.Qty Units.Dim.length) :
     Units.Qty Units.Dim.temp := G * z

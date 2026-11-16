@@ -5104,7 +5104,8 @@
      "EEMT.Climate.pressureFao_strictAntiOn",
      "EEMT.Climate.pressureFao_bounds",
      "EEMT.Climate.pressureFao_exponent_provenance",
-     "EEMT.Climate.pressureFao_le_legacy"
+     "EEMT.Climate.pressureFao_le_legacy",
+     "EEMT.Climate.pressureLegacy_ratio_bounds"
     ],
     "unit_bridges": [
      "EEMT.Climate.pressureFao_units"
@@ -5271,8 +5272,12 @@
     {
      "kind": "finding",
      "lean": "EEMT.Climate.pressureFao_le_legacy",
+     "lean_also": [
+      "EEMT.Climate.pressureLegacy_ratio_bounds"
+     ],
+     "reason": "Proved: pressureFao z <= pressureLegacy z for 0 <= z < 45076.9, and (step B3b) 1 <= pressureLegacy z / pressureFao z <= 1.001 for 0 <= z <= 4000. The three quoted ratios are not proved; they are carried by vectors (climate.json pressure_fao56 cases saguaro_800m, sdr008g_2500m, high_4000m against climate_legacy.json pressureReemt cases of the same names; host CPython 3.13: 1.000146, 1.000475, 1.000788).",
      "statement": "Legacy constant: forall 0 <= z < 45076.9, pressureFao z <= pressureLegacy z where pressureLegacy uses 0.00649 (larger base, positive exponent). Computed ratio 1.00015 at 800 m, 1.00048 at 2500 m, 1.00079 at 4000 m.",
-     "status": "proved"
+     "status": "restated"
     },
     {
      "kind": "unit_bridge",
@@ -7880,7 +7885,7 @@
      "lean_also": [
       "EEMT.Climate.svp_hasDerivAt"
      ],
-     "statement": "Derivative link: forall T > -237.3, HasDerivAt svp ((17.27 * 237.3) * svp T / (T + 237.3)^2) T; hence svpSlope T = (4098 / 4098.171) * deriv svp T (the printed 4098 is low by 4.2e-5 relative).",
+     "statement": "Derivative link: forall T > -237.3, HasDerivAt svp ((17.27 * 237.3) * svp T / (T + 237.3)^2) T; hence svpSlope T = (4098 / 4098.171) * deriv svp T, and |4098 / (17.27 * 237.3) - 1| < 4.2e-5 (the printed 4098 is low by 4.17e-5 relative).",
      "status": "proved"
     },
     {
@@ -9580,8 +9585,9 @@
     {
      "kind": "finding",
      "lean": "EEMT.Climate.vpTmin_negative_deficit",
+     "reason": "Proved: for -237.3 < b < a, svpMean a b - vapourPressureFromTmin a < 0, and at the quoted point tmaxTopoReemt 7 0.3 < 5 with a negative deficit. The value -0.0305 kPa is not proved; it is carried by vectors (step B3b added the climate.svp_mean case sdr008c_order_reversal, svpMean(5, 3.9666666666666663); minus the climate.vapour_pressure_actual_tmin case sdr008c_5C, svp(5), it gives -0.030478 kPa; host CPython 3.13 gives the same -0.0304780).",
      "statement": "The hypothesis a <= b is not guaranteed in the EEMT_TOPO chain: with a = 5, b = 7 + (0.3 - 1/0.3) = 3.967, svpMean a b - svp a = -0.0305 kPa < 0 (vector; the negative-deficit case occurs whenever tmaxTopo < tminTopo, since svp is strictly increasing).",
-     "status": "proved"
+     "status": "restated"
     },
     {
      "kind": "doc_impl_equiv",

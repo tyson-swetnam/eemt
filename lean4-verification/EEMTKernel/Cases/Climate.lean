@@ -172,7 +172,11 @@ def svpMeanSpec : Spec where
     { name := "tmin_guard_above", cls := "guard", inputs := #[0.5, 12.0] },
     { name := "mean_guard_below", cls := "guard", inputs := #[-3.0, 2.9] },
     { name := "mean_guard_above", cls := "guard", inputs := #[-3.0, 3.1] },
-    { name := "bounds", cls := "boundary", inputs := #[-60.0, 60.0] }
+    { name := "bounds", cls := "boundary", inputs := #[-60.0, 60.0] },
+    -- T_max = tmaxTopoReemt 7 0.3 = 7 + (0.3 - 1/0.3) in binary64 (the climate_legacy
+    -- topo_temperature case order_reversal_s0_3); with vpTmin's sdr008c_5C output it gives the
+    -- negative deficit quoted by the vapour_pressure_actual_tmin finding.
+    { name := "sdr008c_order_reversal", cls := "regression", inputs := #[5.0, 3.9666666666666663] }
   ]
 
 /-- `climate.vapour_pressure_actual_tmin` (SDR-008c A). -/

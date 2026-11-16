@@ -830,7 +830,13 @@
      "in":
      {"T_min_degC": {"repr": "-60.000000", "bits": "0xc04e000000000000"},
       "T_max_degC": {"repr": "60.000000", "bits": "0x404e000000000000"}},
-     "class": "boundary"}]},
+     "class": "boundary"},
+    {"out": {"e_s_kPa": {"repr": "0.841833", "bits": "0x3feaf04bc3957fc5"}},
+     "name": "sdr008c_order_reversal",
+     "in":
+     {"T_min_degC": {"repr": "5.000000", "bits": "0x4014000000000000"},
+      "T_max_degC": {"repr": "3.966667", "bits": "0x400fbbbbbbbbbbbb"}},
+     "class": "regression"}]},
   {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-5},
    "outputs": ["Delta_kPa_per_K"],
    "lean_decl": "EEMT.Climate.svpSlope",

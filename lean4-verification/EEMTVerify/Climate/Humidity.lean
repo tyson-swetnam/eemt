@@ -361,12 +361,14 @@ theorem svpSlope_eq_div_sq (T : ℝ) : svpSlope T = 4098 * (svp T / (T + 237.3) 
   rw [svpSlope_real', svp_real]; norm_num; ring
 
 /-- E: the slope formula is the derivative of `e°` with `17.27 · 237.3 = 4098.171` rounded to 4098:
-`svpSlope = (4098 / 4098.171) · de°/dT`. -/
+`svpSlope = (4098 / 4098.171) · de°/dT`, and the printed 4098 is low by less than `4.2e-5`
+relative. -/
 theorem svpSlope_deriv {T : ℝ} (hT : T + 237.3 ≠ 0) :
     HasDerivAt svp (17.27 * 237.3 * svp T / (T + 237.3) ^ 2) T ∧
-      svpSlope T = 4098 / (17.27 * 237.3) * deriv svp T := by
+      svpSlope T = 4098 / (17.27 * 237.3) * deriv svp T ∧
+      |4098 / (17.27 * 237.3) - (1 : ℝ)| < 4.2e-5 := by
   have h := svp_hasDerivAt hT
-  refine ⟨h, ?_⟩
+  refine ⟨h, ?_, by rw [abs_lt]; constructor <;> norm_num⟩
   rw [h.deriv, svpSlope_eq_div_sq]
   field_simp
 
