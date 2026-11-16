@@ -79,9 +79,6 @@ theorem peffBudykoW_subadditive {P₁ E₁ P₂ E₂ ω : ℝ} (h1 : 0 ≤ P₁)
 
 /-! ## `water.peff_trad` -/
 
-/-- W: total on ℝ (subtraction and `max` only): the kernel equals `max 0 (P − E)` everywhere. -/
-theorem peffTrad_total (P E : ℝ) : peffTrad P E = max 0 (P - E) := peffTrad_real P E
-
 /-- B: `0 ≤ P_eff,trad` for all real inputs, and `P_eff,trad ≤ max 0 P` for `E ≥ 0`. -/
 theorem peffTrad_bounds {P E : ℝ} (hE : 0 ≤ E) : 0 ≤ peffTrad P E ∧ peffTrad P E ≤ max 0 P := by
   rw [peffTrad_real]
@@ -103,9 +100,6 @@ theorem peffTrad_cases_continuous :
   · simp only [peffTrad_real]; fun_prop
 
 /-! ## `water.peff_topoveg` -/
-
-/-- W: total on ℝ (`min` and subtraction only). -/
-theorem peffTopoVeg_total (P A : ℝ) : peffTopoVeg P A = P - min A P := peffTopoVeg_real P A
 
 /-- E: the paper's rule (`AET := PPT` where `AET_pm > PPT`, then `P − AET`) equals the clamp form
 `max(0, P − A)` for all real inputs. -/

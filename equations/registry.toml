@@ -14286,7 +14286,7 @@ property = [
   { kind = 'M', statement = 'Stretch: for phi >= 0 and 1 <= w1 <= w2: budykoRatio phi w1 <= budykoRatio phi w2 (p-norms decrease in p). Corollary: budykoRatio phi 2.6 <= budykoRatio phi 2.63 for every phi >= 0.', status = 'proved', lean = 'EEMT.budykoRatio_mono_omega', lean_also = ['EEMT.budykoRatio_26_le_263'] },
   { kind = 'L', statement = 'budykoRatio 0 omega = 0 for omega > 0 (exists: budykoRatio_at_zero); budykoRatio phi 1 = 0; budykoRatio 1 omega = 2 - 2^(1/omega).', status = 'proved', lean = 'EEMT.budykoRatio_zero', lean_also = ['EEMT.budykoRatio_omega_one', 'EEMT.budykoRatio_one'] },
   { kind = 'L', statement = 'Stretch: for omega > 1, budykoRatio phi omega tends to 1 as phi -> +inf (the water limit).', status = 'proved', lean = 'EEMT.budykoRatio_tendsto_one' },
-  { kind = 'E', statement = 'Bridge: Kernel.budykoRatio phi 2.63 = 1 + phi - (1 + phi ^ (2.63:Real)) ^ (1 / (2.63:Real)); this is the documented form (VZJ Eq. 8, eemt-calculations.md:206) and the implemented form (reemt.sh:190).', status = 'restated', lean = 'EEMT.budykoRatio_eq_reemt', reason = 'As written the statement is the bridge budykoRatio_real, which is not a property (bridges are excluded from counts). Proved instead as an equality of two distinct definitions: the kernel at omega = 2.63 equals Legacy.Reemt.budykoInline, transcribed separately from eemt/eemt/reemt.sh:194 (this tree), which is also VZJ Eq. 8.' },
+  { kind = 'E', statement = 'Documented form = implemented form: Kernel.budykoRatio phi 2.63 = 1 + phi - (1 + phi ^ (2.63:Real)) ^ (1 / (2.63:Real)); this is the documented form (VZJ Eq. 8, eemt-calculations.md:206) and the implemented form (reemt.sh:194 in this tree).', status = 'not-applicable', reason = "reemt.sh evaluates the identical expression; no second independent form exists. The kernel's own bridge (EEMT.budykoRatio_real) and the bridge EEMT.budykoRatio_eq_reemt to the separate transcription Legacy.Reemt.budykoInline show only that the generic definition unfolds as written; neither is a property (B3b review: budykoRatio_eq_reemt was counted as a theorem and the E property was marked restated)." },
   { kind = 'X', statement = 'Docs constant: budykoRatio 1 2.63 - budykoRatio 1 2.6 = 2^(1/2.6) - 2^(1/2.63) > 0.003 (numerically 0.00396), so the two parameter values are distinguishable at tolerance 1e-9.', status = 'proved', lean = 'EEMT.budykoRatio_263_sub_26' },
 ]
 origin = 'water.final.registry.toml'
@@ -14301,6 +14301,7 @@ kernel = 'EEMT.budykoRatio'
 bridges = [
   "EEMT.budykoRatio_real'",
   'EEMT.budykoRatio_real',
+  'EEMT.budykoRatio_eq_reemt',
 ]
 theorems = [
   'EEMT.budykoRatio_wellDefined',
@@ -14319,7 +14320,6 @@ theorems = [
   'EEMT.budykoRatio_zero',
   'EEMT.budykoRatio_one',
   'EEMT.budykoRatio_tendsto_one',
-  'EEMT.budykoRatio_eq_reemt',
   'EEMT.budykoRatio_263_sub_26',
 ]
 unit_bridges = []
@@ -14704,7 +14704,7 @@ docs_locations = [
   'docs/examples/index.md:410 (np.maximum(0, precip - pet))',
 ]
 property = [
-  { kind = 'W', statement = 'Total on the reals (subtraction and max only).', status = 'proved', lean = 'EEMT.peffTrad_total' },
+  { kind = 'W', statement = 'Total on the reals (subtraction and max only).', status = 'not-applicable', reason = 'No totalisation point: the kernel is a subtraction and a branch (max 0 x), with no division, logarithm, root or power, so it is defined and finite for all finite inputs both over the reals and in Float. The former peffTrad_total was a copy of the bridge peffTrad_real and was removed (B3b review); continuity is proved under L (EEMT.peffTrad_cases_continuous).' },
   { kind = 'B', statement = '0 <= peffTrad P E for all real P, E; and for E >= 0: peffTrad P E <= max 0 P.', status = 'proved', lean = 'EEMT.peffTrad_bounds' },
   { kind = 'M', statement = 'Monotone (non-decreasing) in P and antitone (non-increasing) in E.', status = 'proved', lean = 'EEMT.peffTrad_mono' },
   { kind = 'L', statement = 'E <= P -> peffTrad P E = P - E; P <= E -> peffTrad P E = 0. The function is continuous (max of continuous functions).', status = 'proved', lean = 'EEMT.peffTrad_cases_continuous' },
@@ -14725,7 +14725,6 @@ bridges = [
   'EEMT.peffTrad_real',
 ]
 theorems = [
-  'EEMT.peffTrad_total',
   'EEMT.peffTrad_bounds',
   'EEMT.peffTrad_mono',
   'EEMT.peffTrad_cases_continuous',
@@ -15933,7 +15932,7 @@ docs_locations = [
   'docs/algorithms/eemt-calculations.md:351-355 (aet = calculate_aet_penman_monteith(...); p_eff = precip - aet, no clamp)',
 ]
 property = [
-  { kind = 'W', statement = 'Total on the reals (min, max and subtraction only).', status = 'proved', lean = 'EEMT.peffTopoVeg_total' },
+  { kind = 'W', statement = 'Total on the reals (min, max and subtraction only).', status = 'not-applicable', reason = 'No totalisation point: the kernel is P - min A P (a subtraction and a branch), with no division, logarithm, root or power, so it is defined and finite for all finite inputs both over the reals and in Float. The former peffTopoVeg_total was a copy of the bridge peffTopoVeg_real and was removed (B3b review).' },
   { kind = 'E', statement = 'Paper rule = clamp form: for all real P, A: P - min A P = max 0 (P - A).', status = 'proved', lean = 'EEMT.peffTopoVeg_eq_clamp' },
   { kind = 'E', statement = 'Same function as the traditional kernel: peffTopoVeg P A = peffTrad P A for all real P, A (only the model of the subtracted term differs), so EEMT.Kernel.peffTrad is reused.', status = 'proved', lean = 'EEMT.peffTopoVeg_eq_peffTrad', note = "The kernel is the paper's rule P - min(AET_pm, P), a definition distinct from EEMT.peffTrad; this theorem proves them equal." },
   { kind = 'B', statement = '0 <= peffTopoVeg P A for all real P, A; for A >= 0: peffTopoVeg P A <= max 0 P; and the implied AET = min A P satisfies AET <= P.', status = 'proved', lean = 'EEMT.peffTopoVeg_bounds' },
@@ -15955,7 +15954,6 @@ bridges = [
   'EEMT.peffTopoVeg_real',
 ]
 theorems = [
-  'EEMT.peffTopoVeg_total',
   'EEMT.peffTopoVeg_eq_clamp',
   'EEMT.peffTopoVeg_eq_peffTrad',
   'EEMT.peffTopoVeg_bounds',

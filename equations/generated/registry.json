@@ -35768,7 +35768,8 @@
    "lean": {
     "bridges": [
      "EEMT.budykoRatio_real'",
-     "EEMT.budykoRatio_real"
+     "EEMT.budykoRatio_real",
+     "EEMT.budykoRatio_eq_reemt"
     ],
     "existing_decl": "EEMTVerify.Climate.budykoRatio",
     "existing_matches": "yes",
@@ -35818,7 +35819,6 @@
      "EEMT.budykoRatio_zero",
      "EEMT.budykoRatio_one",
      "EEMT.budykoRatio_tendsto_one",
-     "EEMT.budykoRatio_eq_reemt",
      "EEMT.budykoRatio_263_sub_26"
     ],
     "unit_bridges": []
@@ -35897,10 +35897,9 @@
     },
     {
      "kind": "E",
-     "lean": "EEMT.budykoRatio_eq_reemt",
-     "reason": "As written the statement is the bridge budykoRatio_real, which is not a property (bridges are excluded from counts). Proved instead as an equality of two distinct definitions: the kernel at omega = 2.63 equals Legacy.Reemt.budykoInline, transcribed separately from eemt/eemt/reemt.sh:194 (this tree), which is also VZJ Eq. 8.",
-     "statement": "Bridge: Kernel.budykoRatio phi 2.63 = 1 + phi - (1 + phi ^ (2.63:Real)) ^ (1 / (2.63:Real)); this is the documented form (VZJ Eq. 8, eemt-calculations.md:206) and the implemented form (reemt.sh:190).",
-     "status": "restated"
+     "reason": "reemt.sh evaluates the identical expression; no second independent form exists. The kernel's own bridge (EEMT.budykoRatio_real) and the bridge EEMT.budykoRatio_eq_reemt to the separate transcription Legacy.Reemt.budykoInline show only that the generic definition unfolds as written; neither is a property (B3b review: budykoRatio_eq_reemt was counted as a theorem and the E property was marked restated).",
+     "statement": "Documented form = implemented form: Kernel.budykoRatio phi 2.63 = 1 + phi - (1 + phi ^ (2.63:Real)) ^ (1 / (2.63:Real)); this is the documented form (VZJ Eq. 8, eemt-calculations.md:206) and the implemented form (reemt.sh:194 in this tree).",
+     "status": "not-applicable"
     },
     {
      "kind": "X",
@@ -37068,7 +37067,6 @@
     },
     "status": "ported",
     "theorems": [
-     "EEMT.peffTopoVeg_total",
      "EEMT.peffTopoVeg_eq_clamp",
      "EEMT.peffTopoVeg_eq_peffTrad",
      "EEMT.peffTopoVeg_bounds",
@@ -37089,9 +37087,9 @@
    "property": [
     {
      "kind": "W",
-     "lean": "EEMT.peffTopoVeg_total",
+     "reason": "No totalisation point: the kernel is P - min A P (a subtraction and a branch), with no division, logarithm, root or power, so it is defined and finite for all finite inputs both over the reals and in Float. The former peffTopoVeg_total was a copy of the bridge peffTopoVeg_real and was removed (B3b review).",
      "statement": "Total on the reals (min, max and subtraction only).",
-     "status": "proved"
+     "status": "not-applicable"
     },
     {
      "kind": "E",
@@ -37266,7 +37264,6 @@
     },
     "status": "ported",
     "theorems": [
-     "EEMT.peffTrad_total",
      "EEMT.peffTrad_bounds",
      "EEMT.peffTrad_mono",
      "EEMT.peffTrad_cases_continuous",
@@ -37293,9 +37290,9 @@
    "property": [
     {
      "kind": "W",
-     "lean": "EEMT.peffTrad_total",
+     "reason": "No totalisation point: the kernel is a subtraction and a branch (max 0 x), with no division, logarithm, root or power, so it is defined and finite for all finite inputs both over the reals and in Float. The former peffTrad_total was a copy of the bridge peffTrad_real and was removed (B3b review); continuity is proved under L (EEMT.peffTrad_cases_continuous).",
      "statement": "Total on the reals (subtraction and max only).",
-     "status": "proved"
+     "status": "not-applicable"
     },
     {
      "kind": "B",

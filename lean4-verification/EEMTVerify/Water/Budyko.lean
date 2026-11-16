@@ -224,10 +224,11 @@ theorem budykoRatio_tendsto_one {ω : ℝ} (hω : 1 < ω) :
   have := hsq.const_sub 1
   simpa using this
 
-/-- E: the kernel at `ω = 2.63` is the expression reemt.sh:194 evaluates
-(`1+(PET_topo/prcp)-(1+(PET_topo/prcp)^2.63)^(1/2.63)`), transcribed separately as
-`Legacy.Reemt.budykoInline`; the same expression is VZJ Eq. 8. -/
-theorem budykoRatio_eq_reemt (φ : ℝ) : budykoRatio φ 2.63 = Legacy.Reemt.budykoInline φ := by
+/-- Bridge, not a property: the kernel at `ω = 2.63` is the expression reemt.sh:194 evaluates
+(`1+(PET_topo/prcp)-(1+(PET_topo/prcp)^2.63)^(1/2.63)`), transcribed as
+`Legacy.Reemt.budykoInline`. The two definitions are the same expression (VZJ Eq. 8), so this
+says nothing beyond the transcription; it is used to rewrite `legacyReemt_aetZb`. -/
+@[eemt_bridge] theorem budykoRatio_eq_reemt (φ : ℝ) : budykoRatio φ 2.63 = Legacy.Reemt.budykoInline φ := by
   rw [budykoRatio_real, Legacy.Reemt.budykoInline_real]; norm_num
 
 /-- X: the docs constant `ω = 2.6` differs from `2.63` by more than `0.003` at `φ = 1`:
