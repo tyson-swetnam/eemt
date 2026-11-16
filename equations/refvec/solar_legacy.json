@@ -1,0 +1,317 @@
+{"schema": "eemt-refvec/1",
+ "generated_by": {"lean": "4.35.0", "exe": "refvec"},
+ "family": "solar_legacy",
+ "equations":
+ [{"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["azimuth_rsun_rad", "azimuth_compass_rad"],
+   "lean_decl": "EEMT.Solar.Legacy.Rsun.solarAzimuth",
+   "inputs": ["lat_rad", "decl_rad", "hour_angle_rad"],
+   "id": "solar.azimuth",
+   "exact": false,
+   "domain":
+   {"lat_rad": [-1.5708, 1.5708],
+    "hour_angle_rad": [-3.1416, 3.1416],
+    "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"azimuth_rsun_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "azimuth_compass_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "sdr021_noon_south",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "regression"},
+    {"out":
+     {"azimuth_rsun_rad": {"repr": "0.758928", "bits": "0x3fe84922c023c8a8"},
+      "azimuth_compass_rad":
+      {"repr": "2.382665", "bits": "0x40030fb2a43b3aee"}},
+     "name": "sdr021_lat32_5_day355_0900",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.785398", "bits": "0xbfe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "regression"},
+    {"out":
+     {"azimuth_rsun_rad": {"repr": "5.524258", "bits": "0x401618d6fc3fb403"},
+      "azimuth_compass_rad":
+      {"repr": "3.900520", "bits": "0x400f3444044d1f42"}},
+     "name": "lat32_5_day355_1500",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.785398", "bits": "0x3fe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "regression"},
+    {"out":
+     {"azimuth_rsun_rad": {"repr": "1.891473", "bits": "0x3ffe43794eb68373"},
+      "azimuth_compass_rad":
+      {"repr": "1.250120", "bits": "0x3ff4007d59d1d6bd"}},
+     "name": "lat40_day172_0600",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "hour_angle_rad": {"repr": "-1.570796", "bits": "0xbff921fb54442d18"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "regression"},
+    {"out":
+     {"azimuth_rsun_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"},
+      "azimuth_compass_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "lat10_day172_noon_sun_north",
+     "in":
+     {"lat_rad": {"repr": "0.174533", "bits": "0x3fc657184ae74487"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "regression"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["declination_rsun_rad", "declination_rad"],
+   "lean_decl": "EEMT.Solar.Legacy.Rsun.declination",
+   "inputs": ["day_of_year"],
+   "id": "solar.declination",
+   "exact": false,
+   "domain": {"day_of_year": [1, 366]},
+   "cases":
+   [{"out":
+     {"declination_rsun_rad":
+      {"repr": "-0.401581", "bits": "0xbfd9b381b1f12c9f"},
+      "declination_rad": {"repr": "-0.401581", "bits": "0xbfd9b381b1f12c9f"}},
+     "name": "day_1",
+     "in": {"day_of_year": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rsun_rad":
+      {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"},
+      "declination_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "name": "day_80",
+     "in": {"day_of_year": {"repr": "80.000000", "bits": "0x4054000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rsun_rad":
+      {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"},
+      "declination_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "name": "day_172",
+     "in":
+     {"day_of_year": {"repr": "172.000000", "bits": "0x4065800000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rsun_rad":
+      {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"},
+      "declination_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "name": "day_355",
+     "in":
+     {"day_of_year": {"repr": "355.000000", "bits": "0x4076300000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rsun_rad":
+      {"repr": "-0.401935", "bits": "0xbfd9b94be16369df"},
+      "declination_rad": {"repr": "-0.401935", "bits": "0xbfd9b94be16369df"}},
+     "name": "day_366",
+     "in":
+     {"day_of_year": {"repr": "366.000000", "bits": "0x4076e00000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["declination_grass_internal_rad", "declination_rad"],
+   "lean_decl": "EEMT.Solar.comDeclin",
+   "inputs": ["day_angle_rad"],
+   "id": "solar.declination",
+   "exact": false,
+   "domain": {"day_angle_rad": [0, 6.3]},
+   "cases":
+   [{"out":
+     {"declination_rad": {"repr": "-0.401581", "bits": "0xbfd9b381b1f12c9f"},
+      "declination_grass_internal_rad":
+      {"repr": "0.401581", "bits": "0x3fd9b381b1f12c9f"}},
+     "name": "day_1_grass_positive",
+     "in":
+     {"day_angle_rad": {"repr": "0.017202", "bits": "0x3f919d831f3376b1"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"},
+      "declination_grass_internal_rad":
+      {"repr": "-0.409115", "bits": "0xbfda2eeeb11431af"}},
+     "name": "day_172_grass_negative",
+     "in":
+     {"day_angle_rad": {"repr": "2.958817", "bits": "0x4007aba831ed277e"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"},
+      "declination_grass_internal_rad":
+      {"repr": "0.409078", "bits": "0x3fda2e575e60370d"}},
+     "name": "day_355",
+     "in":
+     {"day_angle_rad": {"repr": "6.106860", "bits": "0x40186d6cd4445d97"}},
+     "class": "regression"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["declination_docs_literal_deg", "declination_deg"],
+   "lean_decl": "EEMT.Solar.Legacy.Docs.declinationCooperRadians",
+   "inputs": ["day_of_year"],
+   "id": "solar.declination_cooper",
+   "exact": false,
+   "domain": {"day_of_year": [1, 365]},
+   "cases":
+   [{"out":
+     {"declination_docs_literal_deg":
+      {"repr": "-23.381143", "bits": "0xc0376192964e58c6"},
+      "declination_deg": {"repr": "-23.011637", "bits": "0xc03702fa9fe5a180"}},
+     "name": "day_1",
+     "in": {"day_of_year": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_docs_literal_deg":
+      {"repr": "17.955773", "bits": "0x4031f4ad8f9b56b8"},
+      "declination_deg": {"repr": "-0.403653", "bits": "0xbfd9d5743d38f6d5"}},
+     "name": "day_80",
+     "in": {"day_of_year": {"repr": "80.000000", "bits": "0x4054000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_docs_literal_deg":
+      {"repr": "-11.359139", "bits": "0xc026b7e10a2b42d6"},
+      "declination_deg": {"repr": "23.449783", "bits": "0x40377324f7f95dcf"}},
+     "name": "sdr020_day_172",
+     "in":
+     {"day_of_year": {"repr": "172.000000", "bits": "0x4065800000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_docs_literal_deg":
+      {"repr": "21.969429", "bits": "0x4035f82c7b7177cd"},
+      "declination_deg": {"repr": "-23.449783", "bits": "0xc0377324f7f95dcf"}},
+     "name": "day_355",
+     "in":
+     {"day_of_year": {"repr": "355.000000", "bits": "0x4076300000000000"}},
+     "class": "regression"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["sun_azimuth_angle_grass_rad", "sun_azimuth_angle_rad"],
+   "lean_decl": "EEMT.Solar.Legacy.Grass.sunAzimuthAngle",
+   "inputs": ["azimuth_compass_rad"],
+   "id": "solar.sun_azimuth_angle",
+   "exact": false,
+   "domain": {"azimuth_compass_rad": [0, 6.2832]},
+   "cases":
+   [{"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "1.570796", "bits": "0x3ff921fb54442d18"},
+      "sun_azimuth_angle_grass_rad":
+      {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "name": "north_0",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "0.000001", "bits": "0x3eb0c6f7a0b00000"},
+      "sun_azimuth_angle_grass_rad":
+      {"repr": "0.000001", "bits": "0x3eb0c6f7a0b00000"}},
+     "name": "below_east",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "1.570795", "bits": "0x3ff921fa47d4b30d"}},
+     "class": "guard"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "sun_azimuth_angle_grass_rad":
+      {"repr": "6.283185", "bits": "0x401921fb54442d18"}},
+     "name": "sdr021_east_half_pi",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "class": "regression"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "6.283184", "bits": "0x401921fb11284e95"},
+      "sun_azimuth_angle_grass_rad":
+      {"repr": "6.283184", "bits": "0x401921fb11284e95"}},
+     "name": "above_east",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "1.570797", "bits": "0x3ff921fc60b3a723"}},
+     "class": "guard"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "4.712389", "bits": "0x4012d97c7f3321d2"},
+      "sun_azimuth_angle_grass_rad":
+      {"repr": "4.712389", "bits": "0x4012d97c7f3321d2"}},
+     "name": "south_pi",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "class": "interior"}]},
+  {"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["sunrise_rsun_h", "sunset_rsun_h", "sunrise_h", "sunset_h"],
+   "lean_decl": "EEMT.Solar.Legacy.Rsun.sunriseSunset",
+   "inputs": ["lat_rad", "decl_rad"],
+   "id": "solar.sunrise_sunset_times",
+   "exact": false,
+   "domain": {"lat_rad": [-1.5708, 1.5708], "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"sunset_rsun_h": {"repr": "19.068983", "bits": "0x403311a8dcda82fb"},
+      "sunset_h": {"repr": "19.068983", "bits": "0x403311a8dcda82fb"},
+      "sunrise_rsun_h": {"repr": "4.931017", "bits": "0x4013b95c8c95f414"},
+      "sunrise_h": {"repr": "4.931017", "bits": "0x4013b95c8c95f415"}},
+     "name": "lat32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sunset_rsun_h": {"repr": "16.577832", "bits": "0x403093ecd1ca13e8"},
+      "sunset_h": {"repr": "16.577832", "bits": "0x403093ecd1ca13e8"},
+      "sunrise_rsun_h": {"repr": "7.422168", "bits": "0x401db04cb8d7b05f"},
+      "sunrise_h": {"repr": "7.422168", "bits": "0x401db04cb8d7b05f"}},
+     "name": "lat40_day355",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"sunset_rsun_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunrise_rsun_h": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_day_lat70_day172",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_rsun_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunset_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_rsun_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "polar_night_lat70_day355",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_rsun_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunset_h": {"repr": "18.000000", "bits": "0x4032000000000000"},
+      "sunrise_rsun_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_h": {"repr": "6.000000", "bits": "0x4018000000000000"}},
+     "name": "sdr027_c31_below_1e_4_equinox",
+     "in":
+     {"lat_rad": {"repr": "1.570750", "bits": "0x3ff921cac083126f"},
+      "decl_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"sunset_rsun_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunrise_rsun_h": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "c31_below_1e_4_summer",
+     "in":
+     {"lat_rad": {"repr": "1.570750", "bits": "0x3ff921cac083126f"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_rsun_h": {"repr": "18.000000", "bits": "0x4032000000000000"},
+      "sunset_h": {"repr": "18.000000", "bits": "0x4032000000000000"},
+      "sunrise_rsun_h": {"repr": "6.000000", "bits": "0x4018000000000000"},
+      "sunrise_h": {"repr": "6.000000", "bits": "0x4018000000000000"}},
+     "name": "c31_above_1e_4_equinox",
+     "in":
+     {"lat_rad": {"repr": "1.570600", "bits": "0x3ff9212d77318fc5"},
+      "decl_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "guard"}]}]}

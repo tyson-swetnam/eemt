@@ -21782,6 +21782,10 @@
    ],
    "latex": "h_0 = \\arcsin(\\sin h_0) = \\arcsin\\bigl(C_{31}\\cos T + C_{33}\\bigr)",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.solarAltitude_real'",
+     "EEMT.Solar.solarAltitude_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SolarPosition.lean:45-46",
@@ -21791,26 +21795,48 @@
       "note": "existing theorem solarAltitude_bounded is only arcsin_mem_Icc and says nothing about the formula"
      }
     ],
+    "kernel": "EEMT.Solar.solarAltitude",
     "kernel_proposed": "EEMT.Kernel.solarAltitude",
+    "module": "EEMTVerify.Solar.Position",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "sin (solarAltitude phi delta T) = sinSolarAltitude phi delta T (no clamping occurs); replaces solarAltitude_bounded"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "hour_angle_rad": [
+       -3.1416,
+       3.1416
+      ],
+      "lat_rad": [
+       -1.5708,
+       1.5708
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "-pi/2 <= solarAltitude phi delta T <= pi/2"
+     "inputs": [
+      "lat_rad",
+      "decl_rad",
+      "hour_angle_rad"
+     ],
+     "outputs": [
+      "altitude_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
      },
-     {
-      "kind": "L",
-      "statement": "noon closed form: |phi - delta| <= pi -> solarAltitude phi delta 0 = pi/2 - |phi - delta|"
-     },
-     {
-      "kind": "M",
-      "statement": "solarAltitude is monotone in sinSolarAltitude (arcsin monotone on [-1, 1]), so the noon-maximum theorem transfers to the angle"
-     }
-    ]
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.sin_solarAltitude",
+     "EEMT.Solar.solarAltitude_mem_Icc",
+     "EEMT.Solar.solarAltitude_noon",
+     "EEMT.Solar.solarAltitude_mono",
+     "EEMT.Solar.solarAltitude_noon_max"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:77",
@@ -21823,6 +21849,35 @@
    "name": "Solar altitude (elevation) angle",
    "notes": "Float vs Real: rsun CPU calls asin with no clamp (solar.rs:77), WGSL and CUDA clamp to [-1, 1]. Over the reals the clamp is the identity; in floating point the unclamped argument can exceed 1 by rounding and return NaN, so reference vectors should keep exact-zenith cases guarded. GRASS degenerate branch (|C31| < 1e-4 and sin h0 <= -1e-4): altitude is set to 0 and the function returns early (rsunlib.c:199-217).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.sin_solarAltitude",
+     "statement": "sin (solarAltitude phi delta T) = sinSolarAltitude phi delta T (no clamping occurs); replaces solarAltitude_bounded",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.solarAltitude_mem_Icc",
+     "statement": "-pi/2 <= solarAltitude phi delta T <= pi/2",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.solarAltitude_noon",
+     "statement": "noon closed form: |phi - delta| <= pi -> solarAltitude phi delta 0 = pi/2 - |phi - delta|",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.solarAltitude_mono",
+     "lean_also": [
+      "EEMT.Solar.solarAltitude_noon_max"
+     ],
+     "statement": "solarAltitude is monotone in sinSolarAltitude (arcsin monotone on [-1, 1]), so the noon-maximum theorem transfers to the angle",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS850",
     "locator": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:219-220",
@@ -21887,8 +21942,51 @@
    ],
    "latex": "A_0 = \\begin{cases}\\arccos\\bigl(L_y/\\sqrt{L_x^2 + L_y^2}\\bigr), & L_x \\ge 0\\\\ 2\\pi - \\arccos\\bigl(L_y/\\sqrt{L_x^2 + L_y^2}\\bigr), & L_x < 0\\end{cases}",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.azimuthFromVector_real'",
+     "EEMT.Solar.azimuthFromVector_real",
+     "EEMT.Solar.azimuthAcos_real",
+     "EEMT.Solar.solarAzimuth_real'",
+     "EEMT.Solar.Legacy.Rsun.solarAzimuth_real'"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.azimuthFromVector",
     "kernel_proposed": "EEMT.Kernel.azimuthFromVector",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "decl_rad": [
+        -0.41,
+        0.41
+       ],
+       "hour_angle_rad": [
+        -3.1416,
+        3.1416
+       ],
+       "lat_rad": [
+        -1.5708,
+        1.5708
+       ]
+      },
+      "inputs": [
+       "lat_rad",
+       "decl_rad",
+       "hour_angle_rad"
+      ],
+      "kernel": "EEMT.Solar.Legacy.Rsun.solarAzimuth",
+      "location": "rsun/rsun-core/src/solar.rs:62-95 (azimuth at 83-92)",
+      "outputs": [
+       "azimuth_rsun_rad",
+       "azimuth_compass_rad"
+      ],
+      "relation": "SDR-021 divergence (EEMT.Solar.rsun_solarAzimuth_divergence)",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-09
+      }
+     }
+    ],
+    "module": "EEMTVerify.Solar.Azimuth",
     "not_planned": [
      {
       "reason": "false in the rsun convention (jump from near 0 to near 2*pi when Lx changes sign with Ly > 0); in the GRASS convention the same jump sits at due north",
@@ -21899,32 +21997,44 @@
       "statement": "A0 well defined at the zenith"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "0 < Lx^2 + Ly^2 -> -1 <= Ly / sqrt (Lx^2 + Ly^2) <= 1 (arccos applied inside [-1, 1]; a clamp is the identity)"
+    "refvec": {
+     "domain": {
+      "Lx": [
+       -1.0,
+       1.0
+      ],
+      "Ly": [
+       -1.0,
+       1.0
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0 < Lx^2 + Ly^2 -> 0 <= A0 /\\ A0 < 2*pi; and 0 <= Lx -> A0 <= pi"
+     "inputs": [
+      "Lx",
+      "Ly"
+     ],
+     "outputs": [
+      "azimuth_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
      },
-     {
-      "kind": "E",
-      "statement": "0 < Lx^2 + Ly^2 -> cos A0 = Ly / sqrt (Lx^2 + Ly^2) /\\ sin A0 = Lx / sqrt (Lx^2 + Ly^2) (so A0 is the angle of the vector measured from the +Ly axis toward the +Lx axis)"
-     },
-     {
-      "kind": "L",
-      "statement": "Lx = 0 -> 0 < Ly -> A0 = 0; Lx = 0 -> Ly < 0 -> A0 = pi; Ly = 0 -> 0 < Lx -> A0 = pi/2; Ly = 0 -> Lx < 0 -> A0 = 3*pi/2"
-     },
-     {
-      "kind": "L",
-      "statement": "mirror symmetry about the meridian: Lx <> 0 -> A0 (-Lx) Ly = 2*pi - A0 Lx Ly"
-     },
-     {
-      "kind": "X",
-      "statement": "see solar.azimuth_compass_bridge for GRASS vs rsun"
-     }
-    ]
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.azimuth_acos_arg_mem",
+     "EEMT.Solar.azimuthFromVector_mem",
+     "EEMT.Solar.azimuthFromVector_le_pi",
+     "EEMT.Solar.azimuthFromVector_cos_sin",
+     "EEMT.Solar.azimuthFromVector_axes",
+     "EEMT.Solar.azimuthFromVector_mirror",
+     "EEMT.Solar.azimuthFromVector_neg_ly",
+     "EEMT.Solar.rsun_solarAzimuth_divergence",
+     "EEMT.Solar.solarAzimuth_noon",
+     "EEMT.Solar.rsun_solarAzimuth_ne"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:79-88",
@@ -21934,6 +22044,53 @@
    "name": "Solar azimuth from the horizontal sun vector (r.sun solarAzimuth)",
    "notes": "Reference direction follows the sign convention of Ly. GRASS-internal signs (canonical, recommended in SDR-021): A0 is the compass azimuth, 0 = North, clockwise (East = pi/2, South = pi). Astronomical signs (rsun today): 0 = South, increasing toward East (East = pi/2, North = pi). Examples at 32.5 N: day 355 09:00 gives 136.52 deg (GRASS) vs 43.48 deg (rsun); solar noon gives 180 vs 0. The function jumps between 0 and just under 2*pi where Lx changes sign with Ly > 0: that is at solar noon in the rsun convention and only when the sun crosses due north in the GRASS convention. Float vs Real: rsun CPU does not clamp the acos argument (solar.rs:81); WGSL and CUDA do.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.azimuth_acos_arg_mem",
+     "statement": "0 < Lx^2 + Ly^2 -> -1 <= Ly / sqrt (Lx^2 + Ly^2) <= 1 (arccos applied inside [-1, 1]; a clamp is the identity)",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.azimuthFromVector_mem",
+     "lean_also": [
+      "EEMT.Solar.azimuthFromVector_le_pi"
+     ],
+     "statement": "0 < Lx^2 + Ly^2 -> 0 <= A0 /\\ A0 < 2*pi; and 0 <= Lx -> A0 <= pi",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.azimuthFromVector_cos_sin",
+     "statement": "0 < Lx^2 + Ly^2 -> cos A0 = Ly / sqrt (Lx^2 + Ly^2) /\\ sin A0 = Lx / sqrt (Lx^2 + Ly^2) (so A0 is the angle of the vector measured from the +Ly axis toward the +Lx axis)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.azimuthFromVector_axes",
+     "statement": "Lx = 0 -> 0 < Ly -> A0 = 0; Lx = 0 -> Ly < 0 -> A0 = pi; Ly = 0 -> 0 < Lx -> A0 = pi/2; Ly = 0 -> Lx < 0 -> A0 = 3*pi/2",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.azimuthFromVector_mirror",
+     "statement": "mirror symmetry about the meridian: Lx <> 0 -> A0 (-Lx) Ly = 2*pi - A0 Lx Ly",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.azimuthFromVector_neg_ly",
+     "lean_also": [
+      "EEMT.Solar.rsun_solarAzimuth_divergence",
+      "EEMT.Solar.solarAzimuth_noon",
+      "EEMT.Solar.rsun_solarAzimuth_ne"
+     ],
+     "reason": "The compass-bridge relation A(L_x, -L_y) = pi - A (L_x >= 0) or 3*pi - A (L_x < 0) holds for every input over the reals; the SDR-021 divergence theorem relates the canonical compass azimuth (EEMT.Solar.solarAzimuth) to the rsun South-origin azimuth, with the witness phi = 0.5, delta = 0, noon (pi vs 0).",
+     "statement": "see solar.azimuth_compass_bridge for GRASS vs rsun",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS850",
     "locator": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:223-237; sunradstruct.h:33 (EPS 1.e-4); rsunglobals.h:33 (UNDEF 0.)",
@@ -21992,28 +22149,60 @@
    ],
    "latex": "A_{nb} = \\operatorname{atan2}\\bigl(\\sin T,\\; \\cos T\\,\\sin\\varphi - \\tan\\delta\\,\\cos\\varphi\\bigr) \\bmod 2\\pi",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.azimuthAtan2_real'",
+     "EEMT.Solar.azimuthAtan2_real",
+     "EEMT.Solar.azimuthAtan2Raw_real",
+     "EEMT.Solar.wrapTwoPi_real'",
+     "EEMT.Solar.wrapTwoPi_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.azimuthAtan2",
     "kernel_proposed": "EEMT.Kernel.azimuthAtan2",
+    "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [
      {
       "reason": "false (differs by pi); this is the notebook defect recorded in SDR-NEW-solar-1",
       "statement": "A_nb equals the compass azimuth"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "cos delta <> 0 (tan defined) and the argument pair is not (0, 0)"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "hour_angle_rad": [
+       -3.1416,
+       3.1416
+      ],
+      "lat_rad": [
+       -1.0472,
+       1.0472
+      ]
      },
-     {
-      "kind": "E",
-      "statement": "0 < cos delta -> atan2 (sin T) (cos T * sin phi - tan delta * cos phi) = atan2 (- sunDirX delta T) (sunDirY phi delta T) (same direction; atan2 as Complex.arg, away from the branch cut)"
+     "inputs": [
+      "lat_rad",
+      "decl_rad",
+      "hour_angle_rad"
+     ],
+     "outputs": [
+      "azimuth_nb_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
      },
-     {
-      "kind": "X",
-      "statement": "relation to the canonical compass azimuth away from branch cuts: A_N = A_nb + pi (mod 2*pi), with the witness lat 35 deg, T = 0, phi > delta: A_nb = 0 while A_N = pi"
-     }
-    ]
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.azimuthAtan2_args_zero_iff",
+     "EEMT.Solar.azimuthAtan2Raw_eq",
+     "EEMT.Solar.azimuthAtan2_add_pi",
+     "EEMT.Solar.azimuthAtan2_noon"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb#cell4:L74-84",
@@ -22025,6 +22214,32 @@
     "SDR-NEW-solar-1": "SDR-026"
    },
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.azimuthAtan2_args_zero_iff",
+     "reason": "tan and atan2R are total over the reals, so 'well defined' is stated as: for cos delta > 0 the atan2 argument pair is (0, 0) exactly when the horizontal sun vector (L_x, L_y) is zero (sun at the zenith or nadir). Such points are kept out of the vectors.",
+     "statement": "cos delta <> 0 (tan defined) and the argument pair is not (0, 0)",
+     "status": "restated"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.azimuthAtan2Raw_eq",
+     "reason": "Holds everywhere for cos delta > 0 (positive scaling keeps Complex.arg), not only away from the branch cut.",
+     "statement": "0 < cos delta -> atan2 (sin T) (cos T * sin phi - tan delta * cos phi) = atan2 (- sunDirX delta T) (sunDirY phi delta T) (same direction; atan2 as Complex.arg, away from the branch cut)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.azimuthAtan2_add_pi",
+     "lean_also": [
+      "EEMT.Solar.azimuthAtan2_noon"
+     ],
+     "reason": "A_N = A_nb + pi (mod 2*pi) is stated as equality of cosine and sine of A_nb + pi and A_N (cos delta > 0, L_x^2 + L_y^2 > 0); witness at noon with sin(phi - delta) > 0: A_nb = 0, A_N = pi.",
+     "statement": "relation to the canonical compass azimuth away from branch cuts: A_N = A_nb + pi (mod 2*pi), with the witness lat 35 deg, T = 0, phi > delta: A_nb = 0 while A_N = pi",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "unsourced",
     "locator": "notebook gives no citation; equivalence to solar.azimuth derived this session (multiply both atan2 arguments by cos delta > 0) and checked numerically at 3 points",
@@ -22261,6 +22476,10 @@
    ],
    "latex": "j^{\\prime} = \\frac{2\\pi\\, j}{365.25}",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.dayAngle_real'",
+     "EEMT.Solar.dayAngle_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/Declination.lean:36-37",
@@ -22270,35 +22489,44 @@
       "note": "argument is Nat (includes day 0); kernel should take the element type"
      }
     ],
+    "kernel": "EEMT.Solar.dayAngle",
     "kernel_proposed": "EEMT.Kernel.dayAngle",
+    "module": "EEMTVerify.Solar.Orbit",
     "not_planned": [
      {
       "reason": "false for leap day j = 366: 2*pi*366/365.25 = 6.29609 > 2*pi",
       "statement": "dayAngle j < 2*pi for all valid days"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total: the only division is by the literal 365.25"
+    "refvec": {
+     "domain": {
+      "day_of_year": [
+       1.0,
+       366.0
+      ]
      },
-     {
-      "kind": "M",
-      "statement": "StrictMono (fun j : Real => dayAngle j)"
+     "inputs": [
+      "day_of_year"
+     ],
+     "outputs": [
+      "day_angle_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "B",
-      "statement": "1 <= j <= 365 -> 0 < dayAngle j /\\ dayAngle j < 2*pi"
-     },
-     {
-      "kind": "L",
-      "statement": "dayAngle 0 = 0 and dayAngle 365.25 = 2*pi"
-     },
-     {
-      "kind": "E",
-      "statement": "legacy Nat-indexed EEMTVerify.Solar.dayAngle d = kernel dayAngle (d : Real)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.dayAngle_mul_denom",
+     "EEMT.Solar.dayAngle_strictMono",
+     "EEMT.Solar.dayAngle_mem_Ioo",
+     "EEMT.Solar.dayAngle_zero",
+     "EEMT.Solar.dayAngle_year",
+     "EEMT.Solar.Legacy.LeanV416.dayAngle_eq"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:13",
@@ -22309,6 +22537,41 @@
    "name": "Day angle",
    "notes": "Other day-angle conventions exist and are NOT this row: Spencer/NOAA 2*pi*(doy-1)/365 (notebook), Sandia and FAO-56 2*pi*J/365, FAO-56 Eq. 33 2*pi*(J-81)/364, Cooper 360*(284+n)/365 degrees. The CUDA device copies are dead code (host passes precomputed values: rsun/rsun-cuda/src/lib.rs:229-232, rsun/rsun-gpu/src/pipeline.rs:102-104).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.dayAngle_mul_denom",
+     "statement": "total: the only division is by the literal 365.25",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.dayAngle_strictMono",
+     "statement": "StrictMono (fun j : Real => dayAngle j)",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.dayAngle_mem_Ioo",
+     "statement": "1 <= j <= 365 -> 0 < dayAngle j /\\ dayAngle j < 2*pi",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.dayAngle_zero",
+     "lean_also": [
+      "EEMT.Solar.dayAngle_year"
+     ],
+     "statement": "dayAngle 0 = 0 and dayAngle 365.25 = 2*pi",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.Legacy.LeanV416.dayAngle_eq",
+     "statement": "legacy Nat-indexed EEMTVerify.Solar.dayAngle d = kernel dayAngle (d : Real)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 4, Eq. (3)",
@@ -22372,6 +22635,10 @@
    ],
    "latex": "N = t_s - t_r = \\frac{24}{\\pi}\\,\\omega_s",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.dayLength_real'",
+     "EEMT.Solar.dayLength_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SunriseSunset.lean:99-100",
@@ -22381,7 +22648,9 @@
       "note": "normal branch only (inherits sunriseHour/sunsetHour); dayLength_le_24 is a sorry but true"
      }
     ],
+    "kernel": "EEMT.Solar.dayLength",
     "kernel_proposed": "EEMT.Kernel.dayLength",
+    "module": "EEMTVerify.Solar.Sunrise",
     "not_planned": [
      {
       "reason": "insol_time is a step-quantised count; with the GRASS half-step sampling rule it can exceed N by up to one step (computed: flat cell, 32.5 N, day 355, step 0.25 gives 10.00 h vs N = 9.862 h). The existing insolation_le_dayLength theorem is vacuous (TotalRadiation.lean:98-100)",
@@ -22392,31 +22661,43 @@
       "statement": "0 < phi < pi/2 -> dayLength strictly increasing in delta on the normal branch, delta unrestricted (the researcher's original M statement)"
      }
     ],
-    "planned": [
-     {
-      "kind": "E",
-      "statement": "closed form: dayLength = 24 * omega_s / pi (FAO-56 Eq. 34 = sunset - sunrise)"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "lat_rad": [
+       -1.5706,
+       1.5706
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0 <= dayLength /\\ dayLength <= 24 (from 0 <= arccos <= pi; closes the dayLength_le_24 sorry)"
+     "inputs": [
+      "lat_rad",
+      "decl_rad"
+     ],
+     "outputs": [
+      "day_length_h"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
      },
-     {
-      "kind": "L",
-      "statement": "equinox: delta = 0 -> cos phi <> 0 -> dayLength = 12 (existing equinox_twelve_hours); equator: phi = 0 -> dayLength = 12"
-     },
-     {
-      "kind": "M",
-      "statement": "0 < phi < pi/2 -> StrictMonoOn (fun delta => dayLength phi delta) {delta | -pi/2 < delta /\\ delta < pi/2 /\\ |tan phi * tan delta| <= 1}, and MonotoneOn (fun delta => dayLength phi delta) (Set.Ioo (-pi/2) (pi/2)) for the clamp form; the antitone versions for -pi/2 < phi < 0"
-     },
-     {
-      "kind": "L",
-      "statement": "hemisphere complement on the normal branch: dayLength (-phi) delta + dayLength phi delta = 24"
-     },
-     {
-      "kind": "U",
-      "statement": "Qty bridge to hours; and to seconds for the DAYMET dayl unit (N_h * 3600)"
-     }
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.dayLength_eq_sunset_sub_sunrise",
+     "EEMT.Solar.dayLength_mem_Icc",
+     "EEMT.Solar.Legacy.LeanV416.dayLength_le_24",
+     "EEMT.Solar.Legacy.LeanV416.dayLength_eq",
+     "EEMT.Solar.dayLength_equinox_equator",
+     "EEMT.Solar.dayLength_mono_north",
+     "EEMT.Solar.dayLength_anti_south",
+     "EEMT.Solar.dayLength_neg_lat"
+    ],
+    "unit_bridges": [
+     "EEMT.Solar.dayLength_units"
     ]
    },
    "legacy": [
@@ -22429,6 +22710,54 @@
     "SDR-NEW-solar-3": "SDR-028"
    },
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.dayLength_eq_sunset_sub_sunrise",
+     "statement": "closed form: dayLength = 24 * omega_s / pi (FAO-56 Eq. 34 = sunset - sunrise)",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.dayLength_mem_Icc",
+     "lean_also": [
+      "EEMT.Solar.Legacy.LeanV416.dayLength_le_24",
+      "EEMT.Solar.Legacy.LeanV416.dayLength_eq"
+     ],
+     "reason": "Closes the former sorry dayLength_le_24: proved with its original statement (no added hypothesis) for the transcribed v4.16.0 tan-form definition, which equals the canonical kernel for every real input.",
+     "statement": "0 <= dayLength /\\ dayLength <= 24 (from 0 <= arccos <= pi; closes the dayLength_le_24 sorry)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.dayLength_equinox_equator",
+     "reason": "Proved without the cos phi <> 0 hypothesis.",
+     "statement": "equinox: delta = 0 -> cos phi <> 0 -> dayLength = 12 (existing equinox_twelve_hours); equator: phi = 0 -> dayLength = 12",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.dayLength_mono_north",
+     "lean_also": [
+      "EEMT.Solar.dayLength_anti_south"
+     ],
+     "statement": "0 < phi < pi/2 -> StrictMonoOn (fun delta => dayLength phi delta) {delta | -pi/2 < delta /\\ delta < pi/2 /\\ |tan phi * tan delta| <= 1}, and MonotoneOn (fun delta => dayLength phi delta) (Set.Ioo (-pi/2) (pi/2)) for the clamp form; the antitone versions for -pi/2 < phi < 0",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.dayLength_neg_lat",
+     "reason": "Proved for every input of the clamp form, not only on the normal branch.",
+     "statement": "hemisphere complement on the normal branch: dayLength (-phi) delta + dayLength phi delta = 24",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Solar.dayLength_units",
+     "statement": "Qty bridge to hours; and to seconds for the DAYMET dayl unit (N_h * 3600)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "FAO56",
     "locator": "Chapter 3, Eq. (34): N = (24/pi) omega_s",
@@ -22498,20 +22827,53 @@
    ],
    "latex": "N_{nb} = 0.5\\,\\#\\bigl\\{\\,t \\in \\{6,\\ 6.5,\\ \\dots,\\ 18.5\\} : h_0(t) > 0\\,\\bigr\\}\\ [\\mathrm{h}]",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.dayLengthNbSampled_real'",
+     "EEMT.Solar.dayLengthNbSampled_real",
+     "EEMT.Solar.nbSampleStep_real'",
+     "EEMT.Solar.nbSampleStep_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.dayLengthNbSampled",
     "kernel_proposed": "none (regression vector only)",
+    "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [
      {
       "reason": "false: capped at 13 h and quantised to 0.5 h; witness 32.5 N day 172: 13.0 h vs 14.139 h",
       "statement": "N_nb = dayLength"
      }
     ],
-    "planned": [
-     {
-      "kind": "B",
-      "statement": "0 <= N_nb /\\ N_nb <= 13 (26 samples of 0.5 h)"
-     }
-    ]
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "lat_rad": [
+       -1.0472,
+       1.0472
+      ]
+     },
+     "inputs": [
+      "lat_rad",
+      "decl_rad"
+     ],
+     "outputs": [
+      "day_length_nb_h"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Sum of 0.5 h steps: exact multiples of 0.5. A libm difference can flip a sample only where sin h0 is within rounding of 0; no vector point is there. abs 1e-12 is the short-kernel default."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.dayLengthNbSampled_mem_Icc",
+     "EEMT.Solar.dayLengthNbSampled_lt_dayLength",
+     "EEMT.Solar.dayLength_60_04"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb#cell6:L5 (hours = np.arange(6, 19, 0.5): 26 samples)",
@@ -22521,6 +22883,23 @@
    "name": "Notebook sampled daylight duration (count of half-hour samples with the sun up, 06:00-18:30)",
    "notes": "Added from the independent checker's missing-equation list (verified against the notebook source). With 26 samples N_nb <= 13 h, so every day longer than 13 h is under-reported, and the value is quantised to 0.5 h. Recomputed with the notebook's own Spencer declination (solar.final.effects.py): 32.5 N day 172 13.0 h vs N = 14.139 h; 35 N day 180 (the notebook default) 13.0 vs 14.339; 40 N day 172 13.0 vs 14.846; 35 N day 80 11.5 vs 11.994; 32.5 N day 355 9.5 vs 9.864. Teaching notebook only; no pipeline uses it. Output change of a fix: docs-only.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.dayLengthNbSampled_mem_Icc",
+     "statement": "0 <= N_nb /\\ N_nb <= 13 (26 samples of 0.5 h)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.dayLengthNbSampled_lt_dayLength",
+     "lean_also": [
+      "EEMT.Solar.dayLength_60_04"
+     ],
+     "statement": "SDR-028 divergence: the notebook's sampled duration is not the day length; at latitude 60 deg (pi/3) and delta = 0.4 rad, N_nb <= 13 h < 16 h <= N.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "unsourced",
     "locator": "notebooks/01_background/02_solar_topography.ipynb#cell6:L5, L11, L86-92; no citation; a discretised, truncated stand-in for solar.day_length",
@@ -22591,6 +22970,14 @@
    ],
    "latex": "\\delta = \\arcsin\\bigl(0.3978\\,\\sin\\bigl(j^{\\prime} - 1.4 + 0.0355\\,\\sin(j^{\\prime} - 0.0489)\\bigr)\\bigr)",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.declination_real'",
+     "EEMT.Solar.declination_real",
+     "EEMT.Solar.declinationArg_real",
+     "EEMT.Solar.comDeclin_real'",
+     "EEMT.Solar.comDeclin_real",
+     "EEMT.Solar.Legacy.Rsun.declination_real'"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/Declination.lean:41-43",
@@ -22614,7 +23001,55 @@
       "note": "0.4091 is below arcsin 0.3978 = 0.409118 and below the day-172 value 0.409115, so it is not an upper bound of |delta|; unused elsewhere"
      }
     ],
+    "kernel": "EEMT.Solar.declination",
     "kernel_proposed": "EEMT.Kernel.declination",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "day_of_year": [
+        1.0,
+        366.0
+       ]
+      },
+      "inputs": [
+       "day_of_year"
+      ],
+      "kernel": "EEMT.Solar.Legacy.Rsun.declination",
+      "location": "rsun/rsun-core/src/solar.rs:16-19 (asin_safe: solar.rs:107-109)",
+      "outputs": [
+       "declination_rsun_rad",
+       "declination_rad"
+      ],
+      "relation": "equal over the reals (EEMT.Solar.Legacy.rsun_declination_eq)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     },
+     {
+      "domain": {
+       "day_angle_rad": [
+        0.0,
+        6.3
+       ]
+      },
+      "inputs": [
+       "day_angle_rad"
+      ],
+      "kernel": "EEMT.Solar.comDeclin",
+      "location": "OSGeo/grass@8.5.0 raster/r.sun/main.c:2117-2130 (com_declin)",
+      "outputs": [
+       "declination_grass_internal_rad",
+       "declination_rad"
+      ],
+      "relation": "negative of the canonical value (EEMT.Solar.comDeclin_eq_neg)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Solar.Orbit",
     "not_planned": [
      {
       "reason": "false (rises to day 172, falls to day 356)",
@@ -22633,32 +23068,41 @@
       "statement": "|delta_GRASS - delta_Spencer| <= 0.0055 rad on days 1..365"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "for all x : Real, -1 <= 0.3978 * sin x <= 1, so arcsin is applied inside its principal domain and the rsun clamp (solar.rs:103-105) is the identity over the reals"
+    "refvec": {
+     "domain": {
+      "day_angle_rad": [
+       0.0,
+       6.3
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "|declination j| <= arcsin 0.3978 for all real j (existing declination_bounded, re-proved on the kernel)"
+     "inputs": [
+      "day_angle_rad"
+     ],
+     "outputs": [
+      "declination_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "B",
-      "statement": "0.4091 < arcsin 0.3978 /\\ arcsin 0.3978 < 0.4093 (numeric enclosure; so the bound is below 23.45 deg = 0.40928 rad); stretch, needs a 7th-order Taylor bound on sin"
-     },
-     {
-      "kind": "L",
-      "statement": "declination 1 < 0 (inner argument -1.38392 lies in (-pi, 0)) and declination 172 > 0 (inner argument 1.56697 lies in (0, pi)); the existing sorry statement declination 0 < 0 is also true (inner argument -1.40174)"
-     },
-     {
-      "kind": "E",
-      "statement": "sin (declination j) = 0.3978 * sin (declinationArg j)"
-     },
-     {
-      "kind": "X",
-      "statement": "GRASS-internal value: comDeclin j = - declination j (main.c:2126), hence sin and cos of it are (-sin delta, cos delta)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.declination_asin_arg_mem",
+     "EEMT.Solar.Legacy.rsun_declination_eq",
+     "EEMT.Solar.declination_abs_le",
+     "EEMT.Solar.arcsin_03978_bounds",
+     "EEMT.Solar.arcsin_03978_lt_23_45_deg",
+     "EEMT.Solar.declination_day1_neg",
+     "EEMT.Solar.declination_day172_pos",
+     "EEMT.Solar.declination_zero_neg",
+     "EEMT.Solar.comDeclin_day1_pos",
+     "EEMT.Solar.sin_declination",
+     "EEMT.Solar.comDeclin_eq_neg",
+     "EEMT.Solar.comDeclin_toGrass"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:12-15",
@@ -22671,6 +23115,60 @@
    "name": "Solar declination (r.sun / ESRA form, attributed by the paper to Gruter 1984)",
    "notes": "Sign: this row is the astronomical declination (positive in northern summer), as in the paper and in rsun. GRASS stores and uses -delta internally (main.c:184-185, 2126; user override main.c:760-761) and prints +delta in the raster history (main.c:2052). Values (computed this session): day 1 -23.0089 deg, day 80 +0.2427, day 172 +23.4405, day 266 +0.0146, day 355 -23.4385. Confirmed against a GRASS 8.5.0 run: with solar.sin_altitude it reproduces the S1 flat-ground incidout at 15 points to 5.1e-5 deg (see notes file). The unfinished GRASS inverse check test() (main.c:2132-2146) uses a different amplitude 0.4093 and is registered separately as an exempt row (solar.declination_inverse_grass_test).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.declination_asin_arg_mem",
+     "lean_also": [
+      "EEMT.Solar.Legacy.rsun_declination_eq"
+     ],
+     "statement": "for all x : Real, -1 <= 0.3978 * sin x <= 1, so arcsin is applied inside its principal domain and the rsun clamp (solar.rs:103-105) is the identity over the reals",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.declination_abs_le",
+     "statement": "|declination j| <= arcsin 0.3978 for all real j (existing declination_bounded, re-proved on the kernel)",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.arcsin_03978_bounds",
+     "lean_also": [
+      "EEMT.Solar.arcsin_03978_lt_23_45_deg"
+     ],
+     "reason": "Proved in a stronger form: 0.4091 < arcsin 0.3978 < 0.40927, and arcsin 0.3978 < 23.45 * pi / 180 as a separate theorem. The lower bound uses a fifth-order bound sin x <= x - x^3/6 + x^5/120 (x >= 0), derived here by two derivative arguments (EEMT.Solar.sin_le_quintic) because Mathlib v4.35.0 has none.",
+     "statement": "0.4091 < arcsin 0.3978 /\\ arcsin 0.3978 < 0.4093 (numeric enclosure; so the bound is below 23.45 deg = 0.40928 rad); stretch, needs a 7th-order Taylor bound on sin",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.declination_day1_neg",
+     "lean_also": [
+      "EEMT.Solar.declination_day172_pos",
+      "EEMT.Solar.declination_zero_neg",
+      "EEMT.Solar.comDeclin_day1_pos"
+     ],
+     "reason": "Former sorry declination_january_negative, restated against the named convention: astronomical declination negative at day angle 0 and on day 1, positive on day 172; GRASS-internal com_declin positive on day 1.",
+     "statement": "declination 1 < 0 (inner argument -1.38392 lies in (-pi, 0)) and declination 172 > 0 (inner argument 1.56697 lies in (0, pi)); the existing sorry statement declination 0 < 0 is also true (inner argument -1.40174)",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.sin_declination",
+     "statement": "sin (declination j) = 0.3978 * sin (declinationArg j)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.comDeclin_eq_neg",
+     "lean_also": [
+      "EEMT.Solar.comDeclin_toGrass"
+     ],
+     "statement": "GRASS-internal value: comDeclin j = - declination j (main.c:2126), hence sin and cos of it are (-sin delta, cos delta)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 5, Eq. (15); the paper cites its ref. [28] Gruter (ed.) 1984 Radiation nomenclature, CEC Brussels (not read)",
@@ -22754,37 +23252,107 @@
    ],
    "latex": "\\delta = 23.45^{\\circ}\\,\\sin\\!\\Bigl(\\frac{360^{\\circ}}{365}\\,(284 + n)\\Bigr)",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.declinationCooper_real'",
+     "EEMT.Solar.declinationCooper_real",
+     "EEMT.Solar.sinDeg_real'",
+     "EEMT.Solar.sinDeg_real",
+     "EEMT.Solar.Legacy.Docs.declinationCooperRadians_real'",
+     "EEMT.Solar.Legacy.Docs.declinationCooperRadians_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.declinationCooper",
     "kernel_proposed": "EEMT.Kernel.declinationCooper (takes sinDeg)",
-    "not_planned": [
+    "legacy_refvec": [
      {
-      "reason": "needs range reduction of sin(449.75 rad); recorded as a regression vector instead (day 172: -11.3591 vs +23.4498)",
-      "statement": "numeric witness that the docs pseudo-code (degrees fed to a radian sine) differs from the formula"
+      "domain": {
+       "day_of_year": [
+        1.0,
+        365.0
+       ]
+      },
+      "inputs": [
+       "day_of_year"
+      ],
+      "kernel": "EEMT.Solar.Legacy.Docs.declinationCooperRadians",
+      "location": "docs/algorithms/solar-radiation.md:146",
+      "outputs": [
+       "declination_docs_literal_deg",
+       "declination_deg"
+      ],
+      "relation": "SDR-020 divergence (EEMT.Solar.docs_declinationCooper_divergence)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "module": "EEMTVerify.Solar.Tier2",
+    "not_planned": [],
+    "refvec": {
+     "domain": {
+      "day_of_year": [
+       1.0,
+       365.0
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "|declinationCooper n| <= 23.45 degrees = 0.40928 rad (to 5 places)"
+     "inputs": [
+      "day_of_year"
+     ],
+     "outputs": [
+      "declination_deg"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "E",
-      "statement": "sin (2*pi*(284 + n)/365) = sin (2*pi*(n - 81)/365) (the two printed forms agree, since 284 + 81 = 365)"
-     },
-     {
-      "kind": "L",
-      "statement": "declinationCooper 81 = 0 (the form's equinox day)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.declinationCooper_abs_le",
+     "EEMT.Solar.declinationCooper_alt_form",
+     "EEMT.Solar.declinationCooper_81",
+     "EEMT.Solar.docs_declinationCooper_divergence"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "name": "Solar declination, equinox-referenced sine form 23.45 deg sin(360 (284 + n)/365) (commonly attributed to Cooper 1969; attribution recalled)",
    "notes": "Appears only as pseudo-code in docs/algorithms/solar-radiation.md:146, where the degree argument is passed to a bare sin() and the result is used as degrees. Read literally (radians) the pseudo-code gives -11.36 at day 172 instead of +23.45. Against the r.sun form: max difference 1.164 deg at day 285. The cos(d + 10) form the page credits to Cooper differs from this sine form by at most 0.1009 deg (day 81) and from the r.sun form by at most 1.0700 deg (day 286) (solar.final.effects.py). The page's '< 0.3 deg' compares the exact sin(delta) version of the cos(d + 10) form with its small-angle version, not the sine form with the cos form.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.declinationCooper_abs_le",
+     "statement": "|declinationCooper n| <= 23.45 degrees = 0.40928 rad (to 5 places)",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.declinationCooper_alt_form",
+     "statement": "sin (2*pi*(284 + n)/365) = sin (2*pi*(n - 81)/365) (the two printed forms agree, since 284 + 81 = 365)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.declinationCooper_81",
+     "statement": "declinationCooper 81 = 0 (the form's equinox day)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.docs_declinationCooper_divergence",
+     "statement": "SDR-020 divergence of docs/algorithms/solar-radiation.md:146 (degree argument passed to a radian sine): on day 81 the docs literal gives 23.45 sin(360 rad) > 0 while the formula gives 0.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "PVEducation_decl",
     "locator": "https://www.pveducation.org/pvcdrom/properties-of-sunlight/declination-angle, 'Alternate Formulations': 23.45 deg x sin[(360/365)(d + 284)] and the equivalent (d - 81) form, printed WITHOUT a citation ('are also often used in the literature'). The page's reference 1 (P. I. Cooper, Solar Energy 12:333-346, 1969) is attached only to delta = -23.45 deg x cos[(360/365)(d + 10)]. Attributing the sine form to Cooper is recalled (e.g. Duffie & Beckman), not read; Cooper 1969 not read",
@@ -22908,28 +23476,52 @@
    ],
    "latex": "\\delta = 0.006918 - 0.399912\\cos\\Gamma + 0.070257\\sin\\Gamma - 0.006758\\cos 2\\Gamma + 0.000907\\sin 2\\Gamma - 0.002697\\cos 3\\Gamma + 0.00148\\sin 3\\Gamma,\\qquad \\Gamma = \\frac{2\\pi (d - 1)}{365}",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.declinationSpencer_real'",
+     "EEMT.Solar.declinationSpencer_real",
+     "EEMT.Solar.spencerGamma_real'",
+     "EEMT.Solar.spencerGamma_real",
+     "EEMT.Solar.spencerDecl1_real",
+     "EEMT.Solar.spencerDecl23_real'",
+     "EEMT.Solar.spencerDecl23_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.declinationSpencer",
     "kernel_proposed": "EEMT.Kernel.declinationSpencer",
+    "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [
      {
       "reason": "true numerically but needs interval evaluation of a 7-term trigonometric polynomial",
       "statement": "|delta| <= 0.4094 rad"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "day_of_year": [
+       1.0,
+       365.0
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "|declinationSpencer d| <= 0.488929 (sum of the absolute coefficients; crude but certain)"
+     "inputs": [
+      "day_of_year"
+     ],
+     "outputs": [
+      "declination_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "X",
-      "statement": "it is a different function from solar.declination: witness day 80, where Spencer is negative (-0.0659 deg) and the r.sun form positive (+0.2427 deg)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.declinationSpencer_abs_le",
+     "EEMT.Solar.declinationSpencer_lt_rsun",
+     "EEMT.Solar.declinationSpencer_9225",
+     "EEMT.Solar.declination_9225_gt"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb#cell4:L17-24"
@@ -22937,6 +23529,31 @@
    "name": "Solar declination, Fourier series (attributed to Spencer 1971)",
    "notes": "The only place the repository evaluates Spencer's series is the teaching notebook. Docs, the Lean docstrings and both READMEs cite Spencer for the r.sun formula, which is a different function (max difference 0.3103 deg at day 88, mean 0.18 deg, computed this session).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.declinationSpencer_abs_le",
+     "statement": "|declinationSpencer d| <= 0.488929 (sum of the absolute coefficients; crude but certain)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.declinationSpencer_lt_rsun",
+     "lean_also": [
+      "EEMT.Solar.declinationSpencer_9225",
+      "EEMT.Solar.declination_9225_gt"
+     ],
+     "reason": "Witness taken at d = 92.25 (fractional year exactly pi/2: Spencer = 0.082453 rad, r.sun form > 0.0874 rad) instead of day 80, where both values are within 0.005 deg of zero and need interval evaluation. Day 80 is pinned by the vector sdr020_day_80.",
+     "statement": "it is a different function from solar.declination: witness day 80, where Spencer is negative (-0.0659 deg) and the r.sun form positive (+0.2427 deg)",
+     "status": "restated"
+    }
+   ],
    "source": {
     "key": "NOAA_GML_solareqns",
     "locator": "p. 1, 'decl = ...' and the fractional year gamma = 2*pi/365 * (day_of_year - 1 + (hour - 12)/24), 366 in leap years (re-read as a rendered page 2026-11-15; the NOAA sheet names no author; attribution of this series to Spencer, J.W. 1971, Search 2(5):172 is recalled, the original was not read)",
@@ -22995,33 +23612,82 @@
    ],
    "latex": "I_0^{\\mathrm{ext}} = S_c\\left(\\frac{r_0}{r}\\right)^{2}",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.inverseSquareIrradiance_real'",
+     "EEMT.Solar.inverseSquareIrradiance_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.inverseSquareIrradiance",
     "kernel_proposed": "EEMT.Kernel.inverseSquareIrradiance",
+    "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [
      {
       "reason": "not an identity: r.sun uses a single cosine of a mean-anomaly-like day angle",
       "statement": "epsilon(j) = (r0/r(j))^2"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "r <> 0 (division)"
+    "refvec": {
+     "domain": {
+      "Sc_W_m2": [
+       1300.0,
+       1400.0
+      ],
+      "r": [
+       0.98,
+       1.02
+      ],
+      "r0": [
+       0.98,
+       1.02
+      ]
      },
-     {
-      "kind": "U",
-      "statement": "Qty bridge: (W m-2) * (m/m)^2 -> W m-2"
+     "inputs": [
+      "Sc_W_m2",
+      "r0",
+      "r"
+     ],
+     "outputs": [
+      "irradiance_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
      },
-     {
-      "kind": "E",
-      "statement": "first-order link, optional: with e = 0.01672 and |c| <= 1, |(1 + e*c)^2 / (1 - e^2)^2 - (1 + 0.03344*c)| <= 0.001 (polynomial inequality in c; shows where 0.03344 comes from, not that the day angle equals the true anomaly)"
-     }
+     "tolerance_note": "Short elementary kernel: rel 1e-12; abs 1e-9 W m-2 on outputs of order 1e3. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.inverseSquareIrradiance_mul_sq",
+     "EEMT.Solar.inverseSquare_first_order"
+    ],
+    "unit_bridges": [
+     "EEMT.Solar.inverseSquareIrradiance_units"
     ]
    },
    "legacy": [],
    "name": "Inverse-square distance form of the extraterrestrial irradiance",
    "notes": "Docs-only relation; the code never forms r0/r. The link to solar.eccentricity_factor is the first-order expansion (1 + e cos v)^2 / (1 - e^2)^2 = 1 + 2 e cos v + O(e^2).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.inverseSquareIrradiance_mul_sq",
+     "statement": "r <> 0 (division)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Solar.inverseSquareIrradiance_units",
+     "statement": "Qty bridge: (W m-2) * (m/m)^2 -> W m-2",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.inverseSquare_first_order",
+     "statement": "first-order link, optional: with e = 0.01672 and |c| <= 1, |(1 + e*c)^2 / (1 - e^2)^2 - (1 + 0.03344*c)| <= 0.001 (polynomial inequality in c; shows where 0.03344 comes from, not that the day angle equals the true anomaly)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "Sandia_PVPMC_ETR",
     "locator": "E_a = E_sc x (R_av / R)^2 with E_sc = 1367 W/m^2",
@@ -23096,6 +23762,10 @@
    ],
    "latex": "\\varepsilon = 1 + 0.03344\\,\\cos(j^{\\prime} - 0.048869)",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.eccentricityFactor_real'",
+     "EEMT.Solar.eccentricityFactor_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SolarConstant.lean:37-38",
@@ -23119,31 +23789,42 @@
       "note": "literal 0.96656; unused"
      }
     ],
+    "kernel": "EEMT.Solar.eccentricityFactor",
     "kernel_proposed": "EEMT.Kernel.eccentricityFactor",
+    "module": "EEMTVerify.Solar.Orbit",
     "not_planned": [
      {
       "reason": "needs an orbit model (mean vs true anomaly); see solar.distance_ratio for the first-order statement that is provable",
       "statement": "|epsilon - (r0/r)^2| bound against a Kepler orbit"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "day_angle_rad": [
+       0.0,
+       6.3
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0.96656 <= eccentricityFactor j' <= 1.03344 for all real j' (existing _lower/_upper), hence positive"
+     "inputs": [
+      "day_angle_rad"
+     ],
+     "outputs": [
+      "eccentricity_factor"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "L",
-      "statement": "eccentricityFactor 0.048869 = 1.03344 and eccentricityFactor (0.048869 + pi) = 0.96656 (the bounds are attained)"
-     },
-     {
-      "kind": "E",
-      "statement": "|0.048869 - 2*pi*2.8408/365.25| < 1e-6 (the constant is the perigee day-angle stated in rsunlib.c:116-118)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.eccentricityFactor_bounds",
+     "EEMT.Solar.eccentricityFactor_max",
+     "EEMT.Solar.eccentricityFactor_min",
+     "EEMT.Solar.eccentricity_perigee_constant"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:19-22",
@@ -23154,6 +23835,35 @@
    "name": "Earth-Sun distance (eccentricity) correction factor",
    "notes": "Not Spencer's series: lean4-verification/EEMTVerify/Solar/SolarConstant.lean:32 says the two constants are from Spencer (1971); the GRASS source derives them from the orbital eccentricity and the perigee date instead.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.eccentricityFactor_bounds",
+     "statement": "0.96656 <= eccentricityFactor j' <= 1.03344 for all real j' (existing _lower/_upper), hence positive",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.eccentricityFactor_max",
+     "lean_also": [
+      "EEMT.Solar.eccentricityFactor_min"
+     ],
+     "statement": "eccentricityFactor 0.048869 = 1.03344 and eccentricityFactor (0.048869 + pi) = 0.96656 (the bounds are attained)",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.eccentricity_perigee_constant",
+     "statement": "|0.048869 - 2*pi*2.8408/365.25| < 1e-6 (the constant is the perigee day-angle stated in rsunlib.c:116-118)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 4, Eq. (2)",
@@ -23224,24 +23934,44 @@
    ],
    "latex": "E_0 = 1.000110 + 0.034221\\cos\\Gamma + 0.001280\\sin\\Gamma + 0.000719\\cos 2\\Gamma + 0.000077\\sin 2\\Gamma",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.eccentricitySpencer_real'",
+     "EEMT.Solar.eccentricitySpencer_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.eccentricitySpencer",
     "kernel_proposed": "EEMT.Kernel.eccentricitySpencer",
+    "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [
      {
       "reason": "true numerically; covered by reference vectors, not worth 365 interval evaluations",
       "statement": "|E0 - epsilon_GRASS| <= 0.0017 on days 1..365"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "fractional_year_rad": [
+       0.0,
+       6.3
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0.963813 <= E0 /\\ E0 <= 1.036407 (1.000110 -/+ the sum 0.036297 of the absolute coefficients)"
-     }
-    ]
+     "inputs": [
+      "fractional_year_rad"
+     ],
+     "outputs": [
+      "eccentricity_factor"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.eccentricitySpencer_bounds"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb#cell4:L98-103"
@@ -23249,6 +23979,20 @@
    "name": "Earth-Sun distance correction, Fourier series (attributed to Spencer 1971)",
    "notes": "Against the r.sun factor: max |E0 - epsilon| = 0.00165 over days 1..365 (computed this session, notebook day-angle).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.eccentricitySpencer_bounds",
+     "statement": "0.963813 <= E0 /\\ E0 <= 1.036407 (1.000110 -/+ the sum 0.036297 of the absolute coefficients)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "Sandia_PVPMC_ETR",
     "locator": "https://pvpmc.sandia.gov/modeling-guide/1-weather-design-inputs/irradiance-insolation/extraterrestrial-radiation/ (same five coefficients; the page prints '0.00128/sin(b)', an evident typo for a product; it names no author - the Spencer 1971 attribution is recalled)",
@@ -23397,6 +24141,10 @@
    ],
    "latex": "G_0 = I_0\\,\\varepsilon",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.extraterrestrialNormal_real'",
+     "EEMT.Solar.extraterrestrialNormal_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SolarConstant.lean:42-43",
@@ -23413,29 +24161,44 @@
       "note": "1367.0"
      }
     ],
+    "kernel": "EEMT.Solar.extraterrestrialNormal",
     "kernel_proposed": "EEMT.Kernel.extraterrestrialNormal",
+    "module": "EEMTVerify.Solar.Orbit",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "I0_W_m2": [
+       1300.0,
+       1400.0
+      ],
+      "day_angle_rad": [
+       0.0,
+       6.3
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0 < I0 -> 0.96656 * I0 <= G0 /\\ G0 <= 1.03344 * I0; at I0 = 1367 the interval is exactly [1321.28752, 1412.71248]"
+     "inputs": [
+      "I0_W_m2",
+      "day_angle_rad"
+     ],
+     "outputs": [
+      "G0_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
      },
-     {
-      "kind": "M",
-      "statement": "strictly monotone in I0 (epsilon > 0); linear: G0 (c * I0) = c * G0 I0"
-     },
-     {
-      "kind": "U",
-      "statement": "Qty bridge: (W m-2) * 1 -> W m-2"
-     },
-     {
-      "kind": "X",
-      "statement": "G0 at 1361 = (1361/1367) * G0 at 1367 (the SDR-019 effect is one constant factor 0.995611)"
-     }
+     "tolerance_note": "Short elementary kernel: rel 1e-12; abs 1e-9 W m-2 on outputs of order 1e3. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.extraterrestrialNormal_bounds",
+     "EEMT.Solar.extraterrestrialNormal_1367_bounds",
+     "EEMT.Solar.extraterrestrialNormal_strictMono",
+     "EEMT.Solar.extraterrestrialNormal_smul",
+     "EEMT.Solar.extraterrestrialNormal_1361"
+    ],
+    "unit_bridges": [
+     "EEMT.Solar.extraterrestrialNormal_units"
     ]
    },
    "legacy": [
@@ -23458,6 +24221,44 @@
    "name": "Extraterrestrial irradiance normal to the beam (corrected solar constant)",
    "notes": "No shell pipeline passes solar_constant=, so every GRASS run uses the 1367 default (r.sun call sites checked: sol/sol/rsun.sh:176, sol/sol/rsun_day.sh:170, eemt/eemt/rsun_day.sh:170, scripts/run_seaz_solar.sh:63, pinaleno/scripts/run_pinaleno_solar.sh:62, rsun/validation/compare.sh:84; eemt/eemt/rsun.sh:171,180 call the r.sun.mp add-on, also without solar_constant=). rsun-cli hard-codes 1367.0 (no option). At I0 = 1367: G0 in [1321.28752, 1412.71248]; day 1 1412.690, day 172 1322.508, day 355 1411.558 W m-2.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.extraterrestrialNormal_bounds",
+     "lean_also": [
+      "EEMT.Solar.extraterrestrialNormal_1367_bounds"
+     ],
+     "statement": "0 < I0 -> 0.96656 * I0 <= G0 /\\ G0 <= 1.03344 * I0; at I0 = 1367 the interval is exactly [1321.28752, 1412.71248]",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.extraterrestrialNormal_strictMono",
+     "lean_also": [
+      "EEMT.Solar.extraterrestrialNormal_smul"
+     ],
+     "statement": "strictly monotone in I0 (epsilon > 0); linear: G0 (c * I0) = c * G0 I0",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Solar.extraterrestrialNormal_units",
+     "statement": "Qty bridge: (W m-2) * 1 -> W m-2",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.extraterrestrialNormal_1361",
+     "statement": "G0 at 1361 = (1361/1367) * G0 at 1367 (the SDR-019 effect is one constant factor 0.995611)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 4, Eq. (1) and the sentence 'the solar constant (I0), is 1367 W.m-2'",
@@ -23526,6 +24327,10 @@
    ],
    "latex": "T = \\frac{\\pi}{12}\\,(t - 12)",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.hourAngle_real'",
+     "EEMT.Solar.hourAngle_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SunriseSunset.lean:33-34",
@@ -23542,37 +24347,40 @@
       "note": "pi/12; unused"
      }
     ],
+    "kernel": "EEMT.Solar.hourAngle",
     "kernel_proposed": "EEMT.Kernel.hourAngle",
+    "module": "EEMTVerify.Solar.Position",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "solar_time_h": [
+       0.0,
+       24.0
+      ]
      },
-     {
-      "kind": "M",
-      "statement": "StrictMono hourAngle"
+     "inputs": [
+      "solar_time_h"
+     ],
+     "outputs": [
+      "hour_angle_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "B",
-      "statement": "0 <= t <= 24 -> -pi <= hourAngle t <= pi"
-     },
-     {
-      "kind": "L",
-      "statement": "hourAngle 12 = 0, hourAngle 6 = -pi/2, hourAngle 18 = pi/2 (and the existing morning-negative / afternoon-positive lemmas)"
-     },
-     {
-      "kind": "U",
-      "statement": "hourAngle t = (pi/180) * (15 * (t - 12)): 15 degrees per hour"
-     },
-     {
-      "kind": "E",
-      "statement": "|pi/12 - 0.261799| < 1e-6 (paper literal vs kernel)"
-     },
-     {
-      "kind": "X",
-      "statement": "GRASS mode-1 wrap: t < 12 -> cos (hourAngle t + 2*pi) = cos (hourAngle t) and likewise for sin"
-     }
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.hourAngle_strictMono",
+     "EEMT.Solar.hourAngle_mem_Icc",
+     "EEMT.Solar.hourAngle_values",
+     "EEMT.Solar.hourAngle_sign",
+     "EEMT.Solar.hourAngle_paper_literal",
+     "EEMT.Solar.hourAngle_wrap"
+    ],
+    "unit_bridges": [
+     "EEMT.Solar.hourAngle_units"
     ]
    },
    "legacy": [
@@ -23590,6 +24398,54 @@
    "name": "Hour (time) angle from local solar time",
    "notes": "Sign: negative before noon, positive after. GRASS mode 1 wraps a negative angle by +2*pi, which changes neither cos T nor sin T.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.hourAngle_strictMono",
+     "statement": "StrictMono hourAngle",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.hourAngle_mem_Icc",
+     "statement": "0 <= t <= 24 -> -pi <= hourAngle t <= pi",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.hourAngle_values",
+     "lean_also": [
+      "EEMT.Solar.hourAngle_sign"
+     ],
+     "statement": "hourAngle 12 = 0, hourAngle 6 = -pi/2, hourAngle 18 = pi/2 (and the existing morning-negative / afternoon-positive lemmas)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Solar.hourAngle_units",
+     "statement": "hourAngle t = (pi/180) * (15 * (t - 12)): 15 degrees per hour",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.hourAngle_paper_literal",
+     "statement": "|pi/12 - 0.261799| < 1e-6 (paper literal vs kernel)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.hourAngle_wrap",
+     "reason": "Proved for every t; the hypothesis t < 12 is not needed.",
+     "statement": "GRASS mode-1 wrap: t < 12 -> cos (hourAngle t + 2*pi) = cos (hourAngle t) and likewise for sin",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 5, unnumbered equation after Eq. (15): T = 0.261799 (t - 12)",
@@ -23658,26 +24514,53 @@
    ],
    "latex": "t_{\\mathrm{solar}} = t_{\\mathrm{clock}} + \\frac{\\lambda}{15} - z",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.localSolarTimeSimple_real'",
+     "EEMT.Solar.localSolarTimeSimple_real",
+     "EEMT.Solar.civilToSolarHourAngle_real'",
+     "EEMT.Solar.civilToSolarHourAngle_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.localSolarTimeSimple",
     "kernel_proposed": "EEMT.Kernel.localSolarTimeSimple",
+    "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "clock_time_h": [
+       0.0,
+       24.0
+      ],
+      "longitude_deg": [
+       -180.0,
+       180.0
+      ],
+      "zone_h": [
+       -12.0,
+       14.0
+      ]
      },
-     {
-      "kind": "L",
-      "statement": "on the zone meridian (lambda = 15 * z) solar time equals clock time"
+     "inputs": [
+      "clock_time_h",
+      "longitude_deg",
+      "zone_h"
+     ],
+     "outputs": [
+      "solar_time_h"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "U",
-      "statement": "15 degrees of longitude per hour: Qty bridge deg / (deg h-1) -> h"
-     },
-     {
-      "kind": "E",
-      "statement": "equals solar.civil_time_angle with E = 0 after converting hours to hour angle"
-     }
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.localSolarTimeSimple_zone_meridian",
+     "EEMT.Solar.localSolarTimeSimple_civil"
+    ],
+    "unit_bridges": [
+     "EEMT.Solar.localSolarTimeSimple_units"
     ]
    },
    "legacy": [
@@ -23686,6 +24569,32 @@
    "name": "Local solar time from clock time, longitude and time zone (no equation of time)",
    "notes": "lambda/15 - z is the standard-meridian correction (lambda - 15 z)/15; what the notebook omits is the equation of time (up to 16.5 min). The notebook's solar_position() calls solar_hour_angle(hour) with the defaults, so 'hour' is treated as solar time and this relation is never exercised. No docs page states this formula: docs/api/cli.md:210 and docs/api-reference/index.md:210 document the r.sun civil_time= parameter and belong to solar.civil_time_angle (removed from this row after verification).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.localSolarTimeSimple_zone_meridian",
+     "statement": "on the zone meridian (lambda = 15 * z) solar time equals clock time",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Solar.localSolarTimeSimple_units",
+     "statement": "15 degrees of longitude per hour: Qty bridge deg / (deg h-1) -> h",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.localSolarTimeSimple_civil",
+     "statement": "equals solar.civil_time_angle with E = 0 after converting hours to hour angle",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "NOAA_GML_solareqns",
     "locator": "p. 1, time_offset = eqtime + 4*longitude - 60*timezone (minutes); the notebook form is this with eqtime = 0",
@@ -23750,6 +24659,15 @@
    ],
    "latex": "C_{11} = \\sin\\varphi\\cos\\delta,\\quad C_{13} = -\\cos\\varphi\\sin\\delta,\\quad C_{22} = \\cos\\delta,\\quad C_{31} = \\cos\\varphi\\cos\\delta,\\quad C_{33} = \\sin\\varphi\\sin\\delta",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.lumConstants_real'",
+     "EEMT.Solar.lumConstants_real",
+     "EEMT.Solar.lumC11_real",
+     "EEMT.Solar.lumC13_real",
+     "EEMT.Solar.lumC22_real",
+     "EEMT.Solar.lumC31_real",
+     "EEMT.Solar.lumC33_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SolarPosition.lean:39-55",
@@ -23759,30 +24677,47 @@
       "note": "no separate declarations; documented in the table at lines 146-154"
      }
     ],
+    "kernel": "EEMT.Solar.lumConstants",
     "kernel_proposed": "EEMT.Kernel.lumC11 .. lumC33",
+    "module": "EEMTVerify.Solar.Position",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "lat_rad": [
+       -1.5708,
+       1.5708
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "each |C| <= 1; and |phi| <= pi/2 -> |delta| <= pi/2 -> 0 <= C31"
+     "inputs": [
+      "lat_rad",
+      "decl_rad"
+     ],
+     "outputs": [
+      "C11",
+      "C13",
+      "C22",
+      "C31",
+      "C33"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "L",
-      "statement": "C31 + C33 = cos (phi - delta); C31 - C33 = cos (phi + delta); C11 + C13 = sin (phi - delta)"
-     },
-     {
-      "kind": "E",
-      "statement": "orthogonality used by the unit-vector theorem: C11^2 + C31^2 = C22^2, C13^2 + C33^2 = sin delta ^ 2, C11*C13 + C31*C33 = 0"
-     },
-     {
-      "kind": "X",
-      "statement": "sign-convention map: evaluating at (-phi, -delta) gives (-C11, -C13, C22, C31, C33)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.lumC_abs_le",
+     "EEMT.Solar.lumC31_nonneg",
+     "EEMT.Solar.lumC_sum_identities",
+     "EEMT.Solar.lumC_orthogonality",
+     "EEMT.Solar.lumConstants_neg"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:31-32",
@@ -23794,6 +24729,41 @@
    ],
    "name": "Day-constant direction coefficients C11, C13, C22, C31, C33 (lum_C*)",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.lumC_abs_le",
+     "lean_also": [
+      "EEMT.Solar.lumC31_nonneg"
+     ],
+     "statement": "each |C| <= 1; and |phi| <= pi/2 -> |delta| <= pi/2 -> 0 <= C31",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.lumC_sum_identities",
+     "statement": "C31 + C33 = cos (phi - delta); C31 - C33 = cos (phi + delta); C11 + C13 = sin (phi - delta)",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.lumC_orthogonality",
+     "statement": "orthogonality used by the unit-vector theorem: C11^2 + C31^2 = C22^2, C13^2 + C33^2 = sin delta ^ 2, C11*C13 + C31*C33 = 0",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.lumConstants_neg",
+     "statement": "sign-convention map: evaluating at (-phi, -delta) gives (-C11, -C13, C22, C31, C33)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 5, Eq. (14); the paper attributes the geometry to its refs [26] Krcho 1990 and [27] Jenco 1992 (neither read)",
@@ -23857,23 +24827,49 @@
    ],
    "latex": "(\\varphi^{\\ast}, \\delta^{\\ast}) = (-\\varphi, -\\delta)\\;\\Rightarrow\\;(C_{11}, C_{13}, C_{22}, C_{31}, C_{33})^{\\ast} = (-C_{11}, -C_{13}, C_{22}, C_{31}, C_{33}),\\quad L_x^{\\ast} = L_x,\\; L_y^{\\ast} = -L_y,\\; \\sin h_0^{\\ast} = \\sin h_0",
    "lean": {
+    "bridges": [
+     "EEMT.AstroAngles.toGrass_real'",
+     "EEMT.AstroAngles.toGrass_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.AstroAngles.toGrass",
     "kernel_proposed": "EEMT.Kernel.grassSigns (definition) + EEMTVerify.Solar.grassSigns_* (theorems)",
+    "module": "EEMTVerify.Solar.Position",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "X",
-      "statement": "lumC11 (-phi) (-delta) = - lumC11 phi delta; lumC13 likewise; lumC22, lumC31, lumC33 unchanged"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "lat_rad": [
+       -1.5708,
+       1.5708
+      ]
      },
-     {
-      "kind": "X",
-      "statement": "sunDirX (-delta) T = sunDirX delta T and sunDirY (-phi) (-delta) T = - sunDirY phi delta T"
+     "inputs": [
+      "lat_rad",
+      "decl_rad"
+     ],
+     "outputs": [
+      "lat_grass_rad",
+      "decl_grass_rad"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
      },
-     {
-      "kind": "X",
-      "statement": "sinSolarAltitude and the sunrise argument -C33/C31 are invariant, so altitude, sunrise, sunset and day length are the same in both conventions"
-     }
-    ]
+     "tolerance_note": "Negation only: exact (bit for bit on any IEEE-754 platform)."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.AstroAngles.toGrass_toAstro",
+     "EEMT.AstroAngles.sinLatSinDecl_toGrass",
+     "EEMT.Solar.grassSigns_lumConstants",
+     "EEMT.Solar.grassSigns_sunDir",
+     "EEMT.Solar.grassSigns_invariants"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:59-68",
@@ -23883,6 +24879,26 @@
    "name": "GRASS-internal sign convention (latitude and declination negated)",
    "notes": "rsun passes +latitude and +declination into formulas copied from com_par, so its lum_ly is the negative of GRASS's and its azimuth is measured from South (see solar.azimuth). Hofierka & Suri (2002) Eq. 14 prints the astronomical signs; the GRASS code is the only place the negation appears. Numeric check this session over 20 (lat, day, hour) points: max |Lx - Lx*|, |Ly + Ly*|, |h - h*| = 8.9e-16.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.grassSigns_lumConstants",
+     "statement": "lumC11 (-phi) (-delta) = - lumC11 phi delta; lumC13 likewise; lumC22, lumC31, lumC33 unchanged",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.grassSigns_sunDir",
+     "statement": "sunDirX (-delta) T = sunDirX delta T and sunDirY (-phi) (-delta) T = - sunDirY phi delta T",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.grassSigns_invariants",
+     "statement": "sinSolarAltitude and the sunrise argument -C33/C31 are invariant, so altitude, sunrise, sunset and day length are the same in both conventions",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS850",
     "locator": "OSGeo/grass@8.5.0 raster/r.sun/main.c:1935-1936 (sinlat = sin(-latitude), coslat = cos(-latitude)); main.c:184-185 ('Contains the negative of the declination'); main.c:757-762; main.c:2126 (decl = -decl); main.c:1711-1712; main.c:2052 (history prints -declination)",
@@ -23938,6 +24954,10 @@
    ],
    "latex": "\\sin h_0 = C_{31}\\cos T + C_{33} = \\cos\\varphi\\cos\\delta\\cos T + \\sin\\varphi\\sin\\delta",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.sinSolarAltitude_real'",
+     "EEMT.Solar.sinSolarAltitude_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SolarPosition.lean:39-41",
@@ -23947,43 +24967,55 @@
       "note": ""
      }
     ],
+    "kernel": "EEMT.Solar.sinSolarAltitude",
     "kernel_proposed": "EEMT.Kernel.sinSolarAltitude",
+    "module": "EEMTVerify.Solar.Position",
     "not_planned": [
      {
       "reason": "false as stated in SolarPosition.lean:106-114",
       "statement": "noon_altitude_max without hypotheses on phi and delta"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "hour_angle_rad": [
+       -3.1416,
+       3.1416
+      ],
+      "lat_rad": [
+       -1.5708,
+       1.5708
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "|sinSolarAltitude phi delta T| <= 1 for all real arguments (existing; re-prove through one shared lemma abs_dot_le_one instead of nlinarith)"
+     "inputs": [
+      "lat_rad",
+      "decl_rad",
+      "hour_angle_rad"
+     ],
+     "outputs": [
+      "sin_altitude"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "L",
-      "statement": "sinSolarAltitude phi delta 0 = cos (phi - delta) (existing noon_altitude_eq); sinSolarAltitude phi delta pi = - cos (phi + delta)"
-     },
-     {
-      "kind": "L",
-      "statement": "even in T: sinSolarAltitude phi delta (-T) = sinSolarAltitude phi delta T"
-     },
-     {
-      "kind": "M",
-      "statement": "noon maximum, restated: |phi| <= pi/2 -> |delta| <= pi/2 -> sinSolarAltitude phi delta T <= sinSolarAltitude phi delta 0; plus the counterexample theorem at (phi, delta, T) = (pi, 0, pi) where the unrestricted statement fails (1 <= -1)"
-     },
-     {
-      "kind": "M",
-      "statement": "for 0 <= C31: antitone in T on [0, pi] and monotone on [-pi, 0]"
-     },
-     {
-      "kind": "X",
-      "statement": "sinSolarAltitude (-phi) (-delta) T = sinSolarAltitude phi delta T (GRASS-internal and astronomical conventions agree)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.sinSolarAltitude_abs_le",
+     "EEMT.Solar.sinSolarAltitude_noon_midnight",
+     "EEMT.Solar.sinSolarAltitude_neg_hour",
+     "EEMT.Solar.noon_altitude_max",
+     "EEMT.Solar.noon_altitude_max_unrestricted_false",
+     "EEMT.Solar.sinSolarAltitude_mono_hour",
+     "EEMT.Solar.sinSolarAltitude_neg_neg"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:75",
@@ -23994,6 +25026,54 @@
    "name": "Sine of the solar altitude",
    "notes": "Invariant under the GRASS sign convention (both C31 and C33 are unchanged). Execution check: with solar.declination this reproduces GRASS 8.5.0 incidout on flat ground (S1 artifact conventions/grass_supp2.json, centre latitude 32.510247 deg) at days 80/172/355, hours 8, 9, 12, 15, 16 with max |difference| 5.1e-5 deg.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.sinSolarAltitude_abs_le",
+     "statement": "|sinSolarAltitude phi delta T| <= 1 for all real arguments (existing; re-prove through one shared lemma abs_dot_le_one instead of nlinarith)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.sinSolarAltitude_noon_midnight",
+     "statement": "sinSolarAltitude phi delta 0 = cos (phi - delta) (existing noon_altitude_eq); sinSolarAltitude phi delta pi = - cos (phi + delta)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.sinSolarAltitude_neg_hour",
+     "statement": "even in T: sinSolarAltitude phi delta (-T) = sinSolarAltitude phi delta T",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.noon_altitude_max",
+     "lean_also": [
+      "EEMT.Solar.noon_altitude_max_unrestricted_false"
+     ],
+     "reason": "Former sorry noon_altitude_max, restated with |phi| <= pi/2 and |delta| <= pi/2; the unrestricted statement is refuted at (pi, 0, pi).",
+     "statement": "noon maximum, restated: |phi| <= pi/2 -> |delta| <= pi/2 -> sinSolarAltitude phi delta T <= sinSolarAltitude phi delta 0; plus the counterexample theorem at (phi, delta, T) = (pi, 0, pi) where the unrestricted statement fails (1 <= -1)",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.sinSolarAltitude_mono_hour",
+     "statement": "for 0 <= C31: antitone in T on [0, pi] and monotone on [-pi, 0]",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.sinSolarAltitude_neg_neg",
+     "statement": "sinSolarAltitude (-phi) (-delta) T = sinSolarAltitude phi delta T (GRASS-internal and astronomical conventions agree)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 5, Eq. (13), first line",
@@ -24062,41 +25142,122 @@
    ],
    "latex": "s = \\begin{cases}\\tfrac{\\pi}{2} - A_N, & A_N < \\tfrac{\\pi}{2}\\\\ \\tfrac{5\\pi}{2} - A_N, & A_N \\ge \\tfrac{\\pi}{2}\\end{cases}",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.sunAzimuthAngle_real'",
+     "EEMT.Solar.sunAzimuthAngle_real",
+     "EEMT.Solar.Legacy.Grass.sunAzimuthAngle_real'",
+     "EEMT.Solar.Legacy.Grass.sunAzimuthAngle_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.sunAzimuthAngle",
     "kernel_proposed": "EEMT.Kernel.sunAzimuthAngle",
-    "not_planned": [
+    "legacy_refvec": [
      {
-      "reason": "false at A = pi/2",
-      "statement": "s in [0, 2*pi)"
+      "domain": {
+       "azimuth_compass_rad": [
+        0.0,
+        6.2832
+       ]
+      },
+      "inputs": [
+       "azimuth_compass_rad"
+      ],
+      "kernel": "EEMT.Solar.Legacy.Grass.sunAzimuthAngle",
+      "location": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:239-242",
+      "outputs": [
+       "sun_azimuth_angle_grass_rad",
+       "sun_azimuth_angle_rad"
+      ],
+      "relation": "equal except at A = pi/2 (EEMT.Solar.grass_sunAzimuthAngle_divergence)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "module": "EEMTVerify.Solar.Azimuth",
+    "not_planned": [],
+    "refvec": {
+     "domain": {
+      "azimuth_compass_rad": [
+       0.0,
+       6.2832
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0 <= A < 2*pi -> 0 < s /\\ s <= 2*pi (the value 2*pi is attained at A = pi/2; the range is NOT [0, 2*pi))"
+     "inputs": [
+      "azimuth_compass_rad"
+     ],
+     "outputs": [
+      "sun_azimuth_angle_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "E",
-      "statement": "cos s = sin A /\\ sin s = cos A, i.e. (cos s, sin s) = (east, north) components of the horizontal sun direction when A is the compass azimuth"
-     },
-     {
-      "kind": "L",
-      "statement": "s 0 = pi/2 (North), s pi = 3*pi/2 (South), s (3*pi/2) = pi (West), s (pi/2) = 2*pi (East)"
-     },
-     {
-      "kind": "X",
-      "statement": "witness that the rsun azimuth is not this quantity: at phi = 32.5 deg, day 355, 09:00 the GRASS value is 313.48 deg and rsun passes 43.48 deg"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.sunAzimuthAngle_mem",
+     "EEMT.Solar.grass_sunAzimuthAngle_mem",
+     "EEMT.Solar.sunAzimuthAngle_cos_sin",
+     "EEMT.Solar.sunAzimuthAngle_values",
+     "EEMT.Solar.grass_sunAzimuthAngle_east",
+     "EEMT.Solar.grass_sunAzimuthAngle_divergence",
+     "EEMT.Solar.sunAzimuthAngle_rsun_noon",
+     "EEMT.Solar.rsun_solarAzimuth_ne"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "name": "r.sun sunAzimuthAngle: compass azimuth converted to East-origin counter-clockwise",
    "notes": "Not implemented anywhere in rsun: rsun passes its South-origin azimuth straight to HorizonGrid::interpolate (rsun/rsun-core/src/lib.rs:113; rsun/rsun-cuda/src/kernels/radiation.cu:296), whose grid is documented 0 = North clockwise (rsun/rsun-core/src/horizon.rs:61-62). Applying this conversion to the rsun azimuth would NOT fix it (it would give a north/south mirrored East-origin angle); see solar.azimuth_compass_bridge. GRASS quirk: A_N = pi/2 exactly (sun due East) gives s = 2*pi, not 0, and horizPos = s / interval then equals arrayNumInt, one past the last horizon slot (rsunlib.c:350-360) - measure-zero in floating point; flagged for the horizon family. Re-read: the wrap guard at rsunlib.c:354 (highPos == arrayNumInt -> 0) does not catch this case, because lowPos = arrayNumInt and highPos = arrayNumInt + 1; horizonpointer[arrayNumInt] is read with weight 1 and horizonpointer[arrayNumInt + 1] with weight 0 (both out of range). SDR-021 option A uses the mod-2*pi form instead (s = 0 there, horizon slot 0 = due East).",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.sunAzimuthAngle_mem",
+     "lean_also": [
+      "EEMT.Solar.grass_sunAzimuthAngle_mem"
+     ],
+     "reason": "SDR-021 A / SDR-026 A adopt s = (pi/2 - A_N) mod 2*pi, whose range on [0, 2*pi) is [0, 2*pi) (sunAzimuthAngle_mem). The planned statement (range (0, 2*pi], 2*pi attained) describes the GRASS form rsunlib.c:239-242, proved for Legacy.Grass.sunAzimuthAngle (grass_sunAzimuthAngle_mem).",
+     "statement": "0 <= A < 2*pi -> 0 < s /\\ s <= 2*pi (the value 2*pi is attained at A = pi/2; the range is NOT [0, 2*pi))",
+     "status": "restated"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.sunAzimuthAngle_cos_sin",
+     "statement": "cos s = sin A /\\ sin s = cos A, i.e. (cos s, sin s) = (east, north) components of the horizontal sun direction when A is the compass azimuth",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.sunAzimuthAngle_values",
+     "lean_also": [
+      "EEMT.Solar.grass_sunAzimuthAngle_east",
+      "EEMT.Solar.grass_sunAzimuthAngle_divergence"
+     ],
+     "reason": "North, South and West values as planned; East gives 0 in the SDR-021 A form, not 2*pi. The GRASS form gives 2*pi there (grass_sunAzimuthAngle_east) and differs from the kernel only at A = pi/2 (grass_sunAzimuthAngle_divergence).",
+     "statement": "s 0 = pi/2 (North), s pi = 3*pi/2 (South), s (3*pi/2) = pi (West), s (pi/2) = 2*pi (East)",
+     "status": "restated"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.sunAzimuthAngle_rsun_noon",
+     "lean_also": [
+      "EEMT.Solar.rsun_solarAzimuth_ne"
+     ],
+     "reason": "Witness taken at solar noon, where the values are exact (GRASS 3*pi/2, rsun 0), instead of 09:00 (313.48 vs 43.48 deg needs interval evaluation). The 09:00 point is pinned by the legacy vector sdr021_lat32_5_day355_0900.",
+     "statement": "witness that the rsun azimuth is not this quantity: at phi = 32.5 deg, day 355, 09:00 the GRASS value is 313.48 deg and rsun passes 43.48 deg",
+     "status": "restated"
+    }
+   ],
    "source": {
     "key": "GRASS850",
     "locator": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:239-242; consumers: rsunlib.c:244-262 (shadow search direction), rsunlib.c:340-361 (horizon lookup)",
@@ -24147,6 +25308,14 @@
    ],
    "latex": "L_x = -C_{22}\\sin T,\\qquad L_y = C_{11}\\cos T + C_{13}",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.sunVectorHorizontal_real'",
+     "EEMT.Solar.sunVectorHorizontal_real",
+     "EEMT.Solar.sunDirX_real",
+     "EEMT.Solar.sunDirY_real'",
+     "EEMT.Solar.sunDirY_real",
+     "EEMT.Solar.sunDirNorth_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SolarPosition.lean:49-50",
@@ -24163,34 +25332,49 @@
       "note": "astronomical (rsun) signs: this is the south component; docstring says only 'north-south'"
      }
     ],
+    "kernel": "EEMT.Solar.sunVectorHorizontal",
     "kernel_proposed": "EEMT.Kernel.sunDirX, EEMT.Kernel.sunDirY",
+    "module": "EEMTVerify.Solar.Position",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "hour_angle_rad": [
+       -3.1416,
+       3.1416
+      ],
+      "lat_rad": [
+       -1.5708,
+       1.5708
+      ]
      },
-     {
-      "kind": "E",
-      "statement": "unit vector: sunDirX^2 + sunDirY^2 + sinSolarAltitude^2 = 1 (existing sun_direction_unit_vector; re-prove from the three orthogonality identities of solar.lum_constants)"
+     "inputs": [
+      "lat_rad",
+      "decl_rad",
+      "hour_angle_rad"
+     ],
+     "outputs": [
+      "Lx",
+      "Ly"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "E",
-      "statement": "sqrt (sunDirX^2 + sunDirY^2) = cos (solarAltitude phi delta T) (the 'pom' of the azimuth code is cos h0, which is >= 0)"
-     },
-     {
-      "kind": "E",
-      "statement": "rotation form: (Lx, Ly, sin h0) = (-e_y, sin phi * e_x - cos phi * e_z, cos phi * e_x + sin phi * e_z) with e = (cos delta cos T, cos delta sin T, sin delta), i.e. the equatorial unit vector expressed in (east, south, up)"
-     },
-     {
-      "kind": "L",
-      "statement": "sunDirX delta 0 = 0; 0 < cos delta -> -pi < T -> T < 0 -> 0 < sunDirX delta T (sun east of the meridian before noon)"
-     },
-     {
-      "kind": "X",
-      "statement": "sunDirX is unchanged and sunDirY changes sign under (phi, delta) -> (-phi, -delta)"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.sun_direction_unit_vector",
+     "EEMT.Solar.sqrt_sunDir_eq_cos_altitude",
+     "EEMT.Solar.sunDir_rotation",
+     "EEMT.Solar.sunDirX_noon_morning",
+     "EEMT.Solar.sunDir_neg_neg"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:73-74",
@@ -24200,6 +25384,44 @@
    "name": "Horizontal components of the sun direction vector (lum_Lx, lum_Ly)",
    "notes": "Meaning depends on the sign convention of the C coefficients. Astronomical signs (paper Eq. 14, rsun): Lx = east component, Ly = SOUTH component (sin phi cos delta cos T - cos phi sin delta). GRASS-internal signs (negated latitude and declination): Lx = east component (unchanged), Ly = NORTH component (cos phi sin delta - sin phi cos delta cos T). With (Lx, Ly, sin h0) the vector has unit length, so sqrt(Lx^2 + Ly^2) = cos h0.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.sun_direction_unit_vector",
+     "statement": "unit vector: sunDirX^2 + sunDirY^2 + sinSolarAltitude^2 = 1 (existing sun_direction_unit_vector; re-prove from the three orthogonality identities of solar.lum_constants)",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.sqrt_sunDir_eq_cos_altitude",
+     "statement": "sqrt (sunDirX^2 + sunDirY^2) = cos (solarAltitude phi delta T) (the 'pom' of the azimuth code is cos h0, which is >= 0)",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.sunDir_rotation",
+     "statement": "rotation form: (Lx, Ly, sin h0) = (-e_y, sin phi * e_x - cos phi * e_z, cos phi * e_x + sin phi * e_z) with e = (cos delta cos T, cos delta sin T, sin delta), i.e. the equatorial unit vector expressed in (east, south, up)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.sunDirX_noon_morning",
+     "statement": "sunDirX delta 0 = 0; 0 < cos delta -> -pi < T -> T < 0 -> 0 < sunDirX delta T (sun east of the meridian before noon)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.sunDir_neg_neg",
+     "statement": "sunDirX is unchanged and sunDirY changes sign under (phi, delta) -> (-phi, -delta)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS850",
     "locator": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:194-195",
@@ -24268,6 +25490,13 @@
    ],
    "latex": "\\cos T_h^{r,s} = -\\frac{C_{33}}{C_{31}} = -\\tan\\varphi\\,\\tan\\delta,\\qquad \\omega_s = \\arccos\\!\\Bigl(-\\frac{C_{33}}{C_{31}}\\Bigr)",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.sunriseHourAngle_real'",
+     "EEMT.Solar.sunriseHourAngle_real",
+     "EEMT.Solar.sunriseArg_real",
+     "EEMT.Solar.clampUnit_real'",
+     "EEMT.Solar.clampUnit_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SunriseSunset.lean:81-82",
@@ -24277,43 +25506,52 @@
       "note": "defined as -(tan lat * tan decl): equal to -C33/C31 only when cos lat * cos decl <> 0; at the pole Mathlib's tan (pi/2) = 0 gives 0 where the code takes the degenerate branch"
      }
     ],
+    "kernel": "EEMT.Solar.sunriseHourAngle",
     "kernel_proposed": "EEMT.Kernel.sunriseArg (as -C33/C31) and EEMT.Kernel.sunriseHourAngle",
+    "module": "EEMTVerify.Solar.Sunrise",
     "not_planned": [
      {
       "reason": "false: -C33/C31 has period pi in delta. phi = 40 deg, delta1 = 0.3 < delta2 = pi - 0.3 = 2.84159, both with |tan phi tan delta| = 0.2596, give omega_s = 1.83337 > 1.30823 (independent checker; re-verified in solar.final.effects.py, which also finds no violation for delta strictly inside (-pi/2, pi/2))",
       "statement": "0 < phi < pi/2 -> omega_s strictly increasing in delta on {delta | |tan phi * tan delta| <= 1} with delta unrestricted (the researcher's original M statement)"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "C31 <> 0 -> |C33| <= |C31| -> -1 <= -C33/C31 <= 1"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "lat_rad": [
+       -1.5706,
+       1.5706
+      ]
      },
-     {
-      "kind": "E",
-      "statement": "cos phi <> 0 -> cos delta <> 0 -> -C33/C31 = -(tan phi * tan delta) (code form = documented/Lean/FAO-56 form)"
+     "inputs": [
+      "lat_rad",
+      "decl_rad"
+     ],
+     "outputs": [
+      "sunrise_hour_angle_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
      },
-     {
-      "kind": "B",
-      "statement": "0 <= omega_s <= pi"
-     },
-     {
-      "kind": "L",
-      "statement": "delta = 0 -> cos phi <> 0 -> omega_s = pi/2; phi = 0 -> cos delta <> 0 -> omega_s = pi/2"
-     },
-     {
-      "kind": "E",
-      "statement": "defining property: on the domain, sinSolarAltitude phi delta omega_s = 0 and sinSolarAltitude phi delta (-omega_s) = 0"
-     },
-     {
-      "kind": "M",
-      "statement": "0 < phi < pi/2 -> StrictMonoOn (fun delta => omega_s phi delta) {delta | -pi/2 < delta /\\ delta < pi/2 /\\ |tan phi * tan delta| <= 1} (longer days in summer); StrictAntiOn on the same set for -pi/2 < phi < 0. The hypothesis -pi/2 < delta < pi/2 is required (see not_planned)"
-     },
-     {
-      "kind": "L",
-      "statement": "hemisphere symmetry: omega_s (-phi) delta = pi - omega_s phi delta"
-     }
-    ]
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result. Latitude domain keeps |C31| >= 1e-4 (cos 1.5706 * cos 0.41 = 1.8e-4), the SDR-027 A domain."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.sunriseArg_mem",
+     "EEMT.Solar.sunriseHourAngle_eq_arccos",
+     "EEMT.Solar.sunriseArg_eq_tan",
+     "EEMT.Solar.sunriseHourAngle_mem_Icc",
+     "EEMT.Solar.sunriseHourAngle_equinox_equator",
+     "EEMT.Solar.sinSolarAltitude_sunrise",
+     "EEMT.Solar.sunriseHourAngle_strictMonoOn_north",
+     "EEMT.Solar.sunriseHourAngle_strictAntiOn_south",
+     "EEMT.Solar.sunriseHourAngle_neg_lat"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:42-44",
@@ -24326,6 +25564,58 @@
     "SDR-NEW-solar-3": "SDR-028"
    },
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.sunriseArg_mem",
+     "lean_also": [
+      "EEMT.Solar.sunriseHourAngle_eq_arccos"
+     ],
+     "statement": "C31 <> 0 -> |C33| <= |C31| -> -1 <= -C33/C31 <= 1",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.sunriseArg_eq_tan",
+     "reason": "Proved for every real input (Mathlib: tan = sin / cos with x / 0 = 0); the hypotheses cos phi <> 0, cos delta <> 0 are not needed over the reals.",
+     "statement": "cos phi <> 0 -> cos delta <> 0 -> -C33/C31 = -(tan phi * tan delta) (code form = documented/Lean/FAO-56 form)",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.sunriseHourAngle_mem_Icc",
+     "statement": "0 <= omega_s <= pi",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.sunriseHourAngle_equinox_equator",
+     "reason": "Proved without the cos phi <> 0 / cos delta <> 0 hypotheses.",
+     "statement": "delta = 0 -> cos phi <> 0 -> omega_s = pi/2; phi = 0 -> cos delta <> 0 -> omega_s = pi/2",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.sinSolarAltitude_sunrise",
+     "statement": "defining property: on the domain, sinSolarAltitude phi delta omega_s = 0 and sinSolarAltitude phi delta (-omega_s) = 0",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Solar.sunriseHourAngle_strictMonoOn_north",
+     "lean_also": [
+      "EEMT.Solar.sunriseHourAngle_strictAntiOn_south"
+     ],
+     "statement": "0 < phi < pi/2 -> StrictMonoOn (fun delta => omega_s phi delta) {delta | -pi/2 < delta /\\ delta < pi/2 /\\ |tan phi * tan delta| <= 1} (longer days in summer); StrictAntiOn on the same set for -pi/2 < phi < 0. The hypothesis -pi/2 < delta < pi/2 is required (see not_planned)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.sunriseHourAngle_neg_lat",
+     "statement": "hemisphere symmetry: omega_s (-phi) delta = pi - omega_s phi delta",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "HofierkaSuri2002",
     "locator": "p. 5, Eq. (19)",
@@ -24395,6 +25685,20 @@
    ],
    "latex": "t_r = 12 - \\frac{12}{\\pi}\\,\\omega_s^{c},\\qquad t_s = 12 + \\frac{12}{\\pi}\\,\\omega_s^{c},\\qquad \\omega_s^{c} = \\arccos\\bigl(\\mathrm{clamp}(-C_{33}/C_{31},\\,-1,\\,1)\\bigr)",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.sunriseSunset_real'",
+     "EEMT.Solar.sunriseSunset_real",
+     "EEMT.Solar.sunriseHour_real'",
+     "EEMT.Solar.sunriseHour_real",
+     "EEMT.Solar.sunsetHour_real'",
+     "EEMT.Solar.sunsetHour_real",
+     "EEMT.Solar.Legacy.Rsun.sunriseSunsetDeg_real'",
+     "EEMT.Solar.Legacy.Rsun.sunriseSunsetDeg_real",
+     "EEMT.Solar.Legacy.Rsun.sunriseSunsetPom_real'",
+     "EEMT.Solar.Legacy.Rsun.sunriseSunsetPom_real",
+     "EEMT.Solar.Legacy.Rsun.sunriseSunset_real'",
+     "EEMT.Solar.Legacy.Rsun.sunriseSunset_real"
+    ],
     "existing": [
      {
       "location": "lean4-verification/EEMTVerify/Solar/SunriseSunset.lean:86-89",
@@ -24418,7 +25722,40 @@
       "note": "Props only; not connected to sunriseHour/sunsetHour"
      }
     ],
+    "kernel": "EEMT.Solar.sunriseSunset",
     "kernel_proposed": "EEMT.Kernel.sunriseHour, EEMT.Kernel.sunsetHour",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "decl_rad": [
+        -0.41,
+        0.41
+       ],
+       "lat_rad": [
+        -1.5708,
+        1.5708
+       ]
+      },
+      "inputs": [
+       "lat_rad",
+       "decl_rad"
+      ],
+      "kernel": "EEMT.Solar.Legacy.Rsun.sunriseSunset",
+      "location": "rsun/rsun-core/src/solar.rs:30-57",
+      "outputs": [
+       "sunrise_rsun_h",
+       "sunset_rsun_h",
+       "sunrise_h",
+       "sunset_h"
+      ],
+      "relation": "equal on |C31| >= 1e-4 (EEMT.Solar.rsun_sunriseSunset_eq); differs below (EEMT.Solar.rsun_sunriseSunset_pole)",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-09
+      }
+     }
+    ],
+    "module": "EEMTVerify.Solar.Sunrise",
     "not_planned": [
      {
       "reason": "GRASS leaves the outputs unset there (rsunlib.c:167-174, 199-211); there is no value to agree with",
@@ -24429,31 +25766,43 @@
       "statement": "continuity in phi through |C31| = 1e-4"
      }
     ],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "C31 <> 0 -> the clamp keeps the arccos argument in [-1, 1]; no other partial operation"
+    "refvec": {
+     "domain": {
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "lat_rad": [
+       -1.5706,
+       1.5706
+      ]
      },
-     {
-      "kind": "E",
-      "statement": "code form = canonical form: (90 - (180/pi) * w) / 15 + 6 = 12 - (12/pi) * w and ((180/pi) * w - 90) / 15 + 18 = 12 + (12/pi) * w"
+     "inputs": [
+      "lat_rad",
+      "decl_rad"
+     ],
+     "outputs": [
+      "sunrise_h",
+      "sunset_h"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
      },
-     {
-      "kind": "E",
-      "statement": "branch form = clamp form: the rsun if/else on pom (|pom| <= 1, pom < -1, pom > 1) returns the same pair as the clamp expression"
-     },
-     {
-      "kind": "B",
-      "statement": "0 <= t_r /\\ t_r <= 12 /\\ 12 <= t_s /\\ t_s <= 24, and t_r + t_s = 24 (existing sunrise_sunset_sum)"
-     },
-     {
-      "kind": "L",
-      "statement": "equinox: delta = 0 -> cos phi <> 0 -> (t_r, t_s) = (6, 18); polar day pom <= -1 -> (0, 24); polar night pom >= 1 -> (12, 12)"
-     },
-     {
-      "kind": "U",
-      "statement": "Qty bridge: angle / (pi/12 rad per hour) -> hours"
-     }
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result. Latitude domain keeps |C31| >= 1e-4 (SDR-027 A)."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.sunriseSunset_clamp_mem",
+     "EEMT.Solar.rsun_sunriseSunsetDeg_eq",
+     "EEMT.Solar.rsun_sunriseSunsetPom_eq",
+     "EEMT.Solar.rsun_sunriseSunset_eq",
+     "EEMT.Solar.sunriseSunset_bounds",
+     "EEMT.Solar.sunriseSunset_special",
+     "EEMT.Solar.rsun_sunriseSunset_pole"
+    ],
+    "unit_bridges": [
+     "EEMT.Solar.sunriseSunset_units"
     ]
    },
    "legacy": [
@@ -24470,6 +25819,54 @@
     "SDR-NEW-solar-4": "SDR-029"
    },
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Solar.sunriseSunset_clamp_mem",
+     "reason": "Proved for every input; C31 <> 0 is not needed for the clamp.",
+     "statement": "C31 <> 0 -> the clamp keeps the arccos argument in [-1, 1]; no other partial operation",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.rsun_sunriseSunsetDeg_eq",
+     "statement": "code form = canonical form: (90 - (180/pi) * w) / 15 + 6 = 12 - (12/pi) * w and ((180/pi) * w - 90) / 15 + 18 = 12 + (12/pi) * w",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.rsun_sunriseSunsetPom_eq",
+     "lean_also": [
+      "EEMT.Solar.rsun_sunriseSunset_eq"
+     ],
+     "statement": "branch form = clamp form: the rsun if/else on pom (|pom| <= 1, pom < -1, pom > 1) returns the same pair as the clamp expression",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.sunriseSunset_bounds",
+     "statement": "0 <= t_r /\\ t_r <= 12 /\\ 12 <= t_s /\\ t_s <= 24, and t_r + t_s = 24 (existing sunrise_sunset_sum)",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Solar.sunriseSunset_special",
+     "statement": "equinox: delta = 0 -> cos phi <> 0 -> (t_r, t_s) = (6, 18); polar day pom <= -1 -> (0, 24); polar night pom >= 1 -> (12, 12)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Solar.sunriseSunset_units",
+     "statement": "Qty bridge: angle / (pi/12 rad per hour) -> hours",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.rsun_sunriseSunset_pole",
+     "statement": "SDR-027 divergence outside the canonical domain: at |C31| < 1e-4 rsun sunrise_sunset applies its own rule (C33 > 0 -> (0, 24)); at phi = pi/2, delta = 0.4 it returns (0, 24) while the kernel over the reals gives (6, 18).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS850",
     "locator": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:153-175 (normal branch written as (90 - p)/15 + 6 and (p - 90)/15 + 18 with p in degrees; polar day 0/24; polar night 12/12 only when pom - 1 <= EPS, otherwise the fields are left unchanged); rsunlib.c:199-217 (|C31| < EPS handled per time step in com_par)",
@@ -24529,23 +25926,40 @@
    ],
    "latex": "Z = \\frac{\\pi}{2} - h_0,\\qquad \\cos Z = \\sin h_0",
    "lean": {
+    "bridges": [
+     "EEMT.Solar.zenith_real'",
+     "EEMT.Solar.zenith_real"
+    ],
     "existing": [],
+    "kernel": "EEMT.Solar.zenith",
     "kernel_proposed": "EEMT.Kernel.zenith",
+    "module": "EEMTVerify.Solar.Tier2",
     "not_planned": [],
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "total"
+    "refvec": {
+     "domain": {
+      "altitude_rad": [
+       -1.5708,
+       1.5708
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "-pi/2 <= h0 <= pi/2 -> 0 <= zenith h0 /\\ zenith h0 <= pi"
+     "inputs": [
+      "altitude_rad"
+     ],
+     "outputs": [
+      "zenith_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "E",
-      "statement": "cos (zenith h0) = sin h0 and, composed with solar.altitude, cos Z = sinSolarAltitude phi delta T"
-     }
-    ]
+     "tolerance_note": "Short elementary kernel: rel 1e-12 (design tolerance table); abs 1e-12 covers outputs that are exactly or nearly zero (noon, equinox). Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Solar.zenith_mem_Icc",
+     "EEMT.Solar.cos_zenith"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb#cell6:L44 (90 - elevation, plotting only)"
@@ -24553,6 +25967,26 @@
    "name": "Solar zenith angle",
    "notes": "r.sun never forms the zenith angle; the docs use Z in the incidence formula (radiation family) and in pseudo-code.",
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "No partial operation: the kernel uses only +, -, *, sin/cos and division by nonzero literals, so it is defined for every real input and there is no domain condition to prove (the bridges give the form). Finite Float outputs on the vector points are checked by lake exe refvec.",
+     "statement": "total",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.zenith_mem_Icc",
+     "statement": "-pi/2 <= h0 <= pi/2 -> 0 <= zenith h0 /\\ zenith h0 <= pi",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Solar.cos_zenith",
+     "statement": "cos (zenith h0) = sin h0 and, composed with solar.altitude, cos Z = sinSolarAltitude phi delta T",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "NOAA_GML_solareqns",
     "locator": "p. 1, cos(zenith) = sin(lat) sin(decl) + cos(lat) cos(decl) cos(ha)",
