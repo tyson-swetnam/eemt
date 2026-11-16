@@ -298,9 +298,16 @@ theorem minmax_conservation {N : ℕ} (p m : Fin N → ℝ) (mmin mmax c : ℝ)
     intro y hy; rw [List.mem_map] at hy; obtain ⟨x, hx, rfl⟩ := hy
     exact Real.rpow_pos_of_pos (hpos x hx) p) (by simpa using hne)
 
-/-- W: with at least one strictly lower neighbour (all drops `> 0`), the denominator is `> 0`. -/
-theorem mfdFraction_wellDefined {all : List ℝ} (hne : all ≠ []) (hpos : ∀ x ∈ all, 0 < x)
-    (s p : ℝ) : mfdFraction s all p * (all.map fun x => x ^ p).sum = s ^ p := by
+/-- W: `all` lists the drops (`> 0`) of the strictly lower neighbours. The denominator
+`Σ_m s_m^p` of the kernel is non-zero iff the cell has at least one strictly lower neighbour
+(`all ≠ []`); then it is positive and `f · Σ_m s_m^p = s^p` (a true division). With no lower
+neighbour it is the empty sum `0` (Float `x/0`; outside the domain). -/
+theorem mfdFraction_wellDefined {all : List ℝ} (hpos : ∀ x ∈ all, 0 < x) (s p : ℝ) :
+    ((all.map fun x => x ^ p).sum ≠ 0 ↔ all ≠ []) ∧
+      (all ≠ [] → 0 < (all.map fun x => x ^ p).sum ∧
+        mfdFraction s all p * (all.map fun x => x ^ p).sum = s ^ p) := by
+  refine ⟨⟨fun h hnil => h (by simp [hnil]), fun hne => (mfdDen_pos hne hpos p).ne'⟩,
+    fun hne => ⟨mfdDen_pos hne hpos p, ?_⟩⟩
   rw [mfdFraction_real]; exact div_mul_cancel₀ _ (mfdDen_pos hne hpos p).ne'
 
 /-- B: each fraction is in `(0, 1]` and the fractions of a cell sum to 1. -/

@@ -41,15 +41,22 @@ witness `P = 20`, `E = 80`: `−60` against `0`. -/
   exact h.1
 
 /-- X: the legacy Python ratio `PET / max(P, 1e-10)` (0 where `P ≤ 0`) equals the aridity index
-for `P ≥ 1e-10`; inside the domain `P > 0` they differ only on `0 < P < 1e-10`, e.g.
-`P = 1e-11`, `PET = 1`: `1e10` against `1e11`. -/
+for `P ≥ 1e-10` and at `P = 0` (over ℝ both are `0` there; the Float kernel is non-finite at
+`P = 0`, outside its domain `P > 0`). So on `P ≥ 0` they differ only on `0 < P < 1e-10`, e.g.
+`P = 1e-11`, `PET = 1`: `1e10` against `1e11`. For `P < 0` and `PET ≠ 0` they differ: the ratio
+is `0`, the index `PET / P ≠ 0`. -/
 @[eemt_divergence] theorem legacyPython_petRatio {P E : ℝ} :
     ((1 / 10000000000 : ℝ) ≤ P → Legacy.Python.petRatio P E = aridity E P) ∧
+      Legacy.Python.petRatio 0 E = aridity E 0 ∧
+      (P < 0 → E ≠ 0 → Legacy.Python.petRatio P E ≠ aridity E P) ∧
       Legacy.Python.petRatio (1 / 100000000000 : ℝ) 1 = 10000000000 ∧
       aridity (1 : ℝ) (1 / 100000000000) = 100000000000 := by
-  refine ⟨fun h => ?_, ?_, ?_⟩
+  refine ⟨fun h => ?_, ?_, fun hP hE => ?_, ?_, ?_⟩
   · have hP : 0 < P := lt_of_lt_of_le (by norm_num) h
     rw [Legacy.Python.petRatio_real, ite_eq_left hP, max_eq_left h, aridity_real']
+  · rw [Legacy.Python.petRatio_real, ite_eq_right (lt_irrefl 0), aridity_real', div_zero]
+  · rw [Legacy.Python.petRatio_real, ite_eq_right (not_lt.mpr hP.le), aridity_real']
+    exact (div_ne_zero hE hP.ne).symm
   · rw [Legacy.Python.petRatio_real]; norm_num
   · rw [aridity_real']; norm_num
 

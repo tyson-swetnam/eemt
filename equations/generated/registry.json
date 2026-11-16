@@ -35541,8 +35541,9 @@
     {
      "kind": "X",
      "lean": "EEMT.legacyPython_petRatio",
-     "statement": "Legacy.Python.petRatio P E = if P > 0 then E / max P 1e-10 else 0 equals aridity E P whenever P >= 1e-10; the two differ only on 0 < P < 1e-10.",
-     "status": "proved"
+     "reason": "The earlier statement ('the two differ only on 0 < P < 1e-10') had no domain and is false for P < 0 with PET != 0; the earlier theorem proved only P >= 1e-10 and one witness. Restricted to P >= 0 (B3b review); the P = 0 equality and the P < 0 disagreement are now proved as conjuncts.",
+     "statement": "Legacy.Python.petRatio P E = if P > 0 then E / max P 1e-10 else 0 equals aridity E P whenever P >= 1e-10 and at P = 0 (over the reals both are 0 there; the Float kernel is non-finite at P = 0, outside its domain P > 0); so on the domain P >= 0 the two differ only on 0 < P < 1e-10 (witness P = 1e-11, PET = 1: 1e10 against 1e11). For P < 0 and PET != 0 they differ (petRatio 0, aridity PET / P != 0).",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -36199,7 +36200,8 @@
      ],
      "kind": "W",
      "lean": "EEMT.mfdFraction_wellDefined",
-     "statement": "The MFD fractions are defined iff the cell has at least one strictly lower neighbour; then every s_ik > 0 and the denominator is > 0.",
+     "note": "B3b review: only the if direction was proved before; the only-if direction (empty list gives denominator 0) is now a conjunct.",
+     "statement": "The MFD fractions are defined iff the cell has at least one strictly lower neighbour: for drops s_m > 0 of the strictly lower neighbours, the denominator sum_m s_m^p is non-zero iff that list is non-empty; then it is > 0 and f_k * sum_m s_m^p = s_k^p (a true division); with no lower neighbour it is the empty sum 0.",
      "status": "proved"
     },
     {
@@ -37297,6 +37299,7 @@
     {
      "kind": "B",
      "lean": "EEMT.peffTrad_bounds",
+     "note": "B3b review: the first conjunct used to carry the hypothesis E >= 0 as well; it is now stated for all real P, E.",
      "statement": "0 <= peffTrad P E for all real P, E; and for E >= 0: peffTrad P E <= max 0 P.",
      "status": "proved"
     },
@@ -38767,6 +38770,8 @@
     },
     {
      "helpers": [
+      "EEMT.twi_degree_offset_le",
+      "EEMT.log_tan_ratio_strictMonoOn",
       "EEMT.tan_degree_bounds",
       "EEMT.tan_mul_le"
      ],
@@ -38775,7 +38780,8 @@
      "lean_also": [
       "EEMT.legacyPrecompute_twi"
      ],
-     "statement": "Angle unit: tanDeg (radToDeg beta) = tan beta, whereas r.mapcalc's tan applied to a radian value computes tan (beta * pi / 180). For 0 < beta < pi/2: tan (beta * pi / 180) <= (pi / 180) * tan beta (convexity of tan on [0, pi/2)), hence Real.log (tan beta / tan (beta * pi / 180)) >= Real.log (180 / pi) (about 4.048), with equality only in the limit beta -> 0: the legacy offset is at least ln(180/pi) wherever the 0.001 floor is inactive and grows with slope.",
+     "note": "B3b review: the strict bound, the strict monotonicity in beta (strict concavity of sin on [0, pi]) and the limit (sin x / x -> 1) were claimed but not proved before; all three are now conjuncts of EEMT.twi_degree_offset, stated on the kernel twi.",
+     "statement": "Angle unit: r.mapcalc's tan takes degrees, so a radian slope beta fed to it evaluates the index at beta * pi / 180 (while tan ((beta * 180 / pi) * pi / 180) = tan beta). For a > 0 and 0 < beta < pi/2: twi a (beta * pi / 180) - twi a beta = Real.log (tan beta / tan (beta * pi / 180)) > Real.log (180 / pi) (about 4.048), the offset is strictly increasing in beta on (0, pi/2), and it tends to Real.log (180 / pi) as beta -> 0+ (equality only in that limit): the legacy offset exceeds ln(180/pi) wherever the 0.001 floor is inactive and grows with slope.",
      "status": "proved"
     }
    ],

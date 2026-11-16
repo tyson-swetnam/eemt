@@ -199,10 +199,9 @@ theorem twi_total_area {n c β : ℝ} (hn : 1 ≤ n) (hc : 0 < c) (h0 : 0 < β) 
   calc 180 / π * Real.tan (β * π / 180) ≤ 180 / π * (π / 180 * Real.tan β) := by gcongr
     _ = Real.tan β := by field_simp
 
-/-- X: angle unit. r.mapcalc's `tan` takes degrees, so a radian slope `β` fed to it evaluates the
-index at `β π/180` instead of `β`. For `a > 0`, `0 < β < π/2`:
-`twi a (β π/180) − twi a β = ln(tan β / tan(β π/180)) ≥ ln(180/π)` (≈ 4.048). -/
-theorem twi_degree_offset {a β : ℝ} (ha : 0 < a) (h0 : 0 < β) (h1 : β < π / 2) :
+/-- Step towards `twi_degree_offset`: the offset identity and the non-strict bound
+`twi a (β π/180) − twi a β = ln(tan β / tan(β π/180)) ≥ ln(180/π)` at one `β`. -/
+@[eemt_helper] theorem twi_degree_offset_le {a β : ℝ} (ha : 0 < a) (h0 : 0 < β) (h1 : β < π / 2) :
     twi a (β * π / 180) - twi a β = Real.log (Real.tan β / Real.tan (β * π / 180)) ∧
       Real.log (180 / π) ≤ twi a (β * π / 180) - twi a β := by
   have hpi := pi_pos
@@ -217,6 +216,143 @@ theorem twi_degree_offset {a β : ℝ} (ha : 0 < a) (h0 : 0 < β) (h1 : β < π 
       Real.log_div ht.ne' hs.ne']
     ring
   exact ⟨e, by rw [e]; exact hb.2.2⟩
+
+/-- `β ↦ ln tan β − ln tan(β π/180)` is strictly increasing on `(0, π/2)` (trigonometry only):
+its derivative `1/(sin β cos β) − (π/180)/(sin u cos u)`, `u = β π/180`, is positive because
+`(π/180) sin 2β < sin((π/180) · 2β)` by strict concavity of `sin` on `[0, π]`. -/
+@[eemt_helper] theorem log_tan_ratio_strictMonoOn :
+    StrictMonoOn (fun β : ℝ => Real.log (Real.tan β) - Real.log (Real.tan (β * π / 180)))
+      (Set.Ioo 0 (π / 2)) := by
+  have hpi := pi_pos
+  have ht0 : 0 < π / 180 := by positivity
+  have ht1 : π / 180 < 1 := by rw [div_lt_one (by norm_num)]; linarith [pi_lt_four]
+  have hu : ∀ β ∈ Set.Ioo (0 : ℝ) (π / 2), β * π / 180 ∈ Set.Ioo (0 : ℝ) (π / 2) := by
+    intro β hβ
+    refine ⟨by have := hβ.1; positivity, ?_⟩
+    calc β * π / 180 < β := by rw [div_lt_iff₀ (by norm_num)]; nlinarith [hβ.1, pi_lt_four]
+      _ < π / 2 := hβ.2
+  have hcos : ∀ x ∈ Set.Ioo (0 : ℝ) (π / 2), 0 < Real.cos x := fun x hx =>
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hx.1], hx.2⟩
+  have hsin : ∀ x ∈ Set.Ioo (0 : ℝ) (π / 2), 0 < Real.sin x := fun x hx =>
+    Real.sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2])
+  have htan : ∀ x ∈ Set.Ioo (0 : ℝ) (π / 2), 0 < Real.tan x := fun x hx =>
+    Real.tan_pos_of_pos_of_lt_pi_div_two hx.1 hx.2
+  have hd : ∀ β ∈ Set.Ioo (0 : ℝ) (π / 2),
+      HasDerivAt (fun x : ℝ => Real.log (Real.tan x) - Real.log (Real.tan (x * π / 180)))
+        ((1 / Real.cos β ^ 2) / Real.tan β -
+          (1 / Real.cos (β * π / 180) ^ 2 * (1 * π / 180)) / Real.tan (β * π / 180)) β := by
+    intro β hβ
+    have h1 := (Real.hasDerivAt_tan (hcos β hβ).ne').log (htan β hβ).ne'
+    have hl : HasDerivAt (fun x : ℝ => x * π / 180) (1 * π / 180) β :=
+      ((hasDerivAt_id β).mul_const π).div_const 180
+    have h2' : HasDerivAt (fun x : ℝ => Real.tan (x * π / 180))
+        (1 / Real.cos (β * π / 180) ^ 2 * (1 * π / 180)) β :=
+      by
+        have htd : HasDerivAt Real.tan (1 / Real.cos (β * π / 180) ^ 2) (β * π / 180) :=
+          Real.hasDerivAt_tan (hcos _ (hu β hβ)).ne'
+        exact HasDerivAt.comp (h₂ := Real.tan) (h := fun x : ℝ => x * π / 180) β htd hl
+    have h2 := h2'.log (htan _ (hu β hβ)).ne'
+    exact h1.sub h2
+  apply strictMonoOn_of_deriv_pos (convex_Ioo 0 (π / 2))
+  · exact fun x hx => (hd x hx).continuousAt.continuousWithinAt
+  · intro β hβ
+    rw [interior_Ioo] at hβ
+    rw [(hd β hβ).deriv]
+    set u := β * π / 180 with hu_def
+    have hc := hcos β hβ
+    have hs := hsin β hβ
+    have hc' := hcos u (hu β hβ)
+    have hs' := hsin u (hu β hβ)
+    -- t sin 2β < sin (t · 2β) by strict concavity of sin on [0, π]
+    have hconc := strictConcaveOn_sin_Icc.2 (x := 0) (y := 2 * β)
+      ⟨le_rfl, pi_pos.le⟩ ⟨by linarith [hβ.1], by linarith [hβ.2]⟩ (by linarith [hβ.1])
+      (show 0 < 1 - π / 180 by linarith) ht0 (by ring)
+    simp only [smul_eq_mul, mul_zero, zero_add, Real.sin_zero] at hconc
+    have h2u : π / 180 * (2 * β) = 2 * u := by rw [hu_def]; ring
+    rw [h2u, Real.sin_two_mul, Real.sin_two_mul] at hconc
+    rw [Real.tan_eq_sin_div_cos, Real.tan_eq_sin_div_cos]
+    have e1 : (1 / Real.cos β ^ 2) / (Real.sin β / Real.cos β) = 1 / (Real.sin β * Real.cos β) := by
+      field_simp
+    have e2 : (1 / Real.cos u ^ 2 * (1 * π / 180)) / (Real.sin u / Real.cos u) =
+        (π / 180) / (Real.sin u * Real.cos u) := by
+      field_simp
+    rw [e1, e2, sub_pos, div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+
+open Filter Topology in
+/-- X: angle unit. r.mapcalc's `tan` takes degrees, so a radian slope `β` fed to it evaluates the
+index at `β π/180` instead of `β`. For `a > 0` and `0 < β < π/2` the offset
+`twi a (β π/180) − twi a β = ln(tan β / tan(β π/180))` is strictly greater than `ln(180/π)`
+(≈ 4.048), strictly increasing in `β`, and tends to `ln(180/π)` as `β → 0⁺` (equality only in that
+limit). -/
+theorem twi_degree_offset {a : ℝ} (ha : 0 < a) :
+    (∀ β ∈ Set.Ioo 0 (π / 2),
+        twi a (β * π / 180) - twi a β = Real.log (Real.tan β / Real.tan (β * π / 180)) ∧
+        Real.log (180 / π) < twi a (β * π / 180) - twi a β) ∧
+      StrictMonoOn (fun β : ℝ => twi a (β * π / 180) - twi a β) (Set.Ioo 0 (π / 2)) ∧
+      Tendsto (fun β : ℝ => twi a (β * π / 180) - twi a β) (𝓝[>] 0) (𝓝 (Real.log (180 / π))) := by
+  have hpi := pi_pos
+  have hcos : ∀ x ∈ Set.Ioo (0 : ℝ) (π / 2), 0 < Real.cos x := fun x hx =>
+    Real.cos_pos_of_mem_Ioo ⟨by linarith [hx.1], hx.2⟩
+  have hu : ∀ β ∈ Set.Ioo (0 : ℝ) (π / 2), β * π / 180 ∈ Set.Ioo (0 : ℝ) (π / 2) := by
+    intro β hβ
+    refine ⟨by have := hβ.1; positivity, ?_⟩
+    calc β * π / 180 < β := by rw [div_lt_iff₀ (by norm_num)]; nlinarith [hβ.1, pi_lt_four]
+      _ < π / 2 := hβ.2
+  have heq : Set.EqOn (fun β : ℝ => Real.log (Real.tan β) - Real.log (Real.tan (β * π / 180)))
+      (fun β : ℝ => twi a (β * π / 180) - twi a β) (Set.Ioo 0 (π / 2)) := by
+    intro β hβ
+    have ht := Real.tan_pos_of_pos_of_lt_pi_div_two hβ.1 hβ.2
+    have hs := Real.tan_pos_of_pos_of_lt_pi_div_two (hu β hβ).1 (hu β hβ).2
+    simp only [twi_real']
+    rw [Real.log_div ha.ne' hs.ne', Real.log_div ha.ne' ht.ne']
+    ring
+  have hmono := log_tan_ratio_strictMonoOn.congr heq
+  refine ⟨fun β hβ => ⟨(twi_degree_offset_le ha hβ.1 hβ.2).1, ?_⟩, hmono, ?_⟩
+  · have hh : β / 2 ∈ Set.Ioo (0 : ℝ) (π / 2) := ⟨by linarith [hβ.1], by linarith [hβ.1, hβ.2]⟩
+    have h1 := (twi_degree_offset_le ha hh.1 hh.2).2
+    have h2 := hmono hh hβ (by linarith [hβ.1])
+    simp only at h2
+    linarith
+  · -- tan β / tan (β π/180) = (sin β/β) / (sin u/u) · (cos u / cos β) · (180/π), u = β π/180
+    have hsinc1 : Tendsto (fun β : ℝ => Real.sin β / β) (𝓝[>] 0) (𝓝 1) :=
+      Real.tendsto_sin_div_nhdsNE_zero.mono_left (nhdsWithin_mono _ fun x hx => (show (0:ℝ) < x from hx).ne')
+    have hcl : Continuous (fun β : ℝ => β * π / 180) := by fun_prop
+    have hlin : Tendsto (fun β : ℝ => β * π / 180) (𝓝[>] 0) (𝓝[≠] 0) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+      · have h' := (hcl.tendsto (0 : ℝ)).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
+        simpa using h'
+      · filter_upwards [self_mem_nhdsWithin] with x hx
+        have hx' : (0 : ℝ) < x := hx
+        show x * π / 180 ≠ 0
+        positivity
+    have hsinc2 : Tendsto (fun β : ℝ => Real.sin (β * π / 180) / (β * π / 180)) (𝓝[>] 0) (𝓝 1) :=
+      Real.tendsto_sin_div_nhdsNE_zero.comp hlin
+    have hcos1 : Tendsto (fun β : ℝ => Real.cos β) (𝓝[>] 0) (𝓝 1) := by
+      have h := (Real.continuous_cos.tendsto (0 : ℝ)).mono_left (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
+      simpa using h
+    have hcos2 : Tendsto (fun β : ℝ => Real.cos (β * π / 180)) (𝓝[>] 0) (𝓝 1) := by
+      have h := ((Real.continuous_cos.comp hcl).tendsto (0 : ℝ)).mono_left
+        (nhdsWithin_le_nhds (s := Set.Ioi (0 : ℝ)))
+      simp only [Function.comp_apply, zero_mul, zero_div, Real.cos_zero] at h
+      exact h
+    have hlim := ((hsinc1.div hsinc2 one_ne_zero).mul (hcos2.div hcos1 one_ne_zero)).mul_const
+      (180 / π)
+    have hv : (1 / 1 * (1 / 1) * (180 / π) : ℝ) = 180 / π := by ring
+    rw [hv] at hlim
+    have hlog := (Real.continuousAt_log (by positivity : (180 / π : ℝ) ≠ 0)).tendsto.comp hlim
+    refine hlog.congr' ?_
+    filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < π / 2 by positivity)] with β hβ
+    have hc := hcos β hβ
+    have hc' := hcos _ (hu β hβ)
+    have hs' : 0 < Real.sin (β * π / 180) :=
+      Real.sin_pos_of_pos_of_lt_pi (hu β hβ).1 (by linarith [(hu β hβ).2])
+    have hb : 0 < β := hβ.1
+    rw [Function.comp_apply, (twi_degree_offset_le ha hβ.1 hβ.2).1, Real.tan_eq_sin_div_cos,
+      Real.tan_eq_sin_div_cos]
+    simp only [Pi.div_apply]
+    congr 1
+    field_simp
 
 /-! ## Floored wetness index -/
 

@@ -80,9 +80,9 @@ theorem peffBudykoW_subadditive {P₁ E₁ P₂ E₂ ω : ℝ} (h1 : 0 ≤ P₁)
 /-! ## `water.peff_trad` -/
 
 /-- B: `0 ≤ P_eff,trad` for all real inputs, and `P_eff,trad ≤ max 0 P` for `E ≥ 0`. -/
-theorem peffTrad_bounds {P E : ℝ} (hE : 0 ≤ E) : 0 ≤ peffTrad P E ∧ peffTrad P E ≤ max 0 P := by
+theorem peffTrad_bounds (P E : ℝ) : 0 ≤ peffTrad P E ∧ (0 ≤ E → peffTrad P E ≤ max 0 P) := by
   rw [peffTrad_real]
-  exact ⟨le_max_left _ _, max_le_max le_rfl (by linarith)⟩
+  exact ⟨le_max_left _ _, fun hE => max_le_max le_rfl (by linarith)⟩
 
 /-- M: non-decreasing in `P`, non-increasing in `E`. -/
 theorem peffTrad_mono {P P' E E' : ℝ} (hPP : P ≤ P') (hEE : E ≤ E') :
@@ -118,7 +118,7 @@ theorem peffTopoVeg_eq_peffTrad (P A : ℝ) : peffTopoVeg P A = peffTrad P A := 
 theorem peffTopoVeg_bounds {P A : ℝ} (hA : 0 ≤ A) :
     0 ≤ peffTopoVeg P A ∧ peffTopoVeg P A ≤ max 0 P ∧ min A P ≤ P := by
   rw [peffTopoVeg_eq_peffTrad]
-  exact ⟨(peffTrad_bounds hA).1, (peffTrad_bounds hA).2, min_le_right _ _⟩
+  exact ⟨(peffTrad_bounds P A).1, (peffTrad_bounds P A).2 hA, min_le_right _ _⟩
 
 /-- M: non-decreasing in `P`, non-increasing in `A`. -/
 theorem peffTopoVeg_mono {P P' A A' : ℝ} (hPP : P ≤ P') (hAA : A ≤ A') :
