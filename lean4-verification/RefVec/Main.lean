@@ -14,6 +14,12 @@ Writes `OUT_DIR/<family>.json` (schema `eemt-refvec/1`) and `OUT_DIR/index.json`
 row's tolerance and input domain from the registry. It fails (exit 1, nothing written) when a case
 lies outside the domain or an output is not finite. Numbers are IEEE-754 binary64 bit patterns;
 `repr` is informational. Output is sorted and has no timestamps.
+
+A family whose name ends in `_legacy` holds test oracles for legacy code (`EEMT.Legacy.*`). Its
+specs keep the canonical row id; the row's `lean.legacy_refvec` list must have an entry whose
+`kernel` is the spec's `leanDecl`, and that entry (not `lean.refvec`) supplies inputs, outputs,
+domain and tolerance. Legacy specs are written to `<family>.json` but not to `index.json`, which
+lists canonical kernels only.
 -/
 open Lean EEMT.RefVec
 
@@ -24,7 +30,7 @@ def hex64 (x : Float) : String :=
 def numJson (x : Float) : Json :=
   Json.mkObj [("bits", Json.str (hex64 x)), ("repr", Json.str (toString x))]
 
-def families : Array Family := #[nppEemtFamily]
+def families : Array Family := #[nppEemtFamily, radiationFamily, radiationLegacyFamily]
 
 def getObjVal (j : Json) (k : String) : Except String Json := j.getObjVal? k
 
@@ -36,15 +42,24 @@ def floatOf (j : Json) : Except String Float := do
   let n ← j.getNum?
   pure n.toFloat
 
+/-- The `lean.legacy_refvec` entry of a row for a legacy kernel. -/
+def legacyEntry (lean : Json) (s : Spec) : Except String Json := do
+  let arr ← (getObjVal lean "legacy_refvec" >>= Json.getArr?)
+  let some e := arr.find? (fun e => (e.getObjValAs? String "kernel").toOption == some s.leanDecl)
+    | throw s!"{s.id}: no lean.legacy_refvec entry with kernel {s.leanDecl}"
+  pure e
+
 /-- The registry row's `lean` table, checked against the spec. -/
-def rowLean (rows : Std.HashMap String Json) (s : Spec) : Except String Json := do
+def rowLean (rows : Std.HashMap String Json) (s : Spec) (legacy : Bool := false) :
+    Except String Json := do
   let some row := rows.get? s.id | throw s!"{s.id}: no registry row"
   let lean ← getObjVal row "lean"
   let st ← (getObjVal lean "status" >>= Json.getStr?)
   unless st == "ported" do throw s!"{s.id}: registry lean.status is {st}, not ported"
-  let k ← (getObjVal lean "kernel" >>= Json.getStr?)
-  unless k == s.leanDecl do throw s!"{s.id}: registry kernel {k} != {s.leanDecl}"
-  let rv ← getObjVal lean "refvec"
+  let rv ← if legacy then legacyEntry lean s else do
+    let k ← (getObjVal lean "kernel" >>= Json.getStr?)
+    unless k == s.leanDecl do throw s!"{s.id}: registry kernel {k} != {s.leanDecl}"
+    getObjVal lean "refvec"
   let ins ← (getObjVal rv "inputs" >>= strArray)
   unless ins == s.inputs do throw s!"{s.id}: registry inputs {ins} != {s.inputs}"
   let outs ← (getObjVal rv "outputs" >>= strArray)
@@ -67,8 +82,9 @@ def caseJson (s : Spec) (dom : Array (Float × Float)) (c : Case) : Except Strin
   pure <| Json.mkObj [("name", Json.str c.name), ("class", Json.str c.cls), ("in", inObj),
     ("out", outObj)]
 
-def specJson (rows : Std.HashMap String Json) (s : Spec) : Except String (Json × Json) := do
-  let rv ← rowLean rows s
+def specJson (rows : Std.HashMap String Json) (s : Spec) (legacy : Bool := false) :
+    Except String (Json × Json) := do
+  let rv ← rowLean rows s legacy
   let tol ← getObjVal rv "tolerance"
   let domJ ← getObjVal rv "domain"
   let dom ← s.inputs.mapM fun n => do
@@ -97,12 +113,14 @@ def build (rows : Std.HashMap String Json) :
   let mut files := #[]
   let mut index := #[]
   for fam in families do
-    let specs := fam.specs.qsort (fun a b => a.id < b.id)
+    let specs := fam.specs.qsort (fun a b => a.id < b.id || (a.id == b.id && a.leanDecl < b.leanDecl))
     let mut eqs := #[]
+    let legacy := fam.name.endsWith "_legacy"
     for s in specs do
-      let (e, i) ← specJson rows s
+      let (e, i) ← specJson rows s legacy
       eqs := eqs.push e
-      index := index.push (i.setObjVal! "file" (Json.str s!"{fam.name}.json"))
+      unless legacy do
+        index := index.push (i.setObjVal! "file" (Json.str s!"{fam.name}.json"))
     files := files.push (s!"{fam.name}.json", Json.mkObj [
       ("schema", Json.str "eemt-refvec/1"), ("family", Json.str fam.name),
       ("generated_by", generatedBy), ("equations", Json.arr eqs)])
