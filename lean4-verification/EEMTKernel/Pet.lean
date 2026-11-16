@@ -113,11 +113,13 @@ def netLongwaveTempTerm (TmaxK TminK : α) : α :=
 /-- FAO-56 Eq. 39 humidity factor `0.34 - 0.14 √e_a`, `e_a` in kPa. -/
 def netLongwaveHumidityTerm (ea : α) : α := 0.34 - 0.14 * Elem.sqrt ea
 
-/-- FAO-56 Eq. 39 cloudiness factor `1.35 R_s/R_so - 0.35`. -/
-def netLongwaveCloudTerm (ratio : α) : α := 1.35 * ratio - 0.35
+/-- FAO-56 Eq. 39 cloudiness factor `1.35 R_s/R_so - 0.35`, with `R_s/R_so` limited to at most 1
+("the Rs/Rso term in Equation 39 must be limited so that Rs/Rso ≤ 1.0", FAO-56 ch. 3). -/
+def netLongwaveCloudTerm (ratio : α) : α := 1.35 * (if 1.0 < ratio then 1.0 else ratio) - 0.35
 
 /-- `pet.net_longwave_fao56` (SDR-008h S, `L_n = -R_nl`): FAO-56 Eq. 39, net outgoing longwave
-radiation in MJ m⁻² day⁻¹; temperatures in K, `e_a` in kPa, `R_s/R_so` dimensionless. -/
+radiation in MJ m⁻² day⁻¹; temperatures in K, `e_a` in kPa, `R_s/R_so` dimensionless and limited
+to at most 1 inside the kernel (FAO-56). -/
 def netLongwaveFao (TmaxK TminK ea ratio : α) : α :=
   netLongwaveTempTerm TmaxK TminK * netLongwaveHumidityTerm ea * netLongwaveCloudTerm ratio
 

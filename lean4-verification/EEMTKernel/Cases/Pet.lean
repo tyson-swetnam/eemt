@@ -134,7 +134,8 @@ def netShortwaveSpec : Spec where
     c "max_S" "boundary" #[1000.0, 0.2]
   ]
 
-/-- `pet.net_longwave_fao56`. Inputs T_max,K, T_min,K [K], e_a [kPa], R_s/R_so [1]. -/
+/-- `pet.net_longwave_fao56`. Inputs T_max,K, T_min,K [K], e_a [kPa], R_s/R_so [1]. The cases
+above 1 must equal `clear_sky_P1` (FAO-56 limits the ratio to at most 1). -/
 def netLongwaveFaoSpec : Spec where
   id := "pet.net_longwave_fao56"
   leanDecl := "EEMT.netLongwaveFao"
@@ -145,6 +146,8 @@ def netLongwaveFaoSpec : Spec where
   cases := #[
     c "fao56_example11" "interior" #[298.36, 292.16, 2.1, 0.8],
     c "clear_sky_P1" "anchor" #[303.16, 285.16, 1.2, 1.0],
+    c "ratio_1_25_limited" "guard" #[303.16, 285.16, 1.2, 1.25],
+    c "ratio_1_5_limited" "boundary" #[303.16, 285.16, 1.2, 1.5],
     c "clear_sky_P3" "interior" #[291.16, 276.16, 0.7, 1.0],
     c "dry_ea0" "boundary" #[303.16, 285.16, 0.0, 1.0],
     c "overcast_0_25" "boundary" #[288.16, 280.16, 1.0, 0.25],

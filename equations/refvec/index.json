@@ -97,7 +97,7 @@
    "exact": false},
   {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
    "outputs": ["R_nl_MJ_m2_day"],
-   "n_cases": 7,
+   "n_cases": 9,
    "lean_decl": "EEMT.netLongwaveFao",
    "inputs": ["T_max_K", "T_min_K", "e_a_kPa", "Rs_Rso"],
    "id": "pet.net_longwave_fao56",

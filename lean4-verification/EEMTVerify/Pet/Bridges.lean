@@ -94,10 +94,13 @@ open Real
   rw [netShortwave_real']; norm_num
 
 @[eemt_bridge] theorem netLongwaveCloudTerm_real' (r : ℝ) :
-    netLongwaveCloudTerm r = 1.35 * r - 0.35 := rfl
+    netLongwaveCloudTerm r = 1.35 * (if (1.0 : ℝ) < r then 1.0 else r) - 0.35 := rfl
 @[eemt_bridge] theorem netLongwaveCloudTerm_real (r : ℝ) :
-    netLongwaveCloudTerm r = 135 / 100 * r - 35 / 100 := by
-  rw [netLongwaveCloudTerm_real']; norm_num
+    netLongwaveCloudTerm r = 135 / 100 * min r 1 - 35 / 100 := by
+  rw [netLongwaveCloudTerm_real']
+  split_ifs with h
+  · rw [min_eq_right (by norm_num at h; exact h.le)]; norm_num
+  · rw [min_eq_left (by norm_num at h; exact h)]; norm_num
 
 @[eemt_bridge] theorem netLongwaveHumidityTerm_real' (ea : ℝ) :
     netLongwaveHumidityTerm ea = 0.34 - 0.14 * Real.sqrt ea := rfl
@@ -116,7 +119,7 @@ open Real
       netLongwaveTempTerm a b * netLongwaveHumidityTerm ea * netLongwaveCloudTerm r := rfl
 @[eemt_bridge] theorem netLongwaveFao_real (a b ea r : ℝ) :
     netLongwaveFao a b ea r = 4903 / 10 ^ 12 * ((a ^ 4 + b ^ 4) / 2) *
-      (34 / 100 - 14 / 100 * Real.sqrt ea) * (135 / 100 * r - 35 / 100) := by
+      (34 / 100 - 14 / 100 * Real.sqrt ea) * (135 / 100 * min r 1 - 35 / 100) := by
   rw [netLongwaveFao_real', netLongwaveTempTerm_real, netLongwaveHumidityTerm_real,
     netLongwaveCloudTerm_real]
 

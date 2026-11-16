@@ -672,7 +672,7 @@
    {"e_a_kPa": [0, 6],
     "T_min_K": [233.15, 333.15],
     "T_max_K": [233.15, 333.15],
-    "Rs_Rso": [0.25, 1]},
+    "Rs_Rso": [0.25, 1.5]},
    "cases":
    [{"out":
      {"R_nl_MJ_m2_day": {"repr": "3.732445", "bits": "0x400ddc0c5e6916f1"}},
@@ -692,6 +692,24 @@
       "T_max_K": {"repr": "303.160000", "bits": "0x4072f28f5c28f5c3"},
       "Rs_Rso": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
      "class": "anchor"},
+    {"out":
+     {"R_nl_MJ_m2_day": {"repr": "6.890147", "bits": "0x401b8f82ae84c0c8"}},
+     "name": "ratio_1_25_limited",
+     "in":
+     {"e_a_kPa": {"repr": "1.200000", "bits": "0x3ff3333333333333"},
+      "T_min_K": {"repr": "285.160000", "bits": "0x4071d28f5c28f5c3"},
+      "T_max_K": {"repr": "303.160000", "bits": "0x4072f28f5c28f5c3"},
+      "Rs_Rso": {"repr": "1.250000", "bits": "0x3ff4000000000000"}},
+     "class": "guard"},
+    {"out":
+     {"R_nl_MJ_m2_day": {"repr": "6.890147", "bits": "0x401b8f82ae84c0c8"}},
+     "name": "ratio_1_5_limited",
+     "in":
+     {"e_a_kPa": {"repr": "1.200000", "bits": "0x3ff3333333333333"},
+      "T_min_K": {"repr": "285.160000", "bits": "0x4071d28f5c28f5c3"},
+      "T_max_K": {"repr": "303.160000", "bits": "0x4072f28f5c28f5c3"},
+      "Rs_Rso": {"repr": "1.500000", "bits": "0x3ff8000000000000"}},
+     "class": "boundary"},
     {"out":
      {"R_nl_MJ_m2_day": {"repr": "7.104267", "bits": "0x401c6ac4e228aee1"}},
      "name": "clear_sky_P3",

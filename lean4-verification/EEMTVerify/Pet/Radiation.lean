@@ -7,6 +7,7 @@ import EEMTVerify.Pet.Bridges
 
 SDR-008h S: `R_n = max(0, (1 - α) S_topo + L_n)` with `L_n = -R_nl` from FAO-56 Eq. 39 and
 `G = 0` (SDR-051 S). The legacy pipelines use `R_n = S_topo` (α = 0, `L_n = 0`, no clamp).
+The Eq. 39 kernel limits `R_s/R_so` to at most 1, as FAO-56 requires.
 
 Float/ℝ differences: `Real.sqrt` of a negative number is 0, the Float `sqrt` is NaN; vectors keep
 `e_a ≥ 0`.
@@ -58,6 +59,11 @@ private theorem humidity_pos {ea : ℝ} (he1 : ea < (0.34 / 0.14) ^ 2) :
   norm_num at this ⊢
   linarith
 
+private theorem cloud_pos {r : ℝ} (hr0 : 0.35 / 1.35 < r) : 0 < netLongwaveCloudTerm r := by
+  rw [netLongwaveCloudTerm_real]
+  have hm : (35 / 135 : ℝ) < min r 1 := lt_min (by norm_num at hr0 ⊢; linarith) (by norm_num)
+  linarith
+
 private theorem temp_pos {a b : ℝ} (ha : 0 < a) (hb : 0 < b) : 0 < netLongwaveTempTerm a b := by
   rw [netLongwaveTempTerm_real]; positivity
 
@@ -66,8 +72,7 @@ outgoing longwave radiation is positive. -/
 theorem netLongwaveFao_pos {a b ea r : ℝ} (ha : 0 < a) (hb : 0 < b)
     (he1 : ea < (0.34 / 0.14) ^ 2) (hr0 : 0.35 / 1.35 < r) : 0 < netLongwaveFao a b ea r := by
   rw [netLongwaveFao_real']
-  have hc : 0 < netLongwaveCloudTerm r := by
-    rw [netLongwaveCloudTerm_real]; rw [div_lt_iff₀ (by norm_num)] at hr0; linarith
+  have hc := cloud_pos hr0
   have := temp_pos ha hb
   have := humidity_pos he1
   positivity
@@ -79,8 +84,7 @@ theorem netLongwaveFao_strictAntiOn_ea {a b r : ℝ} (ha : 0 < a) (hb : 0 < b)
   intro x hx y hy hxy
   simp only [Set.mem_Ici] at hx hy
   simp only [netLongwaveFao_real']
-  have hc : 0 < netLongwaveCloudTerm r := by
-    rw [netLongwaveCloudTerm_real]; rw [div_lt_iff₀ (by norm_num)] at hr0; linarith
+  have hc := cloud_pos hr0
   have ht := temp_pos ha hb
   have hs : Real.sqrt x < Real.sqrt y := Real.sqrt_lt_sqrt hx hxy
   have hh : netLongwaveHumidityTerm y < netLongwaveHumidityTerm x := by
@@ -89,23 +93,36 @@ theorem netLongwaveFao_strictAntiOn_ea {a b r : ℝ} (ha : 0 < a) (hb : 0 < b)
   exact mul_lt_mul_of_pos_right this hc
 
 /-- M: for positive temperatures and `0 ≤ e_a < (0.34/0.14)²`, strictly increasing in
-`R_s/R_so`. -/
+`R_s/R_so ≤ 1` and non-decreasing everywhere (constant above 1, the FAO-56 limit). -/
 theorem netLongwaveFao_strictMono_ratio {a b ea : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (he1 : ea < (0.34 / 0.14) ^ 2) : StrictMono (fun r => netLongwaveFao a b ea r) := by
-  intro x y hxy
-  simp only [netLongwaveFao_real']
+    (he1 : ea < (0.34 / 0.14) ^ 2) :
+    StrictMonoOn (fun r => netLongwaveFao a b ea r) (Set.Iic 1) ∧
+      Monotone (fun r => netLongwaveFao a b ea r) := by
   have hp : 0 < netLongwaveTempTerm a b * netLongwaveHumidityTerm ea :=
     mul_pos (temp_pos ha hb) (humidity_pos he1)
-  apply mul_lt_mul_of_pos_left _ hp
-  rw [netLongwaveCloudTerm_real, netLongwaveCloudTerm_real]; linarith
+  constructor
+  · intro x hx y hy hxy
+    simp only [Set.mem_Iic] at hx hy
+    simp only [netLongwaveFao_real']
+    apply mul_lt_mul_of_pos_left _ hp
+    rw [netLongwaveCloudTerm_real, netLongwaveCloudTerm_real, min_eq_left hx, min_eq_left hy]
+    linarith
+  · intro x y hxy
+    simp only [netLongwaveFao_real']
+    apply mul_le_mul_of_nonneg_left _ hp.le
+    rw [netLongwaveCloudTerm_real, netLongwaveCloudTerm_real]
+    have := min_le_min_right 1 hxy
+    linarith
 
-/-- L: `R_s/R_so = 1` (clear sky, as with a clear-sky r.sun input) gives the cloud factor 1. -/
+/-- L: `R_s/R_so = 1` (clear sky, as with a clear-sky r.sun input) gives the cloud factor 1, and
+so does every ratio above 1 (FAO-56 limits the ratio to at most 1). -/
 theorem netLongwaveFao_clear_sky (a b ea : ℝ) :
-    netLongwaveCloudTerm (1 : ℝ) = 1 ∧
+    (∀ r : ℝ, 1 ≤ r → netLongwaveCloudTerm r = 1) ∧
       netLongwaveFao a b ea 1 = netLongwaveTempTerm a b * netLongwaveHumidityTerm ea := by
-  have h : netLongwaveCloudTerm (1 : ℝ) = 1 := by rw [netLongwaveCloudTerm_real]; norm_num
+  have h : ∀ r : ℝ, 1 ≤ r → netLongwaveCloudTerm r = 1 := fun r hr => by
+    rw [netLongwaveCloudTerm_real, min_eq_right hr]; norm_num
   refine ⟨h, ?_⟩
-  rw [netLongwaveFao_real', h, mul_one]
+  rw [netLongwaveFao_real', h 1 le_rfl, mul_one]
 
 /-! ## `pet.net_radiation` (SDR-008h S) -/
 

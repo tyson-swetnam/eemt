@@ -14336,7 +14336,7 @@
    },
    "legacy": [],
    "name": "Hamon PET in the Haith and Shoemaker (1987) form, quadratic in daylight hours: the published EEMT_TRAD method",
-   "notes": "Recommended canonical Hamon kernel (SDR-007 option B, pending owner approval). The supplement labels the result '(m s-1)'; that label cannot fit (the main text labels W, AET and F with the same '(m s-1)', VZJ2015 p.7), and the 2.1 coefficient is the mm day-1 coefficient of Haith and Shoemaker as printed by LOICZ, so the row uses mm day-1 (SDR-NEW-pet-9). The supplement prints the exponent of e_s as 12.27; the row's e_s is the FAO-56 Tetens function with 17.27 (SDR-NEW-pet-7). The docs' formula 0.55*(D/12)*(es/(T+273.15))*25.4 is a damaged copy of the 1961 form (square and vapour-density factor lost): 0.111 mm/day at T = 20 degC, D = 12 h against 2.412.",
+   "notes": "Canonical Hamon kernel (SDR-007 option B, approved by the owner 2026-11-15). The supplement labels the result '(m s-1)'; that label cannot fit (the main text labels W, AET and F with the same '(m s-1)', VZJ2015 p.7), and the 2.1 coefficient is the mm day-1 coefficient of Haith and Shoemaker as printed by LOICZ, so the row uses mm day-1 (SDR-042, approved). The supplement prints the exponent of e_s as 12.27; the row's e_s is the FAO-56 Tetens function with 17.27 (SDR-047, approved: the 12.27 is treated as a typo in the supplement). The docs' formula 0.55*(D/12)*(es/(T+273.15))*25.4 is a damaged copy of the 1961 form (square and vapour-density factor lost): 0.111 mm/day at T = 20 degC, D = 12 h against 2.412.",
    "old_ids_in_text_now": {
     "SDR-NEW-pet-4": "SDR-044",
     "SDR-NEW-pet-7": "SDR-047",
@@ -15488,7 +15488,7 @@
     "locations": [],
     "status": "n/a"
    },
-   "domain": "T in K = degC + 273.16; e_a in [0, 6] kPa; R_s/R_so in [0.25, 1] (limited to <= 1.0); sigma = 4.903e-9 MJ K-4 m-2 day-1; R_nl in MJ m-2 day-1. With a clear-sky r.sun input R_s = R_so, so the last factor is 1",
+   "domain": "T in K = degC + 273.16; e_a in [0, 6] kPa; R_s/R_so >= 0.25, limited to <= 1.0 inside the kernel (FAO-56 ch. 3: the Rs/Rso term in Equation 39 must be limited so that Rs/Rso <= 1.0); sigma = 4.903e-9 MJ K-4 m-2 day-1; R_nl in MJ m-2 day-1 (a daily rate: a period total is R_nl times the days in the period). With a clear-sky r.sun input R_s = R_so, so the last factor is 1",
    "family": "pet",
    "id": "pet.net_longwave_fao56",
    "inventory": [],
@@ -15505,7 +15505,7 @@
      "domain": {
       "Rs_Rso": [
        0.25,
-       1.0
+       1.5
       ],
       "T_max_K": [
        233.15,
@@ -15547,7 +15547,7 @@
    },
    "legacy": [],
    "name": "Net outgoing longwave radiation (FAO-56 Eq. 39)",
-   "notes": "Missing equation listed by the checker; added. Not computed by any pipeline. The supplement's L_n is the signed net longwave (L_n = -R_nl). At the scenario points with e_a from Fig. S1 humidity and R_s/R_so = 1: 6.76, 7.34, 8.42 MJ m-2 d-1 (pet.final.effects.py M3).",
+   "notes": "Missing equation listed by the checker; added. Not computed by any pipeline. The kernel applies the FAO-56 limit min(R_s/R_so, 1) itself (fao.org x0490e07, read 2026-11-15: 'the Rs/Rso term in Equation 39 must be limited so that Rs/Rso <= 1.0'), so callers need not clamp; vectors ratio_1_25_limited and ratio_1_5_limited equal clear_sky_P1. Below R_s/R_so = 0.35/1.35 (= 0.2593) the cloud factor is negative and so is R_nl (vector overcast_0_25: factor -0.0125); with FAO-56's own R_s (Angstrom, a_s = 0.25) and R_so = (0.75 + 2e-5 z) R_a the ratio stays above that, so a negative R_nl only arises from inputs outside FAO-56's construction. The supplement's L_n is the signed net longwave (L_n = -R_nl). At the scenario points with e_a from Fig. S1 humidity and R_s/R_so = 1: 6.76, 7.34, 8.42 MJ m-2 d-1 (pet.final.effects.py M3).",
    "origin": "pet.final.registry.toml",
    "property": [
     {
@@ -15569,14 +15569,14 @@
      "lean_also": [
       "EEMT.netLongwaveFao_strictMono_ratio"
      ],
-     "reason": "The e_a clause needs a positive cloud factor, R_s/R_so > 0.35/1.35 (= 0.2593), which the row domain [0.25, 1] does not guarantee: below 0.2593 R_nl is negative and increasing in e_a. Proved: strictly decreasing in e_a on all of e_a >= 0 when R_s/R_so > 0.35/1.35, and strictly increasing in R_s/R_so when e_a < (0.34/0.14)^2 (temperatures positive).",
+     "reason": "The e_a clause needs a positive cloud factor, R_s/R_so > 0.35/1.35 (= 0.2593), which the row domain (R_s/R_so >= 0.25) does not guarantee: below 0.2593 R_nl is negative and increasing in e_a. The R_s/R_so clause holds only up to the FAO-56 limit 1, above which the kernel is constant. Proved: strictly decreasing in e_a on all of e_a >= 0 when R_s/R_so > 0.35/1.35; strictly increasing in R_s/R_so on R_s/R_so <= 1 and non-decreasing everywhere when e_a < (0.34/0.14)^2 (temperatures positive).",
      "statement": "strictly decreasing in e_a on [0, (0.34/0.14)^2) and strictly increasing in R_s/R_so, for fixed positive temperatures",
      "status": "restated"
     },
     {
      "kind": "L",
      "lean": "EEMT.netLongwaveFao_clear_sky",
-     "statement": "R_s/R_so = 1 gives the factor 1.35 - 0.35 = 1",
+     "statement": "R_s/R_so = 1 gives the factor 1.35 - 0.35 = 1, and so does every R_s/R_so >= 1 (the FAO-56 limit)",
      "status": "proved"
     }
    ],
@@ -17067,7 +17067,7 @@
    },
    "legacy": [],
    "name": "Priestley-Taylor potential evapotranspiration",
-   "notes": "Docs print it with gamma = 0.665 kPa/degC (ten times the sea-level value): 1.379 instead of 5.264 mm/day at 20 degC and 15 MJ m-2 day-1, with G = 0 in both, so the whole difference is gamma. Separately, the docs form has no G term at all (a form difference, no numeric effect when G = 0). Not implemented in any pipeline; not used by the paper.",
+   "notes": "Docs print it with gamma = 0.665 kPa/degC (ten times the sea-level value): 1.379 instead of 5.264 mm/day at 20 degC and 15 MJ m-2 day-1, with G = 0 in both, so the whole difference is gamma. Separately, the docs form has no G term at all (a form difference, no numeric effect when G = 0). Not implemented in any pipeline; not used by the paper. lambda: the kernel uses the FAO-56 constant lambda = 2.45 MJ kg-1 (sources_additional FAO56), not the temperature-dependent lambda = 2.501 - 0.002361 T of the primary source locator (Lu et al. 2005 App. A): 2.501 at 0 degC, 2.4538 at 20 degC, 2.4302 at 30 degC, so the kernel is 2.1 % higher than Lu 2005 at 0 degC, 0.15 % at 20 degC and 0.8 % lower at 30 degC. Kept constant to match the docs and the other pet rows (lambda = 2.45 MJ kg-1 / 2.45e6 J kg-1); a lambda(T) variant would be a new decision.",
    "origin": "pet.final.registry.toml",
    "property": [
     {
@@ -17112,6 +17112,11 @@
      "key": "PriestleyTaylor1972",
      "locator": "Mon. Weather Rev. 100:81-92 (original; not obtained)",
      "verification": "unsourced"
+    },
+    {
+     "key": "FAO56",
+     "locator": "ch. 3, 'Latent heat of vaporization' (fao.org x0490e07, read 2026-11-15): 'a single value of 2.45 MJ kg-1 is taken' - the constant lambda the kernel uses",
+     "verification": "primary-read"
     }
    ],
    "term": [
