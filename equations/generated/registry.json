@@ -4507,8 +4507,9 @@
    "property": [
     {
      "kind": "X",
-     "lean": "EEMT.Biomass.plateau_all_detected",
+     "lean": "EEMT.Biomass.treeTops_plateau_block",
      "lean_also": [
+      "EEMT.Biomass.treeTops_isolated_plateau",
       "EEMT.Biomass.plateauWitness_two_tops"
      ],
      "statement": "Plateau ties: if C~ is constant on a connected set P of k >= 2 pixels that is a maximum of every window centred in P, all k pixels are detected (counterexample to 'one detection per tree'). Prove on a finite grid: a constant k-pixel block surrounded by lower values within the window yields k tops.",
@@ -4516,7 +4517,7 @@
     },
     {
      "kind": "none",
-     "reason": "As planned: no Lean kernel for the image filter; the plateau theorem is stated for an arbitrary window on the grid Z x Z (EEMTVerify.BiomassSupport.TreeTops). Fixture tests (constant plateau, single peak, peak on the 4-pixel border) belong to Area C.",
+     "reason": "As planned: no EEMTKernel kernel and no reference vectors for the image filter. The plateau theorems (EEMTVerify.BiomassSupport.TreeTops) model the notebook rule concretely on an nr x nc grid: the five height classes [3,6)..[20,35) m with windows 6..22 px, the scipy maximum_filter window (offsets -floor(w/2) .. w-1-floor(w/2), boundary mode reflect; checked against scipy 1.15.3 on random 7x7, 25x25 and 30x30 grids for all five sizes) and the 4-pixel border mask. Not modelled: the Gaussian smoothing (the smoothed CHM is the input), the -9999 -> 0 fill, Float equality, and reading heights from the raw CHM. Fixture tests (constant plateau, single peak, peak on the 4-pixel border) belong to Area C.",
      "statement": "No kernel in Lean: image filtering belongs to tests on fixtures (a constant plateau, a single peak, a peak on the 4-px border).",
      "status": "not-applicable"
     }
