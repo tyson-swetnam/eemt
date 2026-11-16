@@ -19,12 +19,37 @@ Compiler-generated declarations (recursors, `noConfusion`, structure projections
 
 Exits 1, after writing the JSON, if any declaration depends on `sorryAx` or on an axiom outside
 {`propext`, `Classical.choice`, `Quot.sound`} (so also `Lean.ofReduceBool`, `Lean.trustCompiler`
-and project axioms), if the project declares an axiom, if a theorem's statement is `True`, or if a
-theorem's conclusion is literally one of its hypotheses. Output is sorted and has no timestamps.
+and project axioms), if the project declares an axiom, if a theorem's statement is `True`, if a
+theorem's conclusion is literally one of its hypotheses, or if a counted declaration (`theorem`,
+`unit-bridge`, `divergence`) mentions no project definition in its statement (design section 8).
+A project definition is a `def`/`opaque` declared in a module under the given roots, outside the
+infrastructure modules in `infraModules` (the `Elem` class, its two instances, the audit tags and
+the reference-vector tables). A pure mathematics lemma must carry `@[eemt_helper]`. Output is
+sorted and has no timestamps.
 -/
 open Lean Meta
 
 def allowedAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
+
+/-- Modules whose definitions are infrastructure, not science: mentioning only these (for example
+the `Elem ℝ` instance that every kernel applied at `ℝ` carries) does not make a statement about
+the project. -/
+def infraModules : List Name :=
+  [`EEMTKernel.Elem, `EEMTKernel.FloatInst, `EEMTKernel.RefVec, `EEMTVerify.RealInst,
+   `EEMTVerify.Attr]
+
+/-- Kinds counted as properties; each must mention a project definition. -/
+def countedKinds : List String := ["theorem", "unit-bridge", "divergence"]
+
+/-- `true` when `ty` uses a project definition (see `infraModules`). -/
+def mentionsProjectDef (env : Environment) (rootNames : List Name) (ty : Expr) : Bool :=
+  ty.getUsedConstants.any fun c =>
+    match env.getModuleIdxFor? c, env.find? c with
+    | some idx, some ci =>
+      let m := env.header.moduleNames[idx.toNat]!
+      rootNames.contains m.getRoot && !infraModules.contains m &&
+        (ci matches .defnInfo _ || ci matches .opaqueInfo _)
+    | _, _ => false
 
 structure Row where
   name : Name
@@ -104,6 +129,12 @@ unsafe def main (args : List String) : IO UInt32 := do
         | _ => "def"
       let axs := (← collectAxioms n).qsort Name.lt
       let vac ← if ci matches .thmInfo _ then vacuity ci.type else pure none
+      let vac := match vac with
+        | some v => some v
+        | none =>
+          if countedKinds.contains kind && !mentionsProjectDef env rootNames ci.type then
+            some "mentions no project definition"
+          else none
       rows := rows.push { name := n, mod := m, kind, axioms := axs, vacuous := vac }
     return rows
   let (rows, _) ← (act.run' {} {}).toIO { fileName := "<audit>", fileMap := default } { env }
