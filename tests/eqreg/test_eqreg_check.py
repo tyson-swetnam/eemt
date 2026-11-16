@@ -209,6 +209,86 @@ def test_merged_row_lean_name_is_audited(tree: Path) -> None:
     assert any("EEMT.gone not in" in e for e in errors(tree))
 
 
+LEGACY_ENTRY = (
+    "legacy_refvec = [{ kernel = 'EEMT.Legacy.nppOld', inputs = ['T_degC'], "
+    "outputs = ['npp'], domain = { T_degC = [-60.0, 60.0] }, "
+    "tolerance = { rel = 0.0, abs = 0.0 }, source = 'eemt/eemt/reemt.sh:199' }]\n"
+)
+
+
+def _legacy_eq(t_bits: str = "0x4024000000000000", **over: object) -> dict:
+    eq = {
+        "id": "npp_eemt.lieth_temp",
+        "lean_decl": "EEMT.Legacy.nppOld",
+        "inputs": ["T_degC"],
+        "outputs": ["npp"],
+        "domain": {"T_degC": [-60.0, 60.0]},
+        "tolerance": {"rel": 0.0, "abs": 0.0},
+        "exact": True,
+        "cases": [
+            {
+                "name": "ten",
+                "class": "regression",
+                "in": {"T_degC": {"bits": t_bits, "repr": ""}},
+                "out": {"npp": {"bits": "0x4000000000000000", "repr": ""}},
+            }
+        ],
+    }
+    eq.update(over)
+    return eq
+
+
+def _add_legacy(tree: Path, *eqs: dict, audited: bool = True) -> None:
+    replace_in(
+        tree / "equations" / "registry.toml",
+        "unit_bridges = ['EEMT.nppTemp_units']\n",
+        "unit_bridges = ['EEMT.nppTemp_units']\n" + LEGACY_ENTRY,
+    )
+    if audited:
+        audit = tree / "equations" / "audit" / "lean-audit.json"
+        data = json.loads(audit.read_text())
+        data["declarations"].append(
+            {"name": "EEMT.Legacy.nppOld", "kind": "def", "status": "ok"}
+        )
+        audit.write_text(json.dumps(data))
+    out = tree / "equations" / "refvec" / "npp_eemt_legacy.json"
+    out.write_text(json.dumps({"schema": "eemt-refvec/1", "equations": list(eqs)}))
+
+
+def test_legacy_refvec_valid(tree: Path) -> None:
+    _add_legacy(tree, _legacy_eq())
+    assert errors(tree) == []
+
+
+@pytest.mark.parametrize(
+    ("eqs", "audited", "message"),
+    [
+        ([_legacy_eq("0x4059000000000000")], True, "outside the domain [-60.0, 60.0]"),
+        ([_legacy_eq()], False, "not an audited def"),
+        ([_legacy_eq(tolerance={"rel": 1e-9, "abs": 0.0})], True, "tolerance differ"),
+        ([_legacy_eq(inputs=["T"])], True, "inputs differ"),
+        ([], True, "has no equation in refvec/*_legacy.json"),
+        (
+            [_legacy_eq(), _legacy_eq(lean_decl="EEMT.Legacy.other")],
+            True,
+            "has no lean.legacy_refvec entry",
+        ),
+    ],
+)
+def test_legacy_refvec_problems(
+    tree: Path, eqs: list[dict], audited: bool, message: str
+) -> None:
+    _add_legacy(tree, *eqs, audited=audited)
+    assert any(message in e for e in errors(tree)), errors(tree)
+
+
+def test_legacy_refvec_non_finite_output(tree: Path) -> None:
+    eq = _legacy_eq()
+    eq["cases"][0]["out"]["npp"]["bits"] = "0x7ff8000000000000"
+    _add_legacy(tree, eq)
+    assert any("is not finite" in e for e in errors(tree))
+
+
 def _git_tree(tree: Path, cited: str) -> None:
     """Make ``tree`` a git repository whose first commit holds a 3-line file, record
     that commit as ``meta.legacy_base`` and cite ``cited`` on the ported row."""

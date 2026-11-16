@@ -9,7 +9,9 @@ index agrees with the registry.
 
 from __future__ import annotations
 
+import math
 import re
+import struct
 import subprocess
 from collections import Counter
 from dataclasses import dataclass, field
@@ -429,6 +431,7 @@ def check_generated(
     ported = {
         rid: r for rid, r in rows.items() if r.get("lean", {}).get("status") == "ported"
     }
+    kinds: dict[str, dict[str, Any]] | None = None
     if paths.audit.exists():
         audit = model.load_json(paths.audit)
         kinds = {d["name"]: d for d in audit.get("declarations", [])}
@@ -480,6 +483,152 @@ def check_generated(
         for rid, row in ported.items():
             if "refvec" in row["lean"]:
                 rep.require(rid in seen, f"refvec index: no entry for {rid}")
+    check_legacy_refvec(paths, ported, kinds, rep)
+
+
+def _float_of_bits(v: Any) -> float | None:
+    """The binary64 value of a refvec number ``{"bits": "0x..."}``, else None."""
+    bits = v.get("bits") if isinstance(v, dict) else None
+    if not (isinstance(bits, str) and re.fullmatch(r"0x[0-9a-f]{16}", bits)):
+        return None
+    return struct.unpack(">d", int(bits, 16).to_bytes(8, "big"))[0]
+
+
+def _check_legacy_entry(
+    rid: str, i: int, e: Any, rep: Report
+) -> tuple[str, list[str], list[str], dict[str, Any]] | None:
+    """Schema of one ``lean.legacy_refvec`` entry; returns its parts when valid."""
+    w = f"{rid}: lean.legacy_refvec[{i}]"
+    if not isinstance(e, dict):
+        rep.errors.append(f"{w}: must be a table")
+        return None
+    kernel, ins, outs = e.get("kernel"), e.get("inputs"), e.get("outputs")
+    dom, tol = e.get("domain"), e.get("tolerance")
+    ok = _is_text(kernel)
+    rep.require(ok, f"{w}: needs kernel")
+    for key, val in (("inputs", ins), ("outputs", outs)):
+        good = isinstance(val, list) and len(val) > 0 and all(_is_text(x) for x in val)
+        rep.require(good, f"{w}: {key} must list names")
+        ok = ok and good
+    good = (
+        isinstance(dom, dict)
+        and isinstance(ins, list)
+        and set(dom) == set(ins)
+        and all(
+            isinstance(iv, list)
+            and len(iv) == 2
+            and all(isinstance(x, (int, float)) for x in iv)
+            and iv[0] <= iv[1]
+            for iv in dom.values()
+        )
+    )
+    rep.require(good, f"{w}: domain must give [lo, hi] for every input")
+    ok = ok and good
+    good = (
+        isinstance(tol, dict)
+        and set(tol) == {"rel", "abs"}
+        and all(isinstance(v, (int, float)) and v >= 0 for v in tol.values())
+    )
+    rep.require(good, f"{w}: tolerance needs non-negative rel and abs")
+    rep.require(_is_text(e.get("source")), f"{w}: needs source (legacy path:line)")
+    if not (ok and good):
+        return None
+    return kernel, ins, outs, dom
+
+
+def check_legacy_refvec(
+    paths: model.Paths,
+    ported: dict[str, dict[str, Any]],
+    decls: dict[str, dict[str, Any]] | None,
+    rep: Report,
+) -> None:
+    """``lean.legacy_refvec`` entries against the audit and ``refvec/*_legacy.json``.
+
+    Each entry's kernel must be an audited ``def`` with status ``ok``; when the
+    reference-vector index exists, the legacy files must hold exactly one equation
+    per entry (same row id and kernel) with the entry's inputs, outputs, domain and
+    tolerance, every case must name exactly those inputs and outputs, every input
+    must lie inside the domain and every output must be finite. An equation in a
+    legacy file without a registry entry is an error too.
+    """
+    emitted: dict[tuple[str, str], tuple[str, dict[str, Any]]] = {}
+    check_files = paths.refvec_index.exists()
+    if check_files:
+        for f in sorted(paths.refvec_index.parent.glob("*_legacy.json")):
+            for eq in model.load_json(f).get("equations", []):
+                key = (str(eq.get("id")), str(eq.get("lean_decl")))
+                rep.require(key not in emitted, f"{f.name}: {key} emitted twice")
+                emitted[key] = (f.name, eq)
+    wanted: set[tuple[str, str]] = set()
+    for rid, row in ported.items():
+        for i, e in enumerate(row["lean"].get("legacy_refvec", [])):
+            parts = _check_legacy_entry(rid, i, e, rep)
+            if parts is None:
+                continue
+            kernel, ins, outs, dom = parts
+            wanted.add((rid, kernel))
+            if decls is not None:
+                d = decls.get(kernel)
+                rep.require(
+                    d is not None
+                    and d.get("kind") == "def"
+                    and d.get("status") == "ok",
+                    f"{rid}: legacy kernel {kernel} is not an audited def with"
+                    " status ok",
+                )
+            if not check_files:
+                continue
+            hit = emitted.get((rid, kernel))
+            if hit is None:
+                rep.errors.append(
+                    f"{rid}: legacy kernel {kernel} has no equation in"
+                    " refvec/*_legacy.json"
+                )
+                continue
+            fname, eq = hit
+            w = f"{fname}: {rid} / {kernel}"
+            for key, want in (
+                ("inputs", ins),
+                ("outputs", outs),
+                ("domain", dom),
+                ("tolerance", e.get("tolerance")),
+            ):
+                rep.require(eq.get(key) == want, f"{w}: {key} differ from the registry")
+            cases = eq.get("cases", [])
+            rep.require(len(cases) > 0, f"{w}: no cases")
+            for c in cases:
+                cw = f"{w} case {c.get('name')!r}"
+                cin, cout = c.get("in", {}), c.get("out", {})
+                rep.require(
+                    isinstance(cin, dict) and set(cin) == set(ins),
+                    f"{cw}: inputs {sorted(cin)} != {sorted(ins)}",
+                )
+                rep.require(
+                    isinstance(cout, dict) and set(cout) == set(outs),
+                    f"{cw}: outputs {sorted(cout)} != {sorted(outs)}",
+                )
+                for name in ins:
+                    x = _float_of_bits(cin.get(name)) if isinstance(cin, dict) else None
+                    lo, hi = dom[name]
+                    rep.require(
+                        x is not None and lo <= x <= hi,
+                        f"{cw}: input {name} = {x} outside the domain [{lo}, {hi}]",
+                    )
+                for name in outs:
+                    y = (
+                        _float_of_bits(cout.get(name))
+                        if isinstance(cout, dict)
+                        else None
+                    )
+                    rep.require(
+                        y is not None and math.isfinite(y),
+                        f"{cw}: output {name} = {y} is not finite",
+                    )
+    for rid, kernel in sorted(set(emitted) - wanted):
+        rep.errors.append(
+            f"{emitted[(rid, kernel)][0]}: {rid} / {kernel} has no lean.legacy_refvec"
+            " entry on a ported row"
+        )
 
 
 def legacy_citations(row: dict[str, Any]) -> list[str]:

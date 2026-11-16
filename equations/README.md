@@ -91,6 +91,9 @@ bridges = ["EEMT.nppTemp_real'", 'EEMT.nppTemp_real']   # audit kind 'bridge', a
 theorems = ['EEMT.nppTemp_pos']                       # audit kind 'theorem' or 'divergence'
 unit_bridges = ['EEMT.Units.nppTemp_units']           # audit kind 'unit-bridge'
 refvec = { inputs = ['T_degC'], outputs = ['npp_g_m2_yr'], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-9 } }
+legacy_refvec = [               # optional: legacy test oracles (EEMT.<Family>.Legacy.*), one per legacy kernel
+  { kernel = 'EEMT.Time.Legacy.monthRangeSol', inputs = ['month'], outputs = ['first_doy', 'last_doy'], domain = { month = [1.0, 12.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'sol/sol/run-workflow:32' },
+]
 [equation.code]                 # python rust grass cuda wgsl
 python = { symbol = 'eemt_core.equations:npp_lieth_temp', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -124,6 +127,17 @@ dimension = 'Theta (affine)'
   status `ok` (no `sorryAx`, only `propext`, `Classical.choice`, `Quot.sound`). Bridges are not
   counted as theorems. `refvec` is the single source of the reference-vector tolerance, input
   names and input domain; `lake exe refvec` reads them from `generated/registry.json`.
+- **Legacy oracles** (`lean.legacy_refvec`): one entry per `Legacy.*` kernel that transcribes a
+  legacy code or docs site (`source`, a path:line at `[meta] legacy_base`). The entry supplies
+  `inputs`, `outputs`, `domain` and `tolerance` for that kernel's vectors, which `lake exe refvec`
+  writes to `refvec/<family>_legacy.json` (a family whose name ends in `_legacy`), keeping the
+  canonical row id; legacy vectors are not listed in `index.json`. `check` requires each entry's
+  kernel to be an audited `def` with status `ok`, and, once `index.json` exists, exactly one
+  equation per entry in the legacy files with the same inputs, outputs, domain and tolerance,
+  cases that name exactly those inputs and outputs, every input inside the domain and every output
+  finite; an emitted legacy equation without an entry is an error. Legacy vectors pin what the
+  legacy code computes (owner, 2026-11-15: the legacy code is not trusted and is not a supported
+  mode); they are test oracles only.
 - **Family-specific keys.** Below the core keys the rows keep each family's own shape, as merged:
   Lean history (`lean.existing*`, `lean_existing`, `lean.planned`, `lean_planned`,
   `planned_property`), docs locations (`docs_locations`, `docs_link`, `doc`; in the
@@ -162,7 +176,8 @@ measurement); SDR-070 (nodata/mask policy) is a proposed draft awaiting the owne
 
 ## Reference vectors (`refvec/`, schema `eemt-refvec/1`)
 
-One file per family and an `index.json`. Every number is carried as its IEEE-754 binary64 bit
+One file per family, one `<family>_legacy.json` per family with legacy oracles, and an `index.json`
+(canonical kernels only). Every number is carried as its IEEE-754 binary64 bit
 pattern (`"bits": "0x..."`); `repr` is informational only. Each equation lists its `inputs` and
 `outputs`, its tolerance (copied from the registry row), and cases with a `class`
 (`interior`, `boundary`, `guard`, `anchor`, `regression`). Only points inside the row's declared
