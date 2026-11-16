@@ -182,7 +182,7 @@ theorem svp_doc_forms (T : ℝ) :
   simp only [Doc.svpDocsPa, Doc.svpFao48, svp_real]
   refine ⟨by ring, by norm_num, by ring⟩
 
-theorem svpGuarded_eq (T : ℝ) : Legacy.svpGuarded T = if 0 < T then svp T else 0 := by
+@[eemt_helper] theorem svpGuarded_eq (T : ℝ) : Legacy.svpGuarded T = if 0 < T then svp T else 0 := by
   rw [Legacy.svpGuarded_real, svp_real]
 
 /-- Finding (legacy guard, SDR-044): `if(T > 0, e°(T), 0)` equals `e°` for `T > 0`, is `0 < e°(T)`

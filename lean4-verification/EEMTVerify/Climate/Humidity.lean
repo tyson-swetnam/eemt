@@ -58,7 +58,7 @@ theorem svpMean_strictMonoOn :
     svp_real]
   refine ⟨by ring, by ring⟩
 
-theorem esGuarded_eq (a b : ℝ) :
+@[eemt_helper] theorem esGuarded_eq (a b : ℝ) :
     Legacy.esGuarded a b = if 0 < (b + a) / 2 then (Legacy.svpGuarded b + Legacy.svpGuarded a) / 2
       else 0 := by
   rw [Legacy.esGuarded_real]
@@ -137,7 +137,7 @@ theorem vpd_with_tmin_proxy (a b : ℝ) :
     vpd (svpMean a b) (vapourPressureFromTmin a) = (svp b - svp a) / 2 := by
   rw [vpd_real, svpMean_real, vapourPressureFromTmin_real']; ring
 
-theorem vpSTopo_eq (a b : ℝ) : Legacy.vpSTopo a b = 10 * Legacy.esGuarded a b := by
+@[eemt_helper] theorem vpSTopo_eq (a b : ℝ) : Legacy.vpSTopo a b = 10 * Legacy.esGuarded a b := by
   simp only [Legacy.vpSTopo_real, Legacy.esGuarded_real, Legacy.svpGuardedHPa_real,
     Legacy.svpGuarded_real]
   split_ifs <;> ring
@@ -457,7 +457,7 @@ theorem svpSlope_pos {T : ℝ} (hT : -237.3 < T) : 0 < svpSlope T := by
   have := tetens_denom_pos hT
   rw [svpSlope_real]; positivity
 
-theorem svpSlope_eq_div_sq (T : ℝ) : svpSlope T = 4098 * (svp T / (T + 237.3) ^ 2) := by
+@[eemt_helper] theorem svpSlope_eq_div_sq (T : ℝ) : svpSlope T = 4098 * (svp T / (T + 237.3) ^ 2) := by
   rw [svpSlope_real', svp_real]; norm_num; ring
 
 /-- L: `Δ(0) = 4098 · 0.6108 / 237.3²` kPa °C⁻¹ (≈ 0.04445), a rational. -/
@@ -517,9 +517,11 @@ theorem svpSlopeFit_strictMono : StrictMono (svpSlopeFit : ℝ → ℝ) := by
   apply mul_lt_mul_of_pos_left _ (by norm_num)
   exact Real.exp_lt_exp.mpr (by linarith)
 
-/-- X (SDR-045): reemt.sh:167 `m_vp` and the Python copies are the canonical kernel, for every
-carrier. -/
-theorem mVp_eq_svpSlopeFit {α : Type} [Elem α] (T : α) : Legacy.mVp T = svpSlopeFit T := rfl
+/-- Transcription check (SDR-045), not a theorem: `Legacy.mVp` (reemt.sh:167 on master `m_vp` and
+the Python copies) is written as the same expression as `svpSlopeFit`, so they agree by `rfl` for
+every carrier. Tagged as a bridge and not counted; the evidence is the transcription itself. -/
+@[eemt_bridge] theorem mVp_eq_svpSlopeFit {α : Type} [Elem α] (T : α) :
+    Legacy.mVp T = svpSlopeFit T := rfl
 
 /-- X (SDR-045): the approved fit is not the derivative of the 17.27 kernel: at 0 °C it is below
 94 % of the FAO-56 Eq. 13 slope. -/

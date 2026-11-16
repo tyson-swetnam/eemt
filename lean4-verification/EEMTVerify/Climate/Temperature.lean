@@ -95,9 +95,10 @@ strictly increasing in `z`, and equals the canonical form only at `z = z_b`. -/
     · intro h; linarith
     · intro h; subst h; ring
 
-/-- X: reemt.sh:141-142 and the four Python copies are one expression tree: the legacy kernel is the
-canonical kernel at the default rate, definitionally and for every carrier (Float included). -/
-theorem lapseReemt_eq_default {α : Type} [Elem α] (T zr z : α) :
+/-- Transcription check, not a theorem: `Legacy.lapseReemt` (reemt.sh:141-142 on master and the
+Python copies) is written as the canonical kernel at the default rate, so they agree by `rfl` for
+every carrier (Float included). Tagged as a bridge and not counted. -/
+@[eemt_bridge] theorem lapseReemt_eq_default {α : Type} [Elem α] (T zr z : α) :
     Legacy.lapseReemt T zr z = lapseAdjust lapseRateDefault T zr z := rfl
 
 /-- X: affine commutation with resampling. For weights summing to 1, adjusting each source cell
@@ -293,7 +294,7 @@ raster the sum of the daily ones, the daily proxies sum to `D` over the month. -
 /-! ## `climate.solar_temperature_term` -/
 
 /-- The term is `C · (S - 1/S) · (1 - L/L_max)` for every carrier. -/
-theorem solarTerm_eq {α : Type} [Elem α] (C S L Lm : α) :
+@[eemt_helper] theorem solarTerm_eq {α : Type} [Elem α] (C S L Lm : α) :
     solarTerm C S L Lm = C * invDiff S * laiFactor L Lm := rfl
 
 /-- W (restated): for `S ≠ 0` and `L_max ≠ 0` both divisions are true divisions: the term times
@@ -501,11 +502,11 @@ value equals the true monthly mean topo temperature. -/
       Fin.sum_univ_succ, zipWith_mul_sum_ofFn]
 
 /-- The kernels on lists built from `Fin n` functions. -/
-theorem refElevation_ofFn {n : ℕ} (w z : Fin n → ℝ) :
+@[eemt_helper] theorem refElevation_ofFn {n : ℕ} (w z : Fin n → ℝ) :
     refElevation (List.ofFn w) (List.ofFn z) = ∑ i, w i * z i := by
   rw [refElevation_real, zipWith_mul_sum_ofFn]
 
-theorem blockMean_ofFn {n : ℕ} (z : Fin n → ℝ) : blockMean (List.ofFn z) = (∑ i, z i) / n := by
+@[eemt_helper] theorem blockMean_ofFn {n : ℕ} (z : Fin n → ℝ) : blockMean (List.ofFn z) = (∑ i, z i) / n := by
   rw [blockMean_real, List.sum_ofFn, List.length_ofFn]
 
 /-- B (SDR-046 A): with convex weights the resampled reference lies between the least and the

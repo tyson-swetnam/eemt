@@ -4272,7 +4272,8 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.lapseAdjust_real'",
-     "EEMT.Climate.lapseAdjust_real"
+     "EEMT.Climate.lapseAdjust_real",
+     "EEMT.Climate.lapseReemt_eq_default"
     ],
     "existing_decl": "EEMTVerify.Climate.lapseAdjust",
     "existing_matches": true,
@@ -4356,7 +4357,6 @@
      "EEMT.Climate.lapseAdjust_default_abs_sub_le",
      "EEMT.Climate.lapseClimateDocs_eq",
      "EEMT.Climate.lapseWorkflowsDocs_diverges",
-     "EEMT.Climate.lapseReemt_eq_default",
      "EEMT.Climate.lapseAdjust_affine_sum"
     ],
     "unit_bridges": [
@@ -4436,9 +4436,10 @@
     },
     {
      "kind": "cross_impl_equiv",
-     "lean": "EEMT.Climate.lapseReemt_eq_default",
+     "lean_bridge": "EEMT.Climate.lapseReemt_eq_default",
+     "reason": "Transcription check, not a theorem (step B3b): Legacy.lapseReemt was written as the same expression as the canonical kernel at the default rate, so the equality holds by rfl for every carrier. The declaration is tagged @[eemt_bridge] and excluded from the proved count. Transcription evidence: reemt.sh:141-142 on master (:145-146 on the area stack, after the SPDX header) reads tmin-0.00649*(dem_10m-dem_1km); the Python copies read tmin - LAPSE_RATE * (dem - dem_1km) with LAPSE_RATE = 0.00649 (scripts/seaz_eemt_streaming.py, scripts/eemt_smoke_test.py, pinaleno/scripts/eemt_pinaleno_year.py); compared by reading in steps B2 and B3b.",
      "statement": "reemt.sh:141 and the four Python copies are the same expression tree tRef - 0.00649 * (z - zRef): one kernel, one vector set.",
-     "status": "proved"
+     "status": "not-applicable"
     },
     {
      "kind": "cross_impl_equiv",
@@ -6278,8 +6279,6 @@
     "status": "ported",
     "theorems": [
      "EEMT.Climate.refElevation_bounds",
-     "EEMT.Climate.blockMean_ofFn",
-     "EEMT.Climate.refElevation_ofFn",
      "EEMT.Climate.refElevation_const",
      "EEMT.Climate.refElevation_same_weights",
      "EEMT.Climate.refElevation_block_residual",
@@ -6307,9 +6306,6 @@
     {
      "kind": "bounds",
      "lean": "EEMT.Climate.refElevation_bounds",
-     "lean_also": [
-      "EEMT.Climate.refElevation_ofFn"
-     ],
      "note": "Step B3b: the earlier statement also bounded a block mean of the fine DEM; that half belongs to the unapproved option B and is the separate option-B property below (blockMean_bounds).",
      "statement": "Convex combination (SDR-046 A): forall weights w_k >= 0 with sum_k w_k = 1 and given Daymet cell elevations a <= zbar_k <= b: a <= z_ref x <= b, i.e. min_k zbar_k <= z_ref x <= max_k zbar_k.",
      "status": "proved"
@@ -6337,9 +6333,6 @@
     {
      "kind": "bounds",
      "lean": "EEMT.Climate.blockMean_bounds",
-     "lean_also": [
-      "EEMT.Climate.blockMean_ofFn"
-     ],
      "statement": "Option B only (SDR-046 B, fallback, not approved; analysis): the block mean of the fine DEM over a non-empty block B lies between min_{j in B} z_j and max_{j in B} z_j.",
      "status": "proved"
     },
@@ -8123,7 +8116,8 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.svpSlopeFit_real'",
-     "EEMT.Climate.svpSlopeFit_real"
+     "EEMT.Climate.svpSlopeFit_real",
+     "EEMT.Climate.mVp_eq_svpSlopeFit"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.svpSlopeFit",
@@ -8173,7 +8167,6 @@
      "EEMT.Climate.svpSlopeFit_continuous",
      "EEMT.Climate.svpSlopeFit_bounds",
      "EEMT.Climate.svpSlopeFit_strictMono",
-     "EEMT.Climate.mVp_eq_svpSlopeFit",
      "EEMT.Climate.svpSlopeFit_vs_fao"
     ],
     "unit_bridges": []
@@ -8315,9 +8308,10 @@
     },
     {
      "kind": "X",
-     "lean": "EEMT.Climate.mVp_eq_svpSlopeFit",
+     "lean_bridge": "EEMT.Climate.mVp_eq_svpSlopeFit",
+     "reason": "Transcription check, not a theorem (step B3b): Legacy.mVp was written as the same expression as svpSlopeFit, so the equality holds by rfl for every carrier. The declaration is tagged @[eemt_bridge] and excluded from the proved count. Transcription evidence: reemt.sh:167 on master (:171 on the area stack) reads m_vp = 0.04145*exp(0.06088*tmean_topo), and the Python copies read 0.04145 * np.exp(0.06088 * tmean_topo) (scripts/seaz_eemt_streaming.py, scripts/eemt_smoke_test.py twice, pinaleno/scripts/eemt_pinaleno_year.py); the supplement p.3 prints Delta = 0.04145 e^(0.06088 T).",
      "statement": "SDR-045 S: reemt.sh:167 m_vp and the Python copies (Legacy.mVp) are the canonical kernel svpSlopeFit, definitionally and for every carrier (Float included).",
-     "status": "proved"
+     "status": "not-applicable"
     },
     {
      "kind": "X",

@@ -9784,7 +9784,7 @@ property = [
   { kind = 'unit_bridge', statement = 'Qty(Theta L-1) * Qty(L) = Qty(Theta); and the km form equals the m form: Gkm * ((z - zr) / 1000) = (Gkm / 1000) * (z - zr).', status = "proved", lean = "EEMT.Climate.lapseAdjust_units" },
   { kind = 'doc_impl_equiv', statement = 'docs/algorithms/climate-integration.md:195 form T + (-6.5) * (z - zr) / 1000 equals lapseAdjust 0.0065 T zr z (identity); it differs from the legacy constant 0.00649 by exactly 0.00001 * (z - zr).', status = "proved", lean = "EEMT.Climate.lapseClimateDocs_eq" },
   { kind = 'finding', statement = 'docs/workflows/index.md:301-307 form T - (-6.5) * ((z - zb) / 1000) equals T + 0.0065 * (z - zb): strictly increasing in z, equal to the canonical form only at z = zb.', status = "proved", lean = "EEMT.Climate.lapseWorkflowsDocs_diverges" },
-  { kind = 'cross_impl_equiv', statement = 'reemt.sh:141 and the four Python copies are the same expression tree tRef - 0.00649 * (z - zRef): one kernel, one vector set.', status = "proved", lean = "EEMT.Climate.lapseReemt_eq_default" },
+  { kind = 'cross_impl_equiv', statement = 'reemt.sh:141 and the four Python copies are the same expression tree tRef - 0.00649 * (z - zRef): one kernel, one vector set.', status = "not-applicable", lean_bridge = "EEMT.Climate.lapseReemt_eq_default", reason = "Transcription check, not a theorem (step B3b): Legacy.lapseReemt was written as the same expression as the canonical kernel at the default rate, so the equality holds by rfl for every carrier. The declaration is tagged @[eemt_bridge] and excluded from the proved count. Transcription evidence: reemt.sh:141-142 on master (:145-146 on the area stack, after the SPDX header) reads tmin-0.00649*(dem_10m-dem_1km); the Python copies read tmin - LAPSE_RATE * (dem - dem_1km) with LAPSE_RATE = 0.00649 (scripts/seaz_eemt_streaming.py, scripts/eemt_smoke_test.py, pinaleno/scripts/eemt_pinaleno_year.py); compared by reading in steps B2 and B3b." },
   { kind = 'cross_impl_equiv', statement = 'Affine commutation with resampling: for weights w_k summing to 1, sum_k w_k * lapseAdjust G T_k zr_k z = lapseAdjust G (sum_k w_k T_k) (sum_k w_k zr_k) z. Temperature and reference elevation must therefore be resampled with the same weights.', status = "proved", lean = "EEMT.Climate.lapseAdjust_affine_sum" },
 ]
 do_not_plan = [
@@ -9802,6 +9802,7 @@ kernel = "EEMT.Climate.lapseAdjust"
 bridges = [
   "EEMT.Climate.lapseAdjust_real'",
   "EEMT.Climate.lapseAdjust_real",
+  "EEMT.Climate.lapseReemt_eq_default",
 ]
 theorems = [
   "EEMT.Climate.lapseAdjust_continuous",
@@ -9813,7 +9814,6 @@ theorems = [
   "EEMT.Climate.lapseAdjust_default_abs_sub_le",
   "EEMT.Climate.lapseClimateDocs_eq",
   "EEMT.Climate.lapseWorkflowsDocs_diverges",
-  "EEMT.Climate.lapseReemt_eq_default",
   "EEMT.Climate.lapseAdjust_affine_sum",
 ]
 unit_bridges = [
@@ -11339,7 +11339,7 @@ property = [
   { kind = 'well_defined', statement = 'Total; no division.', status = "restated", lean = "EEMT.Climate.svpSlopeFit_continuous", reason = "Formalised as continuity of the kernel on its whole argument space: the kernel has no division by a variable and no branch, so there is no totalisation point to exclude." },
   { kind = 'bounds', statement = 'forall T: 0 < svpSlopeFit T; svpSlopeFit 0 = 0.04145.', status = "proved", lean = "EEMT.Climate.svpSlopeFit_bounds" },
   { kind = 'monotone', statement = 'StrictMono svpSlopeFit.', status = "proved", lean = "EEMT.Climate.svpSlopeFit_strictMono" },
-  { kind = "X", statement = "SDR-045 S: reemt.sh:167 m_vp and the Python copies (Legacy.mVp) are the canonical kernel svpSlopeFit, definitionally and for every carrier (Float included).", status = "proved", lean = "EEMT.Climate.mVp_eq_svpSlopeFit" },
+  { kind = "X", statement = "SDR-045 S: reemt.sh:167 m_vp and the Python copies (Legacy.mVp) are the canonical kernel svpSlopeFit, definitionally and for every carrier (Float included).", status = "not-applicable", lean_bridge = "EEMT.Climate.mVp_eq_svpSlopeFit", reason = "Transcription check, not a theorem (step B3b): Legacy.mVp was written as the same expression as svpSlopeFit, so the equality holds by rfl for every carrier. The declaration is tagged @[eemt_bridge] and excluded from the proved count. Transcription evidence: reemt.sh:167 on master (:171 on the area stack) reads m_vp = 0.04145*exp(0.06088*tmean_topo), and the Python copies read 0.04145 * np.exp(0.06088 * tmean_topo) (scripts/seaz_eemt_streaming.py, scripts/eemt_smoke_test.py twice, pinaleno/scripts/eemt_pinaleno_year.py); the supplement p.3 prints Delta = 0.04145 e^(0.06088 T)." },
   { kind = "X", statement = "SDR-045 S versus the documented FAO-56 Eq. 13 slope (climate.svp_slope): disagreement witness at T = 0, svpSlopeFit 0 = 0.04145 < 0.94 * svpSlope 0.", status = "proved", lean = "EEMT.Climate.svpSlopeFit_vs_fao" },
 ]
 twin_planned_covered = [
@@ -11368,12 +11368,12 @@ kernel = "EEMT.Climate.svpSlopeFit"
 bridges = [
   "EEMT.Climate.svpSlopeFit_real'",
   "EEMT.Climate.svpSlopeFit_real",
+  "EEMT.Climate.mVp_eq_svpSlopeFit",
 ]
 theorems = [
   "EEMT.Climate.svpSlopeFit_continuous",
   "EEMT.Climate.svpSlopeFit_bounds",
   "EEMT.Climate.svpSlopeFit_strictMono",
-  "EEMT.Climate.mVp_eq_svpSlopeFit",
   "EEMT.Climate.svpSlopeFit_vs_fao",
 ]
 unit_bridges = [
@@ -12991,11 +12991,11 @@ docs_locations = [
 ]
 notes = "Added at the reconcile stage (checker missing equation 4) so that SDR-NEW-climate-4 has an equation to attach vectors to. The legacy 1-km grid is not snapped to the Daymet cell edges (gdalwarp -tr without -tap or -te), so B_k is not the Daymet cell. reemt.sh instead imports a precomputed NA_DEM (reemt.sh:131-133), which run-workflow never fetches (a placeholder URL). The docs use min(DEM) (workflows/index.md:297) or 'DAYMET grid elevation' (climate-integration.md:180). The published method uses a station elevation, not a grid (VZJ p. 7; Supplemental Fig. S1 caption p.5 gives Saguaro 945 m, the main text p. 6 gives 800 m). Canonical form (SDR-046 A, approved 2026-11-15): zbar_k is the elevation Daymet assigns to each 1-km cell, an input, resampled with the same weights as the temperatures. Step B3b corrected this row: it had implemented option B (zbar_k = block mean of the fine DEM) as the canonical form; the block-mean kernel EEMT.Climate.blockMean is now only the option-B fallback; it appears in the properties labelled option B and, as a plain arithmetic mean over fine cells, in the mean-preservation finding."
 property = [
-  { kind = 'bounds', statement = 'Convex combination (SDR-046 A): forall weights w_k >= 0 with sum_k w_k = 1 and given Daymet cell elevations a <= zbar_k <= b: a <= z_ref x <= b, i.e. min_k zbar_k <= z_ref x <= max_k zbar_k.', status = "proved", lean = "EEMT.Climate.refElevation_bounds", lean_also = ["EEMT.Climate.refElevation_ofFn"], note = "Step B3b: the earlier statement also bounded a block mean of the fine DEM; that half belongs to the unapproved option B and is the separate option-B property below (blockMean_bounds)." },
+  { kind = 'bounds', statement = 'Convex combination (SDR-046 A): forall weights w_k >= 0 with sum_k w_k = 1 and given Daymet cell elevations a <= zbar_k <= b: a <= z_ref x <= b, i.e. min_k zbar_k <= z_ref x <= max_k zbar_k.', status = "proved", lean = "EEMT.Climate.refElevation_bounds", note = "Step B3b: the earlier statement also bounded a block mean of the fine DEM; that half belongs to the unapproved option B and is the separate option-B property below (blockMean_bounds)." },
   { kind = 'limit', statement = 'Equal cell elevations (SDR-046 A): if zbar_k = c for every k then z_ref x = c (sum of weights is 1).', status = "proved", lean = "EEMT.Climate.refElevation_const", note = "Step B3b: the earlier statement read 'constant DEM => z_ref = c', which holds only under option B (a constant fine DEM does not make the Daymet cell elevations constant). The option-B form is the separate property below (blockMean_const)." },
   { kind = 'cross_impl_equiv', statement = 'Same-weights rule (with climate.lapse_adjust): sum_k w_k * lapseAdjust G T_k zbar_k z = lapseAdjust G (sum_k w_k T_k) (z_ref x) z. Temperatures and z_ref interpolated with the same weights give the same T_loc as adjusting on the coarse grid and interpolating the adjusted values.', status = "proved", lean = "EEMT.Climate.refElevation_same_weights" },
   { kind = 'finding', statement = 'Mean preservation fails at fine scale: over the fine cells B_k of Daymet cell k, sum_j (z_j - z_ref,j) is 0 only if the fine-grid mean of z_ref equals the fine-DEM block mean; under SDR-046 A z_ref comes from the Daymet cell elevation (not the fine-DEM block mean) and bilinear resampling makes it vary inside B_k, so the block-mean lapse correction is not 0 in general (vector check on the fixture, not a theorem).', status = "restated", lean = "EEMT.Climate.refElevation_block_residual", reason = "The statement itself is a fixture check, not a theorem. Proved instead: over a block of n fine cells, sum_j (z_j - r_j) = n (mean_B z - mean_B r), so the block-mean lapse correction is zero iff the fine-grid mean of the resampled reference equals the fine-DEM block mean. The fixture check (Daymet cell elevations, bilinear z_ref on the Daymet test grid) was not run." },
-  { kind = 'bounds', statement = 'Option B only (SDR-046 B, fallback, not approved; analysis): the block mean of the fine DEM over a non-empty block B lies between min_{j in B} z_j and max_{j in B} z_j.', status = "proved", lean = "EEMT.Climate.blockMean_bounds", lean_also = ["EEMT.Climate.blockMean_ofFn"] },
+  { kind = 'bounds', statement = 'Option B only (SDR-046 B, fallback, not approved; analysis): the block mean of the fine DEM over a non-empty block B lies between min_{j in B} z_j and max_{j in B} z_j.', status = "proved", lean = "EEMT.Climate.blockMean_bounds" },
   { kind = 'limit', statement = 'Option B only (SDR-046 B, fallback, not approved; analysis): the block mean of a constant fine DEM is that constant, so under option B a constant DEM gives z_ref = c.', status = "proved", lean = "EEMT.Climate.blockMean_const" },
 ]
 do_not_plan = [
@@ -13024,8 +13024,6 @@ bridges = [
 ]
 theorems = [
   "EEMT.Climate.refElevation_bounds",
-  "EEMT.Climate.blockMean_ofFn",
-  "EEMT.Climate.refElevation_ofFn",
   "EEMT.Climate.refElevation_const",
   "EEMT.Climate.refElevation_same_weights",
   "EEMT.Climate.refElevation_block_residual",
