@@ -37,8 +37,9 @@ duplicate row or decision ids; decision numbers that are not contiguous from `SD
 naming an equation that is not a row; a row naming a decision (`decision`, `related_decisions`)
 that does not exist; an approved decision without `approved_option`, `approved_by = "human:..."`,
 `approved_on` (`YYYY-MM-DD`) and `approval_note`; `approved_*` set on a decision that is not
-approved; and, once the generated files exist, a Lean name of a ported row that is missing from
-the audit or has the wrong kind, or a reference-vector index entry whose tolerance, inputs or
+approved; and, once the generated files exist, a Lean name of a ported row, or of a `proved` or
+`restated` property on any row (ported or not), that is missing from the audit or has the wrong
+kind, or a reference-vector index entry whose tolerance, inputs or
 kernel differ from the row. It warns (without failing) on free-text `n/a` reasons and free-text
 `related` entries kept from the family files.
 
@@ -102,8 +103,9 @@ dimension = 'Theta (affine)'
   `unproved`, `restated` (the proved statement is weaker or different; needs `lean` and `reason`)
   and `not-applicable` (needs `reason`). A statement is never weakened silently: a weaker proved
   form is recorded as `restated` with the reason.
-- **Lean, ported rows**: every name must be in `audit/lean-audit.json` with the stated kind and
-  status `ok` (no `sorryAx`, only `propext`, `Classical.choice`, `Quot.sound`). Bridges are not
+- **Lean names**: every name a ported row cites, and the `lean` and `lean_also` names of every
+  `proved` or `restated` property on any row (also rows without a kernel), must be in
+  `audit/lean-audit.json` with the stated kind and status `ok` (no `sorryAx`, only `propext`, `Classical.choice`, `Quot.sound`). Bridges are not
   counted as theorems. `refvec` is the single source of the reference-vector tolerance, input
   names and input domain; `lake exe refvec` reads them from `generated/registry.json`.
 - **Family-specific keys.** Below the core keys the rows keep each family's own shape, as merged:
