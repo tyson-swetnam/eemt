@@ -7,3 +7,4 @@ import EEMTKernel.NppEemt
 import EEMTKernel.NppEemtLegacy
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
+import EEMTKernel.Cases.NppEemtLegacy
