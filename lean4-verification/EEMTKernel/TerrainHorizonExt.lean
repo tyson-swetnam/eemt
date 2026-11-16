@@ -72,3 +72,17 @@ def slope (dx dy : α) : α := Elem.atan (Elem.sqrt (dx * dx + dy * dy) / 8.0)
 
 end Gdal
 end EEMT.Terrain
+
+namespace EEMT.Horizon.Grass
+variable {α : Type} [Elem α]
+
+/-- r.horizon `horizon_height` (main.c:1063-1119), one step of the sequential update for a sample
+`(L, z)`: `if z₀ + κ(L) + L·T < z then T := (z - z₀ - κ(L)) / L`. -/
+def horizonStep (κ : α → α) (z0 : α) (T : α) (s : α × α) : α :=
+  if z0 + κ s.1 + s.1 * T < s.2 then (s.2 - z0 - κ s.1) / s.1 else T
+
+/-- r.horizon's `tanh0`: the sequential update from `T = 0` over the samples along the ray. -/
+def horizonTanSeq (κ : α → α) (z0 : α) (samples : List (α × α)) : α :=
+  samples.foldl (horizonStep κ z0) 0.0
+
+end EEMT.Horizon.Grass
