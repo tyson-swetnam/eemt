@@ -79,6 +79,19 @@ theorem declination_abs_le (x : ℝ) : |declination x| ≤ arcsin 0.3978 := by
     exact arcsin_le_arcsin (by linarith)
   · exact arcsin_le_arcsin (by linarith)
 
+/-- B (former `sorry` `EEMTVerify.Trig.arcsin_mul_sin_bounded`, v4.16.0
+`Foundation/Trigonometry.lean:40`): `|arcsin (a sin x)| ≤ arcsin |a|`. The original statement
+carried the hypothesis `|a| ≤ 1`; it is not needed (Mathlib's `arcsin` is monotone on all of ℝ),
+so the theorem is stated without it, which implies the original. `declination_abs_le` is the
+case `a = 0.3978`. -/
+theorem arcsin_mul_sin_bounded (a x : ℝ) : |arcsin (a * Real.sin x)| ≤ arcsin |a| := by
+  have hs : |a * Real.sin x| ≤ |a| := by
+    rw [abs_mul]; exact mul_le_of_le_one_right (abs_nonneg a) (abs_sin_le_one x)
+  rw [abs_le] at hs ⊢
+  constructor
+  · rw [← arcsin_neg]; exact arcsin_le_arcsin hs.1
+  · exact arcsin_le_arcsin hs.2
+
 /-- B: numeric enclosure `0.4091 < arcsin 0.3978 < 0.40927`. -/
 theorem arcsin_03978_bounds : 0.4091 < arcsin (0.3978 : ℝ) ∧ arcsin (0.3978 : ℝ) < 0.40927 := by
   have hp := pi_gt_three

@@ -22032,7 +22032,8 @@
      "EEMT.Solar.azimuthFromVector_neg_ly",
      "EEMT.Solar.rsun_solarAzimuth_divergence",
      "EEMT.Solar.solarAzimuth_noon",
-     "EEMT.Solar.rsun_solarAzimuth_ne"
+     "EEMT.Solar.rsun_solarAzimuth_ne",
+     "EEMT.Solar.grassSigns_solarAzimuth"
     ],
     "unit_bridges": []
    },
@@ -22088,6 +22089,12 @@
      ],
      "reason": "The compass-bridge relation A(L_x, -L_y) = pi - A (L_x >= 0) or 3*pi - A (L_x < 0) holds for every input over the reals; the SDR-021 divergence theorem relates the canonical compass azimuth (EEMT.Solar.solarAzimuth) to the rsun South-origin azimuth, with the witness phi = 0.5, delta = 0, noon (pi vs 0).",
      "statement": "see solar.azimuth_compass_bridge for GRASS vs rsun",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Solar.grassSigns_solarAzimuth",
+     "statement": "SDR-021 A, both sign conventions: the r.sun azimuth computation fed GRASS-internal signs (lat, decl negated) equals the canonical compass azimuth of the astronomical angles: A0 (L_x(-decl, T), L_y(-lat, -decl, T)) = solarAzimuth lat decl T",
      "status": "proved"
     }
    ],
@@ -23092,6 +23099,7 @@
      "EEMT.Solar.declination_asin_arg_mem",
      "EEMT.Solar.Legacy.rsun_declination_eq",
      "EEMT.Solar.declination_abs_le",
+     "EEMT.Solar.arcsin_mul_sin_bounded",
      "EEMT.Solar.arcsin_03978_bounds",
      "EEMT.Solar.arcsin_03978_lt_23_45_deg",
      "EEMT.Solar.declination_day1_neg",
@@ -23129,6 +23137,13 @@
      "kind": "B",
      "lean": "EEMT.Solar.declination_abs_le",
      "statement": "|declination j| <= arcsin 0.3978 for all real j (existing declination_bounded, re-proved on the kernel)",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Solar.arcsin_mul_sin_bounded",
+     "reason": "Proved without the hypothesis |a| <= 1 (Mathlib arcsin is monotone on all of R), which implies the original statement.",
+     "statement": "general amplitude bound behind it, the former sorry arcsin_mul_sin_bounded (v4.16.0 Foundation/Trigonometry.lean:40): |a| <= 1 -> |arcsin (a * sin x)| <= arcsin |a|",
      "status": "proved"
     },
     {

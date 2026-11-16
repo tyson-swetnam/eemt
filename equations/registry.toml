@@ -135,6 +135,7 @@ notes = 'Sign: this row is the astronomical declination (positive in northern su
 property = [
   { kind = 'W', statement = 'for all x : Real, -1 <= 0.3978 * sin x <= 1, so arcsin is applied inside its principal domain and the rsun clamp (solar.rs:103-105) is the identity over the reals', status = 'proved', lean = 'EEMT.Solar.declination_asin_arg_mem', lean_also = ['EEMT.Solar.Legacy.rsun_declination_eq'] },
   { kind = 'B', statement = '|declination j| <= arcsin 0.3978 for all real j (existing declination_bounded, re-proved on the kernel)', status = 'proved', lean = 'EEMT.Solar.declination_abs_le' },
+  { kind = 'B', statement = 'general amplitude bound behind it, the former sorry arcsin_mul_sin_bounded (v4.16.0 Foundation/Trigonometry.lean:40): |a| <= 1 -> |arcsin (a * sin x)| <= arcsin |a|', status = 'proved', lean = 'EEMT.Solar.arcsin_mul_sin_bounded', reason = 'Proved without the hypothesis |a| <= 1 (Mathlib arcsin is monotone on all of R), which implies the original statement.' },
   { kind = 'B', statement = '0.4091 < arcsin 0.3978 /\ arcsin 0.3978 < 0.4093 (numeric enclosure; so the bound is below 23.45 deg = 0.40928 rad); stretch, needs a 7th-order Taylor bound on sin', status = 'proved', lean = 'EEMT.Solar.arcsin_03978_bounds', lean_also = ['EEMT.Solar.arcsin_03978_lt_23_45_deg'], reason = 'Proved in a stronger form: 0.4091 < arcsin 0.3978 < 0.40927, and arcsin 0.3978 < 23.45 * pi / 180 as a separate theorem. The lower bound uses a fifth-order bound sin x <= x - x^3/6 + x^5/120 (x >= 0), derived here by two derivative arguments (EEMT.Solar.sin_le_quintic) because Mathlib v4.35.0 has none.' },
   { kind = 'L', statement = 'declination 1 < 0 (inner argument -1.38392 lies in (-pi, 0)) and declination 172 > 0 (inner argument 1.56697 lies in (0, pi)); the existing sorry statement declination 0 < 0 is also true (inner argument -1.40174)', status = 'proved', lean = 'EEMT.Solar.declination_day1_neg', lean_also = ['EEMT.Solar.declination_day172_pos', 'EEMT.Solar.declination_zero_neg', 'EEMT.Solar.comDeclin_day1_pos'], reason = 'Former sorry declination_january_negative, restated against the named convention: astronomical declination negative at day angle 0 and on day 1, positive on day 172; GRASS-internal com_declin positive on day 1.' },
   { kind = 'E', statement = 'sin (declination j) = 0.3978 * sin (declinationArg j)', status = 'proved', lean = 'EEMT.Solar.sin_declination' },
@@ -157,6 +158,7 @@ theorems = [
   'EEMT.Solar.declination_asin_arg_mem',
   'EEMT.Solar.Legacy.rsun_declination_eq',
   'EEMT.Solar.declination_abs_le',
+  'EEMT.Solar.arcsin_mul_sin_bounded',
   'EEMT.Solar.arcsin_03978_bounds',
   'EEMT.Solar.arcsin_03978_lt_23_45_deg',
   'EEMT.Solar.declination_day1_neg',
@@ -1016,6 +1018,7 @@ property = [
   { kind = 'L', statement = 'Lx = 0 -> 0 < Ly -> A0 = 0; Lx = 0 -> Ly < 0 -> A0 = pi; Ly = 0 -> 0 < Lx -> A0 = pi/2; Ly = 0 -> Lx < 0 -> A0 = 3*pi/2', status = 'proved', lean = 'EEMT.Solar.azimuthFromVector_axes' },
   { kind = 'L', statement = 'mirror symmetry about the meridian: Lx <> 0 -> A0 (-Lx) Ly = 2*pi - A0 Lx Ly', status = 'proved', lean = 'EEMT.Solar.azimuthFromVector_mirror' },
   { kind = 'X', statement = 'see solar.azimuth_compass_bridge for GRASS vs rsun', status = 'proved', lean = 'EEMT.Solar.azimuthFromVector_neg_ly', lean_also = ['EEMT.Solar.rsun_solarAzimuth_divergence', 'EEMT.Solar.solarAzimuth_noon', 'EEMT.Solar.rsun_solarAzimuth_ne'], reason = 'The compass-bridge relation A(L_x, -L_y) = pi - A (L_x >= 0) or 3*pi - A (L_x < 0) holds for every input over the reals; the SDR-021 divergence theorem relates the canonical compass azimuth (EEMT.Solar.solarAzimuth) to the rsun South-origin azimuth, with the witness phi = 0.5, delta = 0, noon (pi vs 0).' },
+  { kind = 'X', statement = 'SDR-021 A, both sign conventions: the r.sun azimuth computation fed GRASS-internal signs (lat, decl negated) equals the canonical compass azimuth of the astronomical angles: A0 (L_x(-decl, T), L_y(-lat, -decl, T)) = solarAzimuth lat decl T', status = 'proved', lean = 'EEMT.Solar.grassSigns_solarAzimuth' },
 ]
 origin = 'solar.final.registry.toml'
 [equation.lean]
@@ -1040,6 +1043,7 @@ theorems = [
   'EEMT.Solar.rsun_solarAzimuth_divergence',
   'EEMT.Solar.solarAzimuth_noon',
   'EEMT.Solar.rsun_solarAzimuth_ne',
+  'EEMT.Solar.grassSigns_solarAzimuth',
 ]
 unit_bridges = []
 existing = []
