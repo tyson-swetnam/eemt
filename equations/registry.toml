@@ -14172,10 +14172,10 @@ inventory = [
   'math-docs:budyko.fu',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:190 (PET_topo/prcp inline, twice, no guard: NULL where prcp = 0 - executed)',
-  'scripts/eemt_smoke_test.py:630-631, 793-794 (prcp_safe = max(prcp, 1e-10); ratio set to 0 where prcp <= 0)',
-  'scripts/seaz_eemt_streaming.py:388-389 (same)',
-  'pinaleno/scripts/eemt_pinaleno_year.py:214-215 (numerator is the constant 1.0 where tmean_topo > 0, not a PET: see SDR-NEW-water-2)',
+  'eemt/eemt/reemt.sh:194 (PET_topo/prcp inline, twice, no guard: NULL where prcp = 0 - executed)',
+  'scripts/eemt_smoke_test.py:635-636, 798-799 (prcp_safe = max(prcp, 1e-10); ratio set to 0 where prcp <= 0)',
+  'scripts/seaz_eemt_streaming.py:393-394 (same)',
+  'pinaleno/scripts/eemt_pinaleno_year.py:219-220 (numerator is the constant 1.0 where tmean_topo > 0, not a PET: see SDR-NEW-water-2)',
 ]
 legacy_notes = "All daily pipelines evaluate the ratio per day (mm/day over mm/day); reemt.sh evaluates it per month. A negative PET_topo gives a negative ratio and then NaN (numpy, 'invalid value encountered in power') or NULL (r.mapcalc) in the Budyko step - executed."
 docs_locations = [
@@ -14267,11 +14267,11 @@ inventory = [
   'lean-audit:Climate/BudykoAET.lean',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:190 ((1+(PET_topo/prcp)-(1+(PET_topo/prcp)^2.63)^(1/2.63)))',
-  'scripts/eemt_smoke_test.py:633, 796 (1.0 + pet_ratio - (1.0 + pet_ratio ** 2.63) ** (1.0 / 2.63))',
-  'scripts/seaz_eemt_streaming.py:391',
-  'pinaleno/scripts/eemt_pinaleno_year.py:217',
-  'lean4-verification/generate_report.py:905-921, 1446 (omega_B = 2.63)',
+  'eemt/eemt/reemt.sh:194 ((1+(PET_topo/prcp)-(1+(PET_topo/prcp)^2.63)^(1/2.63)))',
+  'scripts/eemt_smoke_test.py:638, 801 (1.0 + pet_ratio - (1.0 + pet_ratio ** 2.63) ** (1.0 / 2.63))',
+  'scripts/seaz_eemt_streaming.py:396',
+  'pinaleno/scripts/eemt_pinaleno_year.py:222',
+  'lean4-verification/generate_report.py:910-926, 1451 (omega_B = 2.63)',
 ]
 legacy_notes = 'Every code copy uses omega = 2.63 as a literal (no named constant in Python or Bash).'
 docs_locations = [
@@ -14382,12 +14382,12 @@ inventory = [
   'lean-audit:Climate/BudykoAET.lean',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:190 (monthly; no prcp guard; wrapped in if(tmean_topo > 0, ..., 0))',
-  'scripts/eemt_smoke_test.py:630-634 (monthly mode), 793-797 (daily mode)',
-  'scripts/seaz_eemt_streaming.py:388-392 (daily)',
-  'pinaleno/scripts/eemt_pinaleno_year.py:214-218 (daily; PET replaced by the constant 1.0)',
+  'eemt/eemt/reemt.sh:194 (monthly; no prcp guard; wrapped in if(tmean_topo > 0, ..., 0))',
+  'scripts/eemt_smoke_test.py:635-639 (monthly mode), 793-797 (daily mode)',
+  'scripts/seaz_eemt_streaming.py:393-397 (daily)',
+  'pinaleno/scripts/eemt_pinaleno_year.py:219-223 (daily; PET replaced by the constant 1.0)',
 ]
-legacy_notes = 'Executed (water-evidence/exp_guard2.log, GRASS 8.3.2): at prcp = 0 reemt.sh:190 yields NULL, but F (line 193) and E_ppt_topo (line 215) are 0 because if(prcp > 0, x, 0) returns its third argument when the condition is false even if x is NULL; so the missing guard does not reach the output. At PET_topo < 0 the result is NULL in r.mapcalc and NaN in numpy, and that does reach EEMT_Topo. Python: AET = 0 at prcp <= 0.'
+legacy_notes = 'Executed (water-evidence/exp_guard2.log, GRASS 8.3.2): at prcp = 0 reemt.sh:194 yields NULL, but F (line 197) and E_ppt_topo (line 219) are 0 because if(prcp > 0, x, 0) returns its third argument when the condition is false even if x is NULL; so the missing guard does not reach the output. At PET_topo < 0 the result is NULL in r.mapcalc and NaN in numpy, and that does reach EEMT_Topo. Python: AET = 0 at prcp <= 0.'
 docs_locations = [
   'docs/algorithms/eemt-calculations.md:201-209 (omega = 2.6, aridity floored with max(P, 1))',
   'docs/workflows/index.md:358-364 (different formula, see water.aet_zhang2001)',
@@ -14493,15 +14493,15 @@ decision = 'SDR-052'
 related_decisions = [
   'SDR-006',
 ]
-source_notes = 'With the gate, P_eff = PPT (all precipitation counted as effective) in frozen periods. That value never reaches EEMT because E_ppt_topo is gated by the same condition (reemt.sh:215), but it would be wrong in any exported P_eff or F raster.'
+source_notes = 'With the gate, P_eff = PPT (all precipitation counted as effective) in frozen periods. That value never reaches EEMT because E_ppt_topo is gated by the same condition (reemt.sh:219), but it would be wrong in any exported P_eff or F raster.'
 inventory = [
   'math-code:wb.budyko',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:190',
-  'scripts/eemt_smoke_test.py:632-634, 795-797',
-  'scripts/seaz_eemt_streaming.py:390-392',
-  'pinaleno/scripts/eemt_pinaleno_year.py:216-218',
+  'eemt/eemt/reemt.sh:194',
+  'scripts/eemt_smoke_test.py:637-639, 800-802',
+  'scripts/seaz_eemt_streaming.py:395-397',
+  'pinaleno/scripts/eemt_pinaleno_year.py:221-223',
 ]
 legacy_notes = 'The Lean model and every doc omit the gate.'
 docs_locations = []
@@ -14515,7 +14515,7 @@ property = [
 origin = 'water.final.registry.toml'
 [equation.source]
 key = 'none'
-locator = "eemt/eemt/reemt.sh:190 and the Python copies; no such gate is printed in doi:10.2136/vzj2014.07.0102 p. 7-8 nor in its Supplemental Material pp. 2-4 (read at reconciliation). The nearest published statement is for a different quantity: doi:10.2136/sssaj2003.0283 p. 1268 'Months where the MAT was less than zero were adjusted to a value of 0 degC'"
+locator = "eemt/eemt/reemt.sh:194 and the Python copies; no such gate is printed in doi:10.2136/vzj2014.07.0102 p. 7-8 nor in its Supplemental Material pp. 2-4 (read at reconciliation). The nearest published statement is for a different quantity: doi:10.2136/sssaj2003.0283 p. 1268 'Months where the MAT was less than zero were adjusted to a value of 0 degC'"
 verification = 'unsourced'
 [equation.lean]
 status = 'ported'
@@ -14588,10 +14588,10 @@ inventory = [
   'lean-audit:Climate/BudykoAET.lean',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:192',
-  'scripts/eemt_smoke_test.py:635, 798',
-  'scripts/seaz_eemt_streaming.py:393',
-  'pinaleno/scripts/eemt_pinaleno_year.py:219',
+  'eemt/eemt/reemt.sh:196',
+  'scripts/eemt_smoke_test.py:640, 803',
+  'scripts/seaz_eemt_streaming.py:398',
+  'pinaleno/scripts/eemt_pinaleno_year.py:224',
 ]
 legacy_notes = 'The legacy value uses the gated AET (water.aet_frozen_guard), so P_eff = PPT where tmean_topo <= 0.'
 docs_locations = [
@@ -14693,12 +14693,12 @@ inventory = [
   'math-code:eemt.e_ppt_trad',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:197 (inline, NOT clamped: (prcp - (PET_Trad*10)), gated by prcp > 0 && tmean_loc > 0)',
-  'scripts/eemt_smoke_test.py:641-642, 803-804 (np.maximum(0, prcp - PET_Trad * 10.0))',
-  'scripts/seaz_eemt_streaming.py:397-398 (clamped)',
-  'pinaleno/scripts/eemt_pinaleno_year.py:222-223 (clamped)',
+  'eemt/eemt/reemt.sh:201 (inline, NOT clamped: (prcp - (PET_Trad*10)), gated by prcp > 0 && tmean_loc > 0)',
+  'scripts/eemt_smoke_test.py:646-647, 808-809 (np.maximum(0, prcp - PET_Trad * 10.0))',
+  'scripts/seaz_eemt_streaming.py:402-403 (clamped)',
+  'pinaleno/scripts/eemt_pinaleno_year.py:227-228 (clamped)',
 ]
-legacy_notes = "reemt.sh produces a negative E_ppt_trad whenever PET_Trad*10 > prcp > 0 and tmean_loc > 0; the Python copies clamp ('E_ppt can be negative if PET > prcp; clamp to 0', eemt_smoke_test.py:640)."
+legacy_notes = "reemt.sh produces a negative E_ppt_trad whenever PET_Trad*10 > prcp > 0 and tmean_loc > 0; the Python copies clamp ('E_ppt can be negative if PET > prcp; clamp to 0', eemt_smoke_test.py:645)."
 docs_locations = [
   'docs/workflows/index.md:157 (np.maximum(0, precip - pet), mm/month)',
   'docs/examples/index.md:410 (np.maximum(0, precip - pet))',
@@ -14737,7 +14737,7 @@ unit_bridges = [
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
-existing_note = 'No declaration. EEMT/EPpt.lean takes pEff as an input and its ePpt_nonneg assumes pEff >= 0, which reemt.sh:197 does not guarantee.'
+existing_note = 'No declaration. EEMT/EPpt.lean takes pEff as an input and its ePpt_nonneg assumes pEff >= 0, which reemt.sh:201 does not guarantee.'
 legacy_refvec = [
   { kernel = 'EEMT.Legacy.Reemt.peffTrad', inputs = ['PPT_mm', 'PET_mm'], outputs = ['P_eff_mm'], domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
 ]
@@ -14790,9 +14790,9 @@ inventory = [
   'math-docs:topo.twi',
 ]
 legacy = [
-  'scripts/eemt_smoke_test.py:258-296 with :49 (D8 count * CELL_AREA = 100 m2: TOTAL area in m2, cell size hard-coded to 10 m at :277 and :49; the count n is water.flow_accumulation_d8_numpy)',
-  'pinaleno/scripts/precompute_twi.sh:29-31 (r.watershed MFD count, abs(flow_acc) * 100.0: TOTAL area in m2, hard-coded)',
-  'eemt/eemt/twi.sh:17 (SAGA ta_hydrology 1 -METHOD 2 = Deterministic Infinity; its output is then overwritten by tool 15, see water.saga_wetness_index)',
+  'scripts/eemt_smoke_test.py:263-301 with :54 (D8 count * CELL_AREA = 100 m2: TOTAL area in m2, cell size hard-coded to 10 m at :282 and :54; the count n is water.flow_accumulation_d8_numpy)',
+  'pinaleno/scripts/precompute_twi.sh:34-36 (r.watershed MFD count, abs(flow_acc) * 100.0: TOTAL area in m2, hard-coded)',
+  'eemt/eemt/twi.sh:21 (SAGA ta_hydrology 1 -METHOD 2 = Deterministic Infinity; its output is then overwritten by tool 15, see water.saga_wetness_index)',
 ]
 legacy_notes = 'Neither surviving implementation divides by a contour width, so both feed ln() an area in m2 instead of a length in m: a constant +ln(10) = +2.302585 on a 10 m grid (measured on mcn_10m: 2.30258509299, water-evidence/exp_twi.log). A fourth, input-only route took a pre-computed TauDEM index from OpenTopography (water.twi_taudem_opentopo).'
 docs_locations = [
@@ -14898,13 +14898,13 @@ inventory = [
   'lean-audit:Topographic/TWI.lean',
 ]
 legacy = [
-  'scripts/eemt_smoke_test.py:293-297 (ln(total_area_m2 / max(tan(slope_rad), 0.001)); D8)',
-  'pinaleno/scripts/precompute_twi.sh:31 (r.mapcalc log((abs(flow_acc)*100.0)/max(tan(slope_rad),0.001)); tan() takes DEGREES, the map is in radians)',
-  'eemt/eemt/twi.sh:20 (SAGA ta_hydrology 15: the SAGA Wetness Index, a different quantity; see water.saga_wetness_index)',
-  "lean4-verification/generate_report.py:931, 939 (quotes an r.mapcalc line 'log(abs(flow_acc) * resolution / tan(slope * pi / 180))' that exists nowhere in the repository and would itself be wrong in r.mapcalc)",
-  'eemt/eemt/read_meta.py:49-56, 84-87 and identical sol/sol/read_meta.py (fourth producer, input route: OpenTopography TauDEM tiles twip*.tif merged to twi.tif; see water.twi_taudem_opentopo)',
+  'scripts/eemt_smoke_test.py:298-302 (ln(total_area_m2 / max(tan(slope_rad), 0.001)); D8)',
+  'pinaleno/scripts/precompute_twi.sh:36 (r.mapcalc log((abs(flow_acc)*100.0)/max(tan(slope_rad),0.001)); tan() takes DEGREES, the map is in radians)',
+  'eemt/eemt/twi.sh:24 (SAGA ta_hydrology 15: the SAGA Wetness Index, a different quantity; see water.saga_wetness_index)',
+  "lean4-verification/generate_report.py:936, 944 (quotes an r.mapcalc line 'log(abs(flow_acc) * resolution / tan(slope * pi / 180))' that exists nowhere in the repository and would itself be wrong in r.mapcalc)",
+  'eemt/eemt/read_meta.py:54-61, 89-92 and identical sol/sol/read_meta.py (fourth producer, input route: OpenTopography TauDEM tiles twip*.tif merged to twi.tif; see water.twi_taudem_opentopo)',
 ]
-legacy_notes = "Four producers, four quantities (the fourth, read_meta.py, is an input route from OpenTopography TauDEM tiles, Python 2, called by no pipeline: water.twi_taudem_opentopo). Measured on sol/examples/mcn_10m.tif (47,112 valid cells, GRASS 8.3.2; water-evidence/exp_twi.log): precompute_twi.sh as written has mean 11.38 (median 10.78); the same with tan corrected 7.30 (6.70); pseudo-specific area 5.00 (4.40); r.watershed's own tci 5.29 (3.58, sd 4.60 against 1.92). The smoke test's own numpy D8 (re-run at reconciliation, water.final.effects.py part B): mean 6.515, median 6.334 over all 48,016 dem > 0 cells; its routing has no depression handling, so the largest count is 86 cells (r.watershed: 12,453) and 4,367 cells have no receiver. The degree bug adds ln(tan(beta) / max(tan(beta*pi/180), 0.001)), which is not a constant: 0.38 to 4.96 on mcn_10m, mean 4.08. eemt_pinaleno_year.py:347 and seaz_eemt_streaming.py:541 read whichever twi.tif is on disk, so the Pinaleno results depend on whether precompute_twi.sh or the numpy D8 ran first."
+legacy_notes = "Four producers, four quantities (the fourth, read_meta.py, is an input route from OpenTopography TauDEM tiles, Python 2, called by no pipeline: water.twi_taudem_opentopo). Measured on sol/examples/mcn_10m.tif (47,112 valid cells, GRASS 8.3.2; water-evidence/exp_twi.log): precompute_twi.sh as written has mean 11.38 (median 10.78); the same with tan corrected 7.30 (6.70); pseudo-specific area 5.00 (4.40); r.watershed's own tci 5.29 (3.58, sd 4.60 against 1.92). The smoke test's own numpy D8 (re-run at reconciliation, water.final.effects.py part B): mean 6.515, median 6.334 over all 48,016 dem > 0 cells; its routing has no depression handling, so the largest count is 86 cells (r.watershed: 12,453) and 4,367 cells have no receiver. The degree bug adds ln(tan(beta) / max(tan(beta*pi/180), 0.001)), which is not a constant: 0.38 to 4.96 on mcn_10m, mean 4.08. eemt_pinaleno_year.py:352 and seaz_eemt_streaming.py:546 read whichever twi.tif is on disk, so the Pinaleno results depend on whether precompute_twi.sh or the numpy D8 ran first."
 docs_locations = [
   'docs/algorithms/topographic-analysis.md:18-23 (formula), :41-78 (code; floors the angle at 0.001 rad and sets negative TWI to 0)',
   'EEMT.md:87-90 (ln(A / tan(beta)), A = upslope contributing area)',
@@ -15000,10 +15000,10 @@ inventory = [
   'math-docs:topo.twi',
 ]
 legacy = [
-  'scripts/eemt_smoke_test.py:294-297',
-  'pinaleno/scripts/precompute_twi.sh:31',
+  'scripts/eemt_smoke_test.py:299-302',
+  'pinaleno/scripts/precompute_twi.sh:36',
 ]
-legacy_notes = 'eemt_smoke_test.py:294 evaluates np.tan on the whole slope_rad array, including the -9999 nodata cells; those cells are overwritten at :298, so the output is unaffected. Correction at reconciliation (executed, water.final.effects.py part B): that holds for DEM-nodata cells only. gdaldem slope (eemt_smoke_test.py:205, no -compute_edges) also writes -9999 on the DEM border and next to NaN cells; these cells have dem > 0, are not masked (:214-216 mask only dem <= 0), and enter as tan(deg2rad(-9999)) = tan(81 deg) = 6.3138: 904 of 48,016 valid cells on mcn_10m get the index of an 81-degree slope.'
+legacy_notes = 'eemt_smoke_test.py:299 evaluates np.tan on the whole slope_rad array, including the -9999 nodata cells; those cells are overwritten at :303, so the output is unaffected. Correction at reconciliation (executed, water.final.effects.py part B): that holds for DEM-nodata cells only. gdaldem slope (eemt_smoke_test.py:210, no -compute_edges) also writes -9999 on the DEM border and next to NaN cells; these cells have dem > 0, are not masked (:219-221 mask only dem <= 0), and enter as tan(deg2rad(-9999)) = tan(81 deg) = 6.3138: 904 of 48,016 valid cells on mcn_10m get the index of an 81-degree slope.'
 docs_locations = [
   'docs/algorithms/topographic-analysis.md:57-58 (floors the ANGLE: np.maximum(slope_radians, 0.001)), :75-76 (inf -> NaN, negative TWI -> 0)',
 ]
@@ -15017,7 +15017,7 @@ property = [
 origin = 'water.final.registry.toml'
 [equation.source]
 key = 'none'
-locator = "scripts/eemt_smoke_test.py:294-297 and pinaleno/scripts/precompute_twi.sh:31; the value 0.001 is given without a source ('avoid division by zero')"
+locator = "scripts/eemt_smoke_test.py:299-302 and pinaleno/scripts/precompute_twi.sh:36; the value 0.001 is given without a source ('avoid division by zero')"
 verification = 'unsourced'
 [equation.lean]
 status = 'ported'
@@ -15088,13 +15088,13 @@ decision = 'SDR-016'
 related_decisions = [
   'SDR-012',
 ]
-source_notes = "Primary-read applies to the tool's source code and documentation, read at the mirror's master (not at the version a legacy image would have carried; no legacy image contains saga_cmd, so the version actually used is unknown; docker/grass72 built SAGA 3.0.0). The underlying papers (Boehner et al. 2002; Boehner & Selige 2006) were NOT read. Consequences for twi.sh, by reading the documented interface, not by execution: (1) line 20 passes -SLOPE slope_grid_rad.sgrd and -AREA catchment_grid.sgrd, which are output parameters of tool 15, so the D-infinity catchment area from line 17 is not used and both grids are overwritten; (2) line 23 then exports the overwritten slope grid (catchment-mean slope) as slope_rad.tif, the file reemt.sh reads for northness; (3) the exported twi.tif is the SAGA Wetness Index, not ln(a/tan beta). The standard index is tool 20 ('Topographic Wetness Index (TWI)', inputs SLOPE and AREA, option CONV). Reconciliation: re-read at caa91d47, AREA and SLOPE are declared PARAMETER_OUTPUT_OPTIONAL (SAGA_Wetness_Index.cpp:106-116) and the index uses tan(M_GET_MAX(Slope_Min, Slope + Slope_Off)) (:482); the max with SLOPE_MIN (default 0) was added to the latex (checker item, accepted). CROSS-FAMILY CONTRADICTION (checker item, accepted; to resolve at merge): terrain-horizon.registry.toml:200 states that slope_rad.tif from twi.sh is the ta_morphometry 0 estimator, whereas by the documented interface twi.sh:20 overwrites slope_grid_rad.sgrd with the SAGA catchment slope before line 23 exports it. Neither reading was executed (no saga_cmd in any image), and whether saga_cmd replaces an existing grid named as an optional output in the SAGA version of 2017 is not verified; the terrain row should cite this row and carry the same caveat."
+source_notes = "Primary-read applies to the tool's source code and documentation, read at the mirror's master (not at the version a legacy image would have carried; no legacy image contains saga_cmd, so the version actually used is unknown; docker/grass72 built SAGA 3.0.0). The underlying papers (Boehner et al. 2002; Boehner & Selige 2006) were NOT read. Consequences for twi.sh, by reading the documented interface, not by execution: (1) line 24 passes -SLOPE slope_grid_rad.sgrd and -AREA catchment_grid.sgrd, which are output parameters of tool 15, so the D-infinity catchment area from line 21 is not used and both grids are overwritten; (2) line 27 then exports the overwritten slope grid (catchment-mean slope) as slope_rad.tif, the file reemt.sh reads for northness; (3) the exported twi.tif is the SAGA Wetness Index, not ln(a/tan beta). The standard index is tool 20 ('Topographic Wetness Index (TWI)', inputs SLOPE and AREA, option CONV). Reconciliation: re-read at caa91d47, AREA and SLOPE are declared PARAMETER_OUTPUT_OPTIONAL (SAGA_Wetness_Index.cpp:106-116) and the index uses tan(M_GET_MAX(Slope_Min, Slope + Slope_Off)) (:482); the max with SLOPE_MIN (default 0) was added to the latex (checker item, accepted). CROSS-FAMILY CONTRADICTION (checker item, accepted; to resolve at merge): terrain-horizon.registry.toml:200 states that slope_rad.tif from twi.sh is the ta_morphometry 0 estimator, whereas by the documented interface twi.sh:24 overwrites slope_grid_rad.sgrd with the SAGA catchment slope before line 27 exports it. Neither reading was executed (no saga_cmd in any image), and whether saga_cmd replaces an existing grid named as an optional output in the SAGA version of 2017 is not verified; the terrain row should cite this row and carry the same caveat."
 inventory = [
   'math-code:twi.saga',
 ]
 legacy = [
-  'eemt/eemt/twi.sh:13-30',
-  'eemt/eemt/run-workflow:134-138, 144-145 (twi.tif, slope_rad.tif, aspect_rad.tif are inputs of every reemt rule; no rule produces them), :273 (twi.sh only checked for existence)',
+  'eemt/eemt/twi.sh:17-34',
+  'eemt/eemt/run-workflow:138-142, 148-149 (twi.tif, slope_rad.tif, aspect_rad.tif are inputs of every reemt rule; no rule produces them), :273 (twi.sh only checked for existence)',
 ]
 legacy_notes = "twi.sh cannot run in any current image: 'command -v saga_cmd' is empty in eemt:legacy-e7637f45c202 (executed), and the new conda environment has no SAGA."
 docs_locations = [
@@ -15194,12 +15194,12 @@ inventory = [
   'lean-audit:Topographic/TWI.lean',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:186, 188 (twi_median=median(twi); a_i = twi/twi_median)',
-  'scripts/eemt_smoke_test.py:623-628, 686-691 (np.nanmedian over valid cells; 1.0 if the median is 0)',
-  'scripts/seaz_eemt_streaming.py:277-282 (same)',
-  'pinaleno/scripts/eemt_pinaleno_year.py:101-106 (same)',
+  'eemt/eemt/reemt.sh:190, 192 (twi_median=median(twi); a_i = twi/twi_median)',
+  'scripts/eemt_smoke_test.py:628-633, 691-696 (np.nanmedian over valid cells; 1.0 if the median is 0)',
+  'scripts/seaz_eemt_streaming.py:282-287 (same)',
+  'pinaleno/scripts/eemt_pinaleno_year.py:106-111 (same)',
 ]
-legacy_notes = "reemt.sh: r.mapcalc median() is a per-cell function of its arguments (OSGeo/grass 8.5.0 lib/calc/xmedian.c:8-10, 47-97; r.mapcalc.md:378 'median(x, y[, z...]) Median value of those listed'), so median(twi) = twi and a_i = 1 wherever twi != 0 (S1; re-executed: a_i = 1, and NULL where twi = 0). In addition line 186 as written, without spaces around '=', is rejected by GRASS 8.3.2: 'ERROR: r.mapcalc: Sorry, <twi_median> is not a valid parameter', exit 1 (water-evidence/exp_guard2.log); under 'set -e' the script stops there. Python: a true spatial median, so sum(alpha)/N = mean/median. Producers that can put twi.tif on disk: 1.0285 for the smoke test's own numpy D8 TWI on mcn_10m (re-run at reconciliation; the earlier 1.092 was measured on a GRASS r.watershed -s stand-in, checker item accepted) and 1.056 for precompute_twi.sh as written. Sensitivities of variants no pipeline produces: 1.137 for pseudo-specific MFD, 1.479 for r.watershed tci. The Python a_i is computed on the unmasked array (nodata -9999 included) and masked later."
+legacy_notes = "reemt.sh: r.mapcalc median() is a per-cell function of its arguments (OSGeo/grass 8.5.0 lib/calc/xmedian.c:8-10, 47-97; r.mapcalc.md:378 'median(x, y[, z...]) Median value of those listed'), so median(twi) = twi and a_i = 1 wherever twi != 0 (S1; re-executed: a_i = 1, and NULL where twi = 0). In addition line 190 as written, without spaces around '=', is rejected by GRASS 8.3.2: 'ERROR: r.mapcalc: Sorry, <twi_median> is not a valid parameter', exit 1 (water-evidence/exp_guard2.log); under 'set -e' the script stops there. Python: a true spatial median, so sum(alpha)/N = mean/median. Producers that can put twi.tif on disk: 1.0285 for the smoke test's own numpy D8 TWI on mcn_10m (re-run at reconciliation; the earlier 1.092 was measured on a GRASS r.watershed -s stand-in, checker item accepted) and 1.056 for precompute_twi.sh as written. Sensitivities of variants no pipeline produces: 1.137 for pseudo-specific MFD, 1.479 for r.watershed tci. The Python a_i is computed on the unmasked array (nodata -9999 included) and masked later."
 docs_locations = [
   'docs/algorithms/topographic-analysis.md:81-98 (defines MCWI_i = TWI_i * P-bar / TWI-bar, a different quantity: water.mcwi_docs_scaled)',
   "docs/workflows/index.md:311-342 ('Following Rasmussen et al. (2014) Eq. 9-10'; 'Normalize by mean wetness index'; the computation is left as a placeholder)",
@@ -15303,10 +15303,10 @@ inventory = [
   'math-docs:topo.mcwi',
 ]
 legacy = [
-  'eemt/eemt/reemt.sh:193 (F = if(prcp > 0, a_i*P_eff, 0)), :215 (consumer)',
-  'scripts/eemt_smoke_test.py:636, 799',
-  'scripts/seaz_eemt_streaming.py:394',
-  'pinaleno/scripts/eemt_pinaleno_year.py:220',
+  'eemt/eemt/reemt.sh:197 (F = if(prcp > 0, a_i*P_eff, 0)), :219 (consumer)',
+  'scripts/eemt_smoke_test.py:641, 804',
+  'scripts/seaz_eemt_streaming.py:399',
+  'pinaleno/scripts/eemt_pinaleno_year.py:225',
 ]
 legacy_notes = "With reemt.sh's a_i = 1, F = P_eff. With the Python median weight, F is too large by the factor mean/median everywhere: 2.85 % for the smoke test's own numpy D8 TWI on mcn_10m (re-run at reconciliation) and 5.6 % for precompute_twi.sh as written; the 9.2 % given before was measured on a GRASS r.watershed -s stand-in (checker item, accepted)."
 docs_locations = [
@@ -15348,7 +15348,7 @@ unit_bridges = [
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
-existing_note = 'No declaration: the lean audit notes that F = a_i * P_eff (reemt.sh:193, 215) has no Lean counterpart.'
+existing_note = 'No declaration: the lean audit notes that F = a_i * P_eff (reemt.sh:197, 219) has no Lean counterpart.'
 legacy_refvec = [
   { kernel = 'EEMT.Legacy.Reemt.fGuarded', inputs = ['PPT_mm', 'alpha', 'P_eff_mm'], outputs = ['F_mm'], domain = { PPT_mm = [0.0, 2000.0], alpha = [0.0, 10.0], P_eff_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
 ]
@@ -15398,7 +15398,7 @@ inventory = [
   'lean-audit:Topographic/TWI.lean',
 ]
 legacy = [
-  'lean4-verification/generate_report.py:932',
+  'lean4-verification/generate_report.py:937',
 ]
 legacy_notes = 'No pipeline computes it.'
 docs_locations = [
@@ -15652,7 +15652,7 @@ inventory = [
   'math-code:lean.report_examples',
 ]
 legacy = [
-  "lean4-verification/generate_report.py:829-857 (quotes r.mapcalc lines such as 'snow = precip - rain' that exist in no script)",
+  "lean4-verification/generate_report.py:834-862 (quotes r.mapcalc lines such as 'snow = precip - rain' that exist in no script)",
 ]
 legacy_notes = 'Implemented nowhere: no rain_fraction, T_rain, T_snow or snow variable exists in any .py, .sh, .rs, .wgsl or .cu file (lean audit; grep repeated this session).'
 docs_locations = [
@@ -15791,7 +15791,7 @@ inventory = [
   'lean-audit:Climate/PrecipPartition.lean',
 ]
 legacy = [
-  'lean4-verification/generate_report.py:840-844, 1300',
+  'lean4-verification/generate_report.py:845-849, 1305',
 ]
 legacy_notes = 'Implemented nowhere.'
 docs_locations = [
@@ -16024,7 +16024,7 @@ inventory = [
   'math-code:twi.d8_numpy',
 ]
 legacy = [
-  'scripts/eemt_smoke_test.py:249-291 (called from :1105 for the shared twi.tif that seaz_eemt_streaming.py:541 and eemt_pinaleno_year.py:347 also read)',
+  'scripts/eemt_smoke_test.py:254-296 (called from :1110 for the shared twi.tif that seaz_eemt_streaming.py:546 and eemt_pinaleno_year.py:352 also read)',
 ]
 legacy_notes = 'Executed at reconciliation on sol/examples/mcn_10m.tif (logic copied verbatim into water.final.effects.py part B, eemt:legacy-e7637f45c202): 48,016 valid cells; 4,367 cells without a receiver; n ranges 1 to 86 with mean 3.41; the sum of n over the cells without a receiver is 48,016. GRASS r.watershed on the same DEM (water-evidence/exp_twi.log) reaches 12,439 (MFD) and 12,453 (SFD) because it routes through depressions.'
 docs_locations = []
@@ -16038,7 +16038,7 @@ property = [
 origin = 'water.final.registry.toml'
 [equation.source]
 key = 'none'
-locator = "scripts/eemt_smoke_test.py:249 (valid = dem > 0), :253-255 (offsets and distances 1 / 1.414), :258-259 (n starts at 1), :264 (cells sorted by descending elevation), :266-281 (receiver: max_slope = 0 and strict 'drop > max_slope'), :283-291 (accumulation in the same order)"
+locator = "scripts/eemt_smoke_test.py:254 (valid = dem > 0), :258-260 (offsets and distances 1 / 1.414), :263-264 (n starts at 1), :269 (cells sorted by descending elevation), :271-286 (receiver: max_slope = 0 and strict 'drop > max_slope'), :288-296 (accumulation in the same order)"
 verification = 'unsourced'
 [equation.lean]
 status = 'ported'
@@ -16202,10 +16202,10 @@ decision = 'SDR-016'
 related_decisions = [
   'SDR-011',
 ]
-source_notes = "Verified at reconciliation (checker items R5/D3, accepted with a correction): read_meta.py is Python 2 (print statements) and is called by no pipeline (grep: run-workflow:223 calls the parser method read_meta of parser.py, not this script). As committed, driver() calls read_meta() at :92 without the dem argument that def read_meta(dem) at :179 requires, so, by reading, it stops with a TypeError after merging twi.tif and before the warp; the warped twi_c.tif is therefore not produced by this code path, and the twi.tif that run-workflow:138 hands to reemt.sh could have been this unwarped merge. Not executed (no Python 2, no archives). The comment at :244-246 says the warp 'will alter the cell size and it will not be integer'."
+source_notes = "Verified at reconciliation (checker items R5/D3, accepted with a correction): read_meta.py is Python 2 (print statements) and is called by no pipeline (grep: run-workflow:227 calls the parser method read_meta of parser.py, not this script). As committed, driver() calls read_meta() at :97 without the dem argument that def read_meta(dem) at :184 requires, so, by reading, it stops with a TypeError after merging twi.tif and before the warp; the warped twi_c.tif is therefore not produced by this code path, and the twi.tif that run-workflow:142 hands to reemt.sh could have been this unwarped merge. Not executed (no Python 2, no archives). The comment at :249-251 says the warp 'will alter the cell size and it will not be integer'."
 inventory = []
 legacy = [
-  'eemt/eemt/read_meta.py:49-92, 179-283',
+  'eemt/eemt/read_meta.py:54-97, 184-288',
   'sol/sol/read_meta.py (identical file; diff is empty)',
 ]
 legacy_notes = 'The only legacy route to a D-infinity index, i.e. a precedent for SDR-016 option A1. If the warp is reached, a logarithmic index is resampled onto a grid with a non-integer cell size, which also changes N in Eq. 9.'
@@ -16217,7 +16217,7 @@ property = [
 origin = 'water.final.registry.toml'
 [equation.source]
 key = 'TauDEM'
-locator = "TauDEM wetness index = ln(D-infinity specific catchment area / D-infinity slope): recalled, not read, and the OpenTopography service of 2017 was not read either. Legacy use read in eemt/eemt/read_meta.py:49-56 ('Extracting archived DEMs from Open Topography', ['TWI.tar.gz', 'pitRemove.tar.gz']), :63-77 (commented merges of D-infinity catchment area scap*, flow angle angp*, slope slpp*), :84-87 ('Total Wetness Index': twip*.tif merged to twi.tif), :248-283 (gdalwarp -r bilinear to +proj=lcc +lat_1=25 +lat_2=60 +lat_0=42.5 +lon_0=-100 of pit.tif and twi.tif into *_c.tif)"
+locator = "TauDEM wetness index = ln(D-infinity specific catchment area / D-infinity slope): recalled, not read, and the OpenTopography service of 2017 was not read either. Legacy use read in eemt/eemt/read_meta.py:54-61 ('Extracting archived DEMs from Open Topography', ['TWI.tar.gz', 'pitRemove.tar.gz']), :68-82 (commented merges of D-infinity catchment area scap*, flow angle angp*, slope slpp*), :89-92 ('Total Wetness Index': twip*.tif merged to twi.tif), :253-288 (gdalwarp -r bilinear to +proj=lcc +lat_1=25 +lat_2=60 +lat_0=42.5 +lon_0=-100 of pit.tif and twi.tif into *_c.tif)"
 verification = 'recalled'
 [equation.lean]
 status = 'ported'
