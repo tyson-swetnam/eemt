@@ -13235,7 +13235,7 @@
     {
      "kind": "W",
      "lean": "EEMT.aeroResistanceLogLaw_wd",
-     "statement": "on the stated domain both log arguments exceed 1 and kappa^2 U_z > 0",
+     "statement": "on the stated domain both log arguments exceed 1 and kappa^2 U_z > 0, and aeroResistanceLogLaw * (kappa^2 U_z) = ln((z_m - d)/z_om) ln((z_h - d)/z_oh) (a true division)",
      "status": "proved"
     },
     {
@@ -13253,7 +13253,7 @@
     {
      "kind": "X",
      "lean": "EEMT.aeroResistanceLogLaw_printed_witness",
-     "statement": "printed-parameter witness: with z_m = z_h = 2, d = 2h/3, z_om = z_oh = 0.123 h the first log argument (2 - 2h/3)/(0.123 h) is <= 1 for h >= 2/(2/3 + 0.123) (= 2.5327 m) and <= 0 for h >= 3, so the printed parameterisation gives no positive resistance for those heights",
+     "statement": "printed-parameter witness on the kernel: with z_m = z_h = 2, d = 2h/3, z_om = z_oh = 0.123 h the domain condition z_om < z_m - d fails for every h >= h0 = 2/(2/3 + 0.123) (= 2.5327 m); since z_oh = z_om the two logs are equal, so aeroResistanceLogLaw is a square over kappa^2 U_z: it is 0 at h = h0 and > 0 again for h0 < h < 3, i.e. not decreasing in canopy height (the earlier wording, no positive resistance for h >= 2.5327, was wrong about the kernel)",
      "status": "proved"
     },
     {
@@ -13539,7 +13539,6 @@
      "EEMT.aeroResistanceOpenWater_strictMonoOn_zm",
      "EEMT.aeroResistanceOpenWater_calm",
      "EEMT.legacy_reemt_ra_divergence",
-     "EEMT.log_published_ratio_bounds",
      "EEMT.aeroResistance_published_values",
      "EEMT.legacy_python_ra_eq"
     ],
@@ -13559,7 +13558,7 @@
     {
      "kind": "W",
      "lean": "EEMT.aeroResistanceOpenWater_wd",
-     "statement": "for z_m > 0, z_0 > 0 the log argument is positive; for U_z >= 0 the denominator is >= 1",
+     "statement": "for z_m > 0, z_0 > 0 the log argument is positive; for U_z >= 0 the denominator is >= 1, and aeroResistanceOpenWater z_m z_0 U_z * (1 + 0.536 U_z) = 4.72 * (log (z_m/z_0))^2 (a true division)",
      "status": "proved"
     },
     {
@@ -13587,7 +13586,6 @@
      "kind": "X",
      "lean": "EEMT.legacy_reemt_ra_divergence",
      "lean_also": [
-      "EEMT.log_published_ratio_bounds",
       "EEMT.aeroResistance_published_values"
      ],
      "statement": "Legacy.Reemt.ra = 4.72 * (log (z_m/z_0) * 2)/(1 + 0.536 U) and, for z_m > z_0 > 0, aeroResistanceOpenWater = (log (z_m/z_0) / 2) * Legacy.Reemt.ra (exact; the factor is 3.643 at the coded parameters)",
@@ -14139,7 +14137,7 @@
     "theorems": [
      "EEMT.fao56ReferenceEt0_denoms_pos",
      "EEMT.fao56ReferenceEt0_nonneg",
-     "EEMT.fao56ReferenceEt0_coefficients"
+     "EEMT.fao56ReferenceEt0_eq_penmanMonteith"
     ],
     "unit_bridges": []
    },
@@ -14151,7 +14149,7 @@
     {
      "kind": "W",
      "lean": "EEMT.fao56ReferenceEt0_denoms_pos",
-     "statement": "T > -273, u_2 >= 0, Delta > 0, gamma > 0 make both denominators positive",
+     "statement": "T > -273, u_2 >= 0, Delta > 0, gamma > 0 make both denominators positive, and fao56ReferenceEt0 * (Delta + gamma (1 + 0.34 u_2)) = 0.408 Delta (R_n - G) + gamma (900/(T + 273)) u_2 (e_s - e_a) (true divisions)",
      "status": "proved"
     },
     {
@@ -14162,8 +14160,8 @@
     },
     {
      "kind": "E",
-     "lean": "EEMT.fao56ReferenceEt0_coefficients",
-     "statement": "coefficient provenance (rational arithmetic only): |0.622*86400/(1.01*0.287*208) - 900| < 9, |70/208 - 0.34| < 0.0035, |1/2.45 - 0.408| < 2e-4. No exact equality with penmanMonteith is claimed",
+     "lean": "EEMT.fao56ReferenceEt0_eq_penmanMonteith",
+     "statement": "for u_2 > 0, T > -273: fao56ReferenceEt0 = 0.408 * penmanMonteith Delta gamma (R_n - G) rho (e_s - e_a) (208/u_2) (0.34 * 208) with rho = gamma * 900 * 208 / (0.408 * 1013 * (T + 273)) (exact): Eq. 6 is Eq. 3 with r_a = 208/u_2 and r_s = 70.72 s m-1 (the 0.34 rounds 70/208 = 0.3365, so FAO-56 r_s = 70 is not exact); the arithmetic helper EEMT.fao56ReferenceEt0_coefficients bounds the rounding of 900, 0.34 and 0.408",
      "status": "proved"
     }
    ],
@@ -15273,7 +15271,7 @@
     {
      "kind": "W",
      "lean": "EEMT.hargreavesSamani_sqrt_wd",
-     "reason": "Real.sqrt is total on the reals, so 'well defined' is proved as sqrt(T_max - T_min)^2 = T_max - T_min for T_max >= T_min. The Float NaN for T_max < T_min is kept out of the vectors.",
+     "reason": "Real.sqrt is total on the reals, so 'well defined' is proved on the kernel: for T_max >= T_min, hargreavesSamani equals FAO-56 Eq. 52 with a number s >= 0, s * s = T_max - T_min (the true root). The Float NaN for T_max < T_min is kept out of the vectors.",
      "statement": "T_max >= T_min keeps the square-root argument non-negative",
      "status": "restated"
     },
@@ -15555,7 +15553,7 @@
     {
      "kind": "W",
      "lean": "EEMT.netLongwave_sqrt_wd",
-     "reason": "Real.sqrt is total on the reals (0 for negative arguments), so 'well defined' is proved as sqrt e_a * sqrt e_a = e_a for e_a >= 0. The Float NaN for e_a < 0 is kept out by the refvec domain.",
+     "reason": "Real.sqrt is total on the reals (0 for negative arguments), so 'well defined' is proved on the kernel: for e_a >= 0, netLongwaveFao T_max T_min e_a r equals the FAO-56 Eq. 39 product with a number s >= 0, s * s = e_a, in the humidity factor (the true root). The Float NaN for e_a < 0 is kept out by the refvec domain.",
      "statement": "0 <= e_a makes sqrt e_a well defined (no negative-argument sqrt)",
      "status": "restated"
     },
@@ -16702,7 +16700,7 @@
     {
      "kind": "W",
      "lean": "EEMT.penmanMonteith_denom_pos",
-     "statement": "r_a > 0, r_s >= 0, Delta > 0, gamma > 0 make both r_a and the denominator positive",
+     "statement": "r_a > 0, r_s >= 0, Delta > 0, gamma > 0 make both r_a and the denominator positive, and penmanMonteith * (Delta + gamma (1 + r_s/r_a)) = Delta A + rho_a c_p VPD / r_a (a true division)",
      "status": "proved"
     },
     {
@@ -16876,8 +16874,7 @@
      "EEMT.penmanOpenWater_mul_denom",
      "EEMT.penmanOpenWater_nonneg",
      "EEMT.penmanOpenWater_limits",
-     "EEMT.penmanOpenWater_coefficient_consistency",
-     "EEMT.log_published_ratio_bounds"
+     "EEMT.penmanOpenWater_eq_penmanMonteith"
     ],
     "unit_bridges": []
    },
@@ -16907,11 +16904,8 @@
     },
     {
      "kind": "E",
-     "lean": "EEMT.penmanOpenWater_coefficient_consistency",
-     "lean_also": [
-      "EEMT.log_published_ratio_bounds"
-     ],
-     "statement": "coefficient consistency (rational arithmetic): |1.2 * 1.013e-3 * 86400 / (4.72 * L^2) / (6.43 * 0.0665) - 1| < 0.03 where L is a rational enclosure of log(2/0.00137) in [7.2860, 7.2862]",
+     "lean": "EEMT.penmanOpenWater_eq_penmanMonteith",
+     "statement": "penmanOpenWater Delta gamma R U_2 D = penmanMonteith Delta gamma (2.45 R) rho D (aeroResistanceOpenWater 2 0.00137 U_2) 0 / 2.45 with rho * 1013 = gamma * 6.43 * 4.72 * (log (2/0.00137))^2 (exact, for U_2 >= 0): the Shuttleworth wind function is the approved r_a with that rho_a c_p; the arithmetic helper EEMT.penmanOpenWater_coefficient_consistency shows the implied rho_a c_p is within 3 % of 1.2 * 1.013e-3 * 86400 at gamma = 0.0665",
      "status": "proved"
     }
    ],

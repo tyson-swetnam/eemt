@@ -19,8 +19,13 @@ Compiler-generated declarations (recursors, `noConfusion`, structure projections
 
 Exits 1, after writing the JSON, if any declaration depends on `sorryAx` or on an axiom outside
 {`propext`, `Classical.choice`, `Quot.sound`} (so also `Lean.ofReduceBool`, `Lean.trustCompiler`
-and project axioms), if the project declares an axiom, if a theorem's statement is `True`, or if a
-theorem's conclusion is literally one of its hypotheses. Output is sorted and has no timestamps.
+and project axioms), if the project declares an axiom, if a theorem's statement is `True`, if a
+theorem's conclusion is literally one of its hypotheses, or if a counted theorem (kind `theorem`,
+`unit-bridge` or `divergence`) mentions no project definition: its statement uses no constant
+that is declared in a module under the audited roots and is not itself a theorem (design §8,
+"a theorem mentioning no project definition"). Such a statement stays true whatever the kernels
+say, so it is not a property of any formula; arithmetic lemmas belong under `@[eemt_helper]`.
+Output is sorted and has no timestamps.
 -/
 open Lean Meta
 
@@ -65,6 +70,15 @@ def vacuity (ty : Expr) : MetaM (Option String) := do
       if hty.consumeMData == concl.consumeMData then return some "conclusion is a hypothesis"
     return none
 
+/-- `true` when `ty` uses a constant declared in a module under `roots` that is not a theorem
+(a kernel, a legacy transcription, a unit or dimension, ...). -/
+def mentionsProjectDef (env : Environment) (roots : List Name) (ty : Expr) : Bool :=
+  ty.getUsedConstants.any fun c =>
+    match env.getModuleIdxFor? c, env.find? c with
+    | some idx, some ci =>
+      roots.contains (env.header.moduleNames[idx.toNat]!).getRoot && !(ci matches .thmInfo _)
+    | _, _ => false
+
 def statusOf (r : Row) : String :=
   if r.axioms.contains ``sorryAx then "sorry"
   else if r.kind == "axiom" || r.axioms.any (fun a => !allowedAxioms.contains a) then
@@ -104,6 +118,9 @@ unsafe def main (args : List String) : IO UInt32 := do
         | _ => "def"
       let axs := (← collectAxioms n).qsort Name.lt
       let vac ← if ci matches .thmInfo _ then vacuity ci.type else pure none
+      let vac := if vac.isNone && (kind == "theorem" || kind == "unit-bridge" ||
+          kind == "divergence") && !mentionsProjectDef env rootNames ci.type then
+        some "mentions no project definition" else vac
       rows := rows.push { name := n, mod := m, kind, axioms := axs, vacuous := vac }
     return rows
   let (rows, _) ← (act.run' {} {}).toIO { fileName := "<audit>", fileMap := default } { env }
@@ -136,7 +153,7 @@ unsafe def main (args : List String) : IO UInt32 := do
   for r in bad do
     IO.eprintln s!"VIOLATION {r.kind} {r.name}: {statusOf r} {r.axioms} {r.vacuous}"
   if bad.isEmpty then
-    IO.println "audit: OK - no sorryAx, no non-standard axioms, no vacuous theorems"
+    IO.println "audit: OK - no sorryAx, no non-standard axioms, no vacuous theorems, every counted theorem mentions a project definition"
     return 0
   else
     IO.eprintln s!"audit: FAILED - {bad.size} declaration(s) violate the policy"

@@ -71,10 +71,11 @@ theorem canopyHeightFromLai_docs_disagree {lai : ℝ} (hl : 0 < lai) :
 
 /-! ## `pet.hargreaves_samani` (documented only) -/
 
-/-- W: for `T_max ≥ T_min` the square root is the true square root. -/
-theorem hargreavesSamani_sqrt_wd {Tx Tn : ℝ} (h : Tn ≤ Tx) :
-    Real.sqrt (Tx - Tn) * Real.sqrt (Tx - Tn) = Tx - Tn :=
-  Real.mul_self_sqrt (by linarith)
+/-- W: for `T_max ≥ T_min` the kernel uses the true square root: it is FAO-56 Eq. 52 with a number
+`s ≥ 0`, `s · s = T_max - T_min`. -/
+theorem hargreavesSamani_sqrt_wd {Tm Tx Tn Ra : ℝ} (h : Tn ≤ Tx) :
+    ∃ s : ℝ, 0 ≤ s ∧ s * s = Tx - Tn ∧ hargreavesSamani Tm Tx Tn Ra = 0.0023 * (Tm + 17.8) * s * Ra :=
+  ⟨Real.sqrt (Tx - Tn), Real.sqrt_nonneg _, Real.mul_self_sqrt (by linarith), rfl⟩
 
 /-- B: `T_mean ≥ -17.8`, `R_a ≥ 0` give `ET_o ≥ 0` (any `T_max`, `T_min`: `Real.sqrt ≥ 0`). -/
 theorem hargreavesSamani_nonneg {Tm Tx Tn Ra : ℝ} (hT : -17.8 ≤ Tm) (hRa : 0 ≤ Ra) :

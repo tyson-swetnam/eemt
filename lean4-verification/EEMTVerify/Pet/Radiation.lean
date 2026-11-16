@@ -43,9 +43,12 @@ theorem netShortwave_zero_albedo (S : ℝ) : netShortwave S 0 = S := by
 
 /-! ## `pet.net_longwave_fao56` -/
 
-/-- W: for `e_a ≥ 0` the square root is the true square root (`√e_a · √e_a = e_a`). -/
-theorem netLongwave_sqrt_wd {ea : ℝ} (hea : 0 ≤ ea) : Real.sqrt ea * Real.sqrt ea = ea :=
-  Real.mul_self_sqrt hea
+/-- W: for `e_a ≥ 0` the kernel uses the true square root: it is the FAO-56 Eq. 39 product with a
+number `s ≥ 0`, `s · s = e_a`, in the humidity factor. -/
+theorem netLongwave_sqrt_wd {a b ea r : ℝ} (hea : 0 ≤ ea) :
+    ∃ s : ℝ, 0 ≤ s ∧ s * s = ea ∧
+      netLongwaveFao a b ea r = netLongwaveTempTerm a b * (0.34 - 0.14 * s) * netLongwaveCloudTerm r :=
+  ⟨Real.sqrt ea, Real.sqrt_nonneg _, Real.mul_self_sqrt hea, rfl⟩
 
 private theorem humidity_pos {ea : ℝ} (he1 : ea < (0.34 / 0.14) ^ 2) :
     0 < netLongwaveHumidityTerm ea := by

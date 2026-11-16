@@ -40,8 +40,9 @@ open Real
   norm_num at this ⊢
   linarith
 
-/-- `7.2860 < ln(2 / 0.00137) < 7.2862` (from `e` to nine digits and a six-term Taylor bound). -/
-theorem log_published_ratio_bounds :
+/-- `7.2860 < ln(2 / 0.00137) < 7.2862` (from `e` to nine digits and a six-term Taylor bound).
+Arithmetic only (no kernel), so a helper: the properties cite theorems that use it. -/
+@[eemt_helper] theorem log_published_ratio_bounds :
     7.2860 < Real.log (2 / 0.00137) ∧ Real.log (2 / 0.00137) < 7.2862 := by
   have e1l := Real.exp_one_gt_d9
   have e1u := Real.exp_one_lt_d9
@@ -68,12 +69,15 @@ theorem log_published_ratio_bounds :
 
 /-! ## `pet.aero_resistance_open_water` (SDR-008b A) -/
 
-/-- W: positive heights give a positive log argument; `U_z ≥ 0` gives a denominator `≥ 1`. -/
+/-- W: positive heights give a positive log argument; `U_z ≥ 0` gives a denominator `≥ 1`, and
+the kernel times that denominator is its numerator `4.72 (ln(z_m/z_0))²` (a true division). -/
 theorem aeroResistanceOpenWater_wd {zm z0 U : ℝ} (hzm : 0 < zm) (hz0 : 0 < z0) (hU : 0 ≤ U) :
-    0 < zm / z0 ∧ 1 ≤ 1 + 0.536 * U := by
-  constructor
-  · positivity
-  · nlinarith
+    0 < zm / z0 ∧ 1 ≤ 1 + 0.536 * U ∧
+      aeroResistanceOpenWater zm z0 U * (1 + 0.536 * U) = 4.72 * Real.log (zm / z0) ^ 2 := by
+  have hd : (0 : ℝ) < 1 + 536 / 1000 * U := by positivity
+  refine ⟨by positivity, by nlinarith, ?_⟩
+  rw [aeroResistanceOpenWater_real, show (0.536 : ℝ) = 536 / 1000 by norm_num,
+    show (4.72 : ℝ) = 472 / 100 by norm_num, div_mul_cancel₀ _ hd.ne']
 
 private theorem log_ratio_pos {zm z0 : ℝ} (hz0 : 0 < z0) (h : z0 < zm) : 0 < Real.log (zm / z0) :=
   Real.log_pos (by rw [lt_div_iff₀ hz0]; linarith)
@@ -163,13 +167,18 @@ value 18.69 s m⁻¹ (to the stated digits). -/
 
 /-! ## `pet.aero_resistance_log_law` (EEMT_TOPO-VEG, experimental) -/
 
-/-- W: on the domain both log arguments exceed 1 and `κ² U_z > 0`. -/
+/-- W: on the domain both log arguments exceed 1, `κ² U_z > 0`, and the kernel times `κ² U_z`
+is the product of the two logarithms (a true division). -/
 theorem aeroResistanceLogLaw_wd {zm zh d zom zoh U : ℝ} (h1 : 0 < zom) (h2 : zom < zm - d)
     (h3 : 0 < zoh) (h4 : zoh < zh - d) (hU : 0 < U) :
-    1 < (zm - d) / zom ∧ 1 < (zh - d) / zoh ∧ 0 < 0.41 * 0.41 * U := by
-  refine ⟨?_, ?_, by positivity⟩
+    1 < (zm - d) / zom ∧ 1 < (zh - d) / zoh ∧ 0 < 0.41 * 0.41 * U ∧
+      aeroResistanceLogLaw zm zh d zom zoh U * (0.41 * 0.41 * U) =
+        Real.log ((zm - d) / zom) * Real.log ((zh - d) / zoh) := by
+  have hk : (0 : ℝ) < 0.41 * 0.41 * U := by positivity
+  refine ⟨?_, ?_, hk, ?_⟩
   · rw [lt_div_iff₀ h1]; linarith
   · rw [lt_div_iff₀ h3]; linarith
+  · rw [aeroResistanceLogLaw_real']; exact div_mul_cancel₀ _ hk.ne'
 
 /-- B: positive on the domain. -/
 theorem aeroResistanceLogLaw_pos {zm zh d zom zoh U : ℝ} (h1 : 0 < zom) (h2 : zom < zm - d)
@@ -192,21 +201,36 @@ theorem aeroResistanceLogLaw_strictAntiOn_U {zm zh d zom zoh : ℝ} (h1 : 0 < zo
   simp only [aeroResistanceLogLaw_real]
   apply div_lt_div_of_pos_left (by positivity) (by positivity) (by nlinarith)
 
-/-- X (SDR-050): with the printed parameters `z_m = z_h = 2`, `d = 2h/3`, `z_om = 0.123 h`, the
-first log argument is at most 1 for `h ≥ 2/(2/3 + 0.123)` (2.5327 m) and at most 0 for `h ≥ 3`:
-no positive resistance for those canopy heights. -/
-@[eemt_divergence] theorem aeroResistanceLogLaw_printed_witness {h : ℝ} (hh : 0 < h) :
-    (2 / (2 / 3 + 0.123) ≤ h → (2 - 2 * h / 3) / (0.123 * h) ≤ 1) ∧
-      (3 ≤ h → (2 - 2 * h / 3) / (0.123 * h) ≤ 0) := by
-  have hd : 0 < 0.123 * h := by positivity
-  constructor
-  · intro hge
-    rw [div_le_iff₀ hd]
-    rw [div_le_iff₀ (by norm_num)] at hge
-    linarith
-  · intro hge
-    apply div_nonpos_of_nonpos_of_nonneg _ hd.le
-    linarith
+/-- X (SDR-050): the printed parameters `z_m = z_h = 2`, `d = 2h/3`, `z_om = z_oh = 0.123 h` put
+the kernel outside its domain (`z_om < z_m - d` fails) for every `h ≥ h₀ = 2/(2/3 + 0.123)`
+(2.5327 m). Because `z_oh = z_om` the two logarithms are equal, so the kernel is their square
+over `κ² U` and never negative: it is 0 at `h₀` (zero resistance) and positive again for
+`h₀ < h < 3`, so the resistance is not decreasing in canopy height. (For `h ≥ 3` the argument is
+`≤ 0`; `Real.log` takes `|x|`, the Float `log` gives NaN or `-inf`.) -/
+@[eemt_divergence] theorem aeroResistanceLogLaw_printed_witness {U : ℝ} (hU : 0 < U) :
+    (∀ h : ℝ, 2 / (2 / 3 + 0.123) ≤ h → ¬ (0.123 * h < 2 - 2 * h / 3)) ∧
+      aeroResistanceLogLaw 2 2 (2 * (2 / (2 / 3 + 0.123)) / 3) (0.123 * (2 / (2 / 3 + 0.123)))
+        (0.123 * (2 / (2 / 3 + 0.123))) U = 0 ∧
+      ∀ h : ℝ, 2 / (2 / 3 + 0.123) < h → h < 3 →
+        0 < aeroResistanceLogLaw 2 2 (2 * h / 3) (0.123 * h) (0.123 * h) U := by
+  have hh0 : (0 : ℝ) < 2 / (2 / 3 + 0.123) := by norm_num
+  refine ⟨fun h hge => ?_, ?_, fun h hgt hlt3 => ?_⟩
+  · rw [div_le_iff₀ (by norm_num)] at hge
+    intro hc; linarith
+  · rw [aeroResistanceLogLaw_real]
+    have h1 : (2 - 2 * (2 / (2 / 3 + 0.123)) / 3) / (0.123 * (2 / (2 / 3 + 0.123))) = (1 : ℝ) := by
+      norm_num
+    rw [h1, Real.log_one]; simp
+  · have hpos : 0 < h := lt_trans hh0 hgt
+    have hd : 0 < 0.123 * h := by positivity
+    have hn : 0 < 2 - 2 * h / 3 := by linarith
+    have hx1 : (2 - 2 * h / 3) / (0.123 * h) < 1 := by
+      rw [div_lt_one hd]
+      rw [div_lt_iff₀ (by norm_num)] at hgt
+      linarith
+    have hl : Real.log ((2 - 2 * h / 3) / (0.123 * h)) < 0 := Real.log_neg (div_pos hn hd) hx1
+    rw [aeroResistanceLogLaw_real]
+    exact div_pos (mul_pos_of_neg_of_neg hl hl) (by positivity)
 
 /-- SDR-050 A: with the measurement heights 2 m above the canopy (`z_m = z_h = h + 2`) the
 resistance is defined and positive for every canopy height `h > 0`. -/

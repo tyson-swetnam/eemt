@@ -228,9 +228,10 @@ theorem penmanOpenWater_limits (D g R U Dv : ℝ) :
   · rw [penmanOpenWater_real]; ring
   · rw [penmanOpenWater_real]; norm_num
 
-/-- E: coefficient consistency of the resistance form and the Shuttleworth wind function:
-`|1.2 · 1.013e-3 · 86400 / (4.72 ln²(2/0.00137)) / (6.43 · 0.0665) - 1| < 0.03`. -/
-theorem penmanOpenWater_coefficient_consistency :
+/-- Coefficient consistency of the resistance form and the Shuttleworth wind function:
+`|1.2 · 1.013e-3 · 86400 / (4.72 ln²(2/0.00137)) / (6.43 · 0.0665) - 1| < 0.03`. Arithmetic on
+literals (no kernel), so a helper; the E property is `penmanOpenWater_eq_penmanMonteith`. -/
+@[eemt_helper] theorem penmanOpenWater_coefficient_consistency :
     |1.2 * 1.013e-3 * 86400 / (4.72 * Real.log (2 / 0.00137) ^ 2) / (6.43 * 0.0665) - 1| < 0.03 := by
   obtain ⟨h1, h2⟩ := log_published_ratio_bounds
   set L := Real.log (2 / 0.00137)
@@ -245,6 +246,35 @@ theorem penmanOpenWater_coefficient_consistency :
   constructor
   · rw [lt_sub_iff_add_lt, lt_div_iff₀ hL2]; norm_num at hsq2 ⊢; nlinarith
   · rw [sub_lt_iff_lt_add, div_lt_iff₀ hL2]; norm_num at hsq1 ⊢; nlinarith
+
+/-- E: the Shuttleworth open-water form is `penmanMonteith` with `r_s = 0`, the approved open-water
+resistance `r_a = aeroResistanceOpenWater 2 0.00137 U₂` and `R_n - G = λ R`, divided by `λ = 2.45`,
+when `ρ_a c_p` is the value the wind function implies, `γ · 6.43 · 4.72 ln²(2/0.00137)` (per day
+and kPa; `ρ_a = that / 1013`). The helper `penmanOpenWater_coefficient_consistency` shows that
+value is within 3 % of `1.2 · 1.013e-3 · 86400` at `γ = 0.0665`. -/
+theorem penmanOpenWater_eq_penmanMonteith {D g R U Dv : ℝ} (hU : 0 ≤ U) :
+    penmanOpenWater D g R U Dv =
+      penmanMonteith D g (2.45 * R) (g * 6.43 * (4.72 * Real.log (2 / 0.00137) ^ 2) / 1013) Dv
+        (aeroResistanceOpenWater 2 0.00137 U) 0 / 2.45 := by
+  obtain ⟨h1, -⟩ := log_published_ratio_bounds
+  have hd : (1 : ℝ) + 536 / 1000 * U ≠ 0 := by positivity
+  rw [penmanOpenWater_real, penmanMonteith_real, aeroResistanceOpenWater_real]
+  set L := Real.log (2 / 0.00137)
+  have hL : L ≠ 0 := by
+    have : (0 : ℝ) < L := by linarith
+    exact this.ne'
+  have key : g * 6.43 * (4.72 * L ^ 2) / 1013 * 1013 * Dv / (472 / 100 * L ^ 2 / (1 + 536 / 1000 * U)) =
+      g * (643 / 100) * (1 + 536 / 1000 * U) * Dv := by
+    field_simp
+    norm_num
+    ring
+  rw [key]
+  simp only [zero_div, add_zero]
+  rcases eq_or_ne (D + g) 0 with h | h
+  · simp [h]
+  · field_simp
+    norm_num
+    ring
 
 /-! ## `pet.priestley_taylor` (documented only) -/
 
@@ -289,10 +319,16 @@ theorem priestleyTaylor_strictAntiOn_gamma {a D A : ℝ} (ha : 0 < a) (hD : 0 < 
 
 /-! ## `pet.penman_monteith` (EEMT_TOPO-VEG, experimental per SDR-050) -/
 
-/-- W: `r_a > 0`, `r_s ≥ 0`, `Δ > 0`, `γ > 0` make the denominator positive. -/
-theorem penmanMonteith_denom_pos {D g ra rs : ℝ} (hra : 0 < ra) (hrs : 0 ≤ rs) (hD : 0 < D)
-    (hg : 0 < g) : 0 < D + g * (1 + rs / ra) := by
-  positivity
+/-- W: `r_a > 0`, `r_s ≥ 0`, `Δ > 0`, `γ > 0` make the denominator positive, and the kernel times
+it is the numerator `Δ A + ρ_a c_p VPD / r_a` (a true division). -/
+theorem penmanMonteith_denom_pos {D g A rho v ra rs : ℝ} (hra : 0 < ra) (hrs : 0 ≤ rs)
+    (hD : 0 < D) (hg : 0 < g) :
+    0 < D + g * (1 + rs / ra) ∧
+      penmanMonteith D g A rho v ra rs * (D + g * (1 + rs / ra)) = D * A + rho * 1013 * v / ra := by
+  have hpos : 0 < D + g * (1 + rs / ra) := by positivity
+  refine ⟨hpos, ?_⟩
+  rw [penmanMonteith_real]
+  exact div_mul_cancel₀ _ hpos.ne'
 
 /-- B: `R_n - G ≥ 0`, VPD `≥ 0`, `ρ_a ≥ 0` give `λET ≥ 0` (on the W domain). -/
 theorem penmanMonteith_nonneg {D g A rho v ra rs : ℝ} (hA : 0 ≤ A) (hv : 0 ≤ v) (hrho : 0 ≤ rho)
@@ -318,12 +354,18 @@ theorem penmanMonteith_rs_zero (D g A rho v ra : ℝ) :
 
 /-! ## `pet.fao56_reference_et0` (documented only) -/
 
-/-- W: `T > -273`, `u₂ ≥ 0`, `Δ > 0`, `γ > 0` make both denominators positive. -/
-theorem fao56ReferenceEt0_denoms_pos {D g T u : ℝ} (hT : -273 < T) (hu : 0 ≤ u) (hD : 0 < D)
-    (hg : 0 < g) : 0 < T + 273 ∧ 0 < D + g * (1 + 0.34 * u) := by
-  constructor
-  · linarith
-  · positivity
+/-- W: `T > -273`, `u₂ ≥ 0`, `Δ > 0`, `γ > 0` make both denominators positive, and the kernel
+times the outer denominator is its numerator (true divisions). -/
+theorem fao56ReferenceEt0_denoms_pos {D g R T u v : ℝ} (hT : -273 < T) (hu : 0 ≤ u) (hD : 0 < D)
+    (hg : 0 < g) :
+    0 < T + 273 ∧ 0 < D + g * (1 + 0.34 * u) ∧
+      fao56ReferenceEt0 D g R T u v * (D + g * (1 + 0.34 * u)) =
+        0.408 * D * R + g * (900 / (T + 273)) * u * v := by
+  have hpos : (0 : ℝ) < D + g * (1 + 34 / 100 * u) := by positivity
+  refine ⟨by linarith, by positivity, ?_⟩
+  rw [fao56ReferenceEt0_real, show (0.34 : ℝ) = 34 / 100 by norm_num,
+    show (0.408 : ℝ) = 408 / 1000 by norm_num]
+  exact div_mul_cancel₀ _ hpos.ne'
 
 /-- B: with `R_n - G ≥ 0` and `e_s - e_a ≥ 0` (on the W domain) `ET_o ≥ 0`. -/
 theorem fao56ReferenceEt0_nonneg {D g R T u v : ℝ} (hR : 0 ≤ R) (hv : 0 ≤ v) (hT : -273 < T)
@@ -331,12 +373,34 @@ theorem fao56ReferenceEt0_nonneg {D g R T u v : ℝ} (hR : 0 ≤ R) (hv : 0 ≤ 
   have : 0 < T + 273 := by linarith
   rw [fao56ReferenceEt0_real]; positivity
 
-/-- E: provenance of the rounded coefficients (rational arithmetic): 900 for
+/-- Provenance of the rounded coefficients (rational arithmetic): 900 for
 `0.622 · 86400 / (1.01 · 0.287 · 208)` (= 891.3), 0.34 for `70/208` (= 0.3365) and 0.408 for
-`1/2.45`. No exact equality with `penmanMonteith` is claimed. -/
-theorem fao56ReferenceEt0_coefficients :
+`1/2.45`. Arithmetic on literals (no kernel), so a helper; the E property is
+`fao56ReferenceEt0_eq_penmanMonteith`. -/
+@[eemt_helper] theorem fao56ReferenceEt0_coefficients :
     |0.622 * 86400 / (1.01 * 0.287 * 208) - 900| < (9 : ℝ) ∧ |70 / 208 - 0.34| < (0.0035 : ℝ) ∧
       |1 / 2.45 - 0.408| < (2e-4 : ℝ) := by
   refine ⟨?_, ?_, ?_⟩ <;> rw [abs_lt] <;> constructor <;> norm_num
+
+/-- E: FAO-56 Eq. 6 is `penmanMonteith` (FAO-56 Eq. 3) scaled by 0.408, with the reference
+resistances `r_a = 208/u₂` and `r_s = 0.34 · 208` (70.72 s m⁻¹: Eq. 6 rounds `r_s/r_a = 70 u₂/208 =
+0.3365 u₂` up to `0.34 u₂`), and `ρ_a` chosen so that `ρ_a c_p / r_a` is the wind term
+`γ 900/(T + 273) u₂ / 0.408`. An exact identity between two distinct definitions; the helper
+`fao56ReferenceEt0_coefficients` bounds the rounding of 900, 0.34 and 0.408. -/
+theorem fao56ReferenceEt0_eq_penmanMonteith {D g R T u v : ℝ} (hu : 0 < u) (hT : -273 < T) :
+    fao56ReferenceEt0 D g R T u v =
+      0.408 * penmanMonteith D g R (g * 900 * 208 / (0.408 * 1013 * (T + 273))) v (208 / u)
+        (0.34 * 208) := by
+  have hT' : T + 273 ≠ 0 := by linarith
+  have hu' : u ≠ 0 := hu.ne'
+  rw [fao56ReferenceEt0_real, penmanMonteith_real]
+  simp only [show (0.408 : ℝ) = 408 / 1000 by norm_num, show (0.34 : ℝ) = 34 / 100 by norm_num]
+  have hden : D + g * (1 + 34 / 100 * 208 / (208 / u)) = D + g * (1 + 34 / 100 * u) := by
+    field_simp
+  have hnum : D * R + g * 900 * 208 / (408 / 1000 * 1013 * (T + 273)) * 1013 * v / (208 / u) =
+      (408 / 1000 * D * R + g * (900 / (T + 273)) * u * v) / (408 / 1000) := by
+    field_simp
+  rw [hden, hnum]
+  field_simp
 
 end EEMT

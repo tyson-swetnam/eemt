@@ -207,8 +207,9 @@ theorem hamonDaily_eq_hamon1963 {D e T : ℝ} (he : 0 ≤ e) (hT : 0 ≤ T) :
   · subst h0; simp
   · rw [ite_eq_left hpos]; field_simp; norm_num; ring
 
-/-- E (the factor): for `T ≥ 0`, `0.99952 < c(T) ≤ 0.999886`, so the two forms agree to 0.05 %. -/
-theorem hamonDaily_hamon1963_factor_bounds {T : ℝ} (hT : 0 ≤ T) :
+/-- The factor of `hamonDaily_eq_hamon1963`: for `T ≥ 0`, `0.99952 < c(T) ≤ 0.999886` (arithmetic,
+no kernel, so a helper). -/
+@[eemt_helper] theorem hamon_factor_bounds {T : ℝ} (hT : 0 ≤ T) :
     0.99952 < (29.8 * 12 / (0.1651 * 216.7 * 10)) * ((T + 273.3) / (T + 273.2)) ∧
       (29.8 * 12 / (0.1651 * 216.7 * 10)) * ((T + 273.3) / (T + 273.2)) ≤ 0.999886 := by
   rw [c2732, c2733]
@@ -221,6 +222,22 @@ theorem hamonDaily_hamon1963_factor_bounds {T : ℝ} (hT : 0 ≤ T) :
   · rw [mul_div_assoc', div_le_iff₀ (by positivity)]
     norm_num
     nlinarith
+
+/-- E (the factor on the kernels): for `D ≥ 0`, `e ≥ 0`, `T ≥ 0` the legacy linear kernel lies
+between 0.99952 and 0.999886 times Hamon (1963) with `K = 1` and `e_mb = 10 e`: the two forms
+agree to 0.05 %. -/
+theorem hamonDaily_hamon1963_factor_bounds {D e T : ℝ} (hD : 0 ≤ D) (he : 0 ≤ e) (hT : 0 ≤ T) :
+    0.99952 * hamon1963 D (satVapourDensity (10 * e) T) 1 ≤ hamonDaily D e T ∧
+      hamonDaily D e T ≤ 0.999886 * hamon1963 D (satVapourDensity (10 * e) T) 1 := by
+  rw [hamonDaily_eq_hamon1963 he hT]
+  have hb := hamon_factor_bounds hT
+  have hr : 0 ≤ satVapourDensity (10 * e) T := by
+    rw [satVapourDensity_real]
+    have : (0 : ℝ) < T + 2733 / 10 := by linarith
+    positivity
+  have h0 : 0 ≤ hamon1963 D (satVapourDensity (10 * e) T) 1 :=
+    hamon1963_nonneg hD hr (by norm_num)
+  constructor <;> nlinarith [hb.1, hb.2]
 
 /-! ## `pet.hamon_1961_haith_shoemaker` (SDR-007 B) -/
 
