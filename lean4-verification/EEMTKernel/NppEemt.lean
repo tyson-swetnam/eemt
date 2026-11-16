@@ -12,16 +12,40 @@ per period, temperatures in °C, water amounts in kg m⁻² (= mm of water).
 The `Elem` class has no `min`/`max`: `NppEemt.fmax`/`NppEemt.fmin` are written with one `if`
 each (proved equal to `max`/`min` over ℝ in `EEMTVerify.NppEemt.Common`). Period records are
 tuples; list kernels are left folds (`NppEemt.sumL`).
+
+## Float and NaN (nodata): recorded, not yet decided
+
+Over `Float` a comparison with NaN is false, so every `if a < b` branch takes its `else` side
+when an operand is NaN. The kernels below therefore do NOT propagate NaN through `fmax`,
+`fmin` or a branch: they substitute a finite value (the floor, `0`, or the other branch).
+Observed in `eemt-work/lean:v4.35.0` (`lake env lean --run` probe, 2026-11-15):
+`nppTopo(NaN, 0) = nppTopo(0, NaN) = 100`; `deltaT(NaN) = 0`;
+`ePptTradMonth(NaN, 10, 15) = ePptTradMonth(50, NaN, 15) = ePptTradMonth(50, 10, NaN) = 0`;
+`nppTradMonth(15, NaN, 10, 31) = nppTradMonth(15, 50, NaN, 31) = 0` (so a period with NaN PPT
+or PET adds 0 to `nppTradAnnual` and `eemtTradAnnualMJ`); `regimeLow(NaN) = 0` (classified
+"not low"); `nppMiami(NaN, 800) = nppPrecip 800 = 1236.302798` but `nppMiami(15, NaN) = NaN`.
+Kernels without a branch (`nppTemp`, `nppPrecip`, `eBio`, `ePpt`, `eemtMJ`, `nppCanopy`,
+`fBio`, …) return NaN for a NaN input. NumPy consumers using `np.maximum`/`np.minimum`
+(which propagate NaN) therefore differ from these kernels on nodata cells. Over ℝ there is no
+NaN, so no theorem covers this. The proposed nodata policy SDR-070 option A ("a non-finite
+input gives NaN for that cell, and kernels never substitute a value") would change this
+behaviour; nothing is changed before the owner decides. NaN never reaches the reference
+vectors: `lake exe refvec` rejects an input outside the registry domain, and `lo ≤ NaN` is
+false.
 -/
 namespace EEMT
 variable {α : Type} [Elem α]
 
 namespace NppEemt
 
-/-- `max a b`: `b` when `a < b`, otherwise `a`. -/
+/-- `max a b`: `b` when `a < b`, otherwise `a`.
+Float: `fmax NaN b = NaN` but `fmax a NaN = a` (NaN propagates only from the first argument;
+see the module note and SDR-070). -/
 def fmax (a b : α) : α := if a < b then b else a
 
-/-- `min a b`: `a` when `a < b`, otherwise `b`. -/
+/-- `min a b`: `a` when `a < b`, otherwise `b`.
+Float: `fmin NaN b = b` but `fmin a NaN = NaN` (NaN propagates only from the second argument;
+see the module note and SDR-070). -/
 def fmin (a b : α) : α := if a < b then a else b
 
 /-- Left-fold sum of a list (house rule: sums are left folds). -/
@@ -43,24 +67,31 @@ def nppPrecip (P : α) : α :=
   3000.0 * (1.0 - Elem.exp (-(0.000664 * P)))
 
 /-- `npp_eemt.lieth_miami_min`: the Miami model `min(NPP_T(T), NPP_P(P))` on annual means
-(SDR-055 A: not used by any pipeline). -/
+(SDR-055 A: not used by any pipeline).
+Float: asymmetric on NaN (through `fmin`): `nppMiami NaN P = nppPrecip P` (finite), while
+`nppMiami T NaN = NaN` (SDR-070, not yet decided). -/
 def nppMiami (T P : α) : α :=
   fmin (nppTemp T) (nppPrecip P)
 
 /-- One period of `npp_eemt.npp_trad_annual` (SDR-002 A): the Lieth NPP of the period's mean
 temperature times the period's share `d / 365` of the year, counted only when `PPT > PET`
-(no temperature guard). Result in g m⁻² for the period. -/
+(no temperature guard). Result in g m⁻² for the period.
+Float: NaN in `ppt` or `pet` makes `pet < ppt` false, so the result is `0`, not NaN; NaN in
+`T` or `d` gives NaN only in a wet period (SDR-070, not yet decided). -/
 def nppTradMonth (T ppt pet d : α) : α :=
   if pet < ppt then nppTemp T * (d / 365.0) else 0.0
 
 /-- `npp_eemt.npp_trad_annual` (SDR-002 A): `Σ_i 1[PPT_i > PET_i] NPP_T(T_i) d_i / 365` over
 period records `(T_i, PPT_i, PET_i, d_i)`; the driver passes months (default) or days
-(SDR-015 C). -/
+(SDR-015 C).
+Float: a period whose PPT or PET is NaN contributes `0` to the sum (see `nppTradMonth`). -/
 def nppTradAnnual (ms : List (α × α × α × α)) : α :=
   sumL (ms.map fun m => nppTradMonth m.1 m.2.1 m.2.2.1 m.2.2.2)
 
 /-- `npp_eemt.npp_topo` (SDR-013 A): `max(100, 0.39 z + 346 n - 187)` g m⁻² yr⁻¹ (aboveground),
-`z` in m, `n` northness (SDR-012 A). VZJ 2015 Eq. 11. -/
+`z` in m, `n` northness (SDR-012 A). VZJ 2015 Eq. 11.
+Float: NaN in `z` or `n` gives the floor `100`, not NaN (`fmax 100 NaN = 100`; SDR-070, not yet
+decided). -/
 def nppTopo (z n : α) : α :=
   fmax 100.0 (0.39 * z + 346.0 * n - 187.0)
 
@@ -84,7 +115,8 @@ def eBio (nppG : α) : α :=
 def eBioFlux (nppKg : α) : α :=
   nppKg * 22000000.0
 
-/-- `npp_eemt.delta_t` (SDR-006 A): `ΔT = max(0, T)` with `T` in °C (`T_ref = 273.15 K`). -/
+/-- `npp_eemt.delta_t` (SDR-006 A): `ΔT = max(0, T)` with `T` in °C (`T_ref = 273.15 K`).
+Float: `deltaT NaN = 0`, not NaN (`fmax 0 NaN = 0`; SDR-070, not yet decided). -/
 def deltaT (T : α) : α :=
   fmax 0.0 T
 
@@ -94,7 +126,9 @@ def ePpt (f dT : α) : α :=
   f * 4180.0 * dT
 
 /-- `npp_eemt.e_ppt_trad_month` (SDR-006 A): `c_w max(0, PPT - PET) max(0, T)`, PPT and PET in
-mm per period, `T` in °C; J m⁻² per period. -/
+mm per period, `T` in °C; J m⁻² per period.
+Float: NaN in any one input gives `0`, not NaN (`P_eff` or `ΔT` becomes 0 through `fmax`;
+SDR-070, not yet decided). -/
 def ePptTradMonth (ppt pet T : α) : α :=
   ePpt (fmax 0.0 (ppt - pet)) (deltaT T)
 
@@ -110,13 +144,15 @@ def eemtAnnual (ms : List (α × α)) : α :=
 
 /-- EEMT_TRAD for a year in MJ m⁻² (VZJ 2015 p. 9 binding): `Σ_i E_PPT,i` from
 `ePptTradMonth` plus `E_BIO` of the masked, shared Lieth NPP, over records
-`(T_i, PPT_i, PET_i, d_i)`. PET_i comes from the PET family (SDR-007, SDR-068). -/
+`(T_i, PPT_i, PET_i, d_i)`. PET_i comes from the PET family (SDR-007, SDR-068).
+Float: inherits the NaN substitutions of `ePptTradMonth` and `nppTradMonth`. -/
 def eemtTradAnnualMJ (ms : List (α × α × α × α)) : α :=
   eemtMJ (sumL (ms.map fun m => ePptTradMonth m.2.1 m.2.2.1 m.1)) (eBio (nppTradAnnual ms))
 
 /-- EEMT_TOPO for a year in MJ m⁻² (VZJ 2015 p. 9 binding): `Σ_i E_PPT(F_i, ΔT(T_i))` over
 records `(F_i, T_i)` (`F_i` from the water family, kg m⁻² per period) plus `E_BIO` of the
-floored annual `NPP_TOPO`. -/
+floored annual `NPP_TOPO`.
+Float: NaN `T_i` gives `E_PPT,i = 0`; NaN `z` or `n` gives the floor `NPP_TOPO = 100`. -/
 def eemtTopoAnnualMJ (ms : List (α × α)) (z n : α) : α :=
   eemtMJ (sumL (ms.map fun m => ePpt m.1 (deltaT m.2))) (eBio (nppTopo z n))
 
@@ -133,7 +169,9 @@ def fBio (eB eP : α) : α :=
 
 /-- `npp_eemt.regime_threshold`: indicator of the low-EEMT (E_BIO-dominated, water-limited)
 class, `1` when `EEMT < 70 MJ m⁻² yr⁻¹`, else `0`. The value 70 is an empirical break point
-(Rasmussen et al. 2011 Fig. 2b), not a derived constant. -/
+(Rasmussen et al. 2011 Fig. 2b), not a derived constant.
+Float: `regimeLow NaN = 0`, i.e. a nodata cell is classified "not low" (SDR-070, not yet
+decided). -/
 def regimeLow (eemtYr : α) : α :=
   if eemtYr < 70.0 then 1.0 else 0.0
 

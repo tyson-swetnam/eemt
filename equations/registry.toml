@@ -16070,6 +16070,9 @@ name = 'Miami model: minimum of the temperature and precipitation limits'
 latex = 'NPP = \min\bigl(NPP_T(T),\, NPP_P(P)\bigr)'
 domain = 'T in [-60, 60] degC (annual mean), P in [0, 10000] mm yr-1 (annual total)'
 decision = 'SDR-055'
+related_decisions = [
+  'SDR-070',
+]
 source_notes = 'Not part of the published EEMT method (see npp_eemt.lieth_precip source_notes).'
 inventory = [
   'math-docs:npp.miami_precip',
@@ -16121,6 +16124,7 @@ outputs = ['npp_g_m2_yr']
 domain = { T_degC = [-60.0, 60.0], P_mm_yr = [0.0, 10000.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Short kernel with libm calls (exp or pow): rel 1e-12 (design tolerance table); the absolute part only matters where the output is near 0. Not fitted to any observed result.'
+float_note = "Float vs Real: asymmetric on NaN through fmin: nppMiami(NaN, 800) = nppPrecip(800) = 1236.302798 (finite), nppMiami(15, NaN) = NaN. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [[equation.lean.legacy_refvec]]
 kernel = 'EEMT.Legacy.nppMiamiHybridPinaleno'
 source = 'pinaleno/scripts/eemt_pinaleno_year.py:226-229 (three days, /365 each)'
@@ -16165,6 +16169,7 @@ related_decisions = [
   'SDR-047',
   'SDR-007',
   'SDR-068',
+  'SDR-070',
 ]
 source_notes = "Rasmussen2005 writes 'greater than or equal to'; the later papers write PPT > PET. No paper zeroes NPP for months with T <= 0 (VZJ p. 8, re-read 2026-11-15, prints no temperature clamp). PET: Thornthwaite in 2005/2012/2013/2016; in VZJ 2015 the EEMT_TRAD PET is Hamon's PET_H, now primary-read: Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.8, PET_H = 2.1 H^2 e_s/(T_i + 273.2), H = daylight hours for the month and latitude, e_s = mean of e_s(T_max) and e_s(T_min) with e_s = 0.6108 exp(12.27 T/(T + 237.3)) as printed, unit label '(m s-1)'. The coefficient 12.27 (FAO-56: 17.27) and the unit label change which months are wet; see SDR-NEW-npp_eemt-5 (npp_eemt effect) and the pet family's SDR-007 (the PET formula itself)."
 inventory = [
@@ -16228,6 +16233,7 @@ inputs = ['T_degC_01', 'T_degC_02', 'T_degC_03', 'T_degC_04', 'T_degC_05', 'T_de
 outputs = ['npp_g_m2']
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Twelve exp evaluations summed: rel 1e-12 (design tolerance table; the sum of non-negative terms does not cancel). Inputs are the twelve period records field by field. Not fitted to any observed result.'
+float_note = "Float vs Real: NaN PPT or PET makes the PPT > PET test false, so that period contributes 0 instead of NaN (nppTradMonth(15, NaN, 10, 31) = nppTradMonth(15, 50, NaN, 31) = 0; a twelve-record sum with one NaN-PPT period equals the sum without it). NaN T or d gives NaN only in a wet period. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [equation.lean.refvec.domain]
 T_degC_01 = [-60.0, 60.0]
 T_degC_02 = [-60.0, 60.0]
@@ -16443,6 +16449,7 @@ outputs = ['npp_g_m2_yr']
 domain = { z_m = [0.0, 4500.0], northness = [-1.0, 1.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+float_note = "Float vs Real: NaN z or n gives the floor 100, not NaN (fmax 100 NaN = 100): nppTopo(NaN, 0) = nppTopo(0, NaN) = 100. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [[equation.lean.legacy_refvec]]
 kernel = 'EEMT.Legacy.nppTopoReemt'
 source = 'eemt/eemt/reemt.sh:209; scripts/seaz_eemt_streaming.py:293 and copies'
@@ -16887,6 +16894,9 @@ name = 'Temperature of effective precipitation above the reference (frozen water
 latex = '\Delta T = \max\bigl(0,\; T_{ambient} - T_{ref}\bigr), \qquad T_{ref} = 273.15\ \mathrm{K}'
 domain = 'T_ambient in [213.15, 333.15] K, i.e. T in [-60, 60] degC; with T in degC the kernel is max(0, T)'
 decision = 'SDR-006'
+related_decisions = [
+  'SDR-070',
+]
 source_notes = "T_ref is 273 K in doi:10.1007/s10533-010-9476-8 p. 20 and 273.15 K in the 2012, 2013, 2015 (VZJ) and 2016 papers. T_ambient is the air temperature of the period (monthly mean in the papers). The VZJ article itself prints Delta T = T_ambient - T_ref with no clamp (p. 3, re-read 2026-11-15); the clamp is stated in the 2005 and 2011 papers only. The VZJ Supplemental Material (pp. 2-8) prints no Delta T and does not say which temperature enters Delta T for EEMT_TOPO; it uses 'the mean locally modified temperature' T_i only inside Hamon's PET (Supplemental Material p.2 Eq.8). See SDR-006 option D for the as-printed VZJ form."
 inventory = [
   'math-docs:eemt.eppt',
@@ -16960,6 +16970,7 @@ outputs = ['dT_K']
 domain = { T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+float_note = "Float vs Real: deltaT(NaN) = 0, not NaN (fmax 0 NaN = 0). Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [[equation.lean.legacy_refvec]]
 kernel = 'EEMT.Legacy.deltaTReemt'
 source = 'eemt/eemt/reemt.sh:197'
@@ -17166,6 +17177,7 @@ related_decisions = [
   'SDR-015',
   'SDR-047',
   'SDR-068',
+  'SDR-070',
 ]
 source_notes = "This is npp_eemt.e_ppt composed with npp_eemt.delta_t and the traditional effective precipitation P_eff = PPT - PET (water family). Rasmussen 2005 p. 1268 alone is ambiguous about the subtraction: it defines P_eff as 'the amount of precipitation (P_eff) greater than or equal to potential evapotranspiration (ET_p)', which can also be read as all precipitation of the months with P >= ET_p; the later papers and VZJ p. 7 (describing the 2005 method) print the difference, so the difference is used. The PET model and the legacy '*10' factor are decided in the pet family (SDR-007); the supplement's printed Hamon form (12.27 coefficient, H^2, unit label) and its effect on this row are in SDR-NEW-npp_eemt-5."
 inventory = [
@@ -17228,6 +17240,7 @@ outputs = ['E_PPT_J_m2']
 domain = { PPT_mm = [0.0, 3000.0], PET_mm = [0.0, 3000.0], T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-06 }
 tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+float_note = "Float vs Real: NaN in any one input gives 0, not NaN (P_eff or Delta T becomes 0 through fmax): ePptTradMonth(NaN, 10, 15) = ePptTradMonth(50, NaN, 15) = ePptTradMonth(50, 10, NaN) = 0. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [[equation.lean.legacy_refvec]]
 kernel = 'EEMT.Legacy.ePptTradReemt'
 source = 'eemt/eemt/reemt.sh:197 (unclamped)'
@@ -17704,6 +17717,7 @@ domain = 'Annual EEMT >= 0 in MJ m-2 yr-1'
 decision = 'SDR-024'
 related_decisions = [
   'SDR-023',
+  'SDR-070',
 ]
 source_notes = "The break point is read from a global scatter plot (Fig. 2b); it is an observation, not a derived constant. The paper says 'near'; which side the value 70 itself falls on is a repo convention. Rasmussen2012 p. 733-734 places the F_BIO = 0.5 transition at 1-4 W m-2 (31.5-126 MJ m-2 yr-1), a band, not a point. The aridity cut-offs 1.5 and 0.7 and the sub-classes < 10 ('hyperarid') and > 150 ('humid tropical') in docs/algorithms/eemt-calculations.md:393-412 have no source; that page cites 'Rasmussen et al. (2014)' for a threshold that is in the 2011 paper."
 inventory = [
@@ -17763,6 +17777,7 @@ outputs = ['is_low']
 domain = { EEMT_MJ_m2_yr = [0.0, 10000.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Indicator (0 or 1) with one comparison: exact, tolerance 0.'
+float_note = "Float vs Real: regimeLow(NaN) = 0, i.e. a nodata cell is classified 'not low' instead of NaN. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [equation.code]
 python = { symbol = 'eemt_core.equations:eemt_regime', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }

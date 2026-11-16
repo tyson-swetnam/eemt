@@ -1377,6 +1377,11 @@
     "time.monthly_mean",
     "support.daymet_grid_index",
     "npp_eemt.npp_topo",
+    "npp_eemt.lieth_miami_min",
+    "npp_eemt.npp_trad_annual",
+    "npp_eemt.delta_t",
+    "npp_eemt.e_ppt_trad_month",
+    "npp_eemt.regime_threshold",
     "water.twi"
    ],
    "id": "SDR-070",
@@ -9561,6 +9566,7 @@
        60.0
       ]
      },
+     "float_note": "Float vs Real: deltaT(NaN) = 0, not NaN (fmax 0 NaN = 0). Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead.",
      "inputs": [
       "T_degC"
      ],
@@ -9642,6 +9648,9 @@
      "statement": "With T_ref = 273 K (Rasmussen2011) instead of 273.15 K the result is deltaT + 0.15 for every T >= 0 degC (relative difference 0.15/T).",
      "status": "proved"
     }
+   ],
+   "related_decisions": [
+    "SDR-070"
    ],
    "source": {
     "key": "Rasmussen2015VZJ",
@@ -11052,6 +11061,7 @@
        60.0
       ]
      },
+     "float_note": "Float vs Real: NaN in any one input gives 0, not NaN (P_eff or Delta T becomes 0 through fmax): ePptTradMonth(NaN, 10, 15) = ePptTradMonth(50, NaN, 15) = ePptTradMonth(50, 10, NaN) = 0. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead.",
      "inputs": [
       "PPT_mm",
       "PET_mm",
@@ -11137,7 +11147,8 @@
     "SDR-007",
     "SDR-015",
     "SDR-047",
-    "SDR-068"
+    "SDR-068",
+    "SDR-070"
    ],
    "source": {
     "key": "Rasmussen2005",
@@ -13126,6 +13137,7 @@
        60.0
       ]
      },
+     "float_note": "Float vs Real: asymmetric on NaN through fmin: nppMiami(NaN, 800) = nppPrecip(800) = 1236.302798 (finite), nppMiami(15, NaN) = NaN. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead.",
      "inputs": [
       "T_degC",
       "P_mm_yr"
@@ -13182,6 +13194,9 @@
      "statement": "Witness that the Pinaleno day-wise form differs from the annual Miami model: there are day temperatures T_d with day-weighted mean MAT and an annual P such that hybrid(T, P) := sum_d [if T_d > 0 then min(nppTemp T_d, nppPrecip P) else 0]/365 != min(nppTemp MAT, nppPrecip P). Scenario B of SDR-NEW-npp_eemt-3 (monthly temperatures used as daily values, P = 850 mm): guarded hybrid 885.4, unguarded sum_d min(nppTemp T_d, nppPrecip P)/365 = 1032.2, annual Miami with day-weighted MAT 8.044 degC = 1234.5 (1230.7 with the unweighted MAT 8.0). Any of the two hybrid forms is a valid witness; state the guarded one, which is what pinaleno/scripts/eemt_pinaleno_year.py:228 computes.",
      "status": "proved"
     }
+   ],
+   "related_decisions": [
+    "SDR-070"
    ],
    "source": {
     "key": "Lieth1975",
@@ -14178,6 +14193,7 @@
        4500.0
       ]
      },
+     "float_note": "Float vs Real: NaN z or n gives the floor 100, not NaN (fmax 100 NaN = 100): nppTopo(NaN, 0) = nppTopo(0, NaN) = 100. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead.",
      "inputs": [
       "z_m",
       "northness"
@@ -14986,6 +15002,7 @@
        31.0
       ]
      },
+     "float_note": "Float vs Real: NaN PPT or PET makes the PPT > PET test false, so that period contributes 0 instead of NaN (nppTradMonth(15, NaN, 10, 31) = nppTradMonth(15, 50, NaN, 31) = 0; a twelve-record sum with one NaN-PPT period equals the sum without it). NaN T or d gives NaN only in a wet period. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead.",
      "inputs": [
       "T_degC_01",
       "T_degC_02",
@@ -15125,7 +15142,8 @@
    "related_decisions": [
     "SDR-047",
     "SDR-007",
-    "SDR-068"
+    "SDR-068",
+    "SDR-070"
    ],
    "source": {
     "key": "Rasmussen2005",
@@ -15302,6 +15320,7 @@
        10000.0
       ]
      },
+     "float_note": "Float vs Real: regimeLow(NaN) = 0, i.e. a nodata cell is classified 'not low' instead of NaN. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead.",
      "inputs": [
       "EEMT_MJ_m2_yr"
      ],
@@ -15460,7 +15479,8 @@
     }
    ],
    "related_decisions": [
-    "SDR-023"
+    "SDR-023",
+    "SDR-070"
    ],
    "source": {
     "key": "Rasmussen2011",

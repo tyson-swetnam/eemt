@@ -11,6 +11,11 @@ come from the registry row (`lean.refvec`); `lake exe refvec` rejects a case out
 or a non-finite output. Guard cases sit on both sides of every branch point. Kernels without a
 libm call are marked `exact` (their bits do not depend on the C library).
 
+NaN is kept out on purpose: the canonical kernels substitute finite values for NaN inputs
+(module note in `EEMTKernel.NppEemt`), and that behaviour waits on the nodata policy SDR-070.
+No case has a non-finite input, and `lake exe refvec` would reject one (`lo ≤ NaN` is false).
+Add NaN guard cases only after SDR-070 is decided.
+
 List kernels (`nppTradAnnual`, `eemtAnnual`) take twelve period records; the inputs are the
 twelve values of each field in period order (`T_01 … T_12`, then `PPT_01 …`).
 -/
