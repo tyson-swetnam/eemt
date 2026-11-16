@@ -420,12 +420,38 @@ theorem depthMm_density_sensitivity (rho h : ℝ) :
   rw [show rho * h / 1000 - h = (rho - 1000) / 1000 * h by ring, abs_mul, abs_div]
   norm_num
 
-/-- Documented = implemented: the removed v4.16.0 Lean `ePpt` (ρ_w × depth in metres) and the
-pipelines (depth in mm used as kg m⁻²) agree once the depth unit is bridged. -/
-theorem leanEPpt_metres_eq_pipeline_mm (h cw dT : ℝ) :
-    1000 * mmToM h * cw * dT = depthMmToArealMass 1000 h * cw * dT ∧
-      depthMmToArealMass 1000 h * cw * dT = h * cw * dT := by
-  rw [depthMmToArealMass_real, mmToM_real]; constructor <;> ring
+/-! The v4.16.0 Lean `ePpt`, transcribed from lean4-verification at master `1bc6e9d`
+(`EEMTVerify/EEMT/EPpt.lean:33-38`, `EEMTVerify/Foundation/Constants.lean:43,46`). It was a
+noncomputable definition over ℝ with `P_eff` in m yr⁻¹ (EPpt.lean:23), so it is transcribed over ℝ
+here, as written there. -/
+namespace Doc
+/-- `Constants.rhoWater := 1000.0` (Constants.lean:43, v4.16.0). -/
+noncomputable def rhoWaterV416 : ℝ := 1000.0
+/-- `Constants.cWater := 4180.0` (Constants.lean:46, v4.16.0). -/
+noncomputable def cWaterV416 : ℝ := 4180.0
+/-- `tempDelta T (tRef := 0) := max 0 (T - tRef)` (EPpt.lean:33-34, v4.16.0). -/
+noncomputable def tempDeltaV416 (T : ℝ) (tRef : ℝ := 0) : ℝ := max 0 (T - tRef)
+/-- `ePpt pEff T := rhoWater * pEff * cWater * tempDelta T` (EPpt.lean:37-38, v4.16.0). -/
+noncomputable def ePptV416 (pEff T : ℝ) : ℝ := rhoWaterV416 * pEff * cWaterV416 * tempDeltaV416 T
+end Doc
+
+/-- Documented = implemented: the v4.16.0 Lean `ePpt` (transcribed as `Doc.ePptV416`, `P_eff`
+in metres) fed `mmToM h` equals `ρ_w · h / 1000 · c_w · ΔT` with the kernel and the units layer's
+`rhoWater`, which is the pipelines' form `h · c_w · ΔT` (depth in mm used as kg m⁻²); and the
+v4.16.0 constant `rhoWater` is the units layer's ρ_w. -/
+theorem leanEPpt_metres_eq_pipeline_mm (h T : ℝ) :
+    Doc.ePptV416 (mmToM h) T =
+        depthMmToArealMass (rhoWater.valIn kgPerM3) h * Doc.cWaterV416 * Doc.tempDeltaV416 T ∧
+      depthMmToArealMass (rhoWater.valIn kgPerM3) h * Doc.cWaterV416 * Doc.tempDeltaV416 T =
+        h * Doc.cWaterV416 * Doc.tempDeltaV416 T ∧
+      Doc.rhoWaterV416 = rhoWater.valIn kgPerM3 := by
+  have hr : rhoWater.valIn kgPerM3 = 1000 := by
+    simp only [rhoWater, Qty.valIn_of]
+  have hd : depthMmToArealMass (rhoWater.valIn kgPerM3) h = h := by
+    rw [hr]; exact depthMm_eq_kg_at_1000 h
+  refine ⟨?_, by rw [hd], by rw [hr, Doc.rhoWaterV416]; norm_num⟩
+  rw [Doc.ePptV416, hr, depthMmToArealMass_real', show Doc.rhoWaterV416 = 1000 by
+    rw [Doc.rhoWaterV416]; norm_num]
 
 /-- Legacy (SDR-038, docs/workflows/index.md:161 and notebook cell 14): `h / 1000` used as
 kg m⁻² is the canonical value divided by 1000. -/
@@ -595,14 +621,6 @@ theorem daylToHours_bounds (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 86400) :
 /-- `(dayl / 3600) / 24 = dayl / 86400`. -/
 theorem daylHours_fraction (x : ℝ) : daylToHours x / 24 = x / 86400 := by
   rw [daylToHours_real]; ring
-
-/-- The monthly mean daylight hours are `time.monthly_mean` of the daily hours, so they lie
-between the bounds of the daily values. -/
-theorem monthlyMeanHours_is_monthlyMean (c : Cal) (dayl : ℕ → ℝ) (m : ℕ) (a b : ℝ)
-    (h1 : 1 ≤ m) (h2 : m ≤ 12) (hx : ∀ d, a ≤ daylToHours (dayl d) ∧ daylToHours (dayl d) ≤ b) :
-    a ≤ monthlyMean c (fun d => daylToHours (dayl d)) m ∧
-      monthlyMean c (fun d => daylToHours (dayl d)) m ≤ b :=
-  monthlyMean_bounds c _ m a b h1 h2 hx
 
 /-- U: s d⁻¹ divided by 3600 s h⁻¹ is h d⁻¹. -/
 @[eemt_unit_bridge] theorem daylToHours_units (x : ℝ) : (Qty.of x second).valIn hour = daylToHours x := by

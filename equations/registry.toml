@@ -7395,7 +7395,7 @@ doc = [
 ]
 property = [
   { kind = 'well-definedness', name = 'monthRange_endpoints', statement = 'For each of the three tables: monthStart January = 1 and monthEnd December = N, with N = 365, 366, 365 for non-leap, leap and Daymet-leap.', status = 'proved', lean = 'EEMT.Time.monthRange_endpoints' },
-  { kind = 'equivalence', name = 'monthRange_contiguous', statement = 'For every m < December, monthStart (m+1) = monthEnd m + 1 (by decide).', status = 'proved', lean = 'EEMT.Time.monthRange_contiguous', note = 'Holds by construction: monthStartN c m is defined as monthEndN c (m - 1) + 1.' },
+  { kind = 'equivalence', name = 'monthRange_contiguous', statement = 'For every m < December, monthStart (m+1) = monthEnd m + 1 (by decide).', status = 'restated', lean = 'EEMT.Time.monthRange_eq_rsun', reason = "For the kernel tables the planned statement holds by definition (monthStartN c m is defined as monthEndN c (m - 1) + 1), so EEMT.Time.monthRange_contiguous is now a helper and is not counted. Restated against an independent table: the literal rsun-core MONTH_DAYS and MONTH_DAYS_LEAP (rsun/rsun-core/src/types.rs:81-90, transcribed as Doc.rsunMonthDaysN and Doc.rsunMonthDaysLeapN) are contiguous and equal (s_m, e_m) of the non-leap and leap tables (decide +kernel). The Daymet-leap table has no independent copy in code." },
   { kind = 'equivalence', name = 'monthRange_length', statement = 'For every m, monthEnd m + 1 = monthStart m + D m.', status = 'proved', lean = 'EEMT.Time.monthRange_length' },
   { kind = 'bounds', name = 'monthRange_partition', statement = 'Calendar partition theorem: for every d with 1 <= d <= N there is exactly one m with monthStart m <= d <= monthEnd m (by decide over Fin N).', status = 'proved', lean = 'EEMT.Time.monthRange_partition', note = "'Exactly one m' is stated as: the months 1..12 filtered by s_m <= d <= e_m form a list of length 1, for every d in 1..N and each table (decide +kernel)." },
   { kind = 'documented-vs-implemented', name = 'monthRange_halfopen', statement = 'The documented half-open form range(a, b) at docs/grass-gis/index.md:303-308 denotes the same day set as the inclusive pair (a, b-1); the 12 pairs equal (monthStart m, monthEnd m) for the non-leap table.', status = 'proved', lean = 'EEMT.Time.monthRange_halfopen' },
@@ -7417,11 +7417,11 @@ bridges = [
 ]
 theorems = [
   'EEMT.Time.monthRange_endpoints',
-  'EEMT.Time.monthRange_contiguous',
   'EEMT.Time.monthRange_length',
   'EEMT.Time.monthRange_partition',
   'EEMT.Time.monthRange_halfopen',
   'EEMT.Time.legacyMonthRanges_miss_151',
+  'EEMT.Time.monthRange_eq_rsun',
 ]
 unit_bridges = []
 legacy_refvec = [
@@ -9340,7 +9340,7 @@ property = [
   { kind = 'limiting-case', name = 'depthMm_eq_kg_at_1000', statement = 'For rho_w = 1000: 1000 * (h / 1000) = h, so the numerical value in mm equals the numerical value in kg m-2 (norm_num / field_simp).', status = 'proved', lean = 'EEMT.Time.depthMm_eq_kg_at_1000' },
   { kind = 'monotonicity', name = 'depthMmToArealMass_strictMono', statement = 'For rho_w > 0 the map h -> rho_w * h / 1000 is linear and strictly increasing.', status = 'proved', lean = 'EEMT.Time.depthMmToArealMass_strictMono' },
   { kind = 'bounds', name = 'depthMm_density_sensitivity', statement = 'For any rho: |rho * h / 1000 - h| = |rho - 1000| / 1000 * |h| (the relative error of the convention is |rho - 1000| / 1000).', status = 'proved', lean = 'EEMT.Time.depthMm_density_sensitivity' },
-  { kind = 'documented-vs-implemented', name = 'leanEPpt_metres_eq_pipeline_mm', statement = 'rhoWater * (h_mm / 1000) * c * dT = h_mm * c * dT: the existing Lean form in metres equals the pipeline form in millimetres once the depth unit is bridged.', status = 'proved', lean = 'EEMT.Time.leanEPpt_metres_eq_pipeline_mm' },
+  { kind = 'documented-vs-implemented', name = 'leanEPpt_metres_eq_pipeline_mm', statement = 'rhoWater * (h_mm / 1000) * c * dT = h_mm * c * dT: the existing Lean form in metres equals the pipeline form in millimetres once the depth unit is bridged.', status = 'restated', lean = 'EEMT.Time.leanEPpt_metres_eq_pipeline_mm', reason = "For arbitrary c and dT the planned identity is the bridge of depthMmToArealMass times c dT (true by definition), so it is not counted as such. Restated against the transcribed v4.16.0 definition Doc.ePptV416 (lean4-verification/EEMTVerify/EEMT/EPpt.lean:37-38 at 1bc6e9d, with rhoWater 1000, cWater 4180 and tempDelta T = max(0, T) from that project): Doc.ePptV416 (mmToM h) T = depthMmToArealMass rho h * 4180 * max(0, T) = h * 4180 * max(0, T) with rho the units layer's rhoWater, and the v4.16.0 rhoWater equals it. c_w and Delta T are those fixed by the v4.16.0 definition, not arbitrary." },
   { kind = 'legacy-defect', name = 'legacyDocsDepth_factor_1000', statement = 'The documented form (h_mm / 1000 used as kg m-2, with no density) equals the canonical value divided by 1000.', status = 'proved', lean = 'EEMT.Time.legacyDocsDepth_factor_1000' },
   { kind = 'unit-bridge', name = 'depthToArealMass_units', statement = 'Qty density (kg m-3) times Qty length (m) is Qty massPerArea (kg m-2) on closed dimensions.', status = 'proved', lean = 'EEMT.Time.depthToArealMass_units' },
 ]
@@ -9991,7 +9991,7 @@ doc = [
 property = [
   { kind = 'bounds', name = 'daylToHours_bounds', statement = '0 <= dayl <= 86400 implies 0 <= dayl / 3600 <= 24 and 0 <= dayl / 86400 <= 1.', status = 'proved', lean = 'EEMT.Time.daylToHours_bounds' },
   { kind = 'equivalence', name = 'daylHours_fraction', statement = '(dayl / 3600) / 24 = dayl / 86400 over the reals.', status = 'proved', lean = 'EEMT.Time.daylHours_fraction' },
-  { kind = 'equivalence', name = 'monthlyMeanHours_is_monthlyMean', statement = 'Hbar_m = monthlyMean (fun d => dayl d / 3600) m, so the bounds of time.monthly_mean apply: min H_d <= Hbar_m <= max H_d.', status = 'proved', lean = 'EEMT.Time.monthlyMeanHours_is_monthlyMean', note = 'Hbar_m is the kernel monthlyMean applied to daylToHours of the daily dayl; stated with bounds a <= H_d <= b (min/max are the special case).' },
+  { kind = 'equivalence', name = 'monthlyMeanHours_is_monthlyMean', statement = 'Hbar_m = monthlyMean (fun d => dayl d / 3600) m, so the bounds of time.monthly_mean apply: min H_d <= Hbar_m <= max H_d.', status = 'not-applicable', reason = "No separate monthly-mean-hours definition exists: Hbar_m is by definition time.monthly_mean applied to daylToHours, so the planned equality is definitional and its bounds are time.monthly_mean's monthlyMean_bounds. The former theorem monthlyMeanHours_is_monthlyMean was that theorem re-exported (proof term monthlyMean_bounds c _ m a b h1 h2 hx) and is removed." },
   { kind = 'unit-bridge', name = 'daylToHours_units', statement = 's d-1 divided by 3600 s h-1 is h d-1 (SI Table 8).', status = 'proved', lean = 'EEMT.Time.daylToHours_units' },
   { kind = 'cross-implementation', name = 'daylToHours_refvec', statement = 'x / 3600 and x / 86400 are single correctly rounded divisions: bit-identical in every IEEE-754 double implementation; vectors from the committed Daymet fixture.', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.' },
 ]
@@ -10011,7 +10011,6 @@ bridges = [
 theorems = [
   'EEMT.Time.daylToHours_bounds',
   'EEMT.Time.daylHours_fraction',
-  'EEMT.Time.monthlyMeanHours_is_monthlyMean',
 ]
 unit_bridges = [
   'EEMT.Time.daylToHours_units',

@@ -200,6 +200,21 @@ def grassGisMonthRangesN : Nat → Nat × Nat
   | 6 => (152, 182) | 7 => (182, 213) | 8 => (213, 244) | 9 => (244, 274) | 10 => (274, 305)
   | 11 => (305, 335) | 12 => (335, 366) | _ => (0, 0)
 
+/-- rsun/rsun-core/src/types.rs:81-84, `MONTH_DAYS`: the inclusive (first, last) day-of-year pairs
+of the non-leap year as rsun-core writes them, transcribed literally (not computed from
+`monthDaysN`), so that statements comparing it with `monthStartN`/`monthEndN` compare two
+independent tables. -/
+def rsunMonthDaysN : Nat → Nat × Nat
+  | 1 => (1, 31) | 2 => (32, 59) | 3 => (60, 90) | 4 => (91, 120) | 5 => (121, 151)
+  | 6 => (152, 181) | 7 => (182, 212) | 8 => (213, 243) | 9 => (244, 273) | 10 => (274, 304)
+  | 11 => (305, 334) | 12 => (335, 365) | _ => (0, 0)
+
+/-- rsun/rsun-core/src/types.rs:87-90, `MONTH_DAYS_LEAP`, transcribed literally. -/
+def rsunMonthDaysLeapN : Nat → Nat × Nat
+  | 1 => (1, 31) | 2 => (32, 60) | 3 => (61, 91) | 4 => (92, 121) | 5 => (122, 152)
+  | 6 => (153, 182) | 7 => (183, 213) | 8 => (214, 244) | 9 => (245, 274) | 10 => (275, 305)
+  | 11 => (306, 335) | 12 => (336, 366) | _ => (0, 0)
+
 /-- The registry's single-quotient form of `time.depth_per_period_to_rate`:
 `h / (1000 · 86400 · n_p)`. -/
 def depthRateOneQuotient (h n : α) : α := h / (1000.0 * 86400.0 * n)

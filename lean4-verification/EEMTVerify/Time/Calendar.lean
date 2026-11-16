@@ -148,10 +148,32 @@ theorem isLeapYear_period (y : ℕ) : isLeapYearB (y + 400) = isLeapYearB y := b
 theorem monthRange_endpoints (c : Cal) : monthStartN c 1 = 1 ∧ monthEndN c 12 = daysInYearN c := by
   cases c <;> decide
 
-/-- Month `m + 1` starts the day after month `m` ends. -/
-theorem monthRange_contiguous (c : Cal) :
+/-- Month `m + 1` starts the day after month `m` ends. This holds by the definition of
+`monthStartN` (`monthEndN c (m - 1) + 1`), so it is a helper, not a property of the table;
+`monthRange_eq_rsun` states contiguity of an independent table. -/
+@[eemt_helper] theorem monthRange_contiguous (c : Cal) :
     ∀ m, 1 ≤ m → m < 12 → monthStartN c (m + 1) = monthEndN c m + 1 := by
   intro m _ _; simp [monthStartN]
+
+/-- Cross-implementation (rsun-core): the literal `MONTH_DAYS` and `MONTH_DAYS_LEAP` tables of
+rsun/rsun-core/src/types.rs:81-90 are contiguous (each month starts the day after the previous
+one ends) and equal `(s_m, e_m)` computed from the non-leap and leap month lengths. -/
+theorem monthRange_eq_rsun :
+    (∀ m, 1 ≤ m → m < 12 →
+        (Doc.rsunMonthDaysN (m + 1)).1 = (Doc.rsunMonthDaysN m).2 + 1 ∧
+          (Doc.rsunMonthDaysLeapN (m + 1)).1 = (Doc.rsunMonthDaysLeapN m).2 + 1) ∧
+      ∀ m, 1 ≤ m → m ≤ 12 →
+        Doc.rsunMonthDaysN m = (monthStartN .nonLeap m, monthEndN .nonLeap m) ∧
+          Doc.rsunMonthDaysLeapN m = (monthStartN .leap m, monthEndN .leap m) := by
+  have k1 : ∀ m, m < 12 → 1 ≤ m →
+      (Doc.rsunMonthDaysN (m + 1)).1 = (Doc.rsunMonthDaysN m).2 + 1 ∧
+        (Doc.rsunMonthDaysLeapN (m + 1)).1 = (Doc.rsunMonthDaysLeapN m).2 + 1 := by
+    decide +kernel
+  have k2 : ∀ m, m ≤ 12 → 1 ≤ m →
+      Doc.rsunMonthDaysN m = (monthStartN .nonLeap m, monthEndN .nonLeap m) ∧
+        Doc.rsunMonthDaysLeapN m = (monthStartN .leap m, monthEndN .leap m) := by
+    decide +kernel
+  exact ⟨fun m h1 h2 => k1 m h2 h1, fun m h1 h2 => k2 m h2 h1⟩
 
 /-- Each month's inclusive range has its table length. -/
 theorem monthRange_length (c : Cal) :
