@@ -111,7 +111,15 @@ dimension = 'Theta (affine)'
   `lean_also` lists further declarations when one property takes several theorems),
   `unproved`, `restated` (the proved statement is weaker or different; needs `lean` and `reason`)
   and `not-applicable` (needs `reason`). A statement is never weakened silently: a weaker proved
-  form is recorded as `restated` with the reason.
+  form is recorded as `restated` with the reason. An optional `note` explains the Lean form (for
+  example, which definition it compares, or that a bound is stated for arbitrary `[a, b]`).
+- **Merged-row properties.** The planned properties of a cross-family duplicate folded into a row
+  stay in its `[[equation.merged_row]]` record, where the families wrote them: `property`,
+  `lean_planned.property` or `lean.planned`. `check` validates them with the same status rules
+  (and, on a ported row, checks their Lean names against the audit), and `check` prints the
+  status counts of row properties and merged-row properties separately. A merged-row property
+  proved by a theorem the canonical row already cites says so in its `note`; it is the same
+  theorem, not a second one.
 - **Lean, ported rows**: every name must be in `audit/lean-audit.json` with the stated kind and
   status `ok` (no `sorryAx`, only `propext`, `Classical.choice`, `Quot.sound`). Bridges are not
   counted as theorems. `refvec` is the single source of the reference-vector tolerance, input

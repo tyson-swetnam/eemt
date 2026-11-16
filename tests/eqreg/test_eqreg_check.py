@@ -169,6 +169,46 @@ def test_pending_forbidden_when_strict(tree: Path) -> None:
     assert any("pending while meta.strict.python" in e for e in errors(tree))
 
 
+MERGED = (
+    "[[equation.merged_row]]\n"
+    "id = 'support.twin'\n"
+    "lean_planned = {{ property = [\n"
+    "  {{ kind = 'B', statement = 'twin bound'{extra} }},\n"
+    "] }}\n"
+    "property = [{{ kind = 'L', statement = 'twin limit' }}]\n\n"
+    "[[equation]]\nid = 'time.wh_to_j'"
+)
+
+
+def _add_merged(tree: Path, extra: str) -> None:
+    replace_in(
+        tree / "equations" / "registry.toml",
+        "[[equation]]\nid = 'time.wh_to_j'",
+        MERGED.format(extra=extra),
+    )
+
+
+def test_merged_row_properties_are_counted(tree: Path) -> None:
+    _add_merged(tree, ", status = 'proved', lean = 'EEMT.nppTemp_lt'")
+    assert errors(tree) == []
+    own, merged = check.property_counts(model.load_toml(model.Paths(tree).registry))
+    assert own == {"proved": 1, "planned": 1}
+    assert merged == {"proved": 1, "planned": 1}
+
+
+def test_merged_row_proved_needs_lean_name(tree: Path) -> None:
+    _add_merged(tree, ", status = 'proved'")
+    assert any(
+        "merged support.twin property 'B': proved needs the Lean" in e
+        for e in errors(tree)
+    )
+
+
+def test_merged_row_lean_name_is_audited(tree: Path) -> None:
+    _add_merged(tree, ", status = 'proved', lean = 'EEMT.gone'")
+    assert any("EEMT.gone not in" in e for e in errors(tree))
+
+
 def _git_tree(tree: Path, cited: str) -> None:
     """Make ``tree`` a git repository whose first commit holds a 3-line file, record
     that commit as ``meta.legacy_base`` and cite ``cited`` on the ported row."""

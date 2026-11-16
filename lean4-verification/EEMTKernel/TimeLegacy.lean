@@ -80,4 +80,10 @@ def docsDeltaT (t : α) : α := if t - 273.15 < 0.0 then 0.0 else t - 273.15
 month (SDR-023). -/
 def monthFlux304 (X : α) : α := X / (30.4 * 24.0 * 3600.0)
 
+/-- eemt/eemt/reemt.sh:177 (also scripts/eemt_smoke_test.py:613,784,
+scripts/seaz_eemt_streaming.py:379): the air-density denominator `287.35*tmean_topo*273.125`
+multiplies the Celsius temperature by 273.125 where `T + 273.15` K is meant (SDR-008d; merged
+record `climate.kelvin_conversion` of `time.celsius_to_kelvin`). -/
+def kelvinTimes (t : α) : α := t * 273.125
+
 end EEMT.Time.Legacy

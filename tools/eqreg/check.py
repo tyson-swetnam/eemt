@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 import subprocess
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -182,10 +183,35 @@ def _check_code(
             )
 
 
+def merged_properties(row: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """(merged id, property) for every planned property kept in the row's merged-row
+    records. The families wrote them in three places: ``property``,
+    ``lean_planned.property`` and ``lean.planned`` (a list of property tables)."""
+    out: list[tuple[str, dict[str, Any]]] = []
+    for mrec in row.get("merged_row", []):
+        mid = str(mrec.get("id", "?"))
+        lists = [mrec.get("property", [])]
+        lp = mrec.get("lean_planned")
+        if isinstance(lp, dict):
+            lists.append(lp.get("property", []))
+        ln = mrec.get("lean")
+        if isinstance(ln, dict) and isinstance(ln.get("planned"), list):
+            lists.append(ln["planned"])
+        for lst in lists:
+            out += [(mid, p) for p in lst if isinstance(p, dict)]
+    return out
+
+
+def all_properties(row: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """(label, property) for the row's own properties and its merged-row records'."""
+    own = [("", p) for p in row.get("property", []) if isinstance(p, dict)]
+    return own + [(f"merged {mid}", p) for mid, p in merged_properties(row)]
+
+
 def _check_properties(row: dict[str, Any], where: str, rep: Report) -> None:
-    for p in row.get("property", []):
+    for label, p in all_properties(row):
         status = p.get("status", "planned")
-        w = f"{where}: property {p.get('kind')!r}"
+        w = f"{where}: {label + ' ' if label else ''}property {p.get('kind')!r}"
         rep.require(
             _is_text(p.get("kind")) and _is_text(p.get("statement")),
             f"{w}: needs kind and statement",
@@ -207,6 +233,16 @@ def _check_properties(row: dict[str, Any], where: str, rep: Report) -> None:
             )
 
 
+def property_counts(reg: dict[str, Any]) -> tuple[Counter[str], Counter[str]]:
+    """Property statuses of the rows' own properties and of their merged-row records."""
+    own: Counter[str] = Counter()
+    merged: Counter[str] = Counter()
+    for row in reg.get("equation", []):
+        for label, p in all_properties(row):
+            (merged if label else own)[p.get("status", "planned")] += 1
+    return own, merged
+
+
 def _lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
     """(name, acceptable audit kinds) for every Lean name a ported row cites."""
     lean = row["lean"]
@@ -216,14 +252,15 @@ def _lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
         (t, frozenset({"theorem", "divergence"})) for t in lean.get("theorems", [])
     ]
     names += [(u, frozenset({"unit-bridge"})) for u in lean.get("unit_bridges", [])]
+    props = [p for _, p in all_properties(row)]
     names += [
         (p["lean"], frozenset({"theorem", "divergence", "unit-bridge"}))
-        for p in row.get("property", [])
+        for p in props
         if p.get("status") in ("proved", "restated") and _is_text(p.get("lean"))
     ]
     names += [
         (x, frozenset({"theorem", "divergence", "unit-bridge"}))
-        for p in row.get("property", [])
+        for p in props
         if p.get("status") in ("proved", "restated")
         for x in p.get("lean_also", [])
     ]

@@ -1,6 +1,7 @@
 -- SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
 -- SPDX-License-Identifier: BSD-3-Clause
 import EEMTVerify.Time.Calendar
+import EEMTVerify.NppEemt.LiethTemp
 /-!
 # `time` family: aggregation rows
 
@@ -351,6 +352,76 @@ theorem annualMean_unweighted_bound (xbar : ℕ → ℝ) (a b : ℝ)
   constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h5.1, h5.2, h6.1,
     h6.2, h7.1, h7.2, h8.1, h8.2, h9.1, h9.2, h10.1, h10.2, h11.1, h11.2, h12.1, h12.2]
 
+/-- Monthly means strictly inside `(a, b)` give a weighted mean strictly inside (used by
+`nppShare_annual_bounds`). -/
+@[eemt_helper] theorem annualMeanWeighted_strict_bounds (c : Cal) (xbar : ℕ → ℝ) (a b : ℝ)
+    (hx : ∀ m, 1 ≤ m → m ≤ 12 → a < xbar m ∧ xbar m < b) :
+    a < annualMeanWeighted c xbar ∧ annualMeanWeighted c xbar < b := by
+  have h1 := hx 1 (by norm_num) (by norm_num); have h2 := hx 2 (by norm_num) (by norm_num)
+  have h3 := hx 3 (by norm_num) (by norm_num); have h4 := hx 4 (by norm_num) (by norm_num)
+  have h5 := hx 5 (by norm_num) (by norm_num); have h6 := hx 6 (by norm_num) (by norm_num)
+  have h7 := hx 7 (by norm_num) (by norm_num); have h8 := hx 8 (by norm_num) (by norm_num)
+  have h9 := hx 9 (by norm_num) (by norm_num); have h10 := hx 10 (by norm_num) (by norm_num)
+  have h11 := hx 11 (by norm_num) (by norm_num); have h12 := hx 12 (by norm_num) (by norm_num)
+  rw [annualMeanWeighted_real, sum_range12]
+  cases c <;>
+  · norm_num [monthDaysN, monthDaysNonLeapN, monthDaysLeapN, monthDaysDaymetLeapN, daysInYearN]
+    constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h5.1, h5.2, h6.1,
+      h6.2, h7.1, h7.2, h8.1, h8.2, h9.1, h9.2, h10.1, h10.2, h11.1, h11.2, h12.1, h12.2]
+
+/-- B (merged record `support.annual_tmean`): monthly means within `[a, b]` give an annual mean
+within `[a, b]` for both the day-weighted kernel and the unweighted legacy form
+(scripts/eemt_multiyear_report.py:84); with `a = min`, `b = max` this is the min/max bound. -/
+theorem annualMean_both_bounds (c : Cal) (xbar : ℕ → ℝ) (a b : ℝ)
+    (hx : ∀ m, 1 ≤ m → m ≤ 12 → a ≤ xbar m ∧ xbar m ≤ b) :
+    (a ≤ annualMeanWeighted c xbar ∧ annualMeanWeighted c xbar ≤ b) ∧
+      (a ≤ Legacy.annualMeanUnweighted xbar ∧ Legacy.annualMeanUnweighted xbar ≤ b) := by
+  refine ⟨annualMeanWeighted_bounds c xbar a b hx, ?_⟩
+  have h1 := hx 1 (by norm_num) (by norm_num); have h2 := hx 2 (by norm_num) (by norm_num)
+  have h3 := hx 3 (by norm_num) (by norm_num); have h4 := hx 4 (by norm_num) (by norm_num)
+  have h5 := hx 5 (by norm_num) (by norm_num); have h6 := hx 6 (by norm_num) (by norm_num)
+  have h7 := hx 7 (by norm_num) (by norm_num); have h8 := hx 8 (by norm_num) (by norm_num)
+  have h9 := hx 9 (by norm_num) (by norm_num); have h10 := hx 10 (by norm_num) (by norm_num)
+  have h11 := hx 11 (by norm_num) (by norm_num); have h12 := hx 12 (by norm_num) (by norm_num)
+  rw [Legacy.annualMeanUnweighted_real, sum_range12]
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h5.1, h5.2, h6.1,
+    h6.2, h7.1, h7.2, h8.1, h8.2, h9.1, h9.2, h10.1, h10.2, h11.1, h11.2, h12.1, h12.2]
+
+/-- Legacy (SDR-039, merged record `support.annual_tmean`): for the monthly means
+`(-5, -4, 0, 4, 9, 14, 17, 16, 12, 6, 0, -4)` °C the unweighted mean is `65/12 ≈ 5.417`, the
+day-weighted (non-leap) mean `1997/365 ≈ 5.471`; they differ by `239/4380 ≈ 0.055` °C. -/
+@[eemt_divergence] theorem annualMean_seasonal_example :
+    let xbar : ℕ → ℝ := fun m =>
+      if m = 1 then -5 else if m = 2 then -4 else if m = 3 then 0 else if m = 4 then 4
+      else if m = 5 then 9 else if m = 6 then 14 else if m = 7 then 17 else if m = 8 then 16
+      else if m = 9 then 12 else if m = 10 then 6 else if m = 11 then 0 else -4
+    Legacy.annualMeanUnweighted xbar = 65 / 12 ∧ annualMeanWeighted .nonLeap xbar = 1997 / 365 ∧
+      annualMeanWeighted .nonLeap xbar - Legacy.annualMeanUnweighted xbar = 239 / 4380 := by
+  intro xbar
+  have hu : Legacy.annualMeanUnweighted xbar = 65 / 12 := by
+    rw [Legacy.annualMeanUnweighted_real, sum_range12]; norm_num [xbar]
+  have hw : annualMeanWeighted .nonLeap xbar = 1997 / 365 := by
+    rw [annualMeanWeighted_real, sum_range12]
+    norm_num [xbar, monthDaysN, monthDaysNonLeapN, daysInYearN]
+  exact ⟨hu, hw, by rw [hu, hw]; norm_num⟩
+
+/-- The documented general form `Σ d_m x̄_m / Σ d_m` (merged record `support.annual_tmean`) with
+the calendar's month lengths as weights is the kernel (whose denominator is the year length). -/
+theorem weightedMeanGen_days_eq_kernel (c : Cal) (xbar : ℕ → ℝ) :
+    Doc.weightedMeanGen (fun m => monthDays c m) xbar = annualMeanWeighted c xbar := by
+  have hsum := sum_monthDays_real c
+  rw [Doc.weightedMeanGen, foldSum_real, foldSum_real, hsum, annualMeanWeighted_real']
+  rw [foldSum_real, natE_real]
+
+/-- L (merged record `support.annual_tmean`): if all twelve weights are equal (and non-zero),
+the weighted form is the unweighted mean. -/
+theorem weightedMeanGen_equal_weights (k : ℝ) (hk : k ≠ 0) (xbar : ℕ → ℝ) :
+    Doc.weightedMeanGen (fun _ => k) xbar = Legacy.annualMeanUnweighted xbar := by
+  rw [Doc.weightedMeanGen, foldSum_real, foldSum_real, Legacy.annualMeanUnweighted_real,
+    sum_range12, sum_range12, sum_range12]
+  field_simp
+  ring
+
 /-- L: twelve equal monthly means give that value, weighted or not. -/
 theorem annualMean_const (c : Cal) (k : ℝ) :
     annualMeanWeighted c (fun _ => k) = k ∧ Legacy.annualMeanUnweighted (fun _ => k) = k := by
@@ -430,6 +501,17 @@ theorem annualRateToPeriod_convex (c : Cal) (R : ℕ → ℝ) (a b : ℝ)
         annualRateToPeriod (R m) (monthDays c m) (natE (daysInYearN c))).sum ≤ b := by
   rw [sum_shares_eq_weighted]
   exact annualMeanWeighted_bounds c R a b hR
+
+/-- B (merged record `npp_eemt.period_share`): the twelve monthly shares of the Lieth rates
+`nppTemp T_m` (any monthly temperatures) sum to an annual NPP strictly inside `(0, 3000)`
+g m⁻² yr⁻¹, in each of the three calendars. -/
+theorem nppShare_annual_bounds (c : Cal) (T : ℕ → ℝ) :
+    0 < ((List.range' 1 12).map fun m =>
+        annualRateToPeriod (nppTemp (T m)) (monthDays c m) (natE (daysInYearN c))).sum ∧
+      ((List.range' 1 12).map fun m =>
+        annualRateToPeriod (nppTemp (T m)) (monthDays c m) (natE (daysInYearN c))).sum < 3000 := by
+  rw [sum_shares_eq_weighted]
+  exact annualMeanWeighted_strict_bounds c _ 0 3000 fun m _ _ => nppTemp_bounds (T m)
 
 /-- The daily form `R / N` summed over the days of month `m` is the monthly form `R D_m / N`. -/
 theorem dailyRate_sum_month (c : Cal) (R N : ℝ) (m : ℕ) :

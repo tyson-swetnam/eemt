@@ -204,5 +204,11 @@ def grassGisMonthRangesN : Nat → Nat × Nat
 `h / (1000 · 86400 · n_p)`. -/
 def depthRateOneQuotient (h n : α) : α := h / (1000.0 * 86400.0 * n)
 
+/-- The weighted annual mean as the merged record `support.annual_tmean` writes it (registry row
+`time.annual_mean_weighted`): `T̄_year = Σ_m d_m T̄_m / Σ_m d_m` for arbitrary weights `d_m`
+over months 1..12; the denominator is the sum of the weights, not a year length. -/
+def weightedMeanGen (w xbar : Nat → α) : α :=
+  foldSum (fun m => w m * xbar m) (List.range' 1 12) / foldSum w (List.range' 1 12)
+
 end Doc
 end EEMT.Time

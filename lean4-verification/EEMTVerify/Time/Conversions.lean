@@ -142,15 +142,26 @@ theorem periodTotalToFlux_mono (n : ℝ) (hn : 0 < n) :
   · simp
   · field_simp
 
-/-- Legacy (SDR-023, docs/workflows/index.md:452): the fixed 30.4-day month gives the canonical
-flux of a `D`-day month times `D / 30.4`, and no month of any table has 30.4 days. -/
+/-- Legacy (SDR-023, docs/workflows/index.md:452; merged record `npp_eemt.month_flux_30_4`): the
+fixed 30.4-day month gives the canonical flux of a `D`-day month times `D / 30.4`; for a non-zero
+total the two agree iff `D = 30.4`, and no month of any table has 30.4 days. -/
 @[eemt_divergence] theorem monthFlux304_ratio :
     (∀ X D : ℝ, D ≠ 0 → Legacy.monthFlux304 X = periodTotalToFlux X D * (D / 30.4)) ∧
+      (∀ X D : ℝ, X ≠ 0 → D ≠ 0 → (Legacy.monthFlux304 X = periodTotalToFlux X D ↔ D = 30.4)) ∧
       ∀ c m, 1 ≤ m → m ≤ 12 → (monthDays c m : ℝ) ≠ 30.4 := by
-  refine ⟨fun X D hD => ?_, fun c m _ _ => ?_⟩
-  · have : Legacy.monthFlux304 X = X / (30.4 * 24 * 3600) := by
-      show X / ((30.4 : ℝ) * 24.0 * 3600.0) = _; norm_num
-    rw [this, periodTotalToFlux_real]; field_simp; ring
+  have hl : ∀ X : ℝ, Legacy.monthFlux304 X = X / (30.4 * 24 * 3600) := fun X => by
+    show X / ((30.4 : ℝ) * 24.0 * 3600.0) = _; norm_num
+  refine ⟨fun X D hD => ?_, fun X D hX hD => ?_, fun c m _ _ => ?_⟩
+  · rw [hl, periodTotalToFlux_real]; field_simp; ring
+  · rw [hl, periodTotalToFlux_real]
+    constructor
+    · intro h
+      rw [div_eq_div_iff (by norm_num) (by positivity)] at h
+      have : X * (86400 * D - 30.4 * 24 * 3600) = 0 := by linarith
+      rcases mul_eq_zero.mp this with h0 | h0
+      · exact absurd h0 hX
+      · linarith
+    · intro h; rw [h]; norm_num
   · rw [monthDays_real]
     intro h
     have h2 : (monthDaysN c m : ℝ) * 5 = 152 := by rw [h]; norm_num
@@ -231,6 +242,21 @@ theorem eemt_threshold_wm2 :
   simp only [Qty.valIn, Qty.of_si, Unit.mul_factor, Unit.div_factor, wPerM2, mjPerM2, watt,
     megajoule, meter, day, fluxToPeriodEnergyMJ_real]
   ring
+
+/-- U (merged record `npp_eemt.w_to_mj`): a flux in W m⁻² read as a rate in MJ m⁻² per 365-day
+year (`energyFlux = energyPerArea − time`, checked by `decide` in `Qty.cast`) is the kernel at
+`n = 365`, i.e. `31.536 Φ`; 1 W m⁻² is exactly 31.536 MJ m⁻² yr⁻¹. -/
+@[eemt_unit_bridge] theorem wm2_in_mjm2yr_units (Φ : ℝ) :
+    ((Qty.of Φ wPerM2).cast : Qty (Dim.energyPerArea - Dim.time)).valIn (mjPerM2 / year365) =
+        fluxToPeriodEnergyMJ Φ 365 ∧
+      ((Qty.of 1 wPerM2).cast : Qty (Dim.energyPerArea - Dim.time)).valIn (mjPerM2 / year365) =
+        31.536 := by
+  have key : ∀ x : ℝ, ((Qty.of x wPerM2).cast : Qty (Dim.energyPerArea - Dim.time)).valIn
+      (mjPerM2 / year365) = fluxToPeriodEnergyMJ x 365 := fun x => by
+    simp only [Qty.cast, Qty.valIn, Qty.of_si, Unit.div_factor, Unit.mul_factor, wPerM2, mjPerM2,
+      watt, megajoule, meter, year365, fluxToPeriodEnergyMJ_real]
+    ring
+  exact ⟨key Φ, by rw [key, fluxToPeriodEnergyMJ_real]; norm_num⟩
 
 /-! ## `time.step_minutes_to_hours` -/
 
@@ -529,6 +555,31 @@ theorem hamonOffset_relerr (t : ℝ) (ht : -60 ≤ t) :
       div_eq_div_iff (mul_ne_zero h1' h2') h1']
     ring
   · rw [div_lt_iff₀ h1]; norm_num; linarith
+
+/-- Finding (merged record `climate.kelvin_conversion`): the offsets 273.2 and 273.16 shift the
+kelvin value by the constants 0.05 and 0.01 K, a relative change below `2 × 10⁻⁴` for
+`t > −20 °C`. -/
+theorem kelvinOffset_variants (t : ℝ) (ht : -20 < t) :
+    (t + 273.2) - celsiusToKelvin t = 0.05 ∧ (t + 273.16) - celsiusToKelvin t = 0.01 ∧
+      0.05 / celsiusToKelvin t < 2e-4 ∧ 0.01 / celsiusToKelvin t < 2e-4 := by
+  rw [celsiusToKelvin_real]
+  have hK : 0 < t + 27315 / 100 := by linarith
+  refine ⟨by norm_num, by norm_num, ?_, ?_⟩ <;> rw [div_lt_iff₀ hK] <;> norm_num <;> linarith
+
+@[eemt_bridge] theorem Legacy.kelvinTimes_real (t : ℝ) : Legacy.kelvinTimes t = t * 273.125 := rfl
+
+/-- Legacy (SDR-008d, eemt/eemt/reemt.sh:177; merged record `climate.kelvin_conversion`):
+multiplying the Celsius temperature by 273.125 agrees with the conversion `t + 273.15` at the
+single temperature `t = 273.15 / 272.125` (about 1.0038 °C) and nowhere else. -/
+@[eemt_divergence] theorem legacyKelvinTimes_iff (t : ℝ) :
+    Legacy.kelvinTimes t = celsiusToKelvin t ↔ t = 273.15 / 272.125 := by
+  rw [Legacy.kelvinTimes_real, celsiusToKelvin_real]
+  constructor
+  · intro h
+    rw [eq_div_iff (by norm_num)]
+    norm_num at h ⊢
+    linarith
+  · intro h; rw [h]; norm_num
 
 /-! ## `time.daymet_dayl_hours` -/
 

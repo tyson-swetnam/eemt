@@ -8042,6 +8042,10 @@ theorems = [
   'EEMT.Time.annualMean_unweighted_ne',
   'EEMT.Time.annualMean_unweighted_bound',
   'EEMT.Time.annualMean_const',
+  'EEMT.Time.annualMean_both_bounds',
+  'EEMT.Time.annualMean_seasonal_example',
+  'EEMT.Time.weightedMeanGen_days_eq_kernel',
+  'EEMT.Time.weightedMeanGen_equal_weights',
 ]
 unit_bridges = [
   'EEMT.Time.annualMeanWeighted_units',
@@ -8107,9 +8111,9 @@ term = [
 ]
 lean_existing = { exists = false }
 lean_planned = { kernel = 'EEMT.Kernel.weightedMean', property = [
-  { kind = 'bounds', statement = 'min_m T_m <= T_year <= max_m T_m for both the weighted and unweighted forms.' },
-  { kind = 'divergence', statement = 'Worked example only (no closed-form bound planned): for monthly means [-5, -4, 0, 4, 9, 14, 17, 16, 12, 6, 0, -4] degC the unweighted mean is 5.417 and the day-weighted mean 5.471, a difference of 0.055 degC.' },
-  { kind = 'limiting_case', statement = 'If all d_m are equal the two forms coincide.' },
+  { kind = 'bounds', statement = 'min_m T_m <= T_year <= max_m T_m for both the weighted and unweighted forms.', status = 'proved', lean = 'EEMT.Time.annualMean_both_bounds', note = "Stated for arbitrary bounds a <= T_m <= b on months 1..12 (min and max are the special case); the weighted half is annualMeanWeighted_bounds of the canonical row." },
+  { kind = 'divergence', statement = 'Worked example only (no closed-form bound planned): for monthly means [-5, -4, 0, 4, 9, 14, 17, 16, 12, 6, 0, -4] degC the unweighted mean is 5.417 and the day-weighted mean 5.471, a difference of 0.055 degC.', status = 'proved', lean = 'EEMT.Time.annualMean_seasonal_example', note = "Exact over the reals for the non-leap table: unweighted 65/12 = 5.4167, weighted 1997/365 = 5.4712, difference 239/4380 = 0.0546 degC." },
+  { kind = 'limiting_case', statement = 'If all d_m are equal the two forms coincide.', status = 'proved', lean = 'EEMT.Time.weightedMeanGen_equal_weights', lean_also = ['EEMT.Time.weightedMeanGen_days_eq_kernel'], note = "Stated for the merged record's general form Doc.weightedMeanGen w T = sum_m w_m T_m / sum_m w_m (any non-zero constant weight gives the unweighted mean); weightedMeanGen_days_eq_kernel shows that with the calendar's d_m the same form is the kernel annualMeanWeighted." },
 ] }
 code = { python = { status = 'pending', symbol = 'eemt_workflow.stats:annual_tmean' }, rust = { status = 'n/a', reason = 'not-in-rsun' }, grass = { status = 'n/a', reason = 'not-implemented' } }
 docs_link = { status = 'pending' }
@@ -8203,6 +8207,7 @@ theorems = [
   'EEMT.Time.dailyRate_sum_month',
   'EEMT.Time.legacyMonthlyRate_twelvefold',
   'EEMT.Time.leapDenominator_365',
+  'EEMT.Time.nppShare_annual_bounds',
 ]
 unit_bridges = [
   'EEMT.Time.annualRateToPeriod_units',
@@ -8275,11 +8280,11 @@ term = [
   { symbol = 'NPP_i', role = 'output', unit = 'g m-2 per period', dimension = 'M L-2' },
 ]
 property = [
-  { kind = 'U', statement = 'Unit bridge: (rate in g m-2 yr-1) * (d_i d) / (365 d yr-1) is an amount in g m-2; at Qty level the result has dimension M L-2, not M L-2 T-1.' },
-  { kind = 'L', statement = 'Partition: with the non-leap month lengths [31,28,31,30,31,30,31,31,30,31,30,31], sum_i d_i = 365 (decide), hence for a constant rate x: sum_i x*d_i/365 = x.' },
-  { kind = 'B', statement = 'For any temperatures T_1..T_12: min_i nppTemp T_i <= sum_i nppTemp T_i * d_i/365 <= max_i nppTemp T_i (a day-weighted mean), hence the annual sum lies in (0, 3000).' },
-  { kind = 'L', statement = 'Leap years: with February = 29 the shares sum to 366/365, not 1; Daymet uses a 365-day calendar so the divisor 365 is consistent with the data, not with the civil year.' },
-  { kind = 'X', statement = 'Legacy.Reemt and Legacy.SmokeMonthly omit the share: for a constant rate x their twelve-month sum is 12*x, i.e. exactly 12 times the canonical annual value.' },
+  { kind = 'U', statement = 'Unit bridge: (rate in g m-2 yr-1) * (d_i d) / (365 d yr-1) is an amount in g m-2; at Qty level the result has dimension M L-2, not M L-2 T-1.', status = 'proved', lean = 'EEMT.Time.annualRateToPeriod_units', note = "The canonical row's unit bridge (N = 365); not a separate theorem." },
+  { kind = 'L', statement = 'Partition: with the non-leap month lengths [31,28,31,30,31,30,31,31,30,31,30,31], sum_i d_i = 365 (decide), hence for a constant rate x: sum_i x*d_i/365 = x.', status = 'proved', lean = 'EEMT.Time.annualRateToPeriod_sum_partition', note = "The canonical row's theorem, stated for all three calendars; not a separate theorem." },
+  { kind = 'B', statement = 'For any temperatures T_1..T_12: min_i nppTemp T_i <= sum_i nppTemp T_i * d_i/365 <= max_i nppTemp T_i (a day-weighted mean), hence the annual sum lies in (0, 3000).', status = 'proved', lean = 'EEMT.Time.nppShare_annual_bounds', lean_also = ['EEMT.Time.annualRateToPeriod_convex'], note = "nppShare_annual_bounds proves the annual sum strictly inside (0, 3000) through nppTemp (EEMT.nppTemp_bounds) for every T_1..T_12 and each calendar; the min/max step is annualRateToPeriod_convex (bounds a, b) of the canonical row." },
+  { kind = 'L', statement = 'Leap years: with February = 29 the shares sum to 366/365, not 1; Daymet uses a 365-day calendar so the divisor 365 is consistent with the data, not with the civil year.', status = 'proved', lean = 'EEMT.Time.leapDenominator_365', note = "The canonical row's divergence theorem; not a separate theorem." },
+  { kind = 'X', statement = 'Legacy.Reemt and Legacy.SmokeMonthly omit the share: for a constant rate x their twelve-month sum is 12*x, i.e. exactly 12 times the canonical annual value.', status = 'proved', lean = 'EEMT.Time.legacyMonthlyRate_twelvefold', note = "The canonical row's divergence theorem, through EEMT.Time.Legacy.monthlyRateNoWeight (eemt/eemt/reemt.sh:200; scripts/eemt_smoke_test.py:646,654 use the same form); not a separate theorem." },
 ]
 lean = { existing_module = '', existing_decl = '', existing_matches = 'none', existing_note = 'No declaration. EBio.lean and EEMTCore.lean treat NPP as an annual number only.', kernel = 'EEMT.Kernel.periodShare' }
 code = { python = { symbol = 'eemt_core.equations:period_share', status = 'pending' }, rust = { status = 'n/a', reason = 'not-in-rsun' }, grass = { status = 'n/a', reason = 'replaced-by-python-core' } }
@@ -8516,7 +8521,7 @@ term = [
   { symbol = 'F', role = 'output', unit = 'kg m-2 s-1', dimension = 'M L-2 T-1' },
 ]
 property = [
-  { kind = 'X', statement = 'For a month of d_i days the documented flux equals the canonical flux P_eff/(d_i*86400) times d_i/30.4; equality iff d_i = 30.4, which no month satisfies.' },
+  { kind = 'X', statement = 'For a month of d_i days the documented flux equals the canonical flux P_eff/(d_i*86400) times d_i/30.4; equality iff d_i = 30.4, which no month satisfies.', status = 'proved', lean = 'EEMT.Time.monthFlux304_ratio', note = "The canonical row's divergence theorem, extended in this step with the iff (for a non-zero total and D != 0, equality holds iff D = 30.4)." },
 ]
 lean = { existing_module = '', existing_decl = '', existing_matches = 'none', existing_note = 'No declaration.', kernel = 'none' }
 code = { python = { status = 'n/a', reason = 'doc-only' }, rust = { status = 'n/a', reason = 'not-in-rsun' }, grass = { status = 'n/a', reason = 'doc-only' } }
@@ -8612,6 +8617,7 @@ theorems = [
 ]
 unit_bridges = [
   'EEMT.Time.fluxToPeriodEnergy_units',
+  'EEMT.Time.wm2_in_mjm2yr_units',
 ]
 [equation.lean.refvec]
 inputs = ['Phi_W_m2', 'n_days']
@@ -8668,10 +8674,10 @@ term = [
   { symbol = 'EEMT [MJ m-2 yr-1]', role = 'output', unit = 'MJ m-2 yr-1', dimension = 'M T-3' },
 ]
 property = [
-  { kind = 'U', statement = '(Qty.of 1 (W/m^2)).in (MJ/m^2/year365) = 31.536 exactly (365*86400/1e6 by norm_num).' },
-  { kind = 'L', statement = 'Round trip: toW (toMJ x) = x for every real x.' },
-  { kind = 'L', statement = '70 MJ m-2 yr-1 = 70/31.536 W m-2, and 2.2196 < 70/31.536 < 2.2197.' },
-  { kind = 'X', statement = 'With a 365.25-day year (31557600 s, Adams 2004 Table B.1) the factor is 31.5576; the two conventions differ by the factor 365.25/365 (about +0.068 percent).' },
+  { kind = 'U', statement = '(Qty.of 1 (W/m^2)).in (MJ/m^2/year365) = 31.536 exactly (365*86400/1e6 by norm_num).', status = 'proved', lean = 'EEMT.Time.wm2_in_mjm2yr_units', note = "Unit bridge added in this step: W m-2 cast to (MJ m-2)/year365 (dimension equality checked by decide) is fluxToPeriodEnergyMJ at n = 365, and 1 W m-2 is 31.536." },
+  { kind = 'L', statement = 'Round trip: toW (toMJ x) = x for every real x.', status = 'proved', lean = 'EEMT.Time.fluxToPeriodEnergy_inverse', note = "The canonical row's theorem, stated for every n > 0 (here n = 365); not a separate theorem." },
+  { kind = 'L', statement = '70 MJ m-2 yr-1 = 70/31.536 W m-2, and 2.2196 < 70/31.536 < 2.2197.', status = 'proved', lean = 'EEMT.Time.eemt_threshold_wm2', note = "The canonical row's theorem; not a separate theorem." },
+  { kind = 'X', statement = 'With a 365.25-day year (31557600 s, Adams 2004 Table B.1) the factor is 31.5576; the two conventions differ by the factor 365.25/365 (about +0.068 percent).', status = 'proved', lean = 'EEMT.Time.julianYear_factor', note = "The canonical row's theorem; not a separate theorem." },
 ]
 lean = { existing_module = 'EEMTVerify.EEMT.EEMTCore', existing_decl = 'EEMTVerify.EEMT.eemtMJ', existing_matches = 'no', existing_note = 'eemtMJ only divides J by 1e6; there is no W m-2 to MJ m-2 yr-1 conversion anywhere in the Lean project.', kernel = 'EEMT.Kernel.wPerM2ToMJPerM2Yr' }
 code = { python = { symbol = 'eemt_core.units:w_m2_to_mj_m2_yr', status = 'pending' }, rust = { status = 'n/a', reason = 'not-in-rsun' }, grass = { status = 'n/a', reason = 'not-implemented' } }
@@ -9003,8 +9009,8 @@ term = [
   { symbol = 'S_J', role = 'output', unit = 'J m-2 per period', dimension = 'M T-2' },
 ]
 lean = { existing = [], kernel = 'EEMT.Kernel.whToJoule', planned = [
-  { kind = 'U', statement = '1 Wh m-2 = 3600 J m-2 (shared with SDR-022)' },
-  { kind = 'M', statement = 'linear and increasing in G_Wh' },
+  { kind = 'U', statement = '1 Wh m-2 = 3600 J m-2 (shared with SDR-022)', status = 'proved', lean = 'EEMT.Time.whToJ_units', note = "The canonical row's unit bridge; not a separate theorem." },
+  { kind = 'M', statement = 'linear and increasing in G_Wh', status = 'proved', lean = 'EEMT.Time.whToJ_strictMono', note = "The canonical row's theorem; not a separate theorem." },
 ] }
 code = { python = { symbol = 'eemt_core.equations:wh_to_joule', status = 'pending' }, rust = { status = 'n/a', reason = 'not-in-rsun' }, grass = { status = 'n/a', reason = 'replaced-by-python-core' } }
 docs = { status = 'pending', locations = [] }
@@ -9875,6 +9881,8 @@ theorems = [
   'EEMT.Time.celsiusToKelvin_pos',
   'EEMT.Time.legacyDocsDeltaT_zero',
   'EEMT.Time.hamonOffset_relerr',
+  'EEMT.Time.kelvinOffset_variants',
+  'EEMT.Time.legacyKelvinTimes_iff',
 ]
 unit_bridges = []
 legacy_refvec = [
@@ -9940,9 +9948,9 @@ term = [
   { symbol = 'T_K', role = 'output', unit = 'K', dimension = 'Theta' },
 ]
 property = [
-  { kind = 'unit_bridge', statement = 'Affine bridge: toKelvin (a) - toKelvin (b) = a - b (differences are unit-free between degC and K); toKelvin T > 0 iff T > -273.15.' },
-  { kind = 'finding', statement = 'Offset variants shift the result by a constant: (T + 273.2) - (T + 273.15) = 0.05 and (T + 273.16) - (T + 273.15) = 0.01, a relative change below 2e-4 for T > -20.' },
-  { kind = 'finding', statement = 'Multiplying instead of adding is not a conversion: forall T, T * 273.125 = T + 273.15 iff T = 273.15 / 272.125.' },
+  { kind = 'unit_bridge', statement = 'Affine bridge: toKelvin (a) - toKelvin (b) = a - b (differences are unit-free between degC and K); toKelvin T > 0 iff T > -273.15.', status = 'proved', lean = 'EEMT.Time.celsiusToKelvin_diff', lean_also = ['EEMT.Time.celsiusToKelvin_pos'], note = "The canonical row's two theorems (difference, and positivity iff t > -273.15); not separate theorems." },
+  { kind = 'finding', statement = 'Offset variants shift the result by a constant: (T + 273.2) - (T + 273.15) = 0.05 and (T + 273.16) - (T + 273.15) = 0.01, a relative change below 2e-4 for T > -20.', status = 'proved', lean = 'EEMT.Time.kelvinOffset_variants', note = "Added in this step: both offsets and both relative changes (0.05/(t+273.15) and 0.01/(t+273.15) < 2e-4 for t > -20). 273.2 is the Hamon offset (eemt/eemt/reemt.sh:153); 273.16 occurs in no code or doc at 1bc6e9d (git grep)." },
+  { kind = 'finding', statement = 'Multiplying instead of adding is not a conversion: forall T, T * 273.125 = T + 273.15 iff T = 273.15 / 272.125.', status = 'proved', lean = 'EEMT.Time.legacyKelvinTimes_iff', note = "Added in this step through EEMT.Time.Legacy.kelvinTimes, the transcription of eemt/eemt/reemt.sh:177 (SDR-008d)." },
 ]
 lean = { existing_note = 'No Lean declaration exists.', planned_kernel = 'EEMT.Kernel.toKelvin' }
 code = { python = { symbol = 'eemt_core.equations:to_kelvin', status = 'pending' }, rust = { status = 'n/a', reason = 'not-in-rsun' }, grass = { status = 'n/a', reason = 'replaced-by-python-core' } }
