@@ -233,7 +233,9 @@ def sunAzimuthAngleSpec : Spec where
   ]
 
 /-- (φ, δ) points for sunrise, sunset and day length, including both sides of the polar
-transitions (`pom = ∓1` where `φ = π/2 - |δ|`). -/
+transitions (`pom = ∓1` where `φ = π/2 - |δ|`) and the transitions themselves
+(`*_threshold`: `φ = π/2 - 0.4`, `δ = ±0.4`; in binary64 `pom = ∓1.0000000000000002`, so the
+clamp acts there). -/
 private def sunriseCases : Array Case := #[
   { name := "equinox_decl_0_lat40", cls := "anchor", inputs := #[lat40, 0.0] },
   { name := "equator_day172", cls := "anchor", inputs := #[0.0, declOf 172.0] },
@@ -245,8 +247,10 @@ private def sunriseCases : Array Case := #[
   { name := "polar_day_lat70_day172", cls := "guard", inputs := #[lat70, declOf 172.0] },
   { name := "polar_night_lat70_day355", cls := "guard", inputs := #[lat70, declOf 355.0] },
   { name := "polar_day_edge_inside", cls := "guard", inputs := #[piF / 2.0 - 0.4 - 0.001, 0.4] },
+  { name := "polar_day_threshold", cls := "guard", inputs := #[piF / 2.0 - 0.4, 0.4] },
   { name := "polar_day_edge_outside", cls := "guard", inputs := #[piF / 2.0 - 0.4 + 0.001, 0.4] },
   { name := "polar_night_edge_inside", cls := "guard", inputs := #[piF / 2.0 - 0.4 - 0.001, -0.4] },
+  { name := "polar_night_threshold", cls := "guard", inputs := #[piF / 2.0 - 0.4, -0.4] },
   { name := "polar_night_edge_outside", cls := "guard", inputs := #[piF / 2.0 - 0.4 + 0.001, -0.4] },
   { name := "lat_hi_decl_hi", cls := "boundary", inputs := #[1.5706, 0.41] },
   { name := "lat_lo_decl_hi", cls := "boundary", inputs := #[-1.5706, 0.41] }

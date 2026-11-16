@@ -22687,7 +22687,7 @@
       "abs": 1e-09,
       "rel": 1e-09
      },
-     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result."
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result. Threshold cases polar_day_threshold / polar_night_threshold (phi = pi/2 - 0.4, delta = +-0.4) put -C33/C31 within a few ulp of -1 / +1 (binary64: -1.0000000000000002 / 1.0000000000000002, so the clamp acts and Float acos is not given an argument outside [-1, 1]); there d(arccos)/dx is unbounded, so a consumer whose argument lands one ulp inside [-1, 1] differs by up to sqrt(2 * 2.2e-16) = 2.1e-8 rad (8e-8 h in t_r and t_s, 1.6e-7 h in N). That is beyond this tolerance and is a property of the input point, not of the kernel: these cases test that the clamp exists (without it Float acos returns NaN), and a mismatch there must be read with that bound in mind, not answered by widening the tolerance."
     },
     "status": "ported",
     "theorems": [
@@ -25491,13 +25491,13 @@
     ],
     "status": "pending"
    },
-   "domain": "C31 = cos phi cos delta <> 0 (code: |C31| >= 1e-4) and |C33| <= |C31| (no polar day or night)",
+   "domain": "|C31| = |cos phi cos delta| >= 1e-4 (SDR-027 A); the clamp gives omega_s = pi for polar day (-C33/C31 <= -1) and 0 for polar night (-C33/C31 >= 1); where |C33| <= |C31| the clamp is the identity and omega_s = arccos(-C33/C31) (FAO-56 Eq. 25)",
    "family": "solar",
    "id": "solar.sunrise_hour_angle",
    "inventory": [
     "math-rust:solar.sunrise_sunset"
    ],
-   "latex": "\\cos T_h^{r,s} = -\\frac{C_{33}}{C_{31}} = -\\tan\\varphi\\,\\tan\\delta,\\qquad \\omega_s = \\arccos\\!\\Bigl(-\\frac{C_{33}}{C_{31}}\\Bigr)",
+   "latex": "\\omega_s = \\arccos\\Bigl(\\mathrm{clamp}\\bigl(-\\tfrac{C_{33}}{C_{31}},\\,-1,\\,1\\bigr)\\Bigr),\\qquad -\\frac{C_{33}}{C_{31}} = -\\tan\\varphi\\,\\tan\\delta",
    "lean": {
     "bridges": [
      "EEMT.Solar.sunriseHourAngle_real'",
@@ -25546,7 +25546,7 @@
       "abs": 1e-09,
       "rel": 1e-09
      },
-     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result. Latitude domain keeps |C31| >= 1e-4 (cos 1.5706 * cos 0.41 = 1.8e-4), the SDR-027 A domain."
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result. Latitude domain keeps |C31| >= 1e-4 (cos 1.5706 * cos 0.41 = 1.8e-4), the SDR-027 A domain. Threshold cases polar_day_threshold / polar_night_threshold (phi = pi/2 - 0.4, delta = +-0.4) put -C33/C31 within a few ulp of -1 / +1 (binary64: -1.0000000000000002 / 1.0000000000000002, so the clamp acts and Float acos is not given an argument outside [-1, 1]); there d(arccos)/dx is unbounded, so a consumer whose argument lands one ulp inside [-1, 1] differs by up to sqrt(2 * 2.2e-16) = 2.1e-8 rad (8e-8 h in t_r and t_s, 1.6e-7 h in N). That is beyond this tolerance and is a property of the input point, not of the kernel: these cases test that the clamp exists (without it Float acos returns NaN), and a mismatch there must be read with that bound in mind, not answered by widening the tolerance."
     },
     "status": "ported",
     "theorems": [
@@ -25795,7 +25795,7 @@
       "abs": 1e-09,
       "rel": 1e-09
      },
-     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result. Latitude domain keeps |C31| >= 1e-4 (SDR-027 A)."
+     "tolerance_note": "asin/acos/atan2 chain: an argument error e is amplified by 1/sqrt(1 - x^2); on the vector points the largest factor is about 5e5 (azimuth with L_x = 1e-6), i.e. about 1e-10 absolute for a 2e-16 argument error. rel 1e-9 / abs 1e-9 (design: cancellation-prone chains) covers that with margin. Fixed a priori, not fitted to any observed result. Latitude domain keeps |C31| >= 1e-4 (SDR-027 A). Threshold cases polar_day_threshold / polar_night_threshold (phi = pi/2 - 0.4, delta = +-0.4) put -C33/C31 within a few ulp of -1 / +1 (binary64: -1.0000000000000002 / 1.0000000000000002, so the clamp acts and Float acos is not given an argument outside [-1, 1]); there d(arccos)/dx is unbounded, so a consumer whose argument lands one ulp inside [-1, 1] differs by up to sqrt(2 * 2.2e-16) = 2.1e-8 rad (8e-8 h in t_r and t_s, 1.6e-7 h in N). That is beyond this tolerance and is a property of the input point, not of the kernel: these cases test that the clamp exists (without it Float acos returns NaN), and a mismatch there must be read with that bound in mind, not answered by widening the tolerance."
     },
     "status": "ported",
     "theorems": [

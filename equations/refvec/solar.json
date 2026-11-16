@@ -358,6 +358,13 @@
      "class": "guard"},
     {"out":
      {"day_length_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
+     "name": "polar_day_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
      "name": "polar_day_edge_outside",
      "in":
      {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
@@ -368,6 +375,13 @@
      "name": "polar_night_edge_inside",
      "in":
      {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
       "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
      "class": "guard"},
     {"out":
@@ -1407,6 +1421,14 @@
     {"out":
      {"sunrise_hour_angle_rad":
       {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "polar_day_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
      "name": "polar_day_edge_outside",
      "in":
      {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
@@ -1418,6 +1440,14 @@
      "name": "polar_night_edge_inside",
      "in":
      {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
       "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
      "class": "guard"},
     {"out":
@@ -1535,6 +1565,14 @@
     {"out":
      {"sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
       "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_day_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
      "name": "polar_day_edge_outside",
      "in":
      {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
@@ -1546,6 +1584,14 @@
      "name": "polar_night_edge_inside",
      "in":
      {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "polar_night_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
       "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
      "class": "guard"},
     {"out":
