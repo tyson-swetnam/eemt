@@ -1,6 +1,6 @@
 -- SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
 -- SPDX-License-Identifier: BSD-3-Clause
-import EEMTKernel.Elem
+import EEMTKernel.TerrainHorizon
 /-!
 # External-tool forms of the terrain kernels (cross-implementation statements)
 
@@ -69,6 +69,24 @@ def slopeDy (c1 c2 c3 c7 c8 c9 nsres : α) : α :=
 /-- gdaldem slope (apps/gdaldem_lib.cpp:1359-1364): `atan(√(dx² + dy²) / 8)` (degrees there;
 radians here). -/
 def slope (dx dy : α) : α := Elem.atan (Elem.sqrt (dx * dx + dy * dy) / 8.0)
+
+/-- gdaldem aspect (apps/gdaldem_lib.cpp:1421-1450, `GDALAspectAlg`, Horn): `dx = (c3 + 2 c6 + c9) -
+(c1 + 2 c4 + c7)`, east minus west, NOT divided by the cell size ... -/
+def aspectDx (c1 c3 c4 c6 c7 c9 : α) : α := (c3 + 2.0 * c6 + c9) - (c1 + 2.0 * c4 + c7)
+
+/-- ... `dy = (c7 + 2 c8 + c9) - (c1 + 2 c2 + c3)`, south minus north. -/
+def aspectDy (c1 c2 c3 c7 c8 c9 : α) : α := (c7 + 2.0 * c8 + c9) - (c1 + 2.0 * c2 + c3)
+
+/-- gdaldem azimuth mode: `a > 90 ↦ 450 - a`, otherwise `90 - a` (degrees). -/
+def aspectAzimuthOfDeg (a : α) : α := if 90.0 < a then 450.0 - a else 90.0 - a
+
+/-- gdaldem's final step `aspect == 360 ↦ 0` (equality written as two order tests). -/
+def wrap360 (b : α) : α := if 360.0 ≤ b then (if b ≤ 360.0 then 0.0 else b) else b
+
+/-- gdaldem aspect in azimuth mode (degrees) from its own `dx, dy`: `atan2(dy, -dx)` in degrees,
+then the azimuth conversion and `360 ↦ 0`. Flat windows (`dx = dy = 0`) get nodata in gdaldem
+(0 with `-zero_for_flat`); that branch is not modelled. -/
+def aspectAzimuth (dx dy : α) : α := wrap360 (aspectAzimuthOfDeg (radToDeg (Elem.atan2 dy (-dx))))
 
 end Gdal
 end EEMT.Terrain

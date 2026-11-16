@@ -636,4 +636,82 @@ incidence differ by `√2/4`. -/
     Real.sin_pi_div_six, Real.cos_pi_div_six]
   ring
 
+/-! ## gdaldem aspect (cross-implementation, `terrain.aspect_compass`) -/
+
+@[eemt_bridge] theorem gdalAspectAzimuthOfDeg_real (a : ℝ) :
+    Gdal.aspectAzimuthOfDeg a = if 90 < a then 450 - a else 90 - a := by
+  show (if (90.0 : ℝ) < a then 450.0 - a else 90.0 - a) = _; norm_num
+
+@[eemt_bridge] theorem gdalWrap360_real (b : ℝ) :
+    Gdal.wrap360 b = if 360 ≤ b then (if b ≤ 360 then 0 else b) else b := by
+  show (if (360.0 : ℝ) ≤ b then (if b ≤ 360.0 then 0.0 else b) else b) = _; norm_num
+
+/-- gdaldem's unnormalised differences on a window of cells of size `d`: `dx = 8 d p`,
+`dy = -8 d q`. -/
+@[eemt_helper] theorem gdal_aspect_window (c1 c2 c3 c4 c6 c7 c8 c9 : ℝ) {d : ℝ} (hd : d ≠ 0) :
+    Gdal.aspectDx c1 c3 c4 c6 c7 c9 = 8 * d * hornDzDx c1 c4 c7 c3 c6 c9 d ∧
+      Gdal.aspectDy c1 c2 c3 c7 c8 c9 = -(8 * d * hornDzDy c1 c2 c3 c7 c8 c9 d) := by
+  have e : (2.0 : ℝ) = 2 := by norm_num
+  constructor
+  · show (c3 + (2.0 : ℝ) * c6 + c9) - (c1 + 2.0 * c4 + c7) = _
+    rw [e, hornDzDx_real]; field_simp
+  · show (c7 + (2.0 : ℝ) * c8 + c9) - (c1 + 2.0 * c2 + c3) = _
+    rw [e, hornDzDy_real]; field_simp; ring
+
+/-- X: gdaldem's aspect (azimuth mode, apps/gdaldem_lib.cpp:1421-1450) with its unnormalised
+`dx = 8 d p`, `dy = -8 d q` (square cells of size `d > 0`) is the compass aspect in degrees, for
+every sloping cell; with rectangular cells it is not (the differences are not divided by the
+cell sizes). -/
+theorem gdal_aspect_eq_compass {p q d : ℝ} (hd : 0 < d) (h : 0 < p * p + q * q) :
+    degToRad (Gdal.aspectAzimuth (8 * d * p) (-(8 * d * q))) = aspectCompass p q := by
+  have hpi := Real.pi_pos
+  have harg : atan2R (-(8 * d * q)) (-(8 * d * p)) = Complex.arg ⟨-p, -q⟩ := by
+    rw [atan2R_def]
+    have e : (⟨-(8 * d * p), -(8 * d * q)⟩ : ℂ) = ((8 * d : ℝ) : ℂ) * ⟨-p, -q⟩ := by
+      apply Complex.ext <;> simp
+    rw [e, Complex.arg_real_mul _ (by positivity)]
+  have h1 := Complex.neg_pi_lt_arg (⟨-p, -q⟩ : ℂ)
+  have h2 := Complex.arg_le_pi (⟨-p, -q⟩ : ℂ)
+  set a := Complex.arg ⟨-p, -q⟩ * (180 / π) with ha
+  have ea1 : -180 < a := by
+    rw [ha, mul_div_assoc', lt_div_iff₀ hpi]; nlinarith
+  have ea2 : a ≤ 180 := by
+    rw [ha, mul_div_assoc', div_le_iff₀ hpi]; nlinarith
+  set b := (if 90 < a then 450 - a else 90 - a : ℝ) with hb
+  have hb0 : 0 ≤ b := by rw [hb]; split_ifs <;> linarith
+  have hb1 : b < 360 := by rw [hb]; split_ifs <;> linarith
+  have hk : Gdal.aspectAzimuth (8 * d * p) (-(8 * d * q)) = b := by
+    show Gdal.wrap360 (Gdal.aspectAzimuthOfDeg (radToDeg (atan2R (-(8 * d * q)) (-(8 * d * p))))) = b
+    rw [harg, radToDeg_real, gdalAspectAzimuthOfDeg_real, ← ha, ← hb, gdalWrap360_real,
+      ite_eq_right (not_le.mpr hb1)]
+  rw [hk]
+  -- as angles: b ≡ 90° - a and θ ≡ a, θ ≡ 90° - c
+  have hθ : ((degToRad (aspectCcwEast p q) : ℝ) : Real.Angle) = ((degToRad a : ℝ) : Real.Angle) := by
+    rw [aspectCcwEast_of_pos h, ← ha]
+    split_ifs
+    · rw [Real.Angle.angle_eq_iff_two_pi_dvd_sub]
+      exact ⟨1, by simp only [degToRad_real]; push_cast; ring⟩
+    · rfl
+  have hba : ((degToRad b : ℝ) : Real.Angle) =
+      ((π / 2 : ℝ) : Real.Angle) - ((degToRad a : ℝ) : Real.Angle) := by
+    rw [← Real.Angle.coe_sub, hb]
+    split_ifs
+    · rw [Real.Angle.angle_eq_iff_two_pi_dvd_sub]
+      exact ⟨1, by simp only [degToRad_real]; push_cast; ring⟩
+    · congr 1; simp only [degToRad_real]; ring
+  have hcoe : ((degToRad b : ℝ) : Real.Angle) = ((aspectCompass p q : ℝ) : Real.Angle) := by
+    rw [hba, ← hθ, aspectCcwEast_coe h]; abel
+  obtain ⟨c0, c1⟩ := aspectCompass_range p q
+  have hx1 : degToRad b < 2 * π := by
+    rw [degToRad_real]; nlinarith
+  rcases hb0.lt_or_eq with hpos | hzero
+  · have hx0 : 0 < degToRad b := by rw [degToRad_real]; positivity
+    have := eq_of_coe_eq_of_range hx0 hx1.le c0 c1 hcoe
+    split_ifs at this with hc
+    · linarith
+    · exact this
+  · have h0 : degToRad b = 0 := by rw [← hzero, degToRad_real, zero_mul]
+    rw [h0] at hcoe ⊢
+    exact (eq_zero_of_coe_eq_zero c0 c1 (by rw [← hcoe, Real.Angle.coe_zero])).symm
+
 end EEMT.Terrain
