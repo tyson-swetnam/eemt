@@ -299,11 +299,34 @@ def eemtTopoReemtSpec : Spec where
     { name := "typical", cls := "interior", inputs := #[80.0, 30.0, 12.0, 2000.0, 0.3] }
   ]
 
+/-- Twelve `((E_PPT, E_BIO), d)` records from the flat input array. -/
+def records3 (xs : Array Float) : List ((Float × Float) × Float) :=
+  (List.range 12).map fun i => ((xs[i]!, xs[12 + i]!), xs[24 + i]!)
+
+/-- `docs/workflows/index.md:176-180`: unweighted mean of the twelve period fluxes (W m⁻²). The
+`npp_eemt.eemt_annual` energy cases with the month lengths of a 365-day year, plus a constant
+1 W m⁻² flux (both means are 1) and equal 30-day periods (both means agree, theorem
+`EEMT.eemtAnnualUnweightedMean_eq_of_const`). -/
+def eemtAnnualUnweightedMeanSpec : Spec where
+  id := "npp_eemt.eemt_annual"
+  leanDecl := "EEMT.Doc.eemtAnnualUnweightedMean"
+  inputs := names12 "E_PPT_J_m2" ++ names12 "E_BIO_J_m2" ++ names12 "d_days"
+  outputs := #["EEMT_flux_W_m2"]
+  exact := true
+  eval := fun xs => #[Doc.eemtAnnualUnweightedMean (records3 xs)]
+  cases := (eemtAnnualSpec.cases.map fun c => { c with inputs := c.inputs ++ monthDays }) ++ #[
+    { name := "constant_1W", cls := "anchor",
+      inputs := monthDays.map (· * 86400.0) ++ rep12 0.0 ++ monthDays },
+    { name := "seasonal_equal_30d", cls := "anchor",
+      inputs := ((eemtAnnualSpec.cases[2]?).map (·.inputs)).getD #[] ++ rep12 30.0 }
+  ]
+
 def nppEemtLegacyFamily : Family := { name := "npp_eemt_legacy", specs := #[
   nppTradReemtSpec, nppTempMinusSpec, nppTempOneMinusSpec, nppTradNoMaskSpec, nppMiamiHybridSpec,
   nppTopoReemtSpec, nppCanopyExpandedSpec, nppCanopyDocsCubicSpec, nppModisClippedSpec,
   eBioReemtSpec, eBio222Spec, eBioHHVSpec, deltaTReemtSpec, deltaTDocsKSpec, deltaT273Spec,
   ePptReemtSpec, ePpt4187Spec, ePptDensitySpec, ePptNotebookSpec, ePptTradReemtSpec,
-  ePptTradPythonSpec, ePptTradPublishedSpec, eemtTradReemtSpec, eemtTopoReemtSpec] }
+  ePptTradPythonSpec, ePptTradPublishedSpec, eemtTradReemtSpec, eemtTopoReemtSpec,
+  eemtAnnualUnweightedMeanSpec] }
 
 end EEMT.RefVec

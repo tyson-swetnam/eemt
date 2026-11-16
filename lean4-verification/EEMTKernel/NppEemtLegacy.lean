@@ -138,5 +138,13 @@ def ePptNotebook (f dT : α) : α :=
 def ePptTradPublished (ppt pet T : α) : α :=
   if pet < ppt then (ppt - pet) * 4180.0 * T else 0.0
 
+/-- `docs/workflows/index.md:176-180` (`eemt_flux = np.mean(E_BIO + E_PPT)` over the months, then
+`* 365 * 24 * 3600 / 1e6`): the UNWEIGHTED mean of the period fluxes `E_i / (d_i · 86400)`
+W m⁻² over records `((E_PPT,i, E_BIO,i), d_i)` (J m⁻² per period, period length in days); the
+count is a fold of `1.0`s, since `Elem` has no `Nat` cast. The canonical annual mean flux is the
+day-weighted mean `eemtAnnual (E_i) / (Σ d_i · 86400)` (`npp_eemt.eemt_annual`). -/
+def eemtAnnualUnweightedMean (ms : List ((α × α) × α)) : α :=
+  sumL (ms.map fun m => (m.1.1 + m.1.2) / (m.2 * 86400.0)) / sumL (ms.map fun _ => 1.0)
+
 end Doc
 end EEMT

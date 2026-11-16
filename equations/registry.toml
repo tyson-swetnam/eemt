@@ -17456,7 +17456,7 @@ docs_locations = [
 property = [
   { kind = 'B', statement = 'A sum of non-negative period values is non-negative.', status = 'proved', lean = 'EEMT.eemtAnnual_nonneg' },
   { kind = 'U', statement = 'Mean annual flux bridge: EEMT_yr[J m-2] / (365*86400 s) is the day-weighted mean of the monthly fluxes E_i/(d_i*86400): sum_i (d_i/365) * (E_i/(d_i*86400)) = (sum_i E_i)/(365*86400).', status = 'proved', lean = 'EEMT.eemtAnnual_mean_flux' },
-  { kind = 'X', statement = 'The unweighted mean of period fluxes is not the day-weighted mean in general. Witness (two periods of 31 and 28 days, fluxes 1 and 0 W m-2): day-weighted mean = 31/59, unweighted mean = 1/2, and 31/59 != 1/2. State as a witness, not as an identity; the two agree when all periods have equal length.', status = 'proved', lean = 'EEMT.eemtAnnual_unweighted_ne' },
+  { kind = 'X', statement = 'The unweighted mean of period fluxes is not the day-weighted mean in general. Witness (two periods of 31 and 28 days, fluxes 1 and 0 W m-2): day-weighted mean = 31/59, unweighted mean = 1/2, and 31/59 != 1/2. State as a witness, not as an identity; the two agree when all periods have equal length.', status = 'proved', lean = 'EEMT.eemtAnnual_unweighted_ne', lean_also = ['EEMT.eemtAnnualUnweightedMean_eq_of_const'], note = 'Both means are computed from the same period records ((E_PPT,i, E_BIO,i), d_i): the documented unweighted mean is the Doc kernel EEMT.Doc.eemtAnnualUnweightedMean (docs/workflows/index.md:176-180), the day-weighted mean is eemtAnnual of the energies over (sum d_i * 86400). eemtAnnual_unweighted_ne (divergence) gives 1/2, 31/59 and their inequality; eemtAnnualUnweightedMean_eq_of_const proves they agree for every record list whose periods all have one length d > 0. Replaces a B2 version whose second conjunct was the bare fact 31/59 != 1/2 (B3b review, 2026-11-15).' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -17474,10 +17474,13 @@ kernel = 'EEMT.eemtAnnual'
 bridges = [
   "EEMT.eemtAnnual_real'",
   'EEMT.eemtAnnual_real',
+  "EEMT.Doc.eemtAnnualUnweightedMean_real'",
+  'EEMT.Doc.eemtAnnualUnweightedMean_real',
 ]
 theorems = [
   'EEMT.eemtAnnual_nonneg',
   'EEMT.eemtAnnual_unweighted_ne',
+  'EEMT.eemtAnnualUnweightedMean_eq_of_const',
 ]
 unit_bridges = [
   'EEMT.eemtAnnual_mean_flux',
@@ -17517,6 +17520,50 @@ E_BIO_J_m2_09 = [0.0, 1000000000.0]
 E_BIO_J_m2_10 = [0.0, 1000000000.0]
 E_BIO_J_m2_11 = [0.0, 1000000000.0]
 E_BIO_J_m2_12 = [0.0, 1000000000.0]
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.eemtAnnualUnweightedMean'
+source = 'docs/workflows/index.md:176-180 (np.mean of the monthly W m-2 fluxes, no day weights)'
+inputs = ['E_PPT_J_m2_01', 'E_PPT_J_m2_02', 'E_PPT_J_m2_03', 'E_PPT_J_m2_04', 'E_PPT_J_m2_05', 'E_PPT_J_m2_06', 'E_PPT_J_m2_07', 'E_PPT_J_m2_08', 'E_PPT_J_m2_09', 'E_PPT_J_m2_10', 'E_PPT_J_m2_11', 'E_PPT_J_m2_12', 'E_BIO_J_m2_01', 'E_BIO_J_m2_02', 'E_BIO_J_m2_03', 'E_BIO_J_m2_04', 'E_BIO_J_m2_05', 'E_BIO_J_m2_06', 'E_BIO_J_m2_07', 'E_BIO_J_m2_08', 'E_BIO_J_m2_09', 'E_BIO_J_m2_10', 'E_BIO_J_m2_11', 'E_BIO_J_m2_12', 'd_days_01', 'd_days_02', 'd_days_03', 'd_days_04', 'd_days_05', 'd_days_06', 'd_days_07', 'd_days_08', 'd_days_09', 'd_days_10', 'd_days_11', 'd_days_12']
+outputs = ['EEMT_flux_W_m2']
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call; exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels); abs 1e-12 W m-2 only matters at the zero case. Not fitted to any observed result.'
+[equation.lean.legacy_refvec.domain]
+E_PPT_J_m2_01 = [0.0, 1000000000.0]
+E_PPT_J_m2_02 = [0.0, 1000000000.0]
+E_PPT_J_m2_03 = [0.0, 1000000000.0]
+E_PPT_J_m2_04 = [0.0, 1000000000.0]
+E_PPT_J_m2_05 = [0.0, 1000000000.0]
+E_PPT_J_m2_06 = [0.0, 1000000000.0]
+E_PPT_J_m2_07 = [0.0, 1000000000.0]
+E_PPT_J_m2_08 = [0.0, 1000000000.0]
+E_PPT_J_m2_09 = [0.0, 1000000000.0]
+E_PPT_J_m2_10 = [0.0, 1000000000.0]
+E_PPT_J_m2_11 = [0.0, 1000000000.0]
+E_PPT_J_m2_12 = [0.0, 1000000000.0]
+E_BIO_J_m2_01 = [0.0, 1000000000.0]
+E_BIO_J_m2_02 = [0.0, 1000000000.0]
+E_BIO_J_m2_03 = [0.0, 1000000000.0]
+E_BIO_J_m2_04 = [0.0, 1000000000.0]
+E_BIO_J_m2_05 = [0.0, 1000000000.0]
+E_BIO_J_m2_06 = [0.0, 1000000000.0]
+E_BIO_J_m2_07 = [0.0, 1000000000.0]
+E_BIO_J_m2_08 = [0.0, 1000000000.0]
+E_BIO_J_m2_09 = [0.0, 1000000000.0]
+E_BIO_J_m2_10 = [0.0, 1000000000.0]
+E_BIO_J_m2_11 = [0.0, 1000000000.0]
+E_BIO_J_m2_12 = [0.0, 1000000000.0]
+d_days_01 = [1.0, 31.0]
+d_days_02 = [1.0, 31.0]
+d_days_03 = [1.0, 31.0]
+d_days_04 = [1.0, 31.0]
+d_days_05 = [1.0, 31.0]
+d_days_06 = [1.0, 31.0]
+d_days_07 = [1.0, 31.0]
+d_days_08 = [1.0, 31.0]
+d_days_09 = [1.0, 31.0]
+d_days_10 = [1.0, 31.0]
+d_days_11 = [1.0, 31.0]
+d_days_12 = [1.0, 31.0]
 [equation.code]
 python = { symbol = 'eemt_core.equations:eemt_annual', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }

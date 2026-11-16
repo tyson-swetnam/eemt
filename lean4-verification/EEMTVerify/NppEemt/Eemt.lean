@@ -220,12 +220,67 @@ theorem eemtAnnual_nonneg {ms : List (ℝ × ℝ)} (h : ∀ m ∈ ms, 0 ≤ m.1 
   rw [sum_map_congr h, sum_map_div_right, eemtAnnual_real, List.map_map]
   rfl
 
-/-- X: the unweighted mean of period fluxes is not the day-weighted mean in general. Witness:
-periods of 31 and 28 days with fluxes 1 and 0 W m⁻²: day-weighted mean `31/59`, unweighted `1/2`. -/
-theorem eemtAnnual_unweighted_ne :
-    eemtAnnual [((31 * 86400 : ℝ), (0 : ℝ)), (0, 0)] / (59 * 86400) = 31 / 59 ∧
-      (31 / 59 : ℝ) ≠ (1 + 0) / 2 := by
-  rw [eemtAnnual_real]
-  constructor <;> norm_num
+@[eemt_helper] theorem sum_map_const {ι : Type} (l : List ι) (c : ℝ) :
+    (l.map fun _ => c).sum = l.length * c := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp only [List.map_cons, List.sum_cons, ih, List.length_cons]; push_cast; ring
+
+/-- `docs/workflows/index.md:176-180` form at ℝ, literal-preserving. -/
+@[eemt_bridge] theorem Doc.eemtAnnualUnweightedMean_real' (ms : List ((ℝ × ℝ) × ℝ)) :
+    Doc.eemtAnnualUnweightedMean ms =
+      sumL (ms.map fun m => (m.1.1 + m.1.2) / (m.2 * 86400.0)) /
+        sumL (ms.map fun _ => (1.0 : ℝ)) := rfl
+
+/-- The documented form: `(Σ_i E_i / (d_i · 86400)) / n`, `n` the number of periods. -/
+@[eemt_bridge] theorem Doc.eemtAnnualUnweightedMean_real (ms : List ((ℝ × ℝ) × ℝ)) :
+    Doc.eemtAnnualUnweightedMean ms =
+      (ms.map fun m => (m.1.1 + m.1.2) / (m.2 * 86400)).sum / ms.length := by
+  rw [Doc.eemtAnnualUnweightedMean_real', sumL_real, sumL_real, sum_map_const]
+  norm_num
+
+/-- X (`docs/workflows/index.md:176-180` vs `eemtAnnual`): the documented unweighted mean of the
+period fluxes is not the canonical day-weighted mean `eemtAnnual (E_i) / (Σ d_i · 86400)`, both
+computed from the same period records `((E_PPT,i, E_BIO,i), d_i)`. Witness: a 31-day period
+with `E_i = 31 · 86400 J m⁻²` (flux 1 W m⁻²) and a 28-day period with `E_i = 0`: unweighted
+`1/2`, day-weighted `31/59`. -/
+@[eemt_divergence] theorem eemtAnnual_unweighted_ne :
+    Doc.eemtAnnualUnweightedMean [(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)] = 1 / 2 ∧
+      eemtAnnual ([(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)].map Prod.fst) /
+          (([(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)].map Prod.snd).sum * 86400) =
+        31 / 59 ∧
+      Doc.eemtAnnualUnweightedMean [(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)] ≠
+        eemtAnnual ([(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)].map Prod.fst) /
+          (([(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)].map Prod.snd).sum * 86400) := by
+  have h1 : Doc.eemtAnnualUnweightedMean
+      [(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)] = 1 / 2 := by
+    rw [Doc.eemtAnnualUnweightedMean_real]; norm_num
+  have h2 : eemtAnnual ([(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)].map Prod.fst) /
+      (([(((31 * 86400 : ℝ), (0 : ℝ)), (31 : ℝ)), ((0, 0), 28)].map Prod.snd).sum * 86400) =
+        31 / 59 := by
+    rw [eemtAnnual_real]; norm_num
+  exact ⟨h1, h2, by rw [h1, h2]; norm_num⟩
+
+/-- X (scope of the divergence): when every period has the same length `d > 0`, the documented
+unweighted mean equals the canonical day-weighted mean `eemtAnnual (E_i) / (Σ d_i · 86400)` (for
+the empty list both sides are `0` over ℝ). -/
+theorem eemtAnnualUnweightedMean_eq_of_const {ms : List ((ℝ × ℝ) × ℝ)} {d : ℝ} (hd : 0 < d)
+    (h : ∀ m ∈ ms, m.2 = d) :
+    Doc.eemtAnnualUnweightedMean ms =
+      eemtAnnual (ms.map Prod.fst) / ((ms.map Prod.snd).sum * 86400) := by
+  have hs : (ms.map Prod.snd).sum = ms.length * d := by
+    rw [sum_map_congr (g := fun _ => d) h, sum_map_const]
+  have hf : (ms.map fun m => (m.1.1 + m.1.2) / (m.2 * 86400)).sum =
+      (ms.map fun m => m.1.1 + m.1.2).sum / (d * 86400) := by
+    rw [sum_map_congr (g := fun m => (m.1.1 + m.1.2) / (d * 86400))
+      (fun m hm => by rw [h m hm]), sum_map_div_right]
+  have he : eemtAnnual (ms.map Prod.fst) = (ms.map fun m => m.1.1 + m.1.2).sum := by
+    rw [eemtAnnual_real, List.map_map]; rfl
+  have hd' := hd.ne'
+  rw [Doc.eemtAnnualUnweightedMean_real, hs, hf, he]
+  rcases Nat.eq_zero_or_pos ms.length with h0 | h0
+  · simp [h0]
+  · have hn : (ms.length : ℝ) ≠ 0 := by exact_mod_cast h0.ne'
+    field_simp
 
 end EEMT
