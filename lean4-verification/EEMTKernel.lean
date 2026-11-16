@@ -8,3 +8,4 @@ import EEMTKernel.Solar.Legacy
 import EEMTKernel.NppEemt
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
+import EEMTKernel.Cases.Solar
