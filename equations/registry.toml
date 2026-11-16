@@ -11684,7 +11684,7 @@ domain = { p0_Pa = [50000.0, 110000.0], g_m_s2 = [9.7, 9.9], M_kg_mol = [0.028, 
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-9 Pa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:pressure_isothermal', status = 'pending' }
+python = { status = 'n/a', reason = 'analysis-only', note = 'SDR-043 A (approved 2026-11-15): drop the isothermal formula; P from FAO-56 Eq. 7 (climate.pressure_fao56) is used for gamma and rho_a. Matches the folded twin pet.barometric_pressure_isothermal. Corrected in step B3b (was pending with symbol eemt_core.equations:pressure_isothermal).' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]

@@ -5398,8 +5398,9 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
-     "symbol": "eemt_core.equations:pressure_isothermal"
+     "note": "SDR-043 A (approved 2026-11-15): drop the isothermal formula; P from FAO-56 Eq. 7 (climate.pressure_fao56) is used for gamma and rho_a. Matches the folded twin pet.barometric_pressure_isothermal. Corrected in step B3b (was pending with symbol eemt_core.equations:pressure_isothermal).",
+     "reason": "analysis-only",
+     "status": "n/a"
     },
     "rust": {
      "reason": "not-in-rsun",
