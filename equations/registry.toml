@@ -1750,7 +1750,7 @@ property = [
   { kind = 'monotonicity', statement = "Delta is strictly decreasing on [0, +inf): N'D - N D' = -3.48914336 - 88.30288348 h - 309.6172263336 h^2 < 0 (the cubic terms cancel exactly)", status = 'proved', lean = 'EEMT.Radiation.refractionCorrection_strictAntiOn' },
   { kind = 'limiting-case', statement = 'Delta(0) = 0.0097806246 rad (33.6 arcmin, horizontal refraction)', status = 'proved', lean = 'EEMT.Radiation.refractionCorrection_zero' },
   { kind = 'unit-bridge', statement = 'angle in radians -> angle in radians (dimensionless Qty); no degree form is planned because the published degree coefficients are rounded', status = 'proved', lean = 'EEMT.Radiation.refractionCorrection_units', reason = 'Proved as planned (radians in, radians out, a dimensionless Qty); the theorem also states the degree reading of the output (180/pi times the kernel value), which is a unit conversion of the result, not a degree form of the formula.' },
-  { kind = 'cross-impl-equivalence', statement = 'Rust f64, WGSL f32 and CUDA f32 evaluate the same expression tree as GRASS (temp1, temp2, 0.061359*temp1/temp2); reference vectors on h in {0.001, 0.1, 0.5, 1.0, pi/2}', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'Rust f64, WGSL f32 and CUDA f32 evaluate the same expression tree as GRASS (temp1, temp2, 0.061359*temp1/temp2); reference vectors on h in {0.001, 0.1, 0.5, 1.0, pi/2}', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -1929,7 +1929,7 @@ property = [
   { kind = 'monotonicity', statement = 'z -> exp(-z/8434.5) is strictly decreasing on R', status = 'proved', lean = 'EEMT.Radiation.pressureCorrection_strictAnti' },
   { kind = 'limiting-case', statement = 'p/p0 = 1 at z = 0', status = 'proved', lean = 'EEMT.Radiation.pressureCorrection_zero' },
   { kind = 'unit-bridge', statement = 'z [m] / 8434.5 [m] is dimensionless; output dimensionless', status = 'proved', lean = 'EEMT.Radiation.pressureCorrection_units' },
-  { kind = 'cross-impl-equivalence', statement = 'refvec at z in {0, 1000, 1500, 2500, 4500}: Rust f64 bit-equal to the kernel; f32 kernels within 1 ulp(f32)', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec at z in {0, 1000, 1500, 2500, 4500}: Rust f64 bit-equal to the kernel; f32 kernels within 1 ulp(f32)', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2026,7 +2026,7 @@ property = [
   { kind = 'monotonicity', statement = 'for fixed h: z -> m(h, z) is strictly decreasing', status = 'proved', lean = 'EEMT.Radiation.opticalAirMass_strictAnti_z' },
   { kind = 'monotonicity', statement = 'for fixed z: h -> m(h, z) is strictly decreasing on [0, 1.57] (optional; needs the rpow derivative)', status = 'proved', lean = 'EEMT.Radiation.opticalAirMass_strictAntiOn_h', lean_also = ['EEMT.Radiation.airMassDenom_strictMonoOn'], reason = "Proved on [0, 1.57] as planned (EEMTVerify.Radiation.AirMassMono): h_ref maps [0, 1.57] into [0, 1.5702] and the denominator g(u) = sin u + 0.50572 (u 180/pi + 6.07995)^-1.6364 has g' > 0 on (0, 1.5702), shown on five sub-intervals with B^-2.6364 <= B^-5/2 and lower bounds of cos." },
   { kind = 'limiting-case', statement = '|m(pi/2, 0) - 1| < 3e-4 (value 0.9997121)', status = 'proved', lean = 'EEMT.Radiation.opticalAirMass_zenith_close' },
-  { kind = 'cross-impl-equivalence', statement = 'refvec at (h, z) in {0.02, 0.1, 0.5236, 1.0, 1.5} x {0, 1500, 3000}; pow is not correctly rounded: per-equation tolerance 4 ulp(f64), 8 ulp(f32)', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec at (h, z) in {0.02, 0.1, 0.5236, 1.0, 1.5} x {0, 1500, 3000}; pow is not correctly rounded: per-equation tolerance 4 ulp(f64), 8 ulp(f32)', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2129,7 +2129,7 @@ property = [
   { kind = 'monotonicity', statement = 'delta_R is strictly decreasing on [0, 20] and on (20, +inf) separately', status = 'proved', lean = 'EEMT.Radiation.rayleigh_strictAntiOn_low', lean_also = ['EEMT.Radiation.rayleigh_strictAntiOn_high'] },
   { kind = 'monotonicity', statement = 'm -> m*delta_R(m) is strictly increasing on [0, +inf), including across m = 20 (0.8072458 at 20, 0.8077544 just above; on [0,20] the numerator of the derivative is 6.6296 + 0.1202 m^2 - 0.013 m^3 + 0.00039 m^4 >= 6.6296)', status = 'proved', lean = 'EEMT.Radiation.rayleigh_mul_strictMonoOn' },
   { kind = 'limiting-case', statement = 'exact jump: rayleighHigh 20 - rayleighLow 20 = 1/24.76 - 1/24.7756 > 0 and < 2.6e-5', status = 'proved', lean = 'EEMT.Radiation.rayleigh_jump_20', lean_also = ['EEMT.Radiation.rayleigh_at_20'] },
-  { kind = 'cross-impl-equivalence', statement = 'refvec on both sides of the branch: m in {0.7, 1, 2, 5, 10, 19.999, 20, 20.001, 25, 30}; all four implementations use m <= 20 for the polynomial branch', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec on both sides of the branch: m in {0.7, 1, 2, 5, 10, 19.999, 20, 20.001, 25, 30}; all four implementations use m <= 20 for the polynomial branch', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
   { kind = 'limiting-case', statement = 'delta_R is not continuous at m = 20 (the GRASS and rsun branch split m <= 20 takes the polynomial; the jump is a property of GRASS itself, S1)', status = 'proved', lean = 'EEMT.Radiation.rayleigh_not_continuousAt_20' },
 ]
 origin = 'radiation.final.registry.toml'
@@ -2232,7 +2232,7 @@ property = [
   { kind = 'monotonicity', statement = 'for m > 0: T_LK -> tau_b is strictly decreasing', status = 'proved', lean = 'EEMT.Radiation.beamTransmittance_strictAnti_linke' },
   { kind = 'monotonicity', statement = 'for T_LK > 0: m -> tau_b(m) = exp(-0.8662 T_LK m delta_R(m)) is strictly decreasing on [0, +inf) (uses strict monotonicity of m*delta_R(m))', status = 'proved', lean = 'EEMT.Radiation.beamTransmittance_strictAntiOn_m' },
   { kind = 'limiting-case', statement = 'tau_b = 1 when T_LK = 0 or m = 0', status = 'proved', lean = 'EEMT.Radiation.beamTransmittance_one' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS exp(-rayl*m*(0.8662*linke)) and Rust exp(-rayl*m*air_mass_2_linke) share one association order; refvec at (T_LK, m) in {1, 3, 8} x {1, 5, 19.999, 20.001}', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS exp(-rayl*m*(0.8662*linke)) and Rust exp(-rayl*m*air_mass_2_linke) share one association order; refvec at (T_LK, m) in {1, 3, 8} x {1, 5, 19.999, 20.001}', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2415,7 +2415,7 @@ property = [
   { kind = 'bounds', statement = 'for h in [0, pi/2], G_0 > 0: 0 <= B_hc <= G_0*sin h_0 <= G_0', status = 'proved', lean = 'EEMT.Radiation.beamHorizontal_bounds', reason = 'Stated with 0 <= B_0c <= G_0 as hypothesis, which beamNormal_bounds supplies for G_0 > 0.' },
   { kind = 'limiting-case', statement = 'B_hc = 0 at h_0 = 0; B_hc = B_0c at h_0 = pi/2', status = 'proved', lean = 'EEMT.Radiation.beamHorizontal_limits' },
   { kind = 'unit-bridge', statement = '[W m-2] * [1] = [W m-2]', status = 'proved', lean = 'EEMT.Radiation.beamHorizontal_units' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS value 503.7102 / 979.1379 W m-2 (flat, z = 1000 m, lat 32.5102 N, T_LK = 3, day 355 / 172, 12:00) reproduced by the kernel within 1e-3', status = 'not-applicable', reason = 'An executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement; the GRASS fixture test (tests/fixtures/grass, design must-fix 2) is outside this step and was not run. The kernel transcribes the cited rsunlib.c expression (bridges).' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS value 503.7102 / 979.1379 W m-2 (flat, z = 1000 m, lat 32.5102 N, T_LK = 3, day 355 / 172, 12:00) reproduced by the kernel within 1e-3', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2522,7 +2522,7 @@ property = [
   { kind = 'bounds', statement = 'for G_0 > 0, 0 <= s0 <= 1: 0 <= B_ic <= B_0c <= G_0 <= 1.03344*I_0', status = 'restated', lean = 'EEMT.Radiation.beamTilted_bounds', reason = 'Proved 0 <= B_ic <= B_0c <= G_0 for T_LK >= 0, m >= 0, 0 <= s0 <= 1 and 0 < h_0 < pi. The last link of the planned chain, G_0 <= 1.03344 I_0, is the eccentricity-factor bound of the solar family (solar.eccentricity_factor) and is not restated here.' },
   { kind = 'limiting-case', statement = 'B_ic = 0 when s0 <= 0 or h_0 <= 0; on a horizontal surface (s0 = sin h_0) B_ic = B_hc', status = 'proved', lean = 'EEMT.Radiation.beamTilted_limits' },
   { kind = 'monotonicity', statement = 'for s0 > 0, G_0 > 0: B_ic is strictly decreasing in T_LK and strictly increasing in s0', status = 'proved', lean = 'EEMT.Radiation.beamTilted_mono' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS mode-1 beam on the four 30-degree planes (36 cases, S1 conventions fixture) reproduced within 1e-3 W m-2 by the kernel fed compass aspect', status = 'not-applicable', reason = 'An executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement; the GRASS fixture test (tests/fixtures/grass, design must-fix 2) is outside this step and was not run. The kernel transcribes the cited rsunlib.c expression (bridges).' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS mode-1 beam on the four 30-degree planes (36 cases, S1 conventions fixture) reproduced within 1e-3 W m-2 by the kernel fed compass aspect', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2622,7 +2622,7 @@ lean_existing = [
 property = [
   { kind = 'bounds', statement = 'for T_LK >= 1: Tn(T_LK) >= Tn(1) = 0.0150797 > 0; on [1, 8]: Tn <= Tn(8) = 0.2528018', status = 'proved', lean = 'EEMT.Radiation.diffuseTransmission_bounds', lean_also = ['EEMT.Radiation.diffuseTransmission_pos'] },
   { kind = 'monotonicity', statement = 'Tn is strictly increasing on [0, +inf)', status = 'proved', lean = 'EEMT.Radiation.diffuseTransmission_strictMonoOn' },
-  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 2, 3, 5, 5.9, 8}', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 2, 3, 5, 5.9, 8}', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2703,7 +2703,7 @@ lean_existing = [
 ]
 property = [
   { kind = 'monotonicity', statement = "A_1'(T_LK) is strictly decreasing on [1, 8] (derivative -0.061581 + 0.0062816 T_LK < 0 for T_LK < 9.8034)", status = 'proved', lean = 'EEMT.Radiation.diffuseA1Raw_strictAntiOn' },
-  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 3, 5.82, 5.83, 7, 8}', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 3, 5.82, 5.83, 7, 8}', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2787,7 +2787,7 @@ property = [
   { kind = 'doc-impl-equivalence', statement = "for Tn > 0: (if A1'*Tn < 0.0022 then 0.0022/Tn else A1') = max (0.0022/Tn) A1' (published if-form = legacy Lean max-form)", status = 'proved', lean = 'EEMT.Radiation.diffuseA1_eq_maxForm' },
   { kind = 'bounds', statement = 'for T_LK in [1, 8]: A_1*Tn >= 0.0022 and A_1 > 0', status = 'proved', lean = 'EEMT.Radiation.diffuseA1_bounds', reason = 'Proved for every T_LK >= 1 (stronger than [1, 8]).' },
   { kind = 'well-definedness', statement = 'Float-vs-Real: 0.0022/Tn needs Tn != 0 (Tn root 0.515409); keep refvec T_LK >= 1', status = 'proved', lean = 'EEMT.Radiation.diffuseA1_wd', reason = 'The real clause is the theorem: Tn != 0 (Tn > 0) for T_LK >= 1, so the guard quotient is a true quotient; the Float clause is the vector domain linke in [1, 8] (refvec refuses points outside it).' },
-  { kind = 'cross-impl-equivalence', statement = 'refvec on both sides of the guard: T_LK in {1, 3, 5.82, 5.83, 7, 8}', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec on both sides of the guard: T_LK in {1, 3, 5.82, 5.83, 7, 8}', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2872,7 +2872,7 @@ docs_locations = [
 ]
 property = [
   { kind = 'bounds', statement = 'for T_LK in [1, 8]: A_2 >= A_2(8) = 1.477456 > 0', status = 'proved', lean = 'EEMT.Radiation.diffuseA2_bounds' },
-  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 3, 5.82, 7, 8}', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 3, 5.82, 7, 8}', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -2948,7 +2948,7 @@ docs_locations = [
 ]
 property = [
   { kind = 'bounds', statement = 'for T_LK in [1, 8]: A_3 <= A_3(8) = -0.444146 < 0, and A_2 + A_3 >= 0.79322 > 0 (with radiation.diffuse_coeff_a2)', status = 'proved', lean = 'EEMT.Radiation.diffuseA3_bounds' },
-  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 3, 5.82, 7, 8}', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec at T_LK in {1, 3, 5.82, 7, 8}', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -3117,7 +3117,7 @@ property = [
   { kind = 'bounds', statement = 'for T_LK in [1, 8], sin h_0 in [0, 1], G_0 > 0: D_hc >= 0.0022*G_0 > 0', status = 'proved', lean = 'EEMT.Radiation.diffuseHorizontal_lower' },
   { kind = 'bounds', statement = 'on the same box: D_hc <= 0.27*G_0 (numerical maximum of Tn*Fd is 0.26342 at T_LK = 8; polynomial bound by interval arithmetic or nlinarith)', status = 'proved', lean = 'EEMT.Radiation.diffuseHorizontal_upper', lean_also = ['EEMT.Radiation.diffuse_upper_guard', 'EEMT.Radiation.diffuse_upper_low'] },
   { kind = 'unit-bridge', statement = '[W m-2] * [1] * [1] = [W m-2]', status = 'proved', lean = 'EEMT.Radiation.diffuseHorizontal_units' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS flat diffuse 72.72916 W m-2 (lat 32.5102 N, z = 1500, T_LK = 3, day 355, 09:00) reproduced within 1e-4', status = 'not-applicable', reason = 'An executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement; the GRASS fixture test (tests/fixtures/grass, design must-fix 2) is outside this step and was not run. The kernel transcribes the cited rsunlib.c expression (bridges).' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS flat diffuse 72.72916 W m-2 (lat 32.5102 N, z = 1500, T_LK = 3, day 355, 09:00) reproduced within 1e-4', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -3889,7 +3889,7 @@ property = [
   { kind = 'bounds', statement = 'for D_hc >= 0, K_b in [0, 1], s0 >= 0, 0 < h_0 <= pi/2, gamma in [0, pi/2]: D_ic >= 0', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedSunlit_nonneg' },
   { kind = 'limiting-case', statement = 'gamma = 0 and s0 = sin h_0: D_ic = D_hc*((1 - K_b) + K_b) = D_hc (agrees with the horizontal branch)', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedSunlit_flat' },
   { kind = 'limiting-case', statement = 'K_b = 0: D_ic = D_hc*(r_i + 0.00263*f(gamma))', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedSunlit_kb_zero' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS diff_rad on the 30-degree planes at 09:00/12:00/15:00, days 80/172/355 (S1 fixture) reproduced within 1e-4 W m-2', status = 'not-applicable', reason = 'An executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement; the GRASS fixture test (tests/fixtures/grass, design must-fix 2) is outside this step and was not run. The kernel transcribes the cited rsunlib.c expression (bridges).' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS diff_rad on the 30-degree planes at 09:00/12:00/15:00, days 80/172/355 (S1 fixture) reproduced within 1e-4 W m-2', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -3999,7 +3999,7 @@ property = [
   { kind = 'well-definedness', statement = 'for h_0 in [0, 0.1]: 0.1 - 0.008*h_0 >= 0.0992 > 0', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedLowSun_wd' },
   { kind = 'bounds', statement = 'for cos(A_LN) >= 0, D_hc >= 0, K_b in [0, 1], gamma in [0, pi/2]: D_ic >= 0', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedLowSun_nonneg', reason = 'Proved with h_0 <= 0.1, the domain of this branch (it is evaluated only for h_0 < 0.1).' },
   { kind = 'limiting-case', statement = 'gamma -> 0: D_ic -> D_hc*(1 - K_b) (NOT D_hc: the low-sun branch is discontinuous with the horizontal branch)', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedLowSun_tendsto_flat', lean_also = ['EEMT.Radiation.diffuseTiltedLowSun_flat_ne'] },
-  { kind = 'cross-impl-equivalence', statement = 'refvec at h_0 in {0.02, 0.05, 0.0999}, gamma in {0.1, 0.5236}, A_LN in {0, 1, 2.5, -2.5}; kernel takes cos-invariant frame', status = 'not-applicable', reason = 'A cross-implementation comparison with code, not a Lean statement: the vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) are outside Area B step B2 and were not run.' },
+  { kind = 'cross-impl-equivalence', statement = 'refvec at h_0 in {0.02, 0.05, 0.0999}, gamma in {0.1, 0.5236}, A_LN in {0, 1, 2.5, -2.5}; kernel takes cos-invariant frame', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -4112,7 +4112,7 @@ property = [
   { kind = 'bounds', statement = 'for D_hc >= 0 and gamma in [0, pi/2]: 0.356*D_hc <= D_ic <= D_hc', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedShadow_bounds' },
   { kind = 'monotonicity', statement = 'for D_hc > 0: gamma -> D_ic is strictly decreasing on [0, pi/2] (both r_i and f decrease)', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedShadow_strictAntiOn' },
   { kind = 'limiting-case', statement = 'gamma = 0: D_ic = D_hc', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedShadow_flat' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS north plane, day 355, 09:00: diff_rad 64.85002 W m-2 reproduced within 1e-4', status = 'not-applicable', reason = 'An executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement; the GRASS fixture test (tests/fixtures/grass, design must-fix 2) is outside this step and was not run. The kernel transcribes the cited rsunlib.c expression (bridges).' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS north plane, day 355, 09:00: diff_rad 64.85002 W m-2 reproduced within 1e-4', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -4215,7 +4215,7 @@ property = [
   { kind = 'limiting-case', statement = 'R_i = 0 at gamma = 0', status = 'proved', lean = 'EEMT.Radiation.reflectedTilted_flat' },
   { kind = 'monotonicity', statement = 'for G_hc >= 0: R_i is monotone in rho_g and in gamma on [0, pi]', status = 'proved', lean = 'EEMT.Radiation.reflectedTilted_mono' },
   { kind = 'unit-bridge', statement = '[1] * [W m-2] * [1] = [W m-2]', status = 'proved', lean = 'EEMT.Radiation.reflectedTilted_units' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS refl_rad 8.199598 (noon) and 0.9744012 (09:00, self-shaded north plane) W m-2, day 355, reproduced within 1e-5', status = 'not-applicable', reason = 'An executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement; the GRASS fixture test (tests/fixtures/grass, design must-fix 2) is outside this step and was not run. The kernel transcribes the cited rsunlib.c expression (bridges).' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS refl_rad 8.199598 (noon) and 0.9744012 (09:00, self-shaded north plane) W m-2, day 355, reproduced within 1e-5', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -5485,7 +5485,7 @@ property = [
   { kind = 'bounds', statement = 'if G_ic(t_k) >= 0 for every sample then H_d >= 0; if G_ic(t_k) <= G_max then H_d <= K*Delta t*G_max <= (t_ss - t_sr + Delta t)*G_max', status = 'proved', lean = 'EEMT.Radiation.dailyIrradiation_bounds', reason = 'Proved with the bound (max(0, t_ss - t_sr) + Delta t) G_max, which equals the planned (t_ss - t_sr + Delta t) G_max when t_ss >= t_sr; G_max >= 0 assumed.' },
   { kind = 'limiting-case', statement = 'K = 1: H_d = Delta t*G_ic(t_1) (linear in the step: the step=15 collapse)', status = 'proved', lean = 'EEMT.Radiation.dailyIrradiation_single' },
   { kind = 'doc-impl-equivalence', statement = 'sum over samples of Delta t*(B + D + R) = Delta t*sum B + Delta t*sum D + Delta t*sum R (rsun per-sample sum = GRASS per-component sums, in exact arithmetic)', status = 'proved', lean = 'EEMT.Radiation.dailyIrradiation_add' },
-  { kind = 'cross-impl-equivalence', statement = 'GRASS glob_rad for the S1 fixture (flat and four planes, days 80/172/355, step 0.5) reproduced by the kernel within 0.007 Wh m-2', status = 'not-applicable', reason = 'An executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement; the GRASS fixture test (tests/fixtures/grass, design must-fix 2) is outside this step and was not run. The kernel transcribes the cited rsunlib.c expression (bridges).' },
+  { kind = 'cross-impl-equivalence', statement = 'GRASS glob_rad for the S1 fixture (flat and four planes, days 80/172/355, step 0.5) reproduced by the kernel within 0.007 Wh m-2', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
   { kind = 'divergence', statement = "SDR-017 A: the legacy pipelines pass the minutes value to r.sun's step in hours: a step 60 times too long (15 h for the default 15 min)", status = 'proved', lean = 'EEMT.Radiation.legacy_step_ratio' },
 ]
 origin = 'radiation.final.registry.toml'
