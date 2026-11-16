@@ -20,7 +20,7 @@ Frames used below (SDR-021 A):
 
 All names live in `EEMT.Terrain` and `EEMT.Horizon` (other families define e.g. `EEMT.sinDeg`).
 `Elem` has no floor, min, max or modulo, so wraps are written with `if`, and the horizon index
-(`⌊u⌋ mod N`) is specified over ℝ only (`EEMTVerify.TerrainHorizon.Interpolate`).
+(`⌊u⌋ mod N`) is specified over ℝ only (`EEMTVerify.TerrainHorizon.Directions`).
 -/
 namespace EEMT
 namespace Terrain
