@@ -193,6 +193,12 @@ theorem psychro_bounds : (∀ P : ℝ, 0 < P → 0 < psychro P) ∧ (∀ k P : �
   refine ⟨fun P hP => by rw [psychro_real]; positivity, fun k P => by
     rw [psychro_real, psychro_real]; ring⟩
 
+/-- M: strictly increasing in `P` (a positive multiple of `P`). -/
+theorem psychro_strictMono : StrictMono (psychro : ℝ → ℝ) := by
+  intro a b h
+  rw [psychro_real, psychro_real]
+  exact div_lt_div_of_pos_right (by nlinarith) (by norm_num)
+
 namespace Doc
 /-- FAO-56 Eq. 8 as rounded: `γ = 0.665 × 10⁻³ P`. -/
 noncomputable def psychroFao (P : ℝ) : ℝ := 0.000665 * P
@@ -254,6 +260,14 @@ theorem latentHeat_bounds {T : ℝ} (h0 : 0 ≤ T) (h40 : T ≤ 40) :
   have hp : 0 < 2.501 - 0.002361 * T := by nlinarith
   rw [abs_lt, div_sub_one hp.ne', lt_div_iff₀ hp, div_lt_iff₀ hp]
   constructor <;> nlinarith
+
+/-- B, E: `λ = 2.45 > 0`, and the linear form at 20 °C is within 0.004 of it
+(`2.501 - 0.002361 · 20 = 2.45378`). -/
+theorem latentHeat_pos_linear20 :
+    0 < (latentHeat : ℝ) ∧ |latentHeatLinear (20 : ℝ) - 2.45| < 0.004 := by
+  rw [latentHeat_real', latentHeatLinear_real]
+  refine ⟨by norm_num, ?_⟩
+  rw [abs_lt]; constructor <;> norm_num
 
 /-- M: the linear form is strictly decreasing. -/
 theorem latentHeatLinear_strictAnti : StrictAnti (latentHeatLinear : ℝ → ℝ) := by
@@ -325,6 +339,36 @@ temperature `1.01 (T + 273)` as an absolute temperature and the effective gas co
   have h2 : (T + 273.0 : ℝ) = T + 273 := by norm_num
   rw [h2]
   field_simp
+
+/-- X (SDR-008d, restated from the folded pet row): with `p = 1000 P` Pa the legacy density is below
+the canonical kernel for every `P > 0` and `T > 1.0121` °C, and above it at `T = 1.011`,
+`P = 90`. For the 3.486 kernel the crossing is at `T = 275730 / (3.486·287.35·273.125 - 1010)
+≈ 1.011557` (the pet row's 1.012046 is the crossing for the `1/0.287` form): at `T = 1.0118`
+the legacy value is already below the kernel. -/
+@[eemt_divergence] theorem rhoA_vs_airDensity :
+    (∀ P T : ℝ, 0 < P → 1.0121 < T → Legacy.rhoA (1000 * P) T < airDensity P T) ∧
+      airDensity 90 1.011 < Legacy.rhoA (1000 * 90 : ℝ) 1.011 ∧
+      (∀ P : ℝ, 0 < P → Legacy.rhoA (1000 * P) 1.0118 < airDensity P 1.0118) := by
+  refine ⟨fun P T hP hT => ?_, ?_, fun P hP => ?_⟩
+  · have hT0 : 0 < T := by linarith
+    rw [Legacy.rhoA_real, airDensity_real, div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [mul_pos hP (by linarith : (0 : ℝ) < T - 1.0121)]
+  · rw [Legacy.rhoA_real, airDensity_real]; norm_num
+  · rw [Legacy.rhoA_real, airDensity_real, div_lt_div_iff₀ (by positivity) (by positivity)]
+    nlinarith
+
+namespace Doc
+/-- SDR-008d option B comparator: ideal gas with `R = 287.05` J kg⁻¹ K⁻¹, `p` in Pa. -/
+noncomputable def airDensityIdeal (p T : ℝ) : ℝ := p / (287.05 * (T + 273.15))
+end Doc
+
+/-- X (SDR-008d option-B comparator): for `p > 0` and `T > 1.0028` °C the legacy density is below
+the ideal-gas value `p / (287.05 (T + 273.15))` (crossing at `T ≈ 1.002715`). -/
+@[eemt_divergence] theorem rhoA_vs_airDensityIdeal {p T : ℝ} (hp : 0 < p) (hT : 1.0028 < T) :
+    Legacy.rhoA p T < Doc.airDensityIdeal p T := by
+  rw [Legacy.rhoA_real, Doc.airDensityIdeal]
+  apply div_lt_div_of_pos_left hp (by nlinarith)
+  nlinarith
 
 /- The legacy air-density divisor multiplies a temperature by 273.125 (reemt.sh:177). At the
 quantity level that product cannot be written: `AbsTemp` has no multiplication. This command

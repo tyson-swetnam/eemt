@@ -3623,7 +3623,9 @@
      "EEMT.Climate.airDensity_pos",
      "EEMT.Climate.airDensity_mono",
      "EEMT.Climate.airDensity_printed_forms",
-     "EEMT.Climate.rhoA_diverges"
+     "EEMT.Climate.rhoA_diverges",
+     "EEMT.Climate.rhoA_vs_airDensity",
+     "EEMT.Climate.rhoA_vs_airDensityIdeal"
     ],
     "unit_bridges": [
      "EEMT.Climate.airDensity_units"
@@ -3804,6 +3806,25 @@
      "reason": "Proved: for p > 0 the legacy value is negative for T < 0; for T != 0 it is the fixed multiple R (T + 273.15) / (287.35 * 273.125 * T) of the ideal-gas value p / (R (T + 273.15)); it is unbounded as T -> 0+; and reemt.sh:177 is rhoA of the tenfold-molar-mass pressure. The numbers (0.0053309 vs 0.9071 kg m-3 at 2500 m and 12.5 degC; crossings at 0.070 degC (2500 m) and 0.430 degC (800 m)) are carried by the vectors (climate_legacy.json rhoAReemt cases), not by theorems. AbsTemp has no multiplication, so the legacy T * 273.125 does not elaborate (#check_failure in EEMTVerify/Climate/Atmosphere.lean).",
      "statement": "Legacy: rhoLegacy p T = p / (287.35 * T * 273.125). For p > 0 it is negative for T < 0, undefined at T = 0, and equals (R * (T + 273.15)) / (287.35 * 273.125 * T) times the ideal-gas value p / (R * (T + 273.15)). With the numerator error included, at z = 2500 m and T = 12.5 degC the legacy value is 0.0053309 kg m-3, 1/170.2 of this row's canonical FAO value 0.9071 kg m-3 (and 1/172.3 of the SDR-008d option B ideal-gas value 0.9187). Near the pole the legacy value is too LARGE: it equals the canonical value at T = 0.070 degC (2500 m) / 0.430 degC (800 m) and exceeds it for smaller T > 0.",
      "status": "restated"
+    },
+    {
+     "from_twin": "pet.air_density_ideal_gas",
+     "kind": "X",
+     "lean": "EEMT.Climate.rhoA_vs_airDensity",
+     "lean_also": [
+      "EEMT.Climate.rhoA_diverges"
+     ],
+     "reason": "The twin's threshold and failing interval are for its kernel P/(1.01 (T + 273) 0.287); this row's kernel is 3.486 P/(1.01 (T + 273)) (SDR-008d A), whose crossing is T = 275730/(3.486*287.35*273.125 - 1010) = 1.011557 (host CPython 3.13). Proved for this kernel: (i) for P > 0 and T > 1.0121, Legacy.rhoA (1000 P) T < airDensity P T; (ii) at T = 1.011, P = 90 the legacy value is larger (1.134276 > 1.133654 for this kernel; the twin's 1.13311 is the 1/0.287 form); (iii) at T = 1.0118, inside the twin's failing interval, the legacy value is already smaller for every P > 0. Negative for T < 0 is rhoA_diverges. The exact threshold 1.011557 is not proved.",
+     "statement": "Legacy.rhoA p T = p / (287.35 * 273.125 * T) with p = 1000 P Pa: negative for T < 0, and for P > 0 and T > 1.0121 strictly smaller than the kernel, Legacy.rhoA (1000 P) T < airDensity P T (threshold 1.012046; the inequality fails on (1.0100, 1.01204], e.g. T = 1.011, P = 90: 1.13428 > 1.13311).",
+     "status": "restated"
+    },
+    {
+     "from_twin": "pet.air_density_ideal_gas",
+     "kind": "X",
+     "lean": "EEMT.Climate.rhoA_vs_airDensityIdeal",
+     "note": "The threshold 1.002715 is computed (287.05*273.15/(287.35*273.125 - 287.05) = 1.0027148, host CPython 3.13), not proved; the theorem proves the stated inequality for T > 1.0028.",
+     "statement": "SDR-008d option-B comparator: for p > 0 and T > 1.0028, Legacy.rhoA p T < p / (287.05 * (T + 273.15)) (threshold 1.002715).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -3860,7 +3881,13 @@
      "unit": "kg m-3"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.air_density_ideal_gas W: covered by virtualTemp_pos.",
+    "pet.air_density_ideal_gas B: covered by airDensity_pos.",
+    "pet.air_density_ideal_gas M: covered by airDensity_mono.",
+    "pet.air_density_ideal_gas U: covered by airDensity_units."
+   ]
   },
   {
    "claim": "identity",
@@ -4547,7 +4574,8 @@
     "theorems": [
      "EEMT.Climate.latentHeatLinear_continuous",
      "EEMT.Climate.latentHeat_bounds",
-     "EEMT.Climate.latentHeatLinear_strictAnti"
+     "EEMT.Climate.latentHeatLinear_strictAnti",
+     "EEMT.Climate.latentHeat_pos_linear20"
     ],
     "unit_bridges": [
      "EEMT.Climate.latentHeat_units"
@@ -4686,6 +4714,20 @@
      "lean": "EEMT.Climate.latentHeat_units",
      "statement": "2.45 MJ kg-1 = 2450000 J kg-1 (factor 1e6): the legacy constant equals the published constant.",
      "status": "proved"
+    },
+    {
+     "from_twin": "pet.latent_heat_vaporization",
+     "kind": "bounds",
+     "lean": "EEMT.Climate.latentHeat_pos_linear20",
+     "statement": "latentHeat > 0.",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.latent_heat_vaporization",
+     "kind": "doc_impl_equiv",
+     "lean": "EEMT.Climate.latentHeat_pos_linear20",
+     "statement": "|(2.501 - 0.002361 * 20) - 2.45| < 0.004 (the linear form at 20 degC agrees with the constant to 0.16 %).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -4733,7 +4775,10 @@
      "unit": "MJ kg-1"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.latent_heat_vaporization U: covered by latentHeat_units."
+   ]
   },
   {
    "claim": "identity",
@@ -5284,6 +5329,13 @@
      "lean": "EEMT.Climate.pressureFao_units",
      "statement": "0.0065 [K m-1] * z [m] is a temperature; the base is a ratio of temperatures (dimensionless); the result carries the unit of 101.3 (kPa).",
      "status": "proved"
+    },
+    {
+     "from_twin": "pet.atm_pressure_fao56",
+     "kind": "X",
+     "lean": "EEMT.Climate.pressureLegacy_ratio_bounds",
+     "statement": "Legacy (0.00649): for 0 <= z <= 4000, 1 <= Legacy.pressureReemt z / pressureFao z <= 1.001.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -5323,7 +5375,12 @@
      "unit": "kPa"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.atm_pressure_fao56 W: covered by pressureFao_base_pos.",
+    "pet.atm_pressure_fao56 B: covered by pressureFao_zero and pressureFao_bounds.",
+    "pet.atm_pressure_fao56 M: covered by pressureFao_strictAntiOn."
+   ]
   },
   {
    "claim": "model",
@@ -5724,7 +5781,12 @@
      "unit": "Pa"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.barometric_pressure_isothermal B: covered by pressureIso_zero and pressureIso_bounds.",
+    "pet.barometric_pressure_isothermal M: covered by pressureIso_strictAnti.",
+    "pet.barometric_pressure_isothermal X (tenfold molar mass): covered by pressureIso_tenfold_molar_mass (restated, reason in that property)."
+   ]
   },
   {
    "claim": "model",
@@ -5818,7 +5880,8 @@
      "EEMT.Climate.psychro_bounds",
      "EEMT.Climate.psychro_printed_forms",
      "EEMT.Climate.gPsy_eq",
-     "EEMT.Climate.psychro_docs_constant"
+     "EEMT.Climate.psychro_docs_constant",
+     "EEMT.Climate.psychro_strictMono"
     ],
     "unit_bridges": [
      "EEMT.Climate.psychro_units"
@@ -6015,6 +6078,13 @@
      "lean": "EEMT.Climate.psychro_units",
      "statement": "(L2 T-2 Theta-1)(M L-1 T-2) / (L2 T-2) = M L-1 T-2 Theta-1 (pressure per kelvin); c_p in MJ kg-1 K-1 and lambda in MJ kg-1 cancel the energy unit.",
      "status": "proved"
+    },
+    {
+     "from_twin": "pet.psychrometric_constant",
+     "kind": "monotone",
+     "lean": "EEMT.Climate.psychro_strictMono",
+     "statement": "Strictly increasing (linear) in P.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -6084,7 +6154,15 @@
      "unit": "kPa K-1"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.psychrometric_constant W: covered by psychro_linear_form.",
+    "pet.psychrometric_constant B: covered by psychro_bounds.",
+    "pet.psychrometric_constant E: covered by psychro_printed_forms.",
+    "pet.psychrometric_constant U: covered by psychro_units.",
+    "pet.psychrometric_constant X (gPsy factor 1523900): covered by gPsy_eq.",
+    "pet.psychrometric_constant X (0.665 / gamma(101.3) > 9.8): covered by psychro_docs_constant."
+   ]
   },
   {
    "claim": "model",
@@ -7433,9 +7511,15 @@
      "EEMT.Climate.svpMean_ge_svp_mean",
      "EEMT.Climate.svp_midpoint_le",
      "EEMT.Climate.svpMean_self",
-     "EEMT.Climate.esGuarded_diverges"
+     "EEMT.Climate.esGuarded_diverges",
+     "EEMT.Climate.svpMean_ge_svp_mean_wide",
+     "EEMT.Climate.svp_convexOn_Ioo",
+     "EEMT.Climate.svpMean_strictMonoOn",
+     "EEMT.Climate.esGuarded_right_limit"
     ],
-    "unit_bridges": []
+    "unit_bridges": [
+     "EEMT.Climate.svpMean_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:152",
@@ -7634,6 +7718,37 @@
      "reason": "Proved: for T_min <= 0 < T_max with T_min + T_max > 0 the legacy value is e°(T_max)/2 and falls short of e_s by e°(T_min)/2. The numeric example (-5, 9: 0.5740 vs 0.7846 kPa) is carried by the reference vectors (case sdr044_m5_9 in climate.json and climate_legacy.json), not by a theorem.",
      "statement": "Legacy form esLegacy a b = if 0 < meanTemp a b then (svpGuarded b + svpGuarded a)/2 else 0. For a <= 0 < b with a + b > 0 it equals svp b / 2, which is less than svpMean a b by svp a / 2. Example a = -5, b = 9: 0.5740 versus 0.7846 kPa.",
      "status": "restated"
+    },
+    {
+     "from_twin": "pet.mean_sat_vapour_pressure",
+     "kind": "bounds",
+     "lean": "EEMT.Climate.svpMean_ge_svp_mean_wide",
+     "lean_also": [
+      "EEMT.Climate.svp_convexOn_Ioo"
+     ],
+     "statement": "Jensen on the twin's range: forall T_min, T_max in (-237.3, 1811.7): svp (meanTemp T_min T_max) <= svpMean T_min T_max (svp is convex there; the twin asks for -237.3 < T_min <= T_max <= 1811).",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.mean_sat_vapour_pressure",
+     "kind": "monotone",
+     "lean": "EEMT.Climate.svpMean_strictMonoOn",
+     "statement": "Strictly increasing in each argument on (-237.3, inf).",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.mean_sat_vapour_pressure",
+     "kind": "unit_bridge",
+     "lean": "EEMT.Climate.svpMean_units",
+     "statement": "hPa form = 10 * kPa form: the kPa value read in hPa is 10 * svpMean a b = (6.108 exp(17.27 b/(b + 237.3)) + 6.108 exp(17.27 a/(a + 237.3)))/2.",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.mean_sat_vapour_pressure",
+     "kind": "X",
+     "lean": "EEMT.Climate.esGuarded_right_limit",
+     "statement": "Legacy guard witness (SDR-044): for T_max > 0, Legacy.esGuarded 0 T_max = svp T_max / 2, while the right limit as T_min -> 0+ is (svp T_max + 0.6108)/2, so the legacy value jumps by 0.3054 kPa at T_min = 0. No continuity theorem is planned.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -7686,7 +7801,12 @@
      "unit": "kPa"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.mean_sat_vapour_pressure W: covered by the well_defined property (svp_tetensExponent_mul, restated).",
+    "pet.mean_sat_vapour_pressure B (between): covered by svpMean_between.",
+    "pet.mean_sat_vapour_pressure X (printed 12.27): covered by climate.svp_tetens svpPrinted12_diverges (stated for every T)."
+   ]
   },
   {
    "claim": "identity",
@@ -7757,7 +7877,8 @@
      "EEMT.Climate.svp_hasDerivAt",
      "EEMT.Climate.svpSlope_annex3_form",
      "EEMT.Climate.svpSlope_strictMonoOn",
-     "EEMT.Climate.svp_div_sq_strictMonoOn"
+     "EEMT.Climate.svp_div_sq_strictMonoOn",
+     "EEMT.Climate.svpSlope_zero"
     ],
     "unit_bridges": [
      "EEMT.Climate.svpSlope_units"
@@ -7908,6 +8029,13 @@
      "lean": "EEMT.Climate.svpSlope_units",
      "statement": "Qty(pressure) / Qty(Theta difference): kPa K-1; multiplying by 1000 gives Pa K-1.",
      "status": "proved"
+    },
+    {
+     "from_twin": "pet.svp_slope_fao56",
+     "kind": "limit",
+     "lean": "EEMT.Climate.svpSlope_zero",
+     "statement": "svpSlope 0 = 4098 * 0.6108 / 237.3^2 (a rational, about 0.04445). This is the value of the vector case 'zero' (class anchor).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -7943,7 +8071,13 @@
      "unit": "kPa K-1"
     }
    ],
-   "tier": 2
+   "tier": 2,
+   "twin_planned_covered": [
+    "pet.svp_slope_fao56 W: covered by svpSlope_mul_sq (restated).",
+    "pet.svp_slope_fao56 B: covered by svpSlope_pos.",
+    "pet.svp_slope_fao56 E: covered by svpSlope_deriv (including |4098/(17.27*237.3) - 1| < 4.2e-5, added in step B3b).",
+    "pet.svp_slope_fao56 M: covered by svpSlope_strictMonoOn (on (-237.3, 1811.7), which contains the twin's (-237.3, 1811))."
+   ]
   },
   {
    "claim": "empirical",
@@ -8218,7 +8352,12 @@
      "unit": "kPa K-1"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.svp_slope_exp_fit B: covered by svpSlopeFit_bounds.",
+    "pet.svp_slope_exp_fit M: covered by svpSlopeFit_strictMono.",
+    "pet.svp_slope_exp_fit X: covered by svpSlopeFit_vs_fao."
+   ]
   },
   {
    "claim": "empirical",
@@ -9128,7 +9267,8 @@
      "EEMT.Climate.eaFromRh_bounds",
      "EEMT.Climate.eaFromRh_special",
      "EEMT.Climate.eaFromRh_mono",
-     "EEMT.Climate.eaFromRh_relHumWrt"
+     "EEMT.Climate.eaFromRh_relHumWrt",
+     "EEMT.Climate.eaFromRh_deficit"
     ],
     "unit_bridges": [
      "EEMT.Climate.eaFromRh_units"
@@ -9270,6 +9410,13 @@
      "lean": "EEMT.Climate.eaFromRh_units",
      "statement": "Qty(1) * Qty(pressure) = Qty(pressure); the result carries the unit of e_s (kPa in the supplement).",
      "status": "proved"
+    },
+    {
+     "from_twin": "pet.actual_vp_from_rh",
+     "kind": "doc_impl_equiv",
+     "lean": "EEMT.Climate.eaFromRh_deficit",
+     "statement": "e_s - eaFromRh RH e_s = e_s * (1 - RH/100) (the LOICZ deficit form).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -9339,7 +9486,11 @@
      "unit": "kPa"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.actual_vp_from_rh B: covered by eaFromRh_bounds.",
+    "pet.actual_vp_from_rh M: covered by eaFromRh_mono."
+   ]
   },
   {
    "claim": "model",
@@ -9447,9 +9598,13 @@
      "EEMT.Climate.vpd_with_tmin_proxy",
      "EEMT.Climate.legacy_mixed_coefficients_deficit",
      "EEMT.Climate.svpBase10_ratio",
-     "EEMT.Climate.vpLoc_shell_vs_python"
+     "EEMT.Climate.vpLoc_shell_vs_python",
+     "EEMT.Climate.vpTmin_pos_strictMonoOn",
+     "EEMT.Climate.svpBase10_coeff_close"
     ],
-    "unit_bridges": []
+    "unit_bridges": [
+     "EEMT.Climate.vpTmin_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:171",
@@ -9610,6 +9765,37 @@
      "lean": "EEMT.Climate.vpLoc_shell_vs_python",
      "statement": "SDR-008c divergence between the two legacy copies of vp_loc: Legacy.vpLocReemt 0 = 6.11/237.3 (reemt.sh:171, misplaced parenthesis) while Legacy.vpLocPython 0 = 6.11 (seaz:371, smoke:602).",
      "status": "proved"
+    },
+    {
+     "from_twin": "pet.actual_vp_from_tmin",
+     "kind": "bounds",
+     "lean": "EEMT.Climate.vpTmin_pos_strictMonoOn",
+     "statement": "forall T: vapourPressureFromTmin T > 0.",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.actual_vp_from_tmin",
+     "kind": "monotone",
+     "lean": "EEMT.Climate.vpTmin_pos_strictMonoOn",
+     "statement": "Strictly increasing in T_min on (-237.3, inf).",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.actual_vp_from_tmin",
+     "kind": "doc_impl_equiv",
+     "lean": "EEMT.Climate.svpBase10_coeff_close",
+     "lean_also": [
+      "EEMT.Climate.svpBase10_eq_exp"
+     ],
+     "statement": "Base-10 form: 6.11 * 10^(7.5 T/(237.3 + T)) = 6.11 * exp((7.5 * log 10) * T/(T + 237.3)), with |7.5 * log 10 - 17.27| < 7e-4.",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.actual_vp_from_tmin",
+     "kind": "unit_bridge",
+     "lean": "EEMT.Climate.vpTmin_units",
+     "statement": "hPa value = 10 * kPa value (coefficients 6.108 and 0.6108).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -9655,7 +9841,11 @@
      "unit": "kPa"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.actual_vp_from_tmin W: covered by the well_defined property (svp_tetensExponent_mul, restated).",
+    "pet.actual_vp_from_tmin X (vpLoc 0 shell vs Python): covered by vpLoc_shell_vs_python."
+   ]
   },
   {
    "claim": "model",
@@ -9815,7 +10005,10 @@
     "theorems": [
      "EEMT.Climate.vpd_bounds",
      "EEMT.Climate.vpd_mono",
-     "EEMT.Climate.legacy_deficit_hPa"
+     "EEMT.Climate.legacy_deficit_hPa",
+     "EEMT.Climate.vpd_proxy_nonneg_zero_iff",
+     "EEMT.Climate.vpd_proxy_mono",
+     "EEMT.Climate.legacy_python_deficit_witness"
     ],
     "unit_bridges": [
      "EEMT.Climate.vpd_units"
@@ -9963,6 +10156,27 @@
      "lean": "EEMT.Climate.legacy_deficit_hPa",
      "statement": "SDR-008e divergence: the legacy deficit is formed in hPa: Legacy.vpSTopo a b = 10 * Legacy.esGuarded a b and Legacy.svpGuardedHPa T = 10 * Legacy.svpGuarded T, next to a slope and a psychrometric term in kPa K-1.",
      "status": "proved"
+    },
+    {
+     "from_twin": "pet.vapour_pressure_deficit",
+     "kind": "bounds",
+     "lean": "EEMT.Climate.vpd_proxy_nonneg_zero_iff",
+     "statement": "With the T_min proxy and -237.3 < T_min <= T_max: vpd (svpMean T_min T_max) (svp T_min) >= 0, and it is 0 iff T_min = T_max.",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.vapour_pressure_deficit",
+     "kind": "monotone",
+     "lean": "EEMT.Climate.vpd_proxy_mono",
+     "statement": "With the T_min proxy: strictly increasing in T_max and strictly decreasing in T_min on (-237.3, inf).",
+     "status": "proved"
+    },
+    {
+     "from_twin": "pet.vapour_pressure_deficit",
+     "kind": "X",
+     "lean": "EEMT.Climate.legacy_python_deficit_witness",
+     "statement": "Legacy Python witness (SDR-008c/e): with tmin = 0 and tmax = 5 the legacy deficit vp_s_topo - vp_loc = f(5)/2 - 6.11 hPa is negative (f(5) = 6.108 exp(17.27*5/242.3); proved with exp x < 1/(1 - x)).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -10014,7 +10228,10 @@
      "unit": "kPa"
     }
    ],
-   "tier": 1
+   "tier": 1,
+   "twin_planned_covered": [
+    "pet.vapour_pressure_deficit E: covered by climate.vapour_pressure_actual_tmin vpd_with_tmin_proxy."
+   ]
   },
   {
    "claim": "empirical",

@@ -30,6 +30,34 @@ theorem svpMean_ge_svp_mean {a b : ℝ} (ha : a ∈ Icc (-60 : ℝ) 60) (hb : b 
 /-- L: equal extremes give `e°` itself. -/
 theorem svpMean_self (a : ℝ) : svpMean a a = svp a := by rw [svpMean_real]; ring
 
+/-- B (Jensen, the range of the folded pet row): for `T_min, T_max ∈ (-237.3, 1811.7)`,
+`e°(T_mean) ≤ e_s` (`e°` is convex there). -/
+theorem svpMean_ge_svp_mean_wide {a b : ℝ} (ha : a ∈ Ioo (-237.3 : ℝ) 1811.7)
+    (hb : b ∈ Ioo (-237.3 : ℝ) 1811.7) : svp (meanTemp a b) ≤ svpMean a b := by
+  have h := svp_convexOn_Ioo.2 ha hb (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+  simp only [smul_eq_mul] at h
+  have e : 1 / 2 * a + 1 / 2 * b = (a + b) / 2 := by ring
+  rw [e] at h
+  rw [meanTemp_real, svpMean_real]; linarith
+
+/-- M: strictly increasing in each argument on `(-237.3, ∞)`. -/
+theorem svpMean_strictMonoOn :
+    (∀ a : ℝ, StrictMonoOn (fun b => svpMean a b) (Ioi (-237.3))) ∧
+      (∀ b : ℝ, StrictMonoOn (fun a => svpMean a b) (Ioi (-237.3))) := by
+  refine ⟨fun a x hx y hy hxy => ?_, fun b x hx y hy hxy => ?_⟩ <;>
+  · have := svp_strictMonoOn hx hy hxy
+    simp only [svpMean_real]; linarith
+
+/-- U: the hPa value of `e_s` is 10 times the kPa value; in hPa the kernel reads with 6.108. -/
+@[eemt_unit_bridge] theorem svpMean_units (a b : ℝ) :
+    (Units.Qty.of (svpMean a b) Units.kilopascal).valIn Units.hectopascal = 10 * svpMean a b ∧
+      10 * svpMean a b = (6.108 * Real.exp (17.27 * b / (b + 237.3)) +
+        6.108 * Real.exp (17.27 * a / (a + 237.3))) / 2 := by
+  simp only [Units.Qty.valIn, Units.Qty.of_si, Units.kilopascal, Units.hectopascal, svpMean_real,
+    svp_real]
+  refine ⟨by ring, by ring⟩
+
 theorem esGuarded_eq (a b : ℝ) :
     Legacy.esGuarded a b = if 0 < (b + a) / 2 then (Legacy.svpGuarded b + Legacy.svpGuarded a) / 2
       else 0 := by
@@ -47,7 +75,42 @@ is `e°(T_max)/2`, short of `e_s` by `e°(T_min)/2`. -/
   refine ⟨e, ?_⟩
   rw [e, svpMean_real]; ring
 
+/-- X (legacy guard witness, SDR-044): for `T_max > 0` the legacy value at `T_min = 0` is
+`e°(T_max)/2`, while its right limit as `T_min → 0⁺` is `(e°(T_max) + 0.6108)/2`: the guard jumps. -/
+@[eemt_divergence] theorem esGuarded_right_limit {b : ℝ} (hb : 0 < b) :
+    Legacy.esGuarded 0 b = svp b / 2 ∧
+      Tendsto (fun a => Legacy.esGuarded a b) (𝓝[>] 0) (𝓝 ((svp b + 0.6108) / 2)) := by
+  refine ⟨(esGuarded_diverges (le_refl 0) hb (by linarith)).1, ?_⟩
+  have hc : ContinuousAt (svp : ℝ → ℝ) 0 :=
+    (svp_hasDerivAt (by norm_num : (0 : ℝ) + 237.3 ≠ 0)).continuousAt
+  have e : (svp b + 0.6108) / 2 = (svp b + svp 0) / 2 := by rw [svp_zero]
+  rw [e]
+  have h1 : Tendsto (fun a => (svp b + svp a) / 2) (𝓝[>] (0 : ℝ)) (𝓝 ((svp b + svp 0) / 2)) :=
+    ((tendsto_const_nhds.add hc.tendsto).div_const 2).mono_left nhdsWithin_le_nhds
+  apply h1.congr'
+  filter_upwards [self_mem_nhdsWithin] with a ha
+  have ha' : 0 < a := ha
+  rw [esGuarded_eq, ite_eq_left (show 0 < (b + a) / 2 by linarith), svpGuarded_diverges.1 b hb,
+    svpGuarded_diverges.1 a ha']
+
 /-! ## `climate.vapour_pressure_actual_tmin` -/
+
+/-- B, M: the proxy `e_a = e°(T_min)` is positive, and strictly increasing on `(-237.3, ∞)`. -/
+theorem vpTmin_pos_strictMonoOn :
+    (∀ T : ℝ, 0 < vapourPressureFromTmin T) ∧
+      StrictMonoOn (vapourPressureFromTmin : ℝ → ℝ) (Ioi (-237.3)) := by
+  refine ⟨fun T => ?_, fun a ha b hb hab => ?_⟩
+  · rw [vapourPressureFromTmin_real']; exact svp_pos T
+  · simp only [vapourPressureFromTmin_real']; exact svp_strictMonoOn ha hb hab
+
+/-- U: the hPa value of the proxy is 10 times its kPa value (coefficients 6.108 and 0.6108). -/
+@[eemt_unit_bridge] theorem vpTmin_units (T : ℝ) :
+    (Units.Qty.of (vapourPressureFromTmin T) Units.kilopascal).valIn Units.hectopascal =
+      10 * vapourPressureFromTmin T ∧
+      10 * vapourPressureFromTmin T = 6.108 * Real.exp (17.27 * T / (T + 237.3)) := by
+  simp only [Units.Qty.valIn, Units.Qty.of_si, Units.kilopascal, Units.hectopascal,
+    vapourPressureFromTmin_real]
+  refine ⟨by ring, by ring⟩
 
 /-- B: for `T_min ≤ T_max` the proxy never exceeds `e_s`. -/
 theorem vpTmin_le_svpMean {a b : ℝ} (ha : -237.3 < a) (hab : a ≤ b) :
@@ -147,6 +210,39 @@ mean, and each hPa term ten times the kPa term. -/
   refine ⟨vpSTopo_eq a b, ?_⟩
   rw [Legacy.svpGuardedHPa_real, Legacy.svpGuarded_real]; split_ifs <;> ring
 
+/-- B: with the `T_min` proxy and `-237.3 < T_min ≤ T_max`, the deficit is non-negative, and it is
+0 iff `T_min = T_max`. -/
+theorem vpd_proxy_nonneg_zero_iff {a b : ℝ} (ha : -237.3 < a) (hab : a ≤ b) :
+    0 ≤ vpd (svpMean a b) (vapourPressureFromTmin a) ∧
+      (vpd (svpMean a b) (vapourPressureFromTmin a) = 0 ↔ a = b) := by
+  rw [vpd_with_tmin_proxy]
+  have hb : -237.3 < b := by linarith
+  refine ⟨?_, ⟨fun h => ?_, fun h => by rw [h]; ring⟩⟩
+  · have := svp_strictMonoOn.monotoneOn ha hb hab; linarith
+  · by_contra hne
+    have := svp_strictMonoOn ha hb (lt_of_le_of_ne hab hne); linarith
+
+/-- M: with the `T_min` proxy the deficit is strictly increasing in `T_max` and strictly
+decreasing in `T_min` on `(-237.3, ∞)`. -/
+theorem vpd_proxy_mono (a b : ℝ) :
+    StrictMonoOn (fun t => vpd (svpMean a t) (vapourPressureFromTmin a)) (Ioi (-237.3)) ∧
+      StrictAntiOn (fun t => vpd (svpMean t b) (vapourPressureFromTmin t)) (Ioi (-237.3)) := by
+  refine ⟨fun x hx y hy hxy => ?_, fun x hx y hy hxy => ?_⟩ <;>
+  · have := svp_strictMonoOn hx hy hxy
+    simp only [vpd_with_tmin_proxy]; linarith
+
+/-- X (legacy Python witness, SDR-008c/e): with `T_min = 0` and `T_max = 5` the legacy deficit
+`vp_s_topo - vp_loc = f(5)/2 - 6.11` hPa is negative (`f(5) = 6.108 exp(17.27·5/242.3)`). -/
+@[eemt_divergence] theorem legacy_python_deficit_witness :
+    Legacy.vpSTopo (0 : ℝ) 5 - Legacy.vpLocPython 0 < 0 := by
+  have h1 := (esGuarded_diverges (le_refl (0 : ℝ)) (by norm_num : (0 : ℝ) < 5) (by norm_num)).1
+  rw [vpSTopo_eq, h1, vpLoc_shell_vs_python.2, svp_real]
+  have hx0 : (0 : ℝ) < 17.27 * 5 / (5 + 237.3) := by norm_num
+  have hx1 : (17.27 * 5 / (5 + 237.3) : ℝ) < 1 := by norm_num
+  have he := Real.exp_bound_div_one_sub_of_interval' hx0 hx1
+  have h2 : 1 / (1 - 17.27 * 5 / (5 + 237.3)) < (2 : ℝ) := by norm_num
+  linarith
+
 /-! ## `climate.vapour_pressure_actual_rh` -/
 
 /-- W (restated): a product, continuous on ℝ². -/
@@ -162,6 +258,10 @@ theorem eaFromRh_bounds {rh es : ℝ} (h0 : 0 ≤ rh) (h100 : rh ≤ 100) (hes :
 /-- L: saturated and dry air. -/
 theorem eaFromRh_special (es : ℝ) : eaFromRh 100 es = es ∧ eaFromRh 0 es = 0 := by
   simp only [eaFromRh_real]; constructor <;> ring
+
+/-- E: the deficit with `e_a` from RH is `e_s (1 - RH/100)` (the LOICZ form). -/
+theorem eaFromRh_deficit (rh es : ℝ) : es - eaFromRh rh es = es * (1 - rh / 100) := by
+  rw [eaFromRh_real]; ring
 
 /-- M: strictly increasing in `RH` for `e_s > 0` and in `e_s` for `RH > 0`. -/
 theorem eaFromRh_mono :
@@ -359,6 +459,10 @@ theorem svpSlope_pos {T : ℝ} (hT : -237.3 < T) : 0 < svpSlope T := by
 
 theorem svpSlope_eq_div_sq (T : ℝ) : svpSlope T = 4098 * (svp T / (T + 237.3) ^ 2) := by
   rw [svpSlope_real', svp_real]; norm_num; ring
+
+/-- L: `Δ(0) = 4098 · 0.6108 / 237.3²` kPa °C⁻¹ (≈ 0.04445), a rational. -/
+theorem svpSlope_zero : svpSlope (0 : ℝ) = 4098 * 0.6108 / 237.3 ^ 2 := by
+  rw [svpSlope_eq_div_sq, svp_zero]; norm_num
 
 /-- E: the slope formula is the derivative of `e°` with `17.27 · 237.3 = 4098.171` rounded to 4098:
 `svpSlope = (4098 / 4098.171) · de°/dT`, and the printed 4098 is low by less than `4.2e-5`

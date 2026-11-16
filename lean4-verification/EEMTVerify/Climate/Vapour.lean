@@ -129,6 +129,22 @@ theorem svp_convexOn : ConvexOn ℝ (Icc (-60 : ℝ) 60) (svp : ℝ → ℝ) := 
     rw [mul_div_assoc, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left h (by norm_num)
 
+/-- `e°` is convex on `(-237.3, 1811.7)`, the whole range where `e°/(T + 237.3)²` increases. -/
+theorem svp_convexOn_Ioo : ConvexOn ℝ (Ioo (-237.3 : ℝ) 1811.7) (svp : ℝ → ℝ) := by
+  have hne : ∀ x : ℝ, -237.3 < x → x + 237.3 ≠ 0 := fun x hx =>
+    (by linarith : (0 : ℝ) < x + 237.3).ne'
+  apply MonotoneOn.convexOn_of_deriv (convex_Ioo _ _)
+  · intro x hx; exact (svp_hasDerivAt (hne x hx.1)).continuousAt.continuousWithinAt
+  · intro x hx
+    rw [interior_Ioo] at hx
+    exact (svp_hasDerivAt (hne x hx.1)).differentiableAt.differentiableWithinAt
+  · rw [interior_Ioo]
+    intro a ha b hb hab
+    rw [(svp_hasDerivAt (hne a ha.1)).deriv, (svp_hasDerivAt (hne b hb.1)).deriv]
+    have h := svp_div_sq_strictMonoOn.monotoneOn ha hb hab
+    rw [mul_div_assoc, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left h (by norm_num)
+
 /-- B: midpoint convexity on `[-60, 60]` (FAO-56: `e°(T_mean)` underestimates the mean of
 `e°(T_max)` and `e°(T_min)`). -/
 theorem svp_midpoint_le {a b : ℝ} (ha : a ∈ Icc (-60 : ℝ) 60) (hb : b ∈ Icc (-60 : ℝ) 60) :
@@ -249,6 +265,11 @@ theorem svpBase10_eq_exp (T : ℝ) :
     Legacy.svpBase10 T = 6.11 * Real.exp (7.5 * Real.log 10 * T / (237.3 + T)) := by
   rw [Legacy.svpBase10_real, Real.rpow_def_of_pos (by norm_num)]
   congr 2; ring
+
+/-- E: the base-10 exponent coefficient `7.5 · ln 10 = 17.2694…` is within `7e-4` of 17.27. -/
+theorem svpBase10_coeff_close : |7.5 * Real.log 10 - 17.27| < 7e-4 := by
+  obtain ⟨L1, L2⟩ := log_ten_bounds
+  rw [abs_lt]; constructor <;> norm_num <;> linarith
 
 /-- M: strictly increasing on `T > -237.3`. -/
 theorem svpBase10_strictMonoOn : StrictMonoOn (Legacy.svpBase10 : ℝ → ℝ) (Ioi (-237.3)) := by
