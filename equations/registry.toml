@@ -12135,9 +12135,9 @@ legacy = []
 docs_locations = []
 notes = 'Support relation for climate.air_density; not implemented and not documented in the repository. For the stated ranges the exact factor lies between 1.0038 and 1.0242, so the 1.01 approximation is within 1.5%.'
 property = [
-  { kind = 'well_defined', statement = 'forall P > 0, 0 <= ea < P / 0.378: 0 < 1 - 0.378 * ea / P.' },
-  { kind = 'bounds', statement = 'forall TK > 0, P > 0, 0 <= ea < P / 0.378: TK <= virtualTemp TK ea P, with equality iff ea = 0.' },
-  { kind = 'bounds', statement = 'forall 1 <= ea <= 5, 80 <= P <= 100: 1.003 <= 1 / (1 - 0.378 * ea / P) <= 1.025 (field_simp and nlinarith on a rational function).' },
+  { kind = 'well_defined', statement = 'forall P > 0, 0 <= ea < P / 0.378: 0 < 1 - 0.378 * ea / P.', status = "planned", reason = "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b." },
+  { kind = 'bounds', statement = 'forall TK > 0, P > 0, 0 <= ea < P / 0.378: TK <= virtualTemp TK ea P, with equality iff ea = 0.', status = "planned", reason = "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b." },
+  { kind = 'bounds', statement = 'forall 1 <= ea <= 5, 80 <= P <= 100: 1.003 <= 1 / (1 - 0.378 * ea / P) <= 1.025 (field_simp and nlinarith on a rational function).', status = "planned", reason = "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b." },
 ]
 origin = 'climate.final.registry.toml'
 [equation.source]
@@ -12145,6 +12145,8 @@ key = 'FAO56'
 locator = 'Allen et al. 1998, FAO-56 Annex 3, Eq. 3-6 (image x0490e44.gif), with TK = 273.16 + T; Eq. 3-7 gives the approximation 1.01 (T + 273) for e_a in 1-5 kPa and P in 80-100 kPa'
 verification = 'primary-read'
 [equation.lean]
+status = 'planned'
+status_note = 'Not ported (tier 3 support row). The climate kernel EEMT.Climate.virtualTemp is the 1.01 (T + 273) approximation used by climate.air_density, not this exact relation; a port needs a differently named kernel.'
 existing_note = 'No Lean declaration exists.'
 planned_kernel = 'EEMT.Kernel.virtualTemp'
 [equation.code]
@@ -12777,10 +12779,10 @@ constant = [
   { symbol = 'cap', value = '1200 Pa', source = 'Rasmussen 2012 HESS p. 730', verification = 'primary-read' },
 ]
 property = [
-  { kind = 'well_defined', statement = 'forall T > 0 with T != 292: one branch applies; the exponential branch divides by T > 0.' },
-  { kind = 'limit', statement = 'vpdLimit 273.16 = 350.' },
-  { kind = 'monotone', statement = 'StrictMonoOn vpdLimit (Set.Ioo 0 292) (exponential branch); constant on (292, inf).' },
-  { kind = 'finding', statement = 'Not monotone overall as printed: vpdLimit 291.9 > 1200 = vpdLimit 293 (the exponential branch exceeds 1200 Pa for T > 291.25 K; vector values 1258.8 Pa at 291.999 K).' },
+  { kind = 'well_defined', statement = 'forall T > 0 with T != 292: one branch applies; the exponential branch divides by T > 0.', status = "planned", reason = "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b." },
+  { kind = 'limit', statement = 'vpdLimit 273.16 = 350.', status = "planned", reason = "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b." },
+  { kind = 'monotone', statement = 'StrictMonoOn vpdLimit (Set.Ioo 0 292) (exponential branch); constant on (292, inf).', status = "planned", reason = "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b." },
+  { kind = 'finding', statement = 'Not monotone overall as printed: vpdLimit 291.9 > 1200 = vpdLimit 293 (the exponential branch exceeds 1200 Pa for T > 291.25 K; vector values 1258.8 Pa at 291.999 K).', status = "planned", reason = "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b." },
 ]
 do_not_plan = [
   'Continuity at 292 K (false as printed).',
@@ -12792,6 +12794,8 @@ key = 'Rasmussen2012HESS'
 locator = "Rasmussen 2012, HESS 16:725-739, doi:10.5194/hess-16-725-2012, p. 729 right column ('Below 292 K, the VPD limit was derived using a modified form of the Clausius-Clapeyron function ... VPD_o is a reference vapor pressure deficit of 350 Pa at T_o of 273.16 K') and p. 730 ('At temperatures greater than 292 K, an upper VPD boundary was defined at 1200 Pa based on visual inspection of the data'); Fig. 2b caption p. 730 (pdfs/rasmussen_2010.pdf PDF pp. 5-6, read as rendered pages 2026-11-15)"
 verification = 'primary-read'
 [equation.lean]
+status = 'planned'
+status_note = 'Not ported: analysis-only row (no code path or doc computes it). Its four properties are open; the vector value 1258.8 Pa quoted in the finding is not generated.'
 existing_note = 'No Lean declaration exists.'
 planned_kernel = 'none planned (analysis-only)'
 [equation.code]
@@ -13087,8 +13091,8 @@ legacy = [
 docs_locations = []
 notes = 'Added at the reconcile stage (checker missing equation 5). A finding-level legacy relation: the solar term is dropped from the reported monthly topo temperature. Any monthly CSV or raster labelled tmean_topo from these scripts carries no solar term. Kept as a Legacy.* kernel only, to tabulate old versus new.'
 property = [
-  { kind = 'finding', statement = 'With tmeanTopo_d = tmeanLoc_d + (S_d - 1/S_d)/2: reported - (1/n) sum_d tmeanTopo_d = -(1/(2n)) sum_d (S_d - 1/S_d); zero iff sum_d (S_d - 1/S_d) = 0.' },
-  { kind = 'limit', statement = 'If S_d = 1 for every day of the month, the reported value equals the true monthly mean topo temperature.' },
+  { kind = 'finding', statement = 'With tmeanTopo_d = tmeanLoc_d + (S_d - 1/S_d)/2: reported - (1/n) sum_d tmeanTopo_d = -(1/(2n)) sum_d (S_d - 1/S_d); zero iff sum_d (S_d - 1/S_d) = 0.', status = "proved", lean = "EEMT.Climate.legacy_reported_tmean_topo", note = "Same declaration as the finding under climate.topo_temperature (both rows planned it); count it once. Stated over Fin n sums of tmean_loc and S, not through a Legacy kernel (none is ported)." },
+  { kind = 'limit', statement = 'If S_d = 1 for every day of the month, the reported value equals the true monthly mean topo temperature.', status = "proved", lean = "EEMT.Climate.legacy_reported_tmean_topo_flat" },
 ]
 do_not_plan = [
   'Equality of the reported value with the true monthly mean topo temperature in general (false).',
@@ -13099,7 +13103,9 @@ key = 'legacy-code'
 locator = "scripts/seaz_eemt_streaming.py:423 (tmean_sum += tmean_loc), :441 (tmean_mean = tmean_sum / nd), :461 ('tmean_loc': tmean_mean, 'tmean_topo': tmean_mean); pinaleno/scripts/eemt_pinaleno_year.py:265, 282, 302; scripts/eemt_smoke_test.py:829, 847, 867-868"
 verification = 'unsourced'
 [equation.lean]
-existing_note = 'No Lean declaration exists.'
+status = 'planned'
+status_note = 'No kernel is ported (the legacy reporting is a monthly mean of tmean_loc; no Legacy kernel or vectors). Both properties are proved over plain Fin n sums in EEMTVerify.Climate.Temperature; eqreg checks Lean names only for ported rows, so these two were checked against the audit separately in step B3b.'
+existing_note = 'EEMT.Climate.legacy_reported_tmean_topo and EEMT.Climate.legacy_reported_tmean_topo_flat (EEMTVerify.Climate.Temperature).'
 planned_kernel = 'EEMT.Kernel.Legacy.reportedTmeanTopo'
 [equation.code]
 python = { status = 'divergent', reason = 'legacy reporting defect; canonical is the monthly mean of climate.topo_temperature' }

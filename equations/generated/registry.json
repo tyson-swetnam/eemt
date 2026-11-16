@@ -4813,8 +4813,10 @@
    ],
    "latex": "\\widetilde{T}_{mean,topo,m} = \\frac{1}{n_m}\\sum_{d \\in m} T_{mean,loc,d}\\quad\\left(\\neq \\frac{1}{n_m}\\sum_{d \\in m} T_{mean,topo,d}\\ \\text{in general}\\right)",
    "lean": {
-    "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.Legacy.reportedTmeanTopo"
+    "existing_note": "EEMT.Climate.legacy_reported_tmean_topo and EEMT.Climate.legacy_reported_tmean_topo_flat (EEMTVerify.Climate.Temperature).",
+    "planned_kernel": "EEMT.Kernel.Legacy.reportedTmeanTopo",
+    "status": "planned",
+    "status_note": "No kernel is ported (the legacy reporting is a monthly mean of tmean_loc; no Legacy kernel or vectors). Both properties are proved over plain Fin n sums in EEMTVerify.Climate.Temperature; eqreg checks Lean names only for ported rows, so these two were checked against the audit separately in step B3b."
    },
    "legacy": [
     "scripts/seaz_eemt_streaming.py:423",
@@ -4833,11 +4835,16 @@
    "property": [
     {
      "kind": "finding",
-     "statement": "With tmeanTopo_d = tmeanLoc_d + (S_d - 1/S_d)/2: reported - (1/n) sum_d tmeanTopo_d = -(1/(2n)) sum_d (S_d - 1/S_d); zero iff sum_d (S_d - 1/S_d) = 0."
+     "lean": "EEMT.Climate.legacy_reported_tmean_topo",
+     "note": "Same declaration as the finding under climate.topo_temperature (both rows planned it); count it once. Stated over Fin n sums of tmean_loc and S, not through a Legacy kernel (none is ported).",
+     "statement": "With tmeanTopo_d = tmeanLoc_d + (S_d - 1/S_d)/2: reported - (1/n) sum_d tmeanTopo_d = -(1/(2n)) sum_d (S_d - 1/S_d); zero iff sum_d (S_d - 1/S_d) = 0.",
+     "status": "proved"
     },
     {
      "kind": "limit",
-     "statement": "If S_d = 1 for every day of the month, the reported value equals the true monthly mean topo temperature."
+     "lean": "EEMT.Climate.legacy_reported_tmean_topo_flat",
+     "statement": "If S_d = 1 for every day of the month, the reported value equals the true monthly mean topo temperature.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -9877,7 +9884,9 @@
    "latex": "T_{Kv} = T_K\\left(1 - 0.378\\,\\frac{e_a}{P}\\right)^{-1}",
    "lean": {
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "EEMT.Kernel.virtualTemp"
+    "planned_kernel": "EEMT.Kernel.virtualTemp",
+    "status": "planned",
+    "status_note": "Not ported (tier 3 support row). The climate kernel EEMT.Climate.virtualTemp is the 1.01 (T + 273) approximation used by climate.air_density, not this exact relation; a port needs a differently named kernel."
    },
    "legacy": [],
    "name": "Virtual temperature of moist air",
@@ -9886,15 +9895,21 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall P > 0, 0 <= ea < P / 0.378: 0 < 1 - 0.378 * ea / P."
+     "reason": "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b.",
+     "statement": "forall P > 0, 0 <= ea < P / 0.378: 0 < 1 - 0.378 * ea / P.",
+     "status": "planned"
     },
     {
      "kind": "bounds",
-     "statement": "forall TK > 0, P > 0, 0 <= ea < P / 0.378: TK <= virtualTemp TK ea P, with equality iff ea = 0."
+     "reason": "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b.",
+     "statement": "forall TK > 0, P > 0, 0 <= ea < P / 0.378: TK <= virtualTemp TK ea P, with equality iff ea = 0.",
+     "status": "planned"
     },
     {
      "kind": "bounds",
-     "statement": "forall 1 <= ea <= 5, 80 <= P <= 100: 1.003 <= 1 / (1 - 0.378 * ea / P) <= 1.025 (field_simp and nlinarith on a rational function)."
+     "reason": "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b.",
+     "statement": "forall 1 <= ea <= 5, 80 <= P <= 100: 1.003 <= 1 / (1 - 0.378 * ea / P) <= 1.025 (field_simp and nlinarith on a rational function).",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -10291,7 +10306,9 @@
    "latex": "VPD_T = \\begin{cases} VPD_o\\,\\exp\\!\\left[\\frac{L_V}{R_V}\\left(\\frac{1}{T_o} - \\frac{1}{T}\\right)\\right], & T < 292\\ \\mathrm{K} \\\\ 1200\\ \\mathrm{Pa}, & T > 292\\ \\mathrm{K} \\end{cases}",
    "lean": {
     "existing_note": "No Lean declaration exists.",
-    "planned_kernel": "none planned (analysis-only)"
+    "planned_kernel": "none planned (analysis-only)",
+    "status": "planned",
+    "status_note": "Not ported: analysis-only row (no code path or doc computes it). Its four properties are open; the vector value 1258.8 Pa quoted in the finding is not generated."
    },
    "legacy": [],
    "name": "Upper vapour-pressure-deficit limit of positive EEMT (modified Clausius-Clapeyron, piecewise)",
@@ -10300,19 +10317,27 @@
    "property": [
     {
      "kind": "well_defined",
-     "statement": "forall T > 0 with T != 292: one branch applies; the exponential branch divides by T > 0."
+     "reason": "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b.",
+     "statement": "forall T > 0 with T != 292: one branch applies; the exponential branch divides by T > 0.",
+     "status": "planned"
     },
     {
      "kind": "limit",
-     "statement": "vpdLimit 273.16 = 350."
+     "reason": "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b.",
+     "statement": "vpdLimit 273.16 = 350.",
+     "status": "planned"
     },
     {
      "kind": "monotone",
-     "statement": "StrictMonoOn vpdLimit (Set.Ioo 0 292) (exponential branch); constant on (292, inf)."
+     "reason": "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b.",
+     "statement": "StrictMonoOn vpdLimit (Set.Ioo 0 292) (exponential branch); constant on (292, inf).",
+     "status": "planned"
     },
     {
      "kind": "finding",
-     "statement": "Not monotone overall as printed: vpdLimit 291.9 > 1200 = vpdLimit 293 (the exponential branch exceeds 1200 Pa for T > 291.25 K; vector values 1258.8 Pa at 291.999 K)."
+     "reason": "Open: no kernel is ported for this row (lean.status planned); not attempted in steps B2/B3b.",
+     "statement": "Not monotone overall as printed: vpdLimit 291.9 > 1200 = vpdLimit 293 (the exponential branch exceeds 1200 Pa for T > 291.25 K; vector values 1258.8 Pa at 291.999 K).",
+     "status": "planned"
     }
    ],
    "source": {

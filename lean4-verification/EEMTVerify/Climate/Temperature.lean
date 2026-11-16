@@ -483,6 +483,12 @@ of `tmean_loc`; it falls short of the mean of `tmean_topo = tmean_loc + (S - 1/S
     have : (∑ d, tl d) / n - (∑ d, (tl d + invDiff (S d) / 2)) / n = 0 := by rw [e, h]; simp
     linarith
 
+/-- L (`climate.legacy_reported_tmean_topo`): if `S_d = 1` on every day of the month, the reported
+value equals the true monthly mean topo temperature. -/
+@[eemt_divergence] theorem legacy_reported_tmean_topo_flat {n : ℕ} (hn : 0 < n) (tl : Fin n → ℝ) :
+    (∑ d, tl d) / n = (∑ d, (tl d + invDiff (1 : ℝ) / 2)) / n :=
+  (legacy_reported_tmean_topo hn tl fun _ => 1).2.mpr (by simp [invDiff_real])
+
 /-! ## `climate.reference_elevation` -/
 
 /-- `Σ_k w_k z_k` over two lists built from functions on `Fin n`. -/
