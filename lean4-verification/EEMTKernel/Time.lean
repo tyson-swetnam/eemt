@@ -19,6 +19,9 @@ the tables return 0 outside 1..12.
 Sums are left folds in ascending day (or month) order, as a loop `acc += x[d]` runs; a consumer
 that sums in another order (for example NumPy's pairwise `np.sum`) agrees only up to the row's
 tolerance.
+
+Code and documentation `path:line` citations in this family (here, in `EEMTKernel.TimeLegacy`
+and in `EEMTVerify.Time.*`) refer to master commit `1bc6e9d`, the registry's `[meta] legacy_base`.
 -/
 namespace EEMT.Time
 variable {α : Type} [Elem α]

@@ -4,8 +4,12 @@ import EEMTKernel.Time
 /-!
 # Legacy forms of the `time` family (test oracles only)
 
-Each definition transcribes one legacy code or documentation site (line numbers at master
-`1bc6e9d`, as in the registry). They exist so that divergence theorems and legacy reference
+Each definition transcribes one legacy code or documentation site. Every `path:line` in this
+file and in the `EEMTVerify.Time` docstrings refers to master commit `1bc6e9d` (the registry's
+`[meta] legacy_base`), not to the branch that ships it: the SPDX-header commits shift lines by +4
+or +5 depending on the file (e.g. `scripts/eemt_smoke_test.py:46` is `:51` and
+`sol/sol/run-workflow:32` is `:36` on the stack).
+`eqreg check` resolves the registry's copies of these citations against that commit. They exist so that divergence theorems and legacy reference
 vectors (`equations/refvec/time_legacy.json`) can state exactly how the legacy behaviour differs
 from the canonical kernel of the approved decision. The owner does not trust the legacy code
 (INTERFACES.md, owner answers 2026-11-15): nothing here is a supported mode.

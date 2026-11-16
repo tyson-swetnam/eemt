@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -165,6 +167,59 @@ def test_refvec_tolerance_must_match_registry(tree: Path) -> None:
 def test_pending_forbidden_when_strict(tree: Path) -> None:
     replace_in(tree / "equations" / "registry.toml", "python = false", "python = true")
     assert any("pending while meta.strict.python" in e for e in errors(tree))
+
+
+def _git_tree(tree: Path, cited: str) -> None:
+    """Make ``tree`` a git repository whose first commit holds a 3-line file, record
+    that commit as ``meta.legacy_base`` and cite ``cited`` on the ported row."""
+
+    def run(*args: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", "-C", str(tree), *args], check=True, capture_output=True
+        )
+
+    (tree / "src.py").write_text("a\nb\nc\n")
+    run("init", "-q")
+    run("add", "src.py")
+    run("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x")
+    rev = run("rev-parse", "--short", "HEAD").stdout.decode().strip()
+    reg = tree / "equations" / "registry.toml"
+    replace_in(reg, "schema = 1\n", f"schema = 1\nlegacy_base = '{rev}'\n")
+    replace_in(
+        reg, "decision = 'SDR-001'\n", f"decision = 'SDR-001'\nlegacy = ['{cited}']\n"
+    )
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git not installed")
+@pytest.mark.parametrize(
+    ("cited", "message"),
+    [
+        ("src.py:3", None),
+        ("src.py:2-4 (range)", "line 4 is past the end of src.py (3 lines)"),
+        ("gone.py:1", "gone.py is not a file"),
+        ("free text, no location", None),
+    ],
+)
+def test_legacy_citations_resolved_at_base(
+    tree: Path, cited: str, message: str | None
+) -> None:
+    _git_tree(tree, cited)
+    errs = errors(tree)
+    if message is None:
+        assert errs == []
+    else:
+        assert any(message in e for e in errs), errs
+
+
+def test_legacy_citations_skipped_without_base_commit(tree: Path) -> None:
+    replace_in(
+        tree / "equations" / "registry.toml",
+        "schema = 1\n",
+        "schema = 1\nlegacy_base = 'deadbeef'\n",
+    )
+    rep = check.run(model.Paths(tree))
+    assert rep.errors == []
+    assert any("legacy citations" in w for w in rep.warnings)
 
 
 def test_cli_reports_failure(tree: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -39065,6 +39065,8 @@
  ],
  "meta": {
   "generated": "2026-11-15 by the Area B integrator from area-b/registry/<family>.final.registry.toml (9 families)",
+  "legacy_base": "1bc6e9d",
+  "legacy_base_note": "Every legacy path:line citation in this file ('legacy', merged-row 'legacy', 'lean.legacy_refvec' 'source') and in the Lean docstrings refers to master commit 1bc6e9d, not to the branch that ships it: later commits on the stack shift lines (the SPDX-header commits move them by +4 or +5, e.g. scripts/eemt_smoke_test.py:46 is :51 and sol/sol/run-workflow:32 is :36 on the stack). 'eqreg check' resolves each citation against this commit (file present, line inside the file).",
   "schema": 1,
   "strict": {
    "docs": false,

@@ -42,6 +42,15 @@ the audit or has the wrong kind, or a reference-vector index entry whose toleran
 kernel differ from the row. It warns (without failing) on free-text `n/a` reasons and free-text
 `related` entries kept from the family files.
 
+Legacy citations: every `path:line` citation (a row's `legacy`, its merged-row records' `legacy`,
+and the `source` of each `lean.legacy_refvec` entry) refers to the commit in `[meta] legacy_base`
+(`1bc6e9d`, master before this work), not to the branch that ships the registry. `check` reads each
+cited file at that commit with `git cat-file` and fails when the file is missing or the line lies
+past its end, for rows whose `lean.status` is `ported`; on other rows the same problem is a
+warning. Citations without a `path:line` prefix are not checked, and without git (or without that
+commit) the check is skipped with a warning. It checks that the location exists, not what the line
+says.
+
 `signoff --base REF` lists every commit in `REF..HEAD` whose message ends with the trailer
 `Science-output: yes` and whose `SDR:` trailer is missing, unknown, or names a decision that is not
 `approved`; the exit status is 1 if there is any. A commit that changes a number a pipeline writes
@@ -53,6 +62,7 @@ carries both trailers (`INTERFACES.md`, commit rules).
 [meta]
 schema = 1
 strict = { lean = false, vectors = false, rust = false, python = false, grass = false, docs = false }
+legacy_base = '1bc6e9d'         # commit that every legacy path:line citation refers to
 
 [[equation]]
 id = 'npp_eemt.lieth_temp'      # '<family>.<name>', unique, stable

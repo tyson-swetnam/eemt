@@ -10,12 +10,17 @@ index agrees with the registry.
 from __future__ import annotations
 
 import re
+import subprocess
 from dataclasses import dataclass, field
 from typing import Any
 
 from tools.eqreg import model
 
 DEC_ID = re.compile(r"^SDR-(\d{3})([a-z]?)$")
+# 'path:12', 'path:12-14', 'path:12,30-31' at the start of a legacy citation.
+LEGACY_LOC = re.compile(
+    r"^([A-Za-z0-9_][A-Za-z0-9_./-]*):(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)"
+)
 ROW_ID = re.compile(r"^([a-z0-9_]+)\.([a-z0-9_]+)$")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -440,6 +445,105 @@ def check_generated(
                 rep.require(rid in seen, f"refvec index: no entry for {rid}")
 
 
+def legacy_citations(row: dict[str, Any]) -> list[str]:
+    """Every legacy path:line citation of a row: its ``legacy`` list, the ``legacy``
+    lists of its merged-row records and the ``source`` of each ``lean.legacy_refvec``
+    entry (split on ';')."""
+    out = [s for s in row.get("legacy", []) if isinstance(s, str)]
+    for mrec in row.get("merged_row", []):
+        out += [s for s in mrec.get("legacy", []) if isinstance(s, str)]
+    lean = row.get("lean")
+    for e in lean.get("legacy_refvec", []) if isinstance(lean, dict) else []:
+        out += [s.strip() for s in str(e.get("source", "")).split(";") if s.strip()]
+    return out
+
+
+class _GitTree:
+    """Line counts of files at one commit, read with ``git cat-file``."""
+
+    def __init__(self, root: Any, rev: str) -> None:
+        self.root = str(root)
+        self.rev = rev
+        self._lines: dict[str, int | None] = {}
+
+    def _git(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", "-C", self.root, *args], capture_output=True, check=False
+        )
+
+    def has_commit(self) -> bool:
+        return self._git("cat-file", "-e", f"{self.rev}^{{commit}}").returncode == 0
+
+    def lines(self, path: str) -> int | None:
+        """Number of lines of ``path`` at the commit; None if it is not a file."""
+        if path not in self._lines:
+            spec = f"{self.rev}:{path}"
+            kind = self._git("cat-file", "-t", spec)
+            if kind.returncode != 0 or kind.stdout.strip() != b"blob":
+                self._lines[path] = None
+            else:
+                data = self._git("cat-file", "blob", spec).stdout
+                n = data.count(b"\n")
+                self._lines[path] = n + (1 if data and not data.endswith(b"\n") else 0)
+        return self._lines[path]
+
+
+def check_legacy_locations(
+    paths: model.Paths,
+    reg: dict[str, Any],
+    rows: dict[str, dict[str, Any]],
+    rep: Report,
+) -> None:
+    """Resolve legacy ``path:line`` citations against ``meta.legacy_base``.
+
+    A citation whose file is missing at that commit, or whose line lies past the end
+    of the file, is an error on a row with ``lean.status = 'ported'`` (its family
+    has been worked) and a warning on any other row. Free-text citations without a
+    ``path:line`` prefix are not checked. Without git, or when the commit is not in
+    the repository, the check is skipped with a warning.
+    """
+    base = reg.get("meta", {}).get("legacy_base")
+    if not _is_text(base):
+        rep.warnings.append(
+            "registry: meta.legacy_base missing; legacy path:line citations not"
+            " resolved"
+        )
+        return
+    tree = _GitTree(paths.root, base)
+    try:
+        present = tree.has_commit()
+    except OSError:
+        rep.warnings.append(
+            f"git not available: legacy citations not resolved against {base}"
+        )
+        return
+    if not present:
+        rep.warnings.append(
+            f"commit {base} (meta.legacy_base) not in {paths.root}: legacy citations"
+            " not resolved"
+        )
+        return
+    for rid, row in rows.items():
+        ported = row.get("lean", {}).get("status") == "ported"
+        for loc in legacy_citations(row):
+            m = LEGACY_LOC.match(loc)
+            if not m:
+                continue
+            path, spec = m.groups()
+            nums = [int(x) for x in re.findall(r"\d+", spec)]
+            n = tree.lines(path)
+            if n is None:
+                msg = f"{rid}: legacy {loc!r}: {path} is not a file at {base}"
+            elif min(nums) < 1 or max(nums) > n:
+                msg = (
+                    f"{rid}: legacy {loc!r}: line {max(nums)} is past the end of "
+                    f"{path} ({n} lines) at {base}"
+                )
+            else:
+                continue
+            (rep.errors if ported else rep.warnings).append(msg)
+
+
 def run(paths: model.Paths) -> Report:
     rep = Report()
     reg = model.load_toml(paths.registry)
@@ -450,4 +554,5 @@ def run(paths: model.Paths) -> Report:
     dec_ids = check_decisions(dec, row_ids, rep)
     rows = check_registry(reg, dec_ids, rep)
     check_generated(paths, rows, rep)
+    check_legacy_locations(paths, reg, rows, rep)
     return rep
