@@ -25149,7 +25149,7 @@
    "inventory": [
     "math-rust:solar.position"
    ],
-   "latex": "s = \\begin{cases}\\tfrac{\\pi}{2} - A_N, & A_N < \\tfrac{\\pi}{2}\\\\ \\tfrac{5\\pi}{2} - A_N, & A_N \\ge \\tfrac{\\pi}{2}\\end{cases}",
+   "latex": "s = \\bigl(\\tfrac{\\pi}{2} - A_N\\bigr) \\bmod 2\\pi = \\begin{cases}\\tfrac{\\pi}{2} - A_N, & A_N \\le \\tfrac{\\pi}{2}\\\\ \\tfrac{5\\pi}{2} - A_N, & A_N > \\tfrac{\\pi}{2}\\end{cases}",
    "lean": {
     "bridges": [
      "EEMT.Solar.sunAzimuthAngle_real'",
@@ -25172,7 +25172,7 @@
        "azimuth_compass_rad"
       ],
       "kernel": "EEMT.Solar.Legacy.Grass.sunAzimuthAngle",
-      "location": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:239-242",
+      "location": "OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:239-242 (GRASS form: s = pi/2 - A_N if A_N < pi/2, else 5*pi/2 - A_N; gives 2*pi at A_N = pi/2)",
       "outputs": [
        "sun_azimuth_angle_grass_rad",
        "sun_azimuth_angle_rad"

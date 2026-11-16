@@ -1095,7 +1095,7 @@ family = 'solar'
 tier = 1
 claim = 'identity'
 name = 'r.sun sunAzimuthAngle: compass azimuth converted to East-origin counter-clockwise'
-latex = 's = \begin{cases}\tfrac{\pi}{2} - A_N, & A_N < \tfrac{\pi}{2}\\ \tfrac{5\pi}{2} - A_N, & A_N \ge \tfrac{\pi}{2}\end{cases}'
+latex = 's = \bigl(\tfrac{\pi}{2} - A_N\bigr) \bmod 2\pi = \begin{cases}\tfrac{\pi}{2} - A_N, & A_N \le \tfrac{\pi}{2}\\ \tfrac{5\pi}{2} - A_N, & A_N > \tfrac{\pi}{2}\end{cases}'
 domain = 'A_N in [0, 2*pi) (compass azimuth, i.e. solar.azimuth under GRASS-internal signs)'
 decision = 'SDR-021'
 inventory = [
@@ -1136,7 +1136,7 @@ existing = []
 kernel_proposed = 'EEMT.Kernel.sunAzimuthAngle'
 not_planned = []
 legacy_refvec = [
-  { kernel = 'EEMT.Solar.Legacy.Grass.sunAzimuthAngle', location = 'OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:239-242', relation = 'equal except at A = pi/2 (EEMT.Solar.grass_sunAzimuthAngle_divergence)', inputs = ['azimuth_compass_rad'], outputs = ['sun_azimuth_angle_grass_rad', 'sun_azimuth_angle_rad'], domain = { azimuth_compass_rad = [0.0, 6.2832] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
+  { kernel = 'EEMT.Solar.Legacy.Grass.sunAzimuthAngle', location = 'OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:239-242 (GRASS form: s = pi/2 - A_N if A_N < pi/2, else 5*pi/2 - A_N; gives 2*pi at A_N = pi/2)', relation = 'equal except at A = pi/2 (EEMT.Solar.grass_sunAzimuthAngle_divergence)', inputs = ['azimuth_compass_rad'], outputs = ['sun_azimuth_angle_grass_rad', 'sun_azimuth_angle_rad'], domain = { azimuth_compass_rad = [0.0, 6.2832] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
 ]
 [equation.lean.refvec]
 inputs = ['azimuth_compass_rad']
