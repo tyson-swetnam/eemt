@@ -18549,7 +18549,7 @@ origin = 'biomass-support.final.registry.toml'
 property = [
   { kind = 'B', statement = 'min_k HHV_k <= mean <= max_k HHV_k for a non-empty list (so 19.38 <= mean <= 21.05 for the docs table).', status = 'proved', lean = 'EEMT.Biomass.listMean_mem_Icc', lean_also = ['EEMT.Biomass.hhvDocsTable_bounds'] },
   { kind = 'L', statement = 'The mean of the docs table [20.02, 20.42, 20.89, 21.05, 19.95, 20.08, 20.17, 20.30, 19.38] equals 182.26/9 and rounds to 20.25 at two decimals (exact rational check).', status = 'proved', lean = 'EEMT.Biomass.hhvDocsTable_mean' },
-  { kind = 'U', statement = '1 MJ/kg = 1e6 J/kg; hhv has dimension L2 T-2, so AGB[kg] * hhv[MJ/kg] is an energy in MJ.', status = 'proved', lean = 'EEMT.Biomass.hhv_units' },
+  { kind = 'U', statement = 'The kernel is the mean of quantities of dimension L2 T-2: for every unit u of specific energy, listMean of the values read in u equals the Qty mean (1/n) * sum read back in u. In MJ/kg that mean is 1e6 * listMean in J/kg, and AGB[kg] * mean[MJ/kg] is an energy whose number in MJ is AGB * listMean (1 MJ/kg = 1e6 J/kg; hhv has dimension L2 T-2).', status = 'proved', lean = 'EEMT.Biomass.hhv_units' },
 ]
 [equation.source]
 key = 'none'
@@ -18835,7 +18835,7 @@ lean_planned = { kernel = 'EEMT.Kernel.energyDensity', property = [
 origin = 'biomass-support.final.registry.toml'
 property = [
   { kind = 'W', statement = 'A > 0 required; record the Real-vs-Float difference at A = 0 and keep A = 0 out of the vectors.', status = 'proved', lean = 'EEMT.Biomass.energyDensity_wellDefined' },
-  { kind = 'U', statement = '1 km2 = 100 ha = 1e6 m2 and 1 MJ = 1e6 J: e[J/km2] = 100 * e[J/ha] = 1e6 * e[J/m2]; 2.24e14 J/km2 = 2.24e12 J/ha = 2.24e6 MJ/ha = 224 MJ/m2.', status = 'proved', lean = 'EEMT.Biomass.energyDensity_units' },
+  { kind = 'U', statement = 'The kernel is an energy divided by an area: for all units uE (energy) and uA (area), energyDensity E A = (E uE / A uA) read in uE/uA (E in J and A in km2 give J/km2). 1 km2 = 100 ha = 1e6 m2 and 1 MJ = 1e6 J: the same density is energyDensity / 100 in J/ha and energyDensity / 1e12 in MJ/m2; a kernel value of 2.24e14 (J, km2) is 2.24e12 J/ha = 2.24e6 MJ/ha = 224 MJ/m2.', status = 'proved', lean = 'EEMT.Biomass.energyDensity_units' },
   { kind = 'M', statement = 'For E >= 0, e is antitone in A on (0, inf); for A > 0, monotone in E.', status = 'proved', lean = 'EEMT.Biomass.energyDensity_mono' },
   { kind = 'L', statement = 'Arithmetic of the docs only: 5.82e14 J / 2.6 km2 lies in (2.238e14, 2.239e14) J/km2 (matches the documented 2.24e14). This does not validate A.', status = 'proved', lean = 'EEMT.Biomass.energyDensity_docs' },
   { kind = 'L', statement = 'A tied to the census extent: with E_total = 5.822634e14 J (published census) and A = the detection interior of the 0.5 m CHM, (8680 - 8) x (5920 - 8) x 0.25 m2 = 12.8172 km2, e lies in (4.542e13, 4.543e13) J/km2; the documented 2.24e14 is 4.93 times larger. Over the NHDPlus catchment (25,310 trees, 8.1228e7 MJ, AREASQKM 1.78844) e = 4.542e13 J/km2 as well.', status = 'restated', lean = 'EEMT.Biomass.energyDensity_census_extent', reason = "The detection-interior area is (8680 - 8) x (5920 - 8) x 0.25 m2 = 12.817216 km2 (proved); over it the published total gives e in (4.542e13, 4.543e13) J/km2 and the documented 2.24e14 is between 4.93 and 4.94 times larger, as stated. The catchment value 8.1228e13 J / 1.78844 km2 = 4.5418e13 J/km2 lies just below 4.542e13, so 'e = 4.542e13 as well' is proved as 4.5415e13 < e < 4.5425e13 (equal to 4.542e13 at four significant digits)." },
@@ -21258,7 +21258,7 @@ lean_planned = { kernel = '', property = [
 origin = 'biomass-support.final.registry.toml'
 property = [
   { kind = 'E', statement = 'Mass conservation: if every tree lies in exactly one cell, sum_g e_ha(g) * |g|/1e4 = sum_i E_i (checked numerically on the published raster: 5.822634e8 MJ both ways).', status = 'proved', lean = 'EEMT.Biomass.cellEnergyDensityHa_conservation' },
-  { kind = 'U', statement = '1 MJ ha-1 = 100 J m-2 = 1e-2 MJ per 100 m2 cell.', status = 'proved', lean = 'EEMT.Biomass.cellEnergyDensityHa_units' },
+  { kind = 'U', statement = 'With sumE in MJ and the cell area A in m2, the kernel equals (sumE MJ / A m2) read in MJ/ha (requires the /1e4: 1 ha = 1e4 m2). 1 MJ ha-1 = 100 J m-2 (the kernel value read in J/m2 is 100 times it), and for A != 0 the density in MJ/ha times the area in m2 is sumE in MJ (1e-2 MJ per MJ/ha on a 100 m2 cell).', status = 'proved', lean = 'EEMT.Biomass.cellEnergyDensityHa_units' },
 ]
 [equation.source]
 key = 'none'

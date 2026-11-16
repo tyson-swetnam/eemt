@@ -54,9 +54,48 @@ theorem hhvDocsTable_mean :
       List.length_cons, List.length_nil]; norm_num
   refine ⟨e, ?_, ?_⟩ <;> rw [e] <;> norm_num
 
-/-- U: 1 MJ kg⁻¹ = 10⁶ J kg⁻¹; a specific energy (L² T⁻²) times a mass is an energy, and
-`AGB [kg] · hhv [MJ kg⁻¹]` is that energy in MJ. -/
-@[eemt_unit_bridge] theorem hhv_units (agb h : ℝ) :
+/-- Mean of a list of quantities of one dimension, `(1/n) • Σ q_k` (`0` for the empty list). -/
+noncomputable def qtyMean {d : Units.Dim} (qs : List (Units.Qty d)) : Units.Qty d :=
+  (qs.length : ℝ)⁻¹ • qs.sum
+
+/-- The SI value of a sum of numbers read in one unit is their sum times the unit's factor. -/
+@[eemt_helper] theorem sum_map_of_si {d : Units.Dim} (xs : List ℝ) (u : Units.Unit d) :
+    (xs.map fun x => Units.Qty.of x u).sum.si = xs.sum * u.factor := by
+  induction xs with
+  | nil => simp only [List.map_nil, List.sum_nil, zero_mul]; rfl
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons, Units.Qty.add_si, Units.Qty.of_si, ih]
+    ring
+
+/-- U: the kernel is the mean of quantities of dimension L² T⁻² (specific energy). For every
+unit `u` of specific energy, `listMean` of the numbers read in `u` is the `Qty` mean read back in
+`u` (a mean does not change units, and the `1/n` is checked: a sum would fail). In MJ kg⁻¹ the
+same mean is `10⁶ ·` the kernel in J kg⁻¹, and `AGB [kg] ·` the mean is an energy whose number in
+MJ is `AGB · listMean`. -/
+@[eemt_unit_bridge] theorem hhv_units (xs : List ℝ) (agb : ℝ) :
+    (∀ u : Units.Unit Units.Dim.specificEnergy,
+        Support.listMean xs = (qtyMean (xs.map fun x => Units.Qty.of x u)).valIn u) ∧
+      (qtyMean (xs.map fun x => Units.Qty.of x mjPerKg)).valIn Units.jPerKg =
+        1000000 * Support.listMean xs ∧
+      (Units.Qty.of agb Units.kilogram * qtyMean (xs.map fun x => Units.Qty.of x mjPerKg) :
+        Units.Qty Units.Dim.energy).valIn Units.megajoule = agb * Support.listMean xs := by
+  refine ⟨fun u => ?_, ?_, ?_⟩
+  · have hu := u.pos.ne'
+    simp only [Support.listMean_real, qtyMean, Units.Qty.valIn, Units.Qty.smul_si, sum_map_of_si,
+      List.length_map]
+    field_simp
+  · simp only [Support.listMean_real, qtyMean, Units.Qty.valIn, Units.Qty.smul_si, sum_map_of_si,
+      List.length_map, mjPerKg, Units.jPerKg, Units.megajoule, Units.kilogram, Units.joule,
+      Units.Unit.div_factor]
+    ring
+  · simp only [Support.listMean_real, qtyMean, Units.Qty.valIn, Units.Qty.mul_si,
+      Units.Qty.smul_si, Units.Qty.of_si, sum_map_of_si, List.length_map, mjPerKg,
+      Units.megajoule, Units.kilogram, Units.Unit.div_factor]
+    ring
+
+/-- Conversion constants for MJ kg⁻¹ (no kernel): 1 MJ kg⁻¹ = 10⁶ J kg⁻¹, and kg × MJ kg⁻¹ is
+an energy in MJ. -/
+@[eemt_helper] theorem hhv_unit_constants (agb h : ℝ) :
     (Units.Qty.of h mjPerKg).valIn Units.jPerKg = 1000000 * h ∧
       (Units.Qty.of agb Units.kilogram * Units.Qty.of h mjPerKg : Units.Qty Units.Dim.energy).valIn
         Units.megajoule = agb * h := by
@@ -140,10 +179,10 @@ theorem energyDensity_wellDefined (E : ℝ) :
   · rw [energyDensity_real]; field_simp
   · rw [energyDensity_real, div_zero]
 
-/-- U: 1 km² = 100 ha = 10⁶ m² and 1 MJ = 10⁶ J: the number in J ha⁻¹ is the number in J km⁻²
-divided by 100, and in MJ m⁻² it is divided by 10¹²; the documented 2.24e14 J km⁻² is
-2.24e12 J ha⁻¹ = 2.24e6 MJ ha⁻¹ = 224 MJ m⁻². -/
-@[eemt_unit_bridge] theorem energyDensity_units (e : ℝ) :
+/-- Conversion constants (no kernel): 1 km² = 100 ha = 10⁶ m² and 1 MJ = 10⁶ J, so a number in
+J km⁻² is `/ 100` in J ha⁻¹ and `/ 10¹²` in MJ m⁻²; 2.24e14 J km⁻² = 2.24e12 J ha⁻¹ =
+2.24e6 MJ ha⁻¹ = 224 MJ m⁻². -/
+@[eemt_helper] theorem energyDensity_unit_constants (e : ℝ) :
     (Units.Qty.of e jPerKm2).valIn jPerHa = e / 100 ∧
       (Units.Qty.of e jPerKm2).valIn Units.mjPerM2 = e / 1000000000000 ∧
       (Units.Qty.of 2.24e14 jPerKm2).valIn jPerHa = 2.24e12 ∧
@@ -152,6 +191,44 @@ divided by 100, and in MJ m⁻² it is divided by 10¹²; the documented 2.24e14
   simp only [jPerKm2, jPerHa, mjPerHa, Units.mjPerM2, km2, hectare, Units.joule, Units.megajoule,
     Units.meter, Units.Qty.valIn, Units.Qty.of_si, Units.Unit.div_factor, Units.Unit.mul_factor]
   refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> ring
+
+/-- U: the kernel is the quotient of an energy by an area. For every unit `uE` of energy and `uA`
+of area, `energyDensity E A` is `(E uE) / (A uA)` read in `uE / uA` (so with E in J and A in km² the
+number is in J km⁻²). Read in other units, that density is the kernel `/ 100` in J ha⁻¹ and
+`/ 10¹²` in MJ m⁻²; a kernel value of 2.24e14 (J, km²) is 2.24e12 J ha⁻¹ = 2.24e6 MJ ha⁻¹ =
+224 MJ m⁻² (the documented chain, docs/energetics.md:171-172). -/
+@[eemt_unit_bridge] theorem energyDensity_units (E A : ℝ) :
+    (∀ (uE : Units.Unit Units.Dim.energy) (uA : Units.Unit Units.Dim.area),
+        energyDensity E A = (Units.Qty.of E uE / Units.Qty.of A uA).valIn (uE / uA)) ∧
+      (Units.Qty.of E Units.joule / Units.Qty.of A km2 : Units.Qty Units.Dim.energyPerArea).valIn
+        jPerHa = energyDensity E A / 100 ∧
+      (Units.Qty.of E Units.joule / Units.Qty.of A km2 : Units.Qty Units.Dim.energyPerArea).valIn
+        Units.mjPerM2 = energyDensity E A / 1000000000000 ∧
+      (energyDensity E A = 2.24e14 →
+        (Units.Qty.of E Units.joule / Units.Qty.of A km2 :
+            Units.Qty Units.Dim.energyPerArea).valIn jPerHa = 2.24e12 ∧
+          (Units.Qty.of E Units.joule / Units.Qty.of A km2 :
+            Units.Qty Units.Dim.energyPerArea).valIn mjPerHa = 2.24e6 ∧
+          (Units.Qty.of E Units.joule / Units.Qty.of A km2 :
+            Units.Qty Units.Dim.energyPerArea).valIn Units.mjPerM2 = 224) := by
+  have key : ∀ (uE : Units.Unit Units.Dim.energy) (uA : Units.Unit Units.Dim.area),
+      energyDensity E A = (Units.Qty.of E uE / Units.Qty.of A uA).valIn (uE / uA) := by
+    intro uE uA
+    have h1 := uE.pos.ne'
+    have h2 := uA.pos.ne'
+    simp only [energyDensity_real, Units.Qty.valIn, Units.Qty.div_si, Units.Qty.of_si,
+      Units.Unit.div_factor]
+    rcases eq_or_ne A 0 with rfl | hA
+    · simp
+    · field_simp
+  have hq : (Units.Qty.of E Units.joule / Units.Qty.of A km2 : Units.Qty Units.Dim.energyPerArea) =
+      Units.Qty.of (energyDensity E A) jPerKm2 := by
+    rw [key Units.joule km2]; exact (Units.Qty.of_valIn _ _).symm
+  have c := energyDensity_unit_constants (energyDensity E A)
+  refine ⟨key, ?_, ?_, fun he => ?_⟩
+  · rw [hq]; exact c.1
+  · rw [hq]; exact c.2.1
+  · rw [hq, he]; exact (energyDensity_unit_constants 2.24e14).2.2
 
 /-- M: for `E ≥ 0`, antitone in `A` on `(0, ∞)`; for `A > 0`, strictly increasing in `E`. -/
 theorem energyDensity_mono :
@@ -207,8 +284,9 @@ theorem cellEnergyDensityHa_conservation {ι γ : Type} [DecidableEq γ] (trees 
   simp only [cellEnergyDensityHa_real, div_mul_cancel₀ _ hA']
   exact Finset.sum_fiberwise_of_maps_to hcell E
 
-/-- U: 1 MJ ha⁻¹ = 100 J m⁻², and a density of `x` MJ ha⁻¹ on a 100 m² cell holds `x/100` MJ. -/
-@[eemt_unit_bridge] theorem cellEnergyDensityHa_units (x : ℝ) :
+/-- Conversion constants (no kernel): 1 MJ ha⁻¹ = 100 J m⁻², and a density of `x` MJ ha⁻¹ on a
+100 m² cell holds `x/100` MJ. -/
+@[eemt_helper] theorem cellEnergyDensityHa_unit_constants (x : ℝ) :
     (Units.Qty.of x mjPerHa).valIn Units.jPerM2 = 100 * x ∧
       (Units.Qty.of x mjPerHa * Units.Qty.of 100 m2 : Units.Qty Units.Dim.energy).valIn
         Units.megajoule = x / 100 := by
@@ -219,6 +297,28 @@ theorem cellEnergyDensityHa_conservation {ι γ : Type} [DecidableEq γ] (trees 
   · simp only [mjPerHa, m2, hectare, Units.megajoule, Units.Qty.valIn, Units.Qty.mul_si,
       Units.Qty.of_si, Units.Unit.div_factor]
     ring
+
+/-- U: with the cell's summed energy in MJ and its area in m², the kernel is the quotient
+`(sumE MJ) / (A m²)` read in MJ ha⁻¹ (this needs the `/ 10⁴`: 1 ha = 10⁴ m²). Its value read in
+J m⁻² is `100 ·` the kernel, and for `A ≠ 0` the kernel's density in MJ ha⁻¹ times the cell area in
+m² is the cell's energy `sumE` in MJ (on a 100 m² cell, `x` MJ ha⁻¹ holds `x/100` MJ). -/
+@[eemt_unit_bridge] theorem cellEnergyDensityHa_units (sumE A : ℝ) :
+    cellEnergyDensityHa sumE A =
+        (Units.Qty.of sumE Units.megajoule / Units.Qty.of A m2 :
+          Units.Qty Units.Dim.energyPerArea).valIn mjPerHa ∧
+      (Units.Qty.of (cellEnergyDensityHa sumE A) mjPerHa).valIn Units.jPerM2 =
+        100 * cellEnergyDensityHa sumE A ∧
+      (A ≠ 0 → (Units.Qty.of (cellEnergyDensityHa sumE A) mjPerHa * Units.Qty.of A m2 :
+        Units.Qty Units.Dim.energy).valIn Units.megajoule = sumE) := by
+  refine ⟨?_, (cellEnergyDensityHa_unit_constants _).1, fun hA => ?_⟩
+  · simp only [cellEnergyDensityHa_real, mjPerHa, m2, hectare, Units.megajoule, Units.Qty.valIn,
+      Units.Qty.div_si, Units.Qty.of_si, Units.Unit.div_factor]
+    rcases eq_or_ne A 0 with rfl | hA
+    · simp
+    · field_simp
+  · simp only [cellEnergyDensityHa_real, mjPerHa, m2, hectare, Units.megajoule, Units.Qty.valIn,
+      Units.Qty.mul_si, Units.Qty.of_si, Units.Unit.div_factor]
+    field_simp
 
 /-! ## `biomass.pixel_centre_georef` -/
 
