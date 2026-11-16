@@ -23,15 +23,24 @@ open Real
 
 /-! ## `solar.azimuth` -/
 
-/-- W: for a non-zero horizontal vector the `arccos` argument lies in `[-1, 1]` (a clamp would be
+/-- For a non-zero horizontal vector the `arccos` argument lies in `[-1, 1]` (a clamp would be
 the identity). -/
-theorem azimuth_acos_arg_mem {lx ly : ℝ} (h : 0 < lx ^ 2 + ly ^ 2) :
+@[eemt_helper] theorem azimuth_acos_arg_mem {lx ly : ℝ} (h : 0 < lx ^ 2 + ly ^ 2) :
     -1 ≤ ly / √(lx ^ 2 + ly ^ 2) ∧ ly / √(lx ^ 2 + ly ^ 2) ≤ 1 := by
   have hr : 0 < √(lx ^ 2 + ly ^ 2) := sqrt_pos.mpr h
   have habs := abs_le.mp (abs_le_sqrt (x := ly) (y := lx ^ 2 + ly ^ 2) (by nlinarith [sq_nonneg lx]))
   constructor
   · rw [le_div_iff₀ hr]; linarith
   · rw [div_le_one hr]; linarith
+
+/-- W: for a non-zero horizontal vector the kernel's `arccos` is applied inside `[-1, 1]`, so it
+is undone exactly: `cos (azimuthAcos L_x L_y) = L_y / √(L_x² + L_y²)` (no clamping occurs; the
+equation fails for an argument outside `[-1, 1]`, where `cos ∘ arccos` clamps). -/
+theorem azimuthAcos_cos {lx ly : ℝ} (h : 0 < lx ^ 2 + ly ^ 2) :
+    cos (azimuthAcos lx ly) = ly / √(lx ^ 2 + ly ^ 2) := by
+  have hq := azimuth_acos_arg_mem h
+  rw [azimuthAcos_real, ← sq, ← sq]
+  exact cos_arccos hq.1 hq.2
 
 /-- B: `0 ≤ A₀ < 2π` for a non-zero horizontal vector. -/
 theorem azimuthFromVector_mem {lx ly : ℝ} (h : 0 < lx ^ 2 + ly ^ 2) :
@@ -104,8 +113,8 @@ same computation is `Legacy.Rsun.solarAzimuth` (see `rsun_solarAzimuth_divergenc
 theorem grassSigns_solarAzimuth (a : AstroAngles ℝ) (T : ℝ) :
     azimuthFromVector (sunDirX a.toGrass.decl T) (sunDirY a.toGrass.lat a.toGrass.decl T) =
       solarAzimuth a.lat a.decl T := by
-  rw [solarAzimuth_real', (grassSigns_sunDir a T).1, (grassSigns_sunDir a T).2,
-    sunDirNorth_real, sunDirY_real]
+  rw [AstroAngles.toGrass_real', solarAzimuth_real', (sunDir_neg_neg a.lat a.decl T).1,
+    (sunDir_neg_neg a.lat a.decl T).2, sunDirNorth_real, sunDirY_real]
   congr 1
   ring
 

@@ -39,10 +39,4 @@ def AstroAngles.toGrass (a : AstroAngles α) : GrassAngles α := ⟨-a.lat, -a.d
 /-- GRASS-internal → astronomical: negate latitude and declination. -/
 def GrassAngles.toAstro (g : GrassAngles α) : AstroAngles α := ⟨-g.lat, -g.decl⟩
 
-/-- `sin φ · sin δ` in the astronomical convention. -/
-def AstroAngles.sinLatSinDecl (a : AstroAngles α) : α := Elem.sin a.lat * Elem.sin a.decl
-
-/-- `sin φ_g · sin δ_g` in the GRASS-internal convention. -/
-def GrassAngles.sinLatSinDecl (g : GrassAngles α) : α := Elem.sin g.lat * Elem.sin g.decl
-
 end EEMT

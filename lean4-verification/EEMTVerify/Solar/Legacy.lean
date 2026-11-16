@@ -46,8 +46,9 @@ noncomputable def sunsetHour (lat decl : ℝ) : ℝ :=
 /-- `EEMTVerify.Solar.dayLength` of the v4.16.0 project (SunriseSunset.lean:99-100). -/
 noncomputable def dayLength (lat decl : ℝ) : ℝ := sunsetHour lat decl - sunriseHour lat decl
 
-/-- E: the Nat-indexed legacy day angle is the kernel at the cast day. -/
-theorem dayAngle_eq (d : ℕ) : dayAngle d = EEMT.Solar.dayAngle (d : ℝ) := by
+/-- The Nat-indexed legacy day angle is the kernel at the cast day: the two expressions are the
+same text, so this is a bridge, not a property. -/
+@[eemt_bridge] theorem dayAngle_eq (d : ℕ) : dayAngle d = EEMT.Solar.dayAngle (d : ℝ) := by
   rw [EEMT.Solar.dayAngle_real]; rfl
 
 /-- The legacy tan-form day length equals the canonical clamp-form kernel for every real input

@@ -30,6 +30,15 @@ use the mod-2π form). -/
 def Grass.sunAzimuthAngle (A : α) : α :=
   if A < 0.5 * Elem.pi then 0.5 * Elem.pi - A else 2.5 * Elem.pi - A
 
+/-- GRASS r.sun mode-1 time angle in degrees (OSGeo/grass@8.5.0 raster/r.sun/main.c:785-794):
+`tim = (timo - 12) * 15; if (tim < 0) tim += 360;`. -/
+def Grass.timeAngleDeg (t : α) : α :=
+  if (t - 12.0) * 15.0 < 0.0 then (t - 12.0) * 15.0 + 360.0 else (t - 12.0) * 15.0
+
+/-- GRASS r.sun mode-1 time angle in radians (main.c:792: `tim = M_PI * tim / 180`). It equals
+the canonical `hourAngle t` for `t ≥ 12` and `hourAngle t + 2π` before noon. -/
+def Grass.timeAngleMode1 (t : α) : α := Elem.pi * Grass.timeAngleDeg t / 180.0
+
 /-- Declination pseudo-code of docs/algorithms/solar-radiation.md:146: the degree argument
 `360/365 (284 + n)` passed to a RADIAN sine, result read as degrees (SDR-020). -/
 def Docs.declinationCooperRadians (n : α) : α := 23.45 * Elem.sin (360.0 / 365.0 * (284.0 + n))

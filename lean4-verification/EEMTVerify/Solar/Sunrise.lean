@@ -108,10 +108,12 @@ theorem sunriseHourAngle_neg_lat (φ δ : ℝ) :
 
 /-! ## `solar.sunrise_sunset_times` -/
 
-/-- W: the clamp keeps the `arccos` argument in `[-1, 1]` for every input. -/
-theorem sunriseSunset_clamp_mem (φ δ : ℝ) :
-    -1 ≤ clampUnit (sunriseArg φ δ) ∧ clampUnit (sunriseArg φ δ) ≤ 1 :=
-  clampUnit_mem _
+/-- W: on the domain `C₃₁ ≠ 0`, `|C₃₃| ≤ |C₃₁|` the clamp is the identity, so the clamp form
+evaluates `arccos(-C₃₃/C₃₁)` itself; outside it the clamp gives the polar values. -/
+theorem sunriseSunset_clamp_mem {φ δ : ℝ} (h0 : lumC31 φ δ ≠ 0)
+    (h1 : |lumC33 φ δ| ≤ |lumC31 φ δ|) : clampUnit (sunriseArg φ δ) = sunriseArg φ δ := by
+  have h := sunriseArg_mem h0 h1
+  exact clampUnit_of_mem h.1 h.2
 
 /-- E: the rsun / GRASS degree form of the normal branch equals the canonical form:
 `(90 - (180/π) w)/15 + 6 = 12 - (12/π) w` and `((180/π) w - 90)/15 + 18 = 12 + (12/π) w`. -/

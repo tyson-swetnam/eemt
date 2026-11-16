@@ -288,6 +288,17 @@ open Real
   have h1 : (0.5 : ℝ) * π = π / 2 := by ring
   have h2 : (2.5 : ℝ) * π = 5 / 2 * π := by norm_num
   rw [h1, h2]
+@[eemt_bridge] theorem Grass.timeAngleDeg_real' (t : ℝ) :
+    Grass.timeAngleDeg t =
+      if (t - 12.0) * 15.0 < 0.0 then (t - 12.0) * 15.0 + 360.0 else (t - 12.0) * 15.0 := rfl
+@[eemt_bridge] theorem Grass.timeAngleDeg_real (t : ℝ) :
+    Grass.timeAngleDeg t = if (t - 12) * 15 < 0 then (t - 12) * 15 + 360 else (t - 12) * 15 := by
+  rw [Grass.timeAngleDeg_real']; norm_num
+@[eemt_bridge] theorem Grass.timeAngleMode1_real' (t : ℝ) :
+    Grass.timeAngleMode1 t = π * Grass.timeAngleDeg t / 180.0 := rfl
+@[eemt_bridge] theorem Grass.timeAngleMode1_real (t : ℝ) :
+    Grass.timeAngleMode1 t = π * Grass.timeAngleDeg t / 180 := by
+  rw [Grass.timeAngleMode1_real']; norm_num
 @[eemt_bridge] theorem Docs.declinationCooperRadians_real' (n : ℝ) :
     Docs.declinationCooperRadians n = 23.45 * Real.sin (360.0 / 365.0 * (284.0 + n)) := rfl
 @[eemt_bridge] theorem Docs.declinationCooperRadians_real (n : ℝ) :

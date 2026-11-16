@@ -68,23 +68,13 @@ theorem sin_declination (x : ℝ) :
   rw [declination_real']
   exact sin_arcsin (declination_asin_arg_mem x).1 (declination_asin_arg_mem x).2
 
-/-- B: `|δ| ≤ arcsin 0.3978` for every real day angle (the legacy `arcsin_mul_sin_bounded` /
-`declination_bounded`, re-proved on the kernel). -/
-theorem declination_abs_le (x : ℝ) : |declination x| ≤ arcsin 0.3978 := by
-  rw [declination_real', abs_le]
-  have h1 := neg_one_le_sin (declinationArg x)
-  have h2 := sin_le_one (declinationArg x)
-  constructor
-  · rw [← arcsin_neg]
-    exact arcsin_le_arcsin (by linarith)
-  · exact arcsin_le_arcsin (by linarith)
-
-/-- B (former `sorry` `EEMTVerify.Trig.arcsin_mul_sin_bounded`, v4.16.0
+/-- Former `sorry` `EEMTVerify.Trig.arcsin_mul_sin_bounded` (v4.16.0
 `Foundation/Trigonometry.lean:40`): `|arcsin (a sin x)| ≤ arcsin |a|`. The original statement
 carried the hypothesis `|a| ≤ 1`; it is not needed (Mathlib's `arcsin` is monotone on all of ℝ),
-so the theorem is stated without it, which implies the original. `declination_abs_le` is the
-case `a = 0.3978`. -/
-theorem arcsin_mul_sin_bounded (a x : ℝ) : |arcsin (a * Real.sin x)| ≤ arcsin |a| := by
+so the lemma is stated without it, which implies the original. It mentions no kernel, so it is a
+helper; `declination_abs_le` is its case `a = 0.3978`. -/
+@[eemt_helper] theorem arcsin_mul_sin_bounded (a x : ℝ) :
+    |arcsin (a * Real.sin x)| ≤ arcsin |a| := by
   have hs : |a * Real.sin x| ≤ |a| := by
     rw [abs_mul]; exact mul_le_of_le_one_right (abs_nonneg a) (abs_sin_le_one x)
   rw [abs_le] at hs ⊢
@@ -92,8 +82,15 @@ theorem arcsin_mul_sin_bounded (a x : ℝ) : |arcsin (a * Real.sin x)| ≤ arcsi
   · rw [← arcsin_neg]; exact arcsin_le_arcsin hs.1
   · exact arcsin_le_arcsin hs.2
 
-/-- B: numeric enclosure `0.4091 < arcsin 0.3978 < 0.40927`. -/
-theorem arcsin_03978_bounds : 0.4091 < arcsin (0.3978 : ℝ) ∧ arcsin (0.3978 : ℝ) < 0.40927 := by
+/-- B: `|δ| ≤ arcsin 0.3978` for every real day angle (the legacy `declination_bounded`,
+re-proved on the kernel through `arcsin_mul_sin_bounded`). -/
+theorem declination_abs_le (x : ℝ) : |declination x| ≤ arcsin 0.3978 := by
+  have h := arcsin_mul_sin_bounded 0.3978 (declinationArg x)
+  rwa [abs_of_pos (by norm_num : (0 : ℝ) < 0.3978), ← declination_real'] at h
+
+/-- Numeric enclosure `0.4091 < arcsin 0.3978 < 0.40927` (a fact about the constant, not about
+the kernel; used by `declination_abs_lt`). -/
+@[eemt_helper] theorem arcsin_03978_bounds : 0.4091 < arcsin (0.3978 : ℝ) ∧ arcsin (0.3978 : ℝ) < 0.40927 := by
   have hp := pi_gt_three
   constructor
   · have hs : Real.sin 0.4091 < 0.3978 := by
@@ -111,11 +108,19 @@ theorem arcsin_03978_bounds : 0.4091 < arcsin (0.3978 : ℝ) ∧ arcsin (0.3978 
           arcsin_lt_arcsin (by norm_num) hs (sin_le_one _)
       _ = 0.40927 := arcsin_sin (by linarith) (by linarith)
 
-/-- B: hence the declination amplitude is below 23.45°. -/
-theorem arcsin_03978_lt_23_45_deg : arcsin (0.3978 : ℝ) < 23.45 * π / 180 := by
+/-- `arcsin 0.3978 < 23.45°` (a fact about the constant; used by `declination_abs_lt`). -/
+@[eemt_helper] theorem arcsin_03978_lt_23_45_deg : arcsin (0.3978 : ℝ) < 23.45 * π / 180 := by
   have := arcsin_03978_bounds.2
   have := pi_gt_d6
   linarith
+
+/-- B: the declination never reaches `0.40927` rad nor `23.45°` (the obliquity often quoted for
+the Cooper form); with `declination_abs_le` and `0.4091 < arcsin 0.3978` this encloses the
+kernel's amplitude. -/
+theorem declination_abs_lt (x : ℝ) :
+    |declination x| < 0.40927 ∧ |declination x| < 23.45 * π / 180 :=
+  ⟨(declination_abs_le x).trans_lt arcsin_03978_bounds.2,
+    (declination_abs_le x).trans_lt arcsin_03978_lt_23_45_deg⟩
 
 /-- L (former `sorry` `declination_january_negative`, which stated `declination 0 < 0` for the
 legacy day-indexed function): at day angle 0 the astronomical declination is negative. -/
@@ -198,14 +203,25 @@ theorem eccentricityFactor_min : eccentricityFactor (0.048869 + π) = 0.96656 :=
   rw [eccentricityFactor_real, show (0.048869 : ℝ) + π - 0.048869 = π by ring, cos_pi]
   norm_num
 
-/-- E: the phase constant is the perigee day angle `2π · 2.8408 / 365.25` of rsunlib.c:116-118
-to within `1e-6` rad. -/
-theorem eccentricity_perigee_constant : |(0.048869 : ℝ) - 2 * π * 2.8408 / 365.25| < 1e-6 := by
-  have := pi_gt_d6
-  have := pi_lt_d6
-  rw [abs_sub_lt_iff]
-  norm_num
-  constructor <;> linarith
+/-- E: the kernel, whose phase is the literal `0.048869`, differs from the form with the exact
+perigee day angle `2π · 2.8408 / 365.25` (rsunlib.c:116-118) by at most `0.03344 · 1e-6` for
+every day angle. -/
+theorem eccentricity_perigee_constant (x : ℝ) :
+    |eccentricityFactor x - (1 + 0.03344 * Real.cos (x - 2 * π * 2.8408 / 365.25))| ≤
+      0.03344 * 1e-6 := by
+  rw [eccentricityFactor_real]
+  have hc := Real.abs_cos_sub_cos_le (x - 0.048869) (x - 2 * π * 2.8408 / 365.25)
+  have hd : |(x - 0.048869) - (x - 2 * π * 2.8408 / 365.25)| ≤ 1e-6 := by
+    have := pi_gt_d6
+    have := pi_lt_d6
+    rw [show (x - 0.048869) - (x - 2 * π * 2.8408 / 365.25) =
+      2 * π * 2.8408 / 365.25 - 0.048869 by ring, abs_le]
+    constructor <;> norm_num <;> linarith
+  have e : 1 + 0.03344 * Real.cos (x - 0.048869) -
+      (1 + 0.03344 * Real.cos (x - 2 * π * 2.8408 / 365.25)) =
+      0.03344 * (Real.cos (x - 0.048869) - Real.cos (x - 2 * π * 2.8408 / 365.25)) := by ring
+  rw [e, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 0.03344)]
+  exact mul_le_mul_of_nonneg_left (hc.trans hd) (by norm_num)
 
 /-! ## `solar.extraterrestrial_normal_irradiance` -/
 

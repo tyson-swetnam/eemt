@@ -41,19 +41,30 @@ theorem hourAngle_sign {t : ℝ} : (t < 12 → hourAngle t < 0) ∧ (12 < t → 
   have := pi_pos
   constructor <;> intro h <;> rw [hourAngle_real] <;> nlinarith
 
-/-- E: the paper's literal `0.261799` is `π/12` to within `1e-6`. -/
-theorem hourAngle_paper_literal : |π / 12 - 0.261799| < 1e-6 := by
-  have := pi_gt_d6
-  have := pi_lt_d6
-  rw [abs_sub_lt_iff]
-  norm_num
+/-- E: the paper's printed form `T = 0.261799 (t - 12)` (Hofierka & Šúri 2002 p. 5) differs from
+the kernel by at most `1e-6 |t - 12|` rad (at most `1.2e-5` rad on `[0, 24]`). -/
+theorem hourAngle_paper_literal (t : ℝ) :
+    |hourAngle t - 0.261799 * (t - 12)| ≤ 1e-6 * |t - 12| := by
+  have h1 := pi_gt_d6
+  have h2 := pi_lt_d6
+  rw [hourAngle_real, ← sub_mul, abs_mul]
+  apply mul_le_mul_of_nonneg_right _ (abs_nonneg _)
+  rw [abs_le]
   constructor <;> linarith
 
-/-- X: the GRASS mode-1 wrap (`+2π` for a negative angle, main.c:785-794) changes neither
-`cos T` nor `sin T`. -/
-theorem hourAngle_wrap (t : ℝ) :
-    cos (hourAngle t + 2 * π) = cos (hourAngle t) ∧ sin (hourAngle t + 2 * π) = sin (hourAngle t) :=
-  ⟨cos_add_two_pi _, sin_add_two_pi _⟩
+/-- X: the GRASS mode-1 time angle (main.c:785-794: degrees, `+360` when negative, then
+radians) has the same cosine and sine as the canonical hour angle, so every r.sun quantity that
+uses only `cos T` and `sin T` is unchanged. -/
+theorem grass_timeAngleMode1_cos_sin (t : ℝ) :
+    cos (Legacy.Grass.timeAngleMode1 t) = cos (hourAngle t) ∧
+      sin (Legacy.Grass.timeAngleMode1 t) = sin (hourAngle t) := by
+  rw [Legacy.Grass.timeAngleMode1_real, Legacy.Grass.timeAngleDeg_real, hourAngle_real]
+  split_ifs
+  · rw [show π * ((t - 12) * 15 + 360) / 180 = π / 12 * (t - 12) + 2 * π by ring,
+      cos_add_two_pi, sin_add_two_pi]
+    exact ⟨rfl, rfl⟩
+  · rw [show π * ((t - 12) * 15) / 180 = π / 12 * (t - 12) by ring]
+    exact ⟨rfl, rfl⟩
 
 /-- The hour angle as a quantity: 15° per hour times the solar time since noon. -/
 noncomputable def hourAngleQ (t : Units.Qty Units.Dim.time) : Units.Qty Units.Dim.one :=
@@ -200,8 +211,9 @@ theorem solarAltitude_noon {φ δ : ℝ} (h : |φ - δ| ≤ π) :
     ← sin_pi_div_two_sub]
   exact arcsin_sin (by linarith) (by linarith [abs_nonneg (φ - δ)])
 
-/-- M: the altitude is monotone in `sin h₀`, so the noon maximum transfers to the angle. -/
-theorem solarAltitude_mono {φ δ T φ' δ' T' : ℝ}
+/-- The altitude is monotone in `sin h₀` (`arcsin` is monotone); used to transfer the noon
+maximum to the angle. -/
+@[eemt_helper] theorem solarAltitude_mono {φ δ T φ' δ' T' : ℝ}
     (h : sinSolarAltitude φ δ T ≤ sinSolarAltitude φ' δ' T') :
     solarAltitude φ δ T ≤ solarAltitude φ' δ' T' := by
   rw [solarAltitude_real', solarAltitude_real']
@@ -256,29 +268,16 @@ theorem sunDir_neg_neg (φ δ T : ℝ) :
     cos_neg]
   constructor <;> ring
 
-/-! ## `solar.sign_convention_grass` (kernel `EEMT.AstroAngles.toGrass`) -/
+/-! ## `solar.sign_convention_grass` (kernel `EEMT.AstroAngles.toGrass`)
 
-/-- X: the coefficients in GRASS-internal signs. -/
-theorem grassSigns_lumConstants (a : AstroAngles ℝ) :
-    lumConstants a.toGrass.lat a.toGrass.decl =
-      ⟨-lumC11 a.lat a.decl, -lumC13 a.lat a.decl, lumC22 a.decl, lumC31 a.lat a.decl,
-        lumC33 a.lat a.decl⟩ := by
-  rw [AstroAngles.toGrass_real']
-  exact lumConstants_neg a.lat a.decl
+The coefficient, sun-vector and `sin h₀` relations under `(φ, δ) ↦ (-φ, -δ)` are
+`lumConstants_neg`, `sunDir_neg_neg` and `sinSolarAltitude_neg_neg` above; `toGrass` is that map
+by its bridge, so they are not restated here. -/
 
-/-- X: the horizontal sun vector in GRASS-internal signs: `L_x` unchanged, `L_y` negated (it
-is the north component there, the south component in astronomical signs). -/
-theorem grassSigns_sunDir (a : AstroAngles ℝ) (T : ℝ) :
-    sunDirX a.toGrass.decl T = sunDirX a.decl T ∧
-      sunDirY a.toGrass.lat a.toGrass.decl T = -sunDirY a.lat a.decl T := by
-  rw [AstroAngles.toGrass_real']
-  exact sunDir_neg_neg a.lat a.decl T
-
-/-- X: `sin h₀` and the sunrise argument are invariant, hence so are the sunrise hour angle,
-sunrise, sunset and day length. -/
-theorem grassSigns_invariants (a : AstroAngles ℝ) (T : ℝ) :
-    sinSolarAltitude a.toGrass.lat a.toGrass.decl T = sinSolarAltitude a.lat a.decl T ∧
-      sunriseArg a.toGrass.lat a.toGrass.decl = sunriseArg a.lat a.decl ∧
+/-- X: the sunrise argument is invariant under the GRASS sign convention, hence so are the
+sunrise hour angle, sunrise, sunset and day length. -/
+theorem grassSigns_invariants (a : AstroAngles ℝ) :
+    sunriseArg a.toGrass.lat a.toGrass.decl = sunriseArg a.lat a.decl ∧
       sunriseHourAngle a.toGrass.lat a.toGrass.decl = sunriseHourAngle a.lat a.decl ∧
       sunriseSunset a.toGrass.lat a.toGrass.decl = sunriseSunset a.lat a.decl ∧
       dayLength a.toGrass.lat a.toGrass.decl = dayLength a.lat a.decl := by
@@ -287,7 +286,7 @@ theorem grassSigns_invariants (a : AstroAngles ℝ) (T : ℝ) :
     rw [sunriseArg_real, sunriseArg_real, sin_neg, sin_neg, cos_neg, cos_neg, neg_mul_neg]
   have hw : sunriseHourAngle (-a.lat) (-a.decl) = sunriseHourAngle a.lat a.decl := by
     rw [sunriseHourAngle_real', sunriseHourAngle_real', harg]
-  refine ⟨sinSolarAltitude_neg_neg _ _ _, harg, hw, ?_, ?_⟩
+  refine ⟨harg, hw, ?_, ?_⟩
   · rw [sunriseSunset_real, sunriseSunset_real, hw]
   · rw [dayLength_real, dayLength_real, hw]
 
