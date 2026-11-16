@@ -3,6 +3,15 @@
  "schema": "eemt-lean-audit/1",
  "roots": ["EEMTKernel", "EEMTVerify"],
  "lean": "4.35.0",
+ "foundation_unreferenced":
+ ["EEMT.Units.AbsTemp.ofCelsius_sub_ofCelsius",
+  "EEMT.Units.kPa_in_hPa",
+  "EEMT.Units.mm_water_eq_kg_per_m2",
+  "EEMT.Units.whPerM2_in_jPerM2",
+  "EEMT.atan2R_mem_Ioc",
+  "EEMT.atan2R_zero_of_neg",
+  "EEMT.atan2R_zero_of_pos",
+  "EEMT.atan2R_zero_zero"],
  "declarations":
  [{"status": "ok",
    "name": "EEMT.AstroAngles.toGrass",
@@ -2318,4 +2327,5 @@
   "def": 185,
   "bridge": 100,
   "axiom": 0},
+ "checks": {"orphan": "run", "no_project_definition": "run"},
  "allowed_axioms": ["propext", "Classical.choice", "Quot.sound"]}
