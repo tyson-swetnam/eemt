@@ -7648,7 +7648,7 @@ tier = 1
 claim = 'identity'
 name = 'Monthly total of a daily series'
 latex = 'X_m = \sum_{d = s_m}^{e_m} x_d'
-domain = 'x_d real for every d in the month (no missing days; the missing-day policy is SDR-NEW-time-4); additive quantities only (precipitation, irradiation, insolation hours, daily energy)'
+domain = 'x_d real for every d in the month (complete periods only, SDR-041 A: a cell with any missing day in the month gives NULL/NaN, r.series -n semantics; nodata handling beyond that is SDR-070, proposed); additive quantities only (precipitation, irradiation, insolation hours, daily energy)'
 decision = 'SDR-018'
 related_decisions = [
   'SDR-041',
@@ -7709,6 +7709,7 @@ property = [
   { kind = 'equivalence', name = 'monthlySum_linear', statement = 'monthlySum (fun d => c * x d + y d) m = c * monthlySum x m + monthlySum y m. Consequence used in SDR-007: a formula that is LINEAR in a daily input gives the monthly total when fed the monthly sum of that input. It does not extend to the published Hamon form, which is quadratic in H (Rasmussen et al. 2015 VZJ Supplemental Material p.2 Eq.8); see hamonQuadratic_summed_hours.', status = 'proved', lean = 'EEMT.Time.monthlySum_linear' },
   { kind = 'legacy-defect', name = 'hamonQuadratic_summed_hours', statement = 'For c >= 0, n >= 1 and a constant daily H: c * (n * H)^2 = n * (n * (c * H^2)). Feeding the monthly SUM of daylight hours to a form quadratic in H (supplement Eq.8) gives n times the monthly total n * c * H^2 (n = 31 at P1; scripts/eemt_smoke_test.py:1131-1134 feeds summed hours). Over the reals; by ring_nf.', status = 'restated', lean = 'EEMT.Time.hamonQuadratic_summed_hours', reason = 'Stated through the kernel: n is the month length D_m of the calendar table (the summed series is monthlySum of the constant H), not an arbitrary n >= 1; the identity holds for every k, without the sign condition c >= 0.' },
   { kind = 'unit-bridge', name = 'monthlySum_units', statement = 'Qty d summed over days keeps dimension d: the daily amounts x_d [U] and the monthly amount X_m [U] are one closed dimension.', status = 'proved', lean = 'EEMT.Time.monthlySum_units', note = 'Proved for every dimension d and unit u (no dimension arithmetic is involved).' },
+  { kind = 'consumer-test', name = 'nanPropagation_sdr041', statement = "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the monthly total X_m is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.", status = 'unproved', reason = "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step." },
 ]
 origin = 'time.final.registry.toml'
 [equation.source]
@@ -7824,6 +7825,7 @@ property = [
   { kind = 'limiting-case', name = 'monthlyMean_const', statement = 'If x d = c for every day of month m then monthlyMean x m = c.', status = 'proved', lean = 'EEMT.Time.monthlyMean_const' },
   { kind = 'legacy-defect', name = 'legacyFlatProxy_may', statement = 'If the monthly sum is taken over the Legacy May range [121,150] and divided by 31, then for a constant series x d = c the result is (30/31) * c, not c.', status = 'proved', lean = 'EEMT.Time.legacyFlatProxy_may' },
   { kind = 'unit-bridge', name = 'monthlyMean_units', statement = 'For an additive amount, X_m [U] divided by D_m [d] is a mean amount per day [U d-1] (e.g. Wh m-2 / d = Wh m-2 d-1, h / d = h d-1); for a state variable the mean of x_d [U] is [U]. Same convention as time.monthly_sum.', status = 'proved', lean = 'EEMT.Time.monthlyMean_units' },
+  { kind = 'consumer-test', name = 'nanPropagation_sdr041', statement = "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the monthly mean is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.", status = 'unproved', reason = "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step." },
 ]
 origin = 'time.final.registry.toml'
 [equation.source]
@@ -7929,6 +7931,7 @@ property = [
   { kind = 'monotonicity', name = 'annualSum_mono', statement = 'If x d <= y d for all d then annualSum x <= annualSum y.', status = 'proved', lean = 'EEMT.Time.annualSum_mono' },
   { kind = 'legacy-defect', name = 'legacyAnnualSum_deficit', statement = 'With the Legacy ranges, annual sum = (sum of x d over 1..365) - x 151.', status = 'proved', lean = 'EEMT.Time.legacyAnnualSum_deficit' },
   { kind = 'unit-bridge', name = 'annualSum_units', statement = 'A sum of 12 monthly amounts [U] (or of N daily amounts [U]) of one closed dimension keeps that dimension.', status = 'proved', lean = 'EEMT.Time.annualSum_units' },
+  { kind = 'consumer-test', name = 'nanPropagation_sdr041', statement = "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the annual total is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.", status = 'unproved', reason = "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step." },
 ]
 origin = 'time.final.registry.toml'
 [equation.source]

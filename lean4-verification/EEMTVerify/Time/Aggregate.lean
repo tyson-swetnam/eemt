@@ -8,8 +8,10 @@ import EEMTVerify.NppEemt.LiethTemp
 Rows `time.monthly_sum`, `time.monthly_mean`, `time.annual_sum`, `time.annual_mean_weighted`,
 `time.annual_rate_to_period`. Statements are over ℝ (`foldSum` is the list sum there); the
 complete-period convention of SDR-041 A is built in, because a kernel sums every day of the
-month's index set. What happens to a missing day (NaN propagation) is a property of the
-floating-point implementation and of SDR-070 (proposed), not of these theorems.
+month's index set. SDR-041 A (approved) also fixes what a missing day does: the period result is
+NaN (NULL), never a partial sum. ℝ has no NaN, so that rule is not a theorem here; it is recorded
+on the rows as the open consumer-test property `nanPropagation_sdr041` (status `unproved`).
+Nodata handling beyond complete periods is SDR-070 (proposed).
 -/
 namespace EEMT.Time
 open EEMT.Units

@@ -30407,6 +30407,13 @@
      "name": "annualSum_units",
      "statement": "A sum of 12 monthly amounts [U] (or of N daily amounts [U]) of one closed dimension keeps that dimension.",
      "status": "proved"
+    },
+    {
+     "kind": "consumer-test",
+     "name": "nanPropagation_sdr041",
+     "reason": "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step.",
+     "statement": "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the annual total is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.",
+     "status": "unproved"
     }
    ],
    "related_decisions": [
@@ -34146,6 +34153,13 @@
      "name": "monthlyMean_units",
      "statement": "For an additive amount, X_m [U] divided by D_m [d] is a mean amount per day [U d-1] (e.g. Wh m-2 / d = Wh m-2 d-1, h / d = h d-1); for a state variable the mean of x_d [U] is [U]. Same convention as time.monthly_sum.",
      "status": "proved"
+    },
+    {
+     "kind": "consumer-test",
+     "name": "nanPropagation_sdr041",
+     "reason": "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step.",
+     "statement": "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the monthly mean is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.",
+     "status": "unproved"
     }
    ],
    "related_decisions": [
@@ -34247,7 +34261,7 @@
     "docs/data-sources/index.md:567",
     "docs/grass-gis/index.md:310"
    ],
-   "domain": "x_d real for every d in the month (no missing days; the missing-day policy is SDR-NEW-time-4); additive quantities only (precipitation, irradiation, insolation hours, daily energy)",
+   "domain": "x_d real for every d in the month (complete periods only, SDR-041 A: a cell with any missing day in the month gives NULL/NaN, r.series -n semantics; nodata handling beyond that is SDR-070, proposed); additive quantities only (precipitation, irradiation, insolation hours, daily energy)",
    "family": "time",
    "id": "time.monthly_sum",
    "impl": [
@@ -34477,6 +34491,13 @@
      "note": "Proved for every dimension d and unit u (no dimension arithmetic is involved).",
      "statement": "Qty d summed over days keeps dimension d: the daily amounts x_d [U] and the monthly amount X_m [U] are one closed dimension.",
      "status": "proved"
+    },
+    {
+     "kind": "consumer-test",
+     "name": "nanPropagation_sdr041",
+     "reason": "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step.",
+     "statement": "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the monthly total X_m is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.",
+     "status": "unproved"
     }
    ],
    "related_decisions": [
