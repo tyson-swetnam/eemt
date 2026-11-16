@@ -302,9 +302,9 @@ theorem doyToMonth_zero_based :
 
 /-! ## `time.solar_day_index` -/
 
-/-- B: for days 1..365 the r.sun day angle `2π d / 365.25` lies strictly inside one
-revolution. -/
-theorem dayAngle_le_two_pi (d : ℝ) (h1 : 1 ≤ d) (h2 : d ≤ 365) :
+/-- For real `d` in [1, 365] the r.sun day angle `2π d / 365.25` lies strictly inside one
+revolution (used by `solarDayOfYday_range`; `rsunDayAngle` is not a registry kernel). -/
+@[eemt_helper] theorem dayAngle_le_two_pi (d : ℝ) (h1 : 1 ≤ d) (h2 : d ≤ 365) :
     0 < rsunDayAngle d ∧ rsunDayAngle d < 2 * Real.pi := by
   rw [rsunDayAngle_real]
   have hp := Real.pi_pos
@@ -312,6 +312,18 @@ theorem dayAngle_le_two_pi (d : ℝ) (h1 : 1 ≤ d) (h2 : d ≤ 365) :
   · positivity
   · rw [div_lt_iff₀ (by norm_num)]
     nlinarith
+
+/-- B (through the kernel): for every Daymet yday in 1..365 the r.sun day number
+`solarDayOfYday yday` lies in 1..365 (the range r.sun accepts, GRASS 8.5.0 main.c:454-455) and
+its day angle `2π d / 365.25` lies strictly inside one revolution. -/
+theorem solarDayOfYday_range (yday : ℕ) (h1 : 1 ≤ yday) (h2 : yday ≤ 365) :
+    (1 : ℝ) ≤ solarDayOfYday yday ∧ (solarDayOfYday yday : ℝ) ≤ 365 ∧
+      0 < rsunDayAngle (solarDayOfYday yday : ℝ) ∧
+      rsunDayAngle (solarDayOfYday yday : ℝ) < 2 * Real.pi := by
+  rw [solarDayOfYday_real]
+  have a : (1 : ℝ) ≤ yday := by exact_mod_cast h1
+  have b : (yday : ℝ) ≤ 365 := by exact_mod_cast h2
+  exact ⟨a, b, dayAngle_le_two_pi _ a b⟩
 
 /-- L: by calendar date, the Daymet leap year equals the non-leap year up to February 28,
 inserts February 29 (a date no non-leap day has) at day 60, and is one day behind afterwards. -/

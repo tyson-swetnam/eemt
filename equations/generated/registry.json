@@ -35597,8 +35597,8 @@
     },
     "status": "ported",
     "theorems": [
-     "EEMT.Time.dayAngle_le_two_pi",
-     "EEMT.Time.leapDate_shift"
+     "EEMT.Time.leapDate_shift",
+     "EEMT.Time.solarDayOfYday_range"
     ],
     "unit_bridges": []
    },
@@ -35627,15 +35627,17 @@
     },
     {
      "kind": "bounds",
-     "lean": "EEMT.Time.dayAngle_le_two_pi",
-     "name": "dayAngle_le_two_pi",
-     "statement": "For d in 1..365, 0 < 2*pi*d/365.25 < 2*pi (the r.sun day angle stays inside one revolution).",
+     "lean": "EEMT.Time.solarDayOfYday_range",
+     "name": "solarDayOfYday_range",
+     "note": "Review B3b: the earlier entry (dayAngle_le_two_pi) bounded rsunDayAngle for real d and never mentioned the kernel; it is now stated through solarDayOfYday, and dayAngle_le_two_pi (about rsunDayAngle, which is not a registry kernel and has no vectors) is a helper.",
+     "statement": "For yday in 1..365: 1 <= solarDayOfYday yday <= 365 (the r.sun day range) and 0 < 2*pi*d/365.25 < 2*pi for d = solarDayOfYday yday (the r.sun day angle stays inside one revolution).",
      "status": "proved"
     },
     {
      "kind": "limiting-case",
      "lean": "EEMT.Time.leapDate_shift",
      "name": "leapDate_shift",
+     "note": "A statement about the calendar function dateOfN, not about the kernel solarDayOfYday: it supports the row's pairing convention (pair by ordinal, not by date). The kernel's own property is solarDayOfYday_range.",
      "statement": "With dateNL and dateDL the (month, day-of-month) of an ordinal under the non-leap and Daymet-leap tables: dateDL d = dateNL d for 1 <= d <= 59; dateDL 60 = (February, 29), which no non-leap ordinal has; dateDL d = dateNL (d - 1) for 61 <= d <= 365 (by decide). So pairing r.sun day with Daymet yday by ordinal (the canonical rule) and pairing by calendar date differ by exactly one day after February 28.",
      "status": "proved"
     },

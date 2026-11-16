@@ -7596,8 +7596,8 @@ doc = [
 ]
 property = [
   { kind = 'cross-implementation', name = 'solarDay_domain', statement = "Data and cross-implementation test, not a Lean theorem: the committed Daymet fixture has yday = 1..365 in leap year 2020, and GRASS r.sun rejects day=366 (options '1-365', main.c:455). A Lean statement comparing two copies of the literal 1..365 would check nothing.", status = 'not-applicable', reason = 'Data and cross-implementation test (Daymet fixture yday 1..365 in 2020; r.sun options 1-365), not a Lean theorem, as the row states; not run in this step.' },
-  { kind = 'bounds', name = 'dayAngle_le_two_pi', statement = 'For d in 1..365, 0 < 2*pi*d/365.25 < 2*pi (the r.sun day angle stays inside one revolution).', status = 'proved', lean = 'EEMT.Time.dayAngle_le_two_pi' },
-  { kind = 'limiting-case', name = 'leapDate_shift', statement = 'With dateNL and dateDL the (month, day-of-month) of an ordinal under the non-leap and Daymet-leap tables: dateDL d = dateNL d for 1 <= d <= 59; dateDL 60 = (February, 29), which no non-leap ordinal has; dateDL d = dateNL (d - 1) for 61 <= d <= 365 (by decide). So pairing r.sun day with Daymet yday by ordinal (the canonical rule) and pairing by calendar date differ by exactly one day after February 28.', status = 'proved', lean = 'EEMT.Time.leapDate_shift' },
+  { kind = 'bounds', name = 'solarDayOfYday_range', statement = 'For yday in 1..365: 1 <= solarDayOfYday yday <= 365 (the r.sun day range) and 0 < 2*pi*d/365.25 < 2*pi for d = solarDayOfYday yday (the r.sun day angle stays inside one revolution).', status = 'proved', lean = 'EEMT.Time.solarDayOfYday_range', note = "Review B3b: the earlier entry (dayAngle_le_two_pi) bounded rsunDayAngle for real d and never mentioned the kernel; it is now stated through solarDayOfYday, and dayAngle_le_two_pi (about rsunDayAngle, which is not a registry kernel and has no vectors) is a helper." },
+  { kind = 'limiting-case', name = 'leapDate_shift', statement = 'With dateNL and dateDL the (month, day-of-month) of an ordinal under the non-leap and Daymet-leap tables: dateDL d = dateNL d for 1 <= d <= 59; dateDL 60 = (February, 29), which no non-leap ordinal has; dateDL d = dateNL (d - 1) for 61 <= d <= 365 (by decide). So pairing r.sun day with Daymet yday by ordinal (the canonical rule) and pairing by calendar date differ by exactly one day after February 28.', status = 'proved', lean = 'EEMT.Time.leapDate_shift', note = "A statement about the calendar function dateOfN, not about the kernel solarDayOfYday: it supports the row's pairing convention (pair by ordinal, not by date). The kernel's own property is solarDayOfYday_range." },
   { kind = 'cross-implementation', name = 'solarDay_rsun_366', statement = 'rsun-cli accepts day 366 with --year while GRASS r.sun does not (main.c:455): recorded as a divergence under SDR-018, not as a theorem.', status = 'not-applicable', reason = 'Recorded as a divergence under SDR-018 (rsun-cli accepts day 366, GRASS r.sun does not), not a theorem, as the row states.' },
 ]
 origin = 'time.final.registry.toml'
@@ -7614,8 +7614,8 @@ bridges = [
   'EEMT.Time.solarDayOfYday_real',
 ]
 theorems = [
-  'EEMT.Time.dayAngle_le_two_pi',
   'EEMT.Time.leapDate_shift',
+  'EEMT.Time.solarDayOfYday_range',
 ]
 unit_bridges = []
 [equation.lean.refvec]
