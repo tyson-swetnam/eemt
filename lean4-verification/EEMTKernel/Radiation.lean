@@ -27,7 +27,7 @@ def refractionCorrection (h : α) : α :=
 /-- `radiation.refracted_altitude` (rsunlib.c:443): `h + Δh`. -/
 def refractedAltitude (h : α) : α := h + refractionCorrection h
 
-/-- `radiation.pressure_correction` (H&S Eq. 5; rsunlib.c:439): `p/p₀ = exp(-z/8434.5)`, `z` in m. -/
+/-- `radiation.pressure_correction` (H&S Eq. 7; rsunlib.c:439): `p/p₀ = exp(-z/8434.5)`, `z` in m. -/
 def pressureCorrection (z : α) : α := Elem.exp (-z / 8434.5)
 
 /-- `radiation.optical_air_mass` (Kasten & Young 1989 via H&S Eq. 5; rsunlib.c:444-446):
@@ -64,7 +64,7 @@ def beamTilted (bhc s0 h : α) : α :=
 
 /-! ## Diffuse on the horizontal -/
 
-/-- `radiation.diffuse_transmission` (H&S Eq. 23): `Tn = -0.015843 + 0.030543 T + 0.0003797 T²`. -/
+/-- `radiation.diffuse_transmission` (H&S Eq. 22): `Tn = -0.015843 + 0.030543 T + 0.0003797 T²`. -/
 def diffuseTransmission (linke : α) : α := -0.015843 + linke * (0.030543 + 0.0003797 * linke)
 
 /-- `radiation.diffuse_coeff_a1_raw` (H&S Eq. 24): `A₁' = 0.26463 - 0.061581 T + 0.0031408 T²`. -/
@@ -82,7 +82,7 @@ def diffuseA2 (linke : α) : α := 2.04020 + linke * (0.018945 - 0.011161 * link
 /-- `radiation.diffuse_coeff_a3` (H&S Eq. 24): `A₃ = -1.3025 + 0.039231 T + 0.0085079 T²`. -/
 def diffuseA3 (linke : α) : α := -1.3025 + linke * (0.039231 + 0.0085079 * linke)
 
-/-- `radiation.diffuse_altitude_function` (H&S Eq. 22): `F_d = A₁ + A₂ sin h₀ + A₃ sin² h₀`. -/
+/-- `radiation.diffuse_altitude_function` (H&S Eq. 23): `F_d = A₁ + A₂ sin h₀ + A₃ sin² h₀`. -/
 def diffuseAltitudeFn (linke h : α) : α :=
   diffuseA1 linke + diffuseA2 linke * Elem.sin h + diffuseA3 linke * Elem.sin h * Elem.sin h
 
@@ -106,7 +106,7 @@ def skyViewFraction (γ : α) : α := (1.0 + Elem.cos γ) / 2.0
 /-- `radiation.ground_view_fraction`: `r_g = (1 - cos γ)/2`. -/
 def groundViewFraction (γ : α) : α := (1.0 - Elem.cos γ) / 2.0
 
-/-- `radiation.diffuse_slope_function` (H&S Eq. 27): `f = sin γ - γ cos γ - π sin²(γ/2)`. -/
+/-- `radiation.diffuse_slope_function` (H&S Eq. 29, bracketed factor): `f = sin γ - γ cos γ - π sin²(γ/2)`. -/
 def diffuseSlopeFn (γ : α) : α :=
   Elem.sin γ - γ * Elem.cos γ - Elem.pi * Elem.sin (0.5 * γ) * Elem.sin (0.5 * γ)
 
@@ -119,7 +119,7 @@ def diffuseNLowSun (kb : α) : α := 0.00263 - 0.712 * kb - 0.6883 * kb * kb
 /-- `radiation.diffuse_n_term`, shadowed surfaces (rsunlib.c:560): `N = 0.252271`. -/
 def diffuseNShadow : α := 0.252271
 
-/-- `radiation.diffuse_sky_function` (H&S Eq. 26): `F = r_i + f N`, association as rsun:
+/-- `radiation.diffuse_sky_function` (H&S Eq. 29): `F = r_i + f N`, association as rsun:
 `N f + r_i`. -/
 def diffuseSkyFn (γ n : α) : α := n * diffuseSlopeFn γ + skyViewFraction γ
 
@@ -129,18 +129,18 @@ def sunSurfaceAzimuthDiff (a0 an : α) : α :=
   if Elem.pi < a0 - an then a0 - an - 2.0 * Elem.pi
   else if a0 - an < -Elem.pi then a0 - an + 2.0 * Elem.pi else a0 - an
 
-/-- `radiation.diffuse_tilted_sunlit` (H&S Eq. 28; rsunlib.c:561-565,571), `h₀ ≥ 0.1`:
+/-- `radiation.diffuse_tilted_sunlit` (H&S Eq. 25; rsunlib.c:561-565,571), `h₀ ≥ 0.1`:
 `D_ic = D_hc (F (1 - K_b) + K_b s₀ / sin h₀)`. -/
 def diffuseTiltedSunlit (dhc γ kb s0 h : α) : α :=
   dhc * (diffuseSkyFn γ (diffuseNSunlit kb) * (1.0 - kb) + kb * s0 / Elem.sin h)
 
-/-- `radiation.diffuse_tilted_low_sun` (H&S Eq. 29; rsunlib.c:566-571), `h₀ < 0.1`:
+/-- `radiation.diffuse_tilted_low_sun` (H&S Eq. 26; rsunlib.c:566-571), `h₀ < 0.1`:
 `D_ic = D_hc (F (1 - K_b) + K_b sin γ cos A_LN / (0.1 - 0.008 h₀))`. -/
 def diffuseTiltedLowSun (dhc γ kb aln h : α) : α :=
   dhc * (diffuseSkyFn γ (diffuseNLowSun kb) * (1.0 - kb) +
     kb * Elem.sin γ * Elem.cos aln / (0.1 - 0.008 * h))
 
-/-- `radiation.diffuse_tilted_shadow` (H&S Eq. 30; rsunlib.c:559-560,571):
+/-- `radiation.diffuse_tilted_shadow` (H&S Eq. 28-30; rsunlib.c:559-560,571):
 `D_ic = D_hc (r_i + 0.252271 f)`. -/
 def diffuseTiltedShadow (dhc γ : α) : α :=
   dhc * (skyViewFraction γ + diffuseSlopeFn γ * 0.252271)
