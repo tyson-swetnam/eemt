@@ -85,4 +85,12 @@ def horizonStep (κ : α → α) (z0 : α) (T : α) (s : α × α) : α :=
 def horizonTanSeq (κ : α → α) (z0 : α) (samples : List (α × α)) : α :=
   samples.foldl (horizonStep κ z0) 0.0
 
+/-- r.horizon march direction for an angle `t` counter-clockwise from east (main.c:1181-1184,
+:1213-1216 `inputAngle = angle + π/2`, :766-768 `delt_lon ∝ sin(inputAngle)`): east component
+`cos t` ... -/
+def dirEast (t : α) : α := Elem.cos t
+
+/-- ... and north component `sin t` (`delt_lat ∝ -cos(inputAngle)`). -/
+def dirNorth (t : α) : α := Elem.sin t
+
 end EEMT.Horizon.Grass

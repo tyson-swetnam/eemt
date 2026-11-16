@@ -15,3 +15,4 @@ import EEMTVerify.TerrainHorizon.Aspect
 import EEMTVerify.TerrainHorizon.Northness
 import EEMTVerify.TerrainHorizon.Curvature
 import EEMTVerify.TerrainHorizon.Horizon
+import EEMTVerify.TerrainHorizon.Directions
