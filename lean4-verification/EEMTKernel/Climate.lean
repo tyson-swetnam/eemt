@@ -53,14 +53,17 @@ def sumList (xs : List α) : α := xs.foldl (· + ·) 0.0
 /-- Number of elements of a list, as `α`. -/
 def countList (xs : List α) : α := xs.foldl (fun n _ => n + 1.0) 0.0
 
-/-- `climate.reference_elevation`, block mean `z̄_k = (1/|B_k|) Σ_{j ∈ B_k} z_j` (SDR-046). -/
+/-- Block mean `(1/|B|) Σ_{j ∈ B} z_j` of a non-empty list. For `climate.reference_elevation` this is
+SDR-046 option B (block mean of the fine DEM over a Daymet cell), the fallback the owner did NOT
+approve; it is kept only for analysis properties. The approved option A takes `z̄_k` as an input. -/
 def blockMean (zs : List α) : α := sumList zs / countList zs
 
 /-- `Σ_k w_k x_k` (pairs beyond the shorter list are dropped). -/
 def weightedSum (ws xs : List α) : α := sumList (List.zipWith (· * ·) ws xs)
 
-/-- `climate.reference_elevation`: `z_ref(x) = Σ_k w_k(x) z̄_k`, weights supplied by the driver
-(SDR-046 A: the same weights as the temperatures). -/
+/-- `climate.reference_elevation` (SDR-046 A): `z_ref(x) = Σ_k w_k(x) z̄_k`, where `z̄_k` is the
+elevation Daymet assigns to 1-km cell `k` (an input, not computed from the fine DEM) and the
+weights `w_k(x)` are supplied by the driver: the same method and weights as the temperatures. -/
 def refElevation (ws zBars : List α) : α := weightedSum ws zBars
 
 /-- Day branch of the documented diurnal sinusoid (6 ≤ h ≤ 15). -/

@@ -114,18 +114,17 @@ def topoTempSpec : Spec where
       inputs := #[0.0065, 1.0, 31.0, 945.0, 945.0, 1.0, 0.0, 10.0] }
   ]
 
-/-- `climate.reference_elevation` (SDR-046 A): four bilinear weights and four block means. The
-second output is the block mean of the same four values read as fine cells. -/
+/-- `climate.reference_elevation` (SDR-046 A): four bilinear weights and the four Daymet cell
+elevations `z̄_k` of the 2×2 neighbourhood (inputs, as Daymet assigns them; no block mean). -/
 def refElevationSpec : Spec where
   id := "climate.reference_elevation"
   leanDecl := "EEMT.Climate.refElevation"
   inputs := #["w00", "w10", "w01", "w11", "zbar00_m", "zbar10_m", "zbar01_m", "zbar11_m"]
-  outputs := #["z_ref_m", "block_mean_m"]
+  outputs := #["z_ref_m"]
   exact := true
-  eval := fun xs => #[refElevation [xs[0]!, xs[1]!, xs[2]!, xs[3]!] [xs[4]!, xs[5]!, xs[6]!, xs[7]!],
-    blockMean [xs[4]!, xs[5]!, xs[6]!, xs[7]!]]
+  eval := fun xs => #[refElevation [xs[0]!, xs[1]!, xs[2]!, xs[3]!] [xs[4]!, xs[5]!, xs[6]!, xs[7]!]]
   cases := #[
-    { name := "constant_dem", cls := "anchor",
+    { name := "equal_cell_elevations", cls := "anchor",
       inputs := #[0.25, 0.25, 0.25, 0.25, 2545.0, 2545.0, 2545.0, 2545.0] },
     { name := "cell_centre", cls := "interior",
       inputs := #[1.0, 0.0, 0.0, 0.0, 2545.0, 2610.0, 2480.0, 2700.0] },

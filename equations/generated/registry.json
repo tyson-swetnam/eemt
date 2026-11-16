@@ -6108,13 +6108,13 @@
     "docs/workflows/index.md:297",
     "docs/algorithms/climate-integration.md:180"
    ],
-   "domain": "B_k = fine-DEM cells inside 1-km climate cell k (non-empty); w_k(x) >= 0 interpolation weights at fine-grid point x with sum_k w_k(x) = 1 (bilinear in the legacy code).",
+   "domain": "zbar_k = the elevation Daymet assigns to 1-km cell k (an input in m, SDR-046 A; not computed from the fine DEM); w_k(x) >= 0 interpolation weights at fine-grid point x with sum_k w_k(x) = 1, the same method and weights as the temperatures (bilinear in the legacy code). Option B (block mean of the fine DEM over each Daymet cell) is the fallback the owner did not approve; its facts are recorded below as option-B properties only.",
    "family": "climate",
    "id": "climate.reference_elevation",
    "inventory": [
     "math-code:lapse.tmin_tmax_loc"
    ],
-   "latex": "z_{ref}(x) = \\sum_{k} w_k(x)\\,\\bar z_k,\\qquad \\bar z_k = \\frac{1}{|B_k|}\\sum_{j \\in B_k} z_j",
+   "latex": "z_{ref}(x) = \\sum_{k} w_k(x)\\,\\bar z_k,\\qquad \\bar z_k = \\text{elevation Daymet assigns to 1-km cell } k\\ \\text{(input)}",
    "lean": {
     "bridges": [
      "EEMT.Climate.refElevation_real'",
@@ -6177,14 +6177,13 @@
       "zbar11_m"
      ],
      "outputs": [
-      "z_ref_m",
-      "block_mean_m"
+      "z_ref_m"
      ],
      "tolerance": {
       "abs": 1e-09,
       "rel": 1e-12
      },
-     "tolerance_note": "Four bilinear weights and four block means (a 2x2 neighbourhood); output 2 is blockMean of the same four values read as fine cells. Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 m guards outputs at or near 0. Not fitted to any observed result."
+     "tolerance_note": "Four bilinear weights and the four Daymet cell elevations zbar_k of a 2x2 neighbourhood (inputs, SDR-046 A; no block mean). Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 m guards outputs at or near 0. Not fitted to any observed result."
     },
     "status": "ported",
     "theorems": [
@@ -6193,7 +6192,9 @@
      "EEMT.Climate.refElevation_ofFn",
      "EEMT.Climate.refElevation_const",
      "EEMT.Climate.refElevation_same_weights",
-     "EEMT.Climate.refElevation_block_residual"
+     "EEMT.Climate.refElevation_block_residual",
+     "EEMT.Climate.blockMean_bounds",
+     "EEMT.Climate.blockMean_const"
     ],
     "unit_bridges": []
    },
@@ -6206,8 +6207,8 @@
     "eemt/eemt/reemt.sh:131",
     "eemt/eemt/reemt.sh:133"
    ],
-   "name": "Reference elevation z_ref for the lapse adjustment (block mean of the fine DEM on the 1-km climate grid, resampled back)",
-   "notes": "Added at the reconcile stage (checker missing equation 4) so that SDR-NEW-climate-4 has an equation to attach vectors to. The legacy 1-km grid is not snapped to the Daymet cell edges (gdalwarp -tr without -tap or -te), so B_k is not the Daymet cell. reemt.sh instead imports a precomputed NA_DEM (reemt.sh:131-133), which run-workflow never fetches (a placeholder URL). The docs use min(DEM) (workflows/index.md:297) or 'DAYMET grid elevation' (climate-integration.md:180). The published method uses a station elevation, not a grid (VZJ p. 7; Supplemental Fig. S1 caption p.5 gives Saguaro 945 m, the main text p. 6 gives 800 m).",
+   "name": "Reference elevation z_ref for the lapse adjustment (the elevation Daymet assigns to each 1-km cell, resampled to the DEM grid with the temperature weights)",
+   "notes": "Added at the reconcile stage (checker missing equation 4) so that SDR-NEW-climate-4 has an equation to attach vectors to. The legacy 1-km grid is not snapped to the Daymet cell edges (gdalwarp -tr without -tap or -te), so B_k is not the Daymet cell. reemt.sh instead imports a precomputed NA_DEM (reemt.sh:131-133), which run-workflow never fetches (a placeholder URL). The docs use min(DEM) (workflows/index.md:297) or 'DAYMET grid elevation' (climate-integration.md:180). The published method uses a station elevation, not a grid (VZJ p. 7; Supplemental Fig. S1 caption p.5 gives Saguaro 945 m, the main text p. 6 gives 800 m). Canonical form (SDR-046 A, approved 2026-11-15): zbar_k is the elevation Daymet assigns to each 1-km cell, an input, resampled with the same weights as the temperatures. Step B3b corrected this row: it had implemented option B (zbar_k = block mean of the fine DEM) as the canonical form; the block-mean kernel EEMT.Climate.blockMean is now only the option-B fallback; it appears in the properties labelled option B and, as a plain arithmetic mean over fine cells, in the mean-preservation finding.",
    "old_ids_in_text_now": {
     "SDR-NEW-climate-4": "SDR-046"
    },
@@ -6217,16 +6218,17 @@
      "kind": "bounds",
      "lean": "EEMT.Climate.refElevation_bounds",
      "lean_also": [
-      "EEMT.Climate.blockMean_ofFn",
       "EEMT.Climate.refElevation_ofFn"
      ],
-     "statement": "Block mean: forall non-empty B, min_{j in B} z_j <= mean_B z <= max_{j in B} z_j; convex combination: min_k zbar_k <= z_ref x <= max_k zbar_k.",
+     "note": "Step B3b: the earlier statement also bounded a block mean of the fine DEM; that half belongs to the unapproved option B and is the separate option-B property below (blockMean_bounds).",
+     "statement": "Convex combination (SDR-046 A): forall weights w_k >= 0 with sum_k w_k = 1 and given Daymet cell elevations a <= zbar_k <= b: a <= z_ref x <= b, i.e. min_k zbar_k <= z_ref x <= max_k zbar_k.",
      "status": "proved"
     },
     {
      "kind": "limit",
      "lean": "EEMT.Climate.refElevation_const",
-     "statement": "Constant DEM: if z_j = c for all j then z_ref x = c (sum of weights is 1).",
+     "note": "Step B3b: the earlier statement read 'constant DEM => z_ref = c', which holds only under option B (a constant fine DEM does not make the Daymet cell elevations constant). The option-B form is the separate property below (blockMean_const).",
+     "statement": "Equal cell elevations (SDR-046 A): if zbar_k = c for every k then z_ref x = c (sum of weights is 1).",
      "status": "proved"
     },
     {
@@ -6238,9 +6240,24 @@
     {
      "kind": "finding",
      "lean": "EEMT.Climate.refElevation_block_residual",
-     "reason": "The statement itself is a fixture check, not a theorem. Proved instead: over a block of n fine cells, sum_j (z_j - r_j) = n (zbar_B - mean_B r), so the block-mean lapse correction is zero iff the fine-grid mean of the resampled reference equals the block mean. The fixture check (bilinear z_ref on the Daymet test grid) was not run in this step.",
-     "statement": "Mean preservation fails at fine scale: sum over B_k of (z_j - z_ref) is 0 only where z_ref is constant over B_k; bilinear resampling makes z_ref vary inside B_k, so the domain-mean lapse correction is not 0 in general (vector check on the fixture, not a theorem).",
+     "reason": "The statement itself is a fixture check, not a theorem. Proved instead: over a block of n fine cells, sum_j (z_j - r_j) = n (mean_B z - mean_B r), so the block-mean lapse correction is zero iff the fine-grid mean of the resampled reference equals the fine-DEM block mean. The fixture check (Daymet cell elevations, bilinear z_ref on the Daymet test grid) was not run.",
+     "statement": "Mean preservation fails at fine scale: over the fine cells B_k of Daymet cell k, sum_j (z_j - z_ref,j) is 0 only if the fine-grid mean of z_ref equals the fine-DEM block mean; under SDR-046 A z_ref comes from the Daymet cell elevation (not the fine-DEM block mean) and bilinear resampling makes it vary inside B_k, so the block-mean lapse correction is not 0 in general (vector check on the fixture, not a theorem).",
      "status": "restated"
+    },
+    {
+     "kind": "bounds",
+     "lean": "EEMT.Climate.blockMean_bounds",
+     "lean_also": [
+      "EEMT.Climate.blockMean_ofFn"
+     ],
+     "statement": "Option B only (SDR-046 B, fallback, not approved; analysis): the block mean of the fine DEM over a non-empty block B lies between min_{j in B} z_j and max_{j in B} z_j.",
+     "status": "proved"
+    },
+    {
+     "kind": "limit",
+     "lean": "EEMT.Climate.blockMean_const",
+     "statement": "Option B only (SDR-046 B, fallback, not approved; analysis): the block mean of a constant fine DEM is that constant, so under option B a constant DEM gives z_ref = c.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -6249,14 +6266,14 @@
    ],
    "source": {
     "key": "legacy-code",
-    "locator": "scripts/eemt_smoke_test.py:522-565 create_reference_dem_1km (gdalwarp -t_srs DAYMET_LCC -tr 1000 1000 -r average, then gdalwarp back to the DEM grid -r bilinear); no literature source. VZJ p. 7 uses z_b = elevation of the base (lowest) climate station instead",
+    "locator": "Canonical (SDR-046 A): the elevation Daymet assigns to each 1-km cell (the single-pixel service header reports it, e.g. \"Elevation: 2545 meters\" in s1-artifacts/data-and-toolchains/daymet/centre_2020.csv:4), resampled with the temperature weights; no literature source. Legacy: scripts/eemt_smoke_test.py:522-565 create_reference_dem_1km (gdalwarp -t_srs DAYMET_LCC -tr 1000 1000 -r average, then gdalwarp back to the DEM grid -r bilinear). VZJ p. 7 uses z_b = elevation of the base (lowest) climate station instead",
     "verification": "unsourced"
    },
    "term": [
     {
      "dimension": "L",
      "role": "input",
-     "symbol": "z_j",
+     "symbol": "\\bar z_k",
      "unit": "m"
     },
     {

@@ -502,41 +502,46 @@ theorem refElevation_ofFn {n : ℕ} (w z : Fin n → ℝ) :
 theorem blockMean_ofFn {n : ℕ} (z : Fin n → ℝ) : blockMean (List.ofFn z) = (∑ i, z i) / n := by
   rw [blockMean_real, List.sum_ofFn, List.length_ofFn]
 
-/-- B: the block mean lies between the least and greatest fine cell; the resampled reference lies
-between the least and greatest block mean (convex weights). -/
-theorem refElevation_bounds :
-    (∀ (n : ℕ) (z : Fin n → ℝ) (a b : ℝ), 0 < n → (∀ i, a ≤ z i ∧ z i ≤ b) →
-        a ≤ blockMean (List.ofFn z) ∧ blockMean (List.ofFn z) ≤ b) ∧
-      (∀ (n : ℕ) (w zb : Fin n → ℝ) (a b : ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
-        (∀ i, a ≤ zb i ∧ zb i ≤ b) →
-        a ≤ refElevation (List.ofFn w) (List.ofFn zb) ∧
-          refElevation (List.ofFn w) (List.ofFn zb) ≤ b) := by
-  refine ⟨fun n z a b hn h => ?_, fun n w zb a b hw hs h => ?_⟩
-  · rw [blockMean_ofFn]
-    have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    have hlo : ∑ _i : Fin n, a ≤ ∑ i, z i := Finset.sum_le_sum fun i _ => (h i).1
-    have hhi : ∑ i, z i ≤ ∑ _i : Fin n, b := Finset.sum_le_sum fun i _ => (h i).2
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hlo hhi
-    constructor
-    · rw [le_div_iff₀ hn']; linarith
-    · rw [div_le_iff₀ hn']; linarith
-  · rw [refElevation_ofFn]
-    have hlo : ∑ i, w i * a ≤ ∑ i, w i * zb i :=
-      Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i).1 (hw i)
-    have hhi : ∑ i, w i * zb i ≤ ∑ i, w i * b :=
-      Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i).2 (hw i)
-    rw [← Finset.sum_mul, hs, one_mul] at hlo hhi
-    exact ⟨hlo, hhi⟩
+/-- B (SDR-046 A): with convex weights the resampled reference lies between the least and the
+greatest of the given Daymet cell elevations `z̄_k`. -/
+theorem refElevation_bounds {n : ℕ} (w zb : Fin n → ℝ) (a b : ℝ) (hw : ∀ i, 0 ≤ w i)
+    (hs : ∑ i, w i = 1) (h : ∀ i, a ≤ zb i ∧ zb i ≤ b) :
+    a ≤ refElevation (List.ofFn w) (List.ofFn zb) ∧
+      refElevation (List.ofFn w) (List.ofFn zb) ≤ b := by
+  rw [refElevation_ofFn]
+  have hlo : ∑ i, w i * a ≤ ∑ i, w i * zb i :=
+    Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i).1 (hw i)
+  have hhi : ∑ i, w i * zb i ≤ ∑ i, w i * b :=
+    Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (h i).2 (hw i)
+  rw [← Finset.sum_mul, hs, one_mul] at hlo hhi
+  exact ⟨hlo, hhi⟩
 
-/-- L: a constant DEM gives a constant reference elevation. -/
-theorem refElevation_const {n : ℕ} (hn : 0 < n) (c : ℝ) (w : Fin n → ℝ) (hs : ∑ i, w i = 1) :
-    blockMean (List.ofFn fun _ : Fin n => c) = c ∧
-      refElevation (List.ofFn w) (List.ofFn fun _ : Fin n => c) = c := by
+/-- L (SDR-046 A): equal Daymet cell elevations `z̄_k = c` give `z_ref = c` (weights sum to 1). -/
+theorem refElevation_const {n : ℕ} (c : ℝ) (w : Fin n → ℝ) (hs : ∑ i, w i = 1) :
+    refElevation (List.ofFn w) (List.ofFn fun _ : Fin n => c) = c := by
+  rw [refElevation_ofFn, ← Finset.sum_mul, hs, one_mul]
+
+/-- B, option B only (SDR-046 B, the fallback that was not approved): the block mean of the fine
+DEM over a non-empty block lies between its least and greatest cell. -/
+theorem blockMean_bounds {n : ℕ} (z : Fin n → ℝ) (a b : ℝ) (hn : 0 < n)
+    (h : ∀ i, a ≤ z i ∧ z i ≤ b) :
+    a ≤ blockMean (List.ofFn z) ∧ blockMean (List.ofFn z) ≤ b := by
+  rw [blockMean_ofFn]
+  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+  have hlo : ∑ _i : Fin n, a ≤ ∑ i, z i := Finset.sum_le_sum fun i _ => (h i).1
+  have hhi : ∑ i, z i ≤ ∑ _i : Fin n, b := Finset.sum_le_sum fun i _ => (h i).2
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hlo hhi
+  constructor
+  · rw [le_div_iff₀ hn']; linarith
+  · rw [div_le_iff₀ hn']; linarith
+
+/-- L, option B only (SDR-046 B): the block mean of a constant fine DEM is that constant (so under
+option B a constant DEM gives a constant `z_ref`; under option A it need not). -/
+theorem blockMean_const {n : ℕ} (hn : 0 < n) (c : ℝ) :
+    blockMean (List.ofFn fun _ : Fin n => c) = c := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  refine ⟨?_, ?_⟩
-  · rw [blockMean_ofFn]; simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul]; field_simp
-  · rw [refElevation_ofFn, ← Finset.sum_mul, hs, one_mul]
+  rw [blockMean_ofFn]; simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul]; field_simp
 
 /-- X: same-weights rule. Interpolating `T` and `z_ref` with the same weights gives the same local
 temperature as adjusting on the coarse grid and interpolating the adjusted values. -/
@@ -545,9 +550,10 @@ theorem refElevation_same_weights {n : ℕ} (w T zb : Fin n → ℝ) (hs : ∑ i
       lapseAdjust G (∑ i, w i * T i) (refElevation (List.ofFn w) (List.ofFn zb)) z := by
   rw [refElevation_ofFn]; exact lapseAdjust_affine_sum w T zb hs G z
 
-/-- Finding (restated): over a block `B` of `n` fine cells,
-`Σ_j (z_j - r_j) = n · (z̄_B - mean_B r)`, so the lapse correction has zero block mean iff the
-fine-grid mean of the resampled reference equals the block mean. -/
+/-- Finding (restated): over a block `B` of `n` fine cells with fine elevations `z_j` and resampled
+reference `r_j`, `Σ_j (z_j - r_j) = n · (mean_B z - mean_B r)`, so the lapse correction has zero
+block mean iff the fine-grid mean of the resampled reference equals the fine-DEM block mean. Under
+SDR-046 A the reference is the Daymet cell elevation, which is not the fine-DEM block mean. -/
 theorem refElevation_block_residual {n : ℕ} (hn : 0 < n) (z r : Fin n → ℝ) :
     ∑ j, (z j - r j) = n * (blockMean (List.ofFn z) - blockMean (List.ofFn r)) := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'

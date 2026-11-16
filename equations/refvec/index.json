@@ -74,7 +74,7 @@
    "file": "climate.json",
    "exact": true},
   {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
-   "outputs": ["z_ref_m", "block_mean_m"],
+   "outputs": ["z_ref_m"],
    "n_cases": 4,
    "lean_decl": "EEMT.Climate.refElevation",
    "inputs":

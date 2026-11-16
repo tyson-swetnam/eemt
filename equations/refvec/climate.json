@@ -457,7 +457,7 @@
      "in": {"P_kPa": {"repr": "110.000000", "bits": "0x405b800000000000"}},
      "class": "boundary"}]},
   {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
-   "outputs": ["z_ref_m", "block_mean_m"],
+   "outputs": ["z_ref_m"],
    "lean_decl": "EEMT.Climate.refElevation",
    "inputs":
    ["w00", "w10", "w01", "w11", "zbar00_m", "zbar10_m", "zbar01_m", "zbar11_m"],
@@ -473,10 +473,8 @@
     "w01": [0, 1],
     "w00": [0, 1]},
    "cases":
-   [{"out":
-     {"z_ref_m": {"repr": "2545.000000", "bits": "0x40a3e20000000000"},
-      "block_mean_m": {"repr": "2545.000000", "bits": "0x40a3e20000000000"}},
-     "name": "constant_dem",
+   [{"out": {"z_ref_m": {"repr": "2545.000000", "bits": "0x40a3e20000000000"}},
+     "name": "equal_cell_elevations",
      "in":
      {"zbar11_m": {"repr": "2545.000000", "bits": "0x40a3e20000000000"},
       "zbar10_m": {"repr": "2545.000000", "bits": "0x40a3e20000000000"},
@@ -487,9 +485,7 @@
       "w01": {"repr": "0.250000", "bits": "0x3fd0000000000000"},
       "w00": {"repr": "0.250000", "bits": "0x3fd0000000000000"}},
      "class": "anchor"},
-    {"out":
-     {"z_ref_m": {"repr": "2545.000000", "bits": "0x40a3e20000000000"},
-      "block_mean_m": {"repr": "2583.750000", "bits": "0x40a42f8000000000"}},
+    {"out": {"z_ref_m": {"repr": "2545.000000", "bits": "0x40a3e20000000000"}},
      "name": "cell_centre",
      "in":
      {"zbar11_m": {"repr": "2700.000000", "bits": "0x40a5180000000000"},
@@ -501,9 +497,7 @@
       "w01": {"repr": "0.000000", "bits": "0x0000000000000000"},
       "w00": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
      "class": "interior"},
-    {"out":
-     {"z_ref_m": {"repr": "2583.750000", "bits": "0x40a42f8000000000"},
-      "block_mean_m": {"repr": "2583.750000", "bits": "0x40a42f8000000000"}},
+    {"out": {"z_ref_m": {"repr": "2583.750000", "bits": "0x40a42f8000000000"}},
      "name": "bilinear_middle",
      "in":
      {"zbar11_m": {"repr": "2700.000000", "bits": "0x40a5180000000000"},
@@ -515,9 +509,7 @@
       "w01": {"repr": "0.250000", "bits": "0x3fd0000000000000"},
       "w00": {"repr": "0.250000", "bits": "0x3fd0000000000000"}},
      "class": "interior"},
-    {"out":
-     {"z_ref_m": {"repr": "2557.100000", "bits": "0x40a3fa3333333333"},
-      "block_mean_m": {"repr": "2583.750000", "bits": "0x40a42f8000000000"}},
+    {"out": {"z_ref_m": {"repr": "2557.100000", "bits": "0x40a3fa3333333333"}},
      "name": "bilinear_offset",
      "in":
      {"zbar11_m": {"repr": "2700.000000", "bits": "0x40a5180000000000"},
