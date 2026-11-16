@@ -160,18 +160,6 @@ theorem jencoSinLat_rsun_grass (φ γ an : ℝ) :
   rw [rsunSinPhiL_real, rsunSinPhiL_real, jencoSinLat_real', Real.cos_pi_sub, Real.cos_neg, Real.sin_neg]
   constructor <;> ring
 
-/-- E: `p² + q² + sin² φ' = 1`, hence `cos(arcsin(sin φ')) = √(p² + q²) ≥ 0`. -/
-theorem jencoPQ_identity (φ γ an : ℝ) :
-    (jencoPQ φ γ an).1 ^ 2 + (jencoPQ φ γ an).2 ^ 2 + jencoSinLat φ γ an ^ 2 = 1 ∧
-      Real.cos (Real.arcsin (jencoSinLat φ γ an)) =
-        Real.sqrt ((jencoPQ φ γ an).1 ^ 2 + (jencoPQ φ γ an).2 ^ 2) := by
-  have h := jenco_sq_sum φ γ an
-  refine ⟨h, ?_⟩
-  rw [Real.cos_arcsin]
-  congr 1
-  simp only [jencoPQ_real']
-  linarith
-
 /-- L: `γ = 0`: `p = 0` and `q = cos φ`. -/
 theorem jencoPQ_flat (φ an : ℝ) : jencoPQ φ 0 an = (0, Real.cos φ) := by
   simp [jencoPQ_real]
@@ -527,11 +515,13 @@ theorem cosIncidenceJenco_C31 (φ δ γ an : ℝ) :
   rw [Real.cos_arcsin, show 1 - jencoSinLat φ γ an ^ 2 = jencoP γ an ^ 2 + jencoQ φ γ an ^ 2 by
     linarith [jenco_sq_sum φ γ an]]
 
-/-- E: the paper form `cos(T - l)` with `tan l = -p/q` equals the implemented `cos(-T - l')` with
-`tan l' = p/q` (`l' = -l`, `arctan` is odd). -/
-theorem cosIncidenceJenco_paper_form (p q T : ℝ) :
-    Real.cos (T - Real.arctan (-p / q)) = Real.cos (-T - Real.arctan (p / q)) := by
-  rw [neg_div, Real.arctan_neg, show -T - Real.arctan (p / q) = -(T - -Real.arctan (p / q)) by ring, Real.cos_neg]
+/-- E: the kernel with the implemented longitude `λ' = arctan(p/q)` equals the paper's form,
+H&S 2002 Eq. 16-17, `C'₃₁ cos(T - l) + C'₃₃` with `C'₃₁ = cos φ' cos δ`, `C'₃₃ = sin φ' sin δ`
+and `tan l = -p/q` (Eq. 18; `l = -λ'`, `arctan` is odd). -/
+theorem cosIncidenceJenco_paper_form (δ T φl p q : ℝ) :
+    cosIncidenceJenco δ T φl (Real.arctan (p / q)) =
+      Real.cos φl * Real.cos δ * Real.cos (T - Real.arctan (-p / q)) + Real.sin φl * Real.sin δ := by
+  rw [cosIncidenceJenco_real', neg_div, Real.arctan_neg, sub_neg_eq_add]
 
 /-- W (restated): `|sin φ'| ≤ 1`, so the `arcsin` of the Jenco form is applied inside its domain
 (`sin(arcsin(sin φ')) = sin φ'`). The Float clause (CPU and GRASS do not clamp a value rounded

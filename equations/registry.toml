@@ -1600,7 +1600,7 @@ legacy = [
 notes = 'HAND-OFF to the radiation family: added here because the independent checker listed it as missing and it carries the solar azimuth-frame defect of SDR-NEW-solar-1. The integrator should keep exactly one row for it (family radiation) and cross-reference the terrain-horizon hillshade row, whose legacy list already cites cell8 L27-29 under SDR-NEW-terrain-horizon-3. Since A_nb = A_N - pi, cos(A_nb - a) = -cos(A_N - a): the notebook value for aspect a equals the true value for aspect a + 180 deg, clamp included. Recomputed (solar.final.effects.py; sum over 06:00-18:45 every 0.25 h with h0 > 0 of the clamped numerator; lat 35 N, day 172, slope 30 deg): south-facing notebook 30.448 vs true 29.616; north-facing 29.616 vs 30.448; east-facing 32.148 vs 30.447; west-facing 30.447 vs 32.148 (the east/west asymmetry comes from the window, 6 h before noon and 6.75 h after).'
 property = [
   { kind = 'X', statement = 'frame witness: for all h0 beta a A, f(A - pi, a) = f(A, a + pi), i.e. feeding A_nb = A_N - pi is the same as rotating the aspect by pi', status = 'proved', lean = 'EEMT.Radiation.nbSlopeFactor_frame' },
-  { kind = 'divergence', statement = 'SDR-026 A: the notebook factor (cell 8, South-origin azimuth A_N - pi) equals the compass-frame factor of the aspect rotated by pi, for every input', status = 'proved', lean = 'EEMT.Radiation.legacy_nbSlopeFactor_eq_rotated' },
+  { kind = 'divergence', statement = 'SDR-026 A: the notebook factor (cell 8, South-origin azimuth A_N - pi) equals the compass-frame factor of the aspect rotated by pi, for every input', status = 'not-applicable', reason = 'Holds by definition: Legacy.nbSlopeFactor h beta a A is defined as nbSlopeFactor h beta a (A - pi), so after unfolding this is the X frame property (nbSlopeFactor_frame), counted once there. The declaration legacy_nbSlopeFactor_eq_rotated is kept as a bridge (lean.bridges). The SDR-026 divergence is counted by legacy_nbSlopeFactor_witness (0 vs sqrt 3).' },
   { kind = 'divergence', statement = 'SDR-026 A witness: north-facing 30 deg slope, sun due south at 30 deg altitude: canonical 0 (grazing), notebook sqrt 3', status = 'proved', lean = 'EEMT.Radiation.legacy_nbSlopeFactor_witness' },
 ]
 origin = 'solar.final.registry.toml'
@@ -1611,10 +1611,10 @@ kernel = 'EEMT.Radiation.nbSlopeFactor'
 bridges = [
   "EEMT.Radiation.nbSlopeFactor_real'",
   'EEMT.Radiation.nbSlopeFactor_real',
+  'EEMT.Radiation.legacy_nbSlopeFactor_eq_rotated',
 ]
 theorems = [
   'EEMT.Radiation.nbSlopeFactor_frame',
-  'EEMT.Radiation.legacy_nbSlopeFactor_eq_rotated',
   'EEMT.Radiation.legacy_nbSlopeFactor_witness',
 ]
 unit_bridges = []
@@ -1745,7 +1745,7 @@ lean_existing = [
   { module = 'EEMTVerify.Solar.AirMass', name = 'refractionCorrection', kind = 'def', location = 'lean4-verification/EEMTVerify/Solar/AirMass.lean:36', matches_canonical = 'yes', note = 'same Horner form and constants; no theorem is stated about it' },
 ]
 property = [
-  { kind = 'well-definedness', statement = 'for all real h, 1 + h*(28.9344 + 277.3971*h) > 0 (discriminant 28.9344^2 - 4*277.3971 < 0)', status = 'proved', lean = 'EEMT.Radiation.refraction_denom_pos', lean_also = ['EEMT.Radiation.refractionCorrection_mul_denom'] },
+  { kind = 'well-definedness', statement = 'for all real h, 1 + h*(28.9344 + 277.3971*h) > 0 (discriminant 28.9344^2 - 4*277.3971 < 0)', status = 'restated', lean = 'EEMT.Radiation.refractionCorrection_mul_denom', reason = 'B3b review (vacuity): the former theorem refraction_denom_pos was polynomial positivity that never mentioned the kernel; it is now @[eemt_helper]. Restated on the kernel: 0 < 1 + h*(28.9344 + 277.3971*h) and refractionCorrection h * (1 + h*(28.9344 + 277.3971*h)) = 0.061359*(0.1594 + h*(1.123 + 0.065656*h)) for every real h (the kernel is a true quotient). Not weaker: the planned positivity is the first conjunct.' },
   { kind = 'bounds', statement = 'for all h >= 0: 0 < Delta(h) <= Delta(0) = 0.061359*0.1594 = 0.0097806246', status = 'proved', lean = 'EEMT.Radiation.refractionCorrection_bounds' },
   { kind = 'monotonicity', statement = "Delta is strictly decreasing on [0, +inf): N'D - N D' = -3.48914336 - 88.30288348 h - 309.6172263336 h^2 < 0 (the cubic terms cancel exactly)", status = 'proved', lean = 'EEMT.Radiation.refractionCorrection_strictAntiOn' },
   { kind = 'limiting-case', statement = 'Delta(0) = 0.0097806246 rad (33.6 arcmin, horizontal refraction)', status = 'proved', lean = 'EEMT.Radiation.refractionCorrection_zero' },
@@ -1762,7 +1762,6 @@ bridges = [
   'EEMT.Radiation.refractionCorrection_real',
 ]
 theorems = [
-  'EEMT.Radiation.refraction_denom_pos',
   'EEMT.Radiation.refractionCorrection_mul_denom',
   'EEMT.Radiation.refractionCorrection_bounds',
   'EEMT.Radiation.refractionCorrection_strictAntiOn',
@@ -2039,7 +2038,6 @@ bridges = [
 ]
 theorems = [
   'EEMT.Radiation.airMassDenom_hasDerivAt',
-  'EEMT.Radiation.airMassDenom_deriv_pos',
   'EEMT.Radiation.refractedAltitude_mem',
   'EEMT.Radiation.opticalAirMass_wd',
   'EEMT.Radiation.opticalAirMass_bounds',
@@ -2124,7 +2122,7 @@ lean_existing = [
   { module = 'EEMTVerify.Solar.AirMass', name = 'rayleighHigh_antitone_on', kind = 'theorem', location = 'lean4-verification/EEMTVerify/Solar/AirMass.lean:140', matches_canonical = 'yes', note = 'keep' },
 ]
 property = [
-  { kind = 'well-definedness', statement = 'for m in [0, 20]: 6.6296 + m*(1.7513 + m*(-0.1202 + m*(0.0065 - 0.00013*m))) >= 6.6296; for m >= 0: 10.4 + 0.718*m > 0', status = 'proved', lean = 'EEMT.Radiation.rayleigh_wd' },
+  { kind = 'well-definedness', statement = 'for m in [0, 20]: 6.6296 + m*(1.7513 + m*(-0.1202 + m*(0.0065 - 0.00013*m))) >= 6.6296; for m >= 0: 10.4 + 0.718*m > 0', status = 'restated', lean = 'EEMT.Radiation.rayleigh_wd', reason = 'B3b review (vacuity): the former statement was polynomial positivity that never mentioned the kernel. Restated on the kernel: for m >= 0, m <= 20 -> rayleigh m * (6.6296 + m*(1.7513 + m*(-0.1202 + m*(0.0065 - m*0.00013)))) = 1, and m > 20 -> rayleigh m * (10.4 + 0.718*m) = 1 (each branch is a true reciprocal). The planned bound D_low >= 6.6296 on [0, 20] is the helper rayleigh_poly_ge, used in the proof.' },
   { kind = 'bounds', statement = 'for m >= 0: 0 < delta_R(m) <= 1/6.6296', status = 'proved', lean = 'EEMT.Radiation.rayleigh_bounds', lean_also = ['EEMT.Radiation.rayleigh_pos'] },
   { kind = 'monotonicity', statement = 'delta_R is strictly decreasing on [0, 20] and on (20, +inf) separately', status = 'proved', lean = 'EEMT.Radiation.rayleigh_strictAntiOn_low', lean_also = ['EEMT.Radiation.rayleigh_strictAntiOn_high'] },
   { kind = 'monotonicity', statement = 'm -> m*delta_R(m) is strictly increasing on [0, +inf), including across m = 20 (0.8072458 at 20, 0.8077544 just above; on [0,20] the numerator of the derivative is 6.6296 + 0.1202 m^2 - 0.013 m^3 + 0.00039 m^4 >= 6.6296)', status = 'proved', lean = 'EEMT.Radiation.rayleigh_mul_strictMonoOn' },
@@ -3996,7 +3994,7 @@ do_not_plan = [
   'continuity with the sunlit branch at h_0 = 0.1: false',
 ]
 property = [
-  { kind = 'well-definedness', statement = 'for h_0 in [0, 0.1]: 0.1 - 0.008*h_0 >= 0.0992 > 0', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedLowSun_wd' },
+  { kind = 'well-definedness', statement = 'for h_0 in [0, 0.1]: 0.1 - 0.008*h_0 >= 0.0992 > 0', status = 'restated', lean = 'EEMT.Radiation.diffuseTiltedLowSun_wd', reason = 'B3b review (vacuity): the former statement (0.1 - 0.008 h_0 >= 0.0992 > 0) was linear arithmetic that never mentioned the kernel; it is now the helper lowSun_denom_pos. Restated on the kernel: for h_0 <= 0.1, 0 < 0.1 - 0.008 h_0 and (D_ic - D_hc F (1 - K_b)) * (0.1 - 0.008 h_0) = D_hc K_b sin(gamma) cos(A_LN), i.e. the quotient is a true one. The bound 0.0992 is in the helper.' },
   { kind = 'bounds', statement = 'for cos(A_LN) >= 0, D_hc >= 0, K_b in [0, 1], gamma in [0, pi/2]: D_ic >= 0', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedLowSun_nonneg', reason = 'Proved with h_0 <= 0.1, the domain of this branch (it is evaluated only for h_0 < 0.1).' },
   { kind = 'limiting-case', statement = 'gamma -> 0: D_ic -> D_hc*(1 - K_b) (NOT D_hc: the low-sun branch is discontinuous with the horizontal branch)', status = 'proved', lean = 'EEMT.Radiation.diffuseTiltedLowSun_tendsto_flat', lean_also = ['EEMT.Radiation.diffuseTiltedLowSun_flat_ne'] },
   { kind = 'cross-impl-equivalence', statement = 'refvec at h_0 in {0.02, 0.05, 0.0999}, gamma in {0.1, 0.5236}, A_LN in {0, 1, 2.5, -2.5}; kernel takes cos-invariant frame', status = 'planned', reason = 'OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.' },
@@ -4310,7 +4308,7 @@ lean_existing = [
   { module = 'EEMTVerify.Solar.CosIncidence', name = 'jencoSinLatEquiv', kind = 'def', location = 'lean4-verification/EEMTVerify/Solar/CosIncidence.lean:53', matches_canonical = 'partial', note = 'the rsun-kernel form -(cos lat*sin slope*cos aspect) + sin lat*cos slope: canonical only after aspect := pi - A_N' },
 ]
 property = [
-  { kind = 'bounds', statement = "|sin(phi')| <= 1 (dot product of the unit vectors (cos phi, sin phi) and (sin gamma cos A, cos gamma) scaled by at most 1)", status = 'proved', lean = 'EEMT.Radiation.jencoSinLat_abs_le', lean_also = ['EEMT.Radiation.jenco_sq_sum'] },
+  { kind = 'bounds', statement = "|sin(phi')| <= 1 (dot product of the unit vectors (cos phi, sin phi) and (sin gamma cos A, cos gamma) scaled by at most 1)", status = 'proved', lean = 'EEMT.Radiation.jencoSinLat_abs_le' },
   { kind = 'limiting-case', statement = "gamma = 0: sin(phi') = sin(phi); A_N = 0 (north-facing): sin(phi') = sin(phi + gamma); A_N = pi: sin(phi') = sin(phi - gamma)", status = 'proved', lean = 'EEMT.Radiation.jencoSinLat_limits' },
   { kind = 'cross-impl-equivalence', statement = 'rsun kernel(phi, gamma, pi - A_N) = canonical(phi, gamma, A_N); GRASS expression(-phi, gamma, A_N) = -canonical(phi, gamma, A_N)', status = 'proved', lean = 'EEMT.Radiation.jencoSinLat_rsun_grass' },
 ]
@@ -4325,7 +4323,6 @@ bridges = [
 ]
 theorems = [
   'EEMT.Radiation.jencoSinLat_abs_le',
-  'EEMT.Radiation.jenco_sq_sum',
   'EEMT.Radiation.jencoSinLat_limits',
   'EEMT.Radiation.jencoSinLat_rsun_grass',
 ]
@@ -4407,7 +4404,7 @@ lean_existing = [
   { module = 'EEMTVerify.Solar.CosIncidence', name = 'jencoQ1', kind = 'def', location = 'lean4-verification/EEMTVerify/Solar/CosIncidence.lean:59', matches_canonical = 'partial', note = 'rsun-kernel form (q with aspect := pi - A_N); no separate definition of p' },
 ]
 property = [
-  { kind = 'doc-impl-equivalence', statement = "identity p^2 + q^2 + sin^2(phi') = 1 with sin(phi') from radiation.jenco_equivalent_latitude, hence cos(phi') = sqrt(p^2 + q^2) >= 0", status = 'proved', lean = 'EEMT.Radiation.jencoPQ_identity' },
+  { kind = 'doc-impl-equivalence', statement = "identity p^2 + q^2 + sin^2(phi') = 1 with sin(phi') from radiation.jenco_equivalent_latitude, hence cos(phi') = sqrt(p^2 + q^2) >= 0", status = 'restated', lean = 'EEMT.Radiation.jenco_sq_sum', reason = "B3b review (count once): the former jencoPQ_identity was jenco_sq_sum conjoined with cos(arcsin(sin phi')) = sqrt(p^2 + q^2), and the second clause is the C31 property of radiation.cos_incidence_jenco (cosIncidenceJenco_C31). jencoPQ_identity is removed; this property cites the identity jencoP^2 + jencoQ^2 + jencoSinLat^2 = 1 alone, and the hence-clause is counted once, under cos_incidence_jenco." },
   { kind = 'limiting-case', statement = 'gamma_N = 0: p = 0 and q = cos(phi)', status = 'proved', lean = 'EEMT.Radiation.jencoPQ_flat' },
   { kind = 'cross-impl-equivalence', statement = 'rsun kernel numerator -cos_u*cos_v and q1 evaluated at (phi, gamma, pi - A_N) equal (p, q) at (phi, gamma, A_N); GRASS numerator and q1 at (-phi, gamma, A_N) equal (p, q)', status = 'proved', lean = 'EEMT.Radiation.jencoPQ_rsun_grass' },
 ]
@@ -4423,7 +4420,7 @@ bridges = [
   "EEMT.Radiation.jencoQ_real'",
 ]
 theorems = [
-  'EEMT.Radiation.jencoPQ_identity',
+  'EEMT.Radiation.jenco_sq_sum',
   'EEMT.Radiation.jencoPQ_flat',
   'EEMT.Radiation.jencoPQ_rsun_grass',
 ]
@@ -4812,7 +4809,7 @@ lean_existing = [
 ]
 property = [
   { kind = 'doc-impl-equivalence', statement = "cos(arcsin x) = sqrt(1 - x^2) for |x| <= 1, so C'_31 = sqrt(p^2 + q^2)*cos(delta)", status = 'proved', lean = 'EEMT.Radiation.cosIncidenceJenco_C31' },
-  { kind = 'doc-impl-equivalence', statement = "paper form cos(T - l) with tan l = -p/q equals implemented form cos(-T - l') with tan l' = p/q (l' = -l)", status = 'proved', lean = 'EEMT.Radiation.cosIncidenceJenco_paper_form' },
+  { kind = 'doc-impl-equivalence', statement = "paper form cos(T - l) with tan l = -p/q equals implemented form cos(-T - l') with tan l' = p/q (l' = -l)", status = 'restated', lean = 'EEMT.Radiation.cosIncidenceJenco_paper_form', reason = "B3b review (vacuity): the former statement was the arctan identity cos(T - arctan(-p/q)) = cos(-T - arctan(p/q)), which never mentioned the kernel. Restated on the kernel: cosIncidenceJenco delta T phi_l (arctan(p/q)) = cos(phi_l) cos(delta) cos(T - arctan(-p/q)) + sin(phi_l) sin(delta), i.e. the kernel with the implemented lambda' equals H&S 2002 Eq. 16-17 with tan l = -p/q (Eq. 18)." },
   { kind = 'well-definedness', statement = "Float-vs-Real: asin of a value rounded just above 1 is NaN in f64 (CPU, GRASS) but clamped in WGSL/CUDA; guard vectors with |sin phi'| <= 1 - 1e-12", status = 'restated', lean = 'EEMT.Radiation.cosIncidenceJenco_wd', reason = "The real clause is the theorem: |sin phi'| <= 1, so arcsin is applied inside its domain. The Float clause (asin of a value rounded above 1 is NaN on CPU and in GRASS, clamped in WGSL/CUDA) is not a theorem; vectors keep the argument within [-1, 1]." },
 ]
 origin = 'radiation.final.registry.toml'
@@ -5354,6 +5351,8 @@ bridges = [
   "EEMT.Radiation.firstSampleTime_real'",
   'EEMT.Radiation.firstSampleTime_real',
   'EEMT.Radiation.rsunFirstSampleTime_real',
+  "EEMT.Radiation.stepHoursOfMinutes_real'",
+  'EEMT.Radiation.stepHoursOfMinutes_real',
 ]
 theorems = [
   'EEMT.Radiation.sampleTimesFrom_length_le',
@@ -5486,7 +5485,7 @@ property = [
   { kind = 'limiting-case', statement = 'K = 1: H_d = Delta t*G_ic(t_1) (linear in the step: the step=15 collapse)', status = 'proved', lean = 'EEMT.Radiation.dailyIrradiation_single' },
   { kind = 'doc-impl-equivalence', statement = 'sum over samples of Delta t*(B + D + R) = Delta t*sum B + Delta t*sum D + Delta t*sum R (rsun per-sample sum = GRASS per-component sums, in exact arithmetic)', status = 'proved', lean = 'EEMT.Radiation.dailyIrradiation_add' },
   { kind = 'cross-impl-equivalence', statement = 'GRASS glob_rad for the S1 fixture (flat and four planes, days 80/172/355, step 0.5) reproduced by the kernel within 0.007 Wh m-2', status = 'planned', reason = 'OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.' },
-  { kind = 'divergence', statement = "SDR-017 A: the legacy pipelines pass the minutes value to r.sun's step in hours: a step 60 times too long (15 h for the default 15 min)", status = 'proved', lean = 'EEMT.Radiation.legacy_step_ratio' },
+  { kind = 'divergence', statement = "SDR-017 A: the legacy pipelines pass the minutes value to r.sun's step in hours: a step 60 times too long (15 h for the default 15 min)", status = 'not-applicable', reason = 'Holds by definition: Legacy.stepHoursAsPassed is the identity, so the statement is m = 60 * (m/60). The declaration legacy_step_ratio is kept as a bridge (lean.bridges), not counted. The SDR-017 effect is counted by radiation.daily_sample_times L (sampleTimes_step15: step 15 h gives one sample, at 07:30) and carried by the legacy vectors (radiation_legacy.json).' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -5496,12 +5495,12 @@ kernel = 'EEMT.Radiation.dailyIrradiation'
 bridges = [
   "EEMT.Radiation.dailyIrradiation_real'",
   'EEMT.Radiation.dailyIrradiation_real',
+  'EEMT.Radiation.legacy_step_ratio',
 ]
 theorems = [
   'EEMT.Radiation.dailyIrradiation_bounds',
   'EEMT.Radiation.dailyIrradiation_single',
   'EEMT.Radiation.dailyIrradiation_add',
-  'EEMT.Radiation.legacy_step_ratio',
 ]
 unit_bridges = [
   'EEMT.Radiation.dailyIrradiation_units',
@@ -5836,7 +5835,7 @@ lean_existing = [
 ]
 property = [
   { kind = 'bounds', statement = 'defaultLinke = 3 lies in the accepted range [1, 8] (a literal check of the constant only; the ratio form itself carries no theorem while it is unsourced)', status = 'restated', lean = 'EEMT.Radiation.defaultLinke_mem', reason = 'SDR-069 A (owner, 2026-11-15) sets the default to 1.9, not 3: the literal check is proved for 1.9 in [1, 8].' },
-  { kind = 'divergence', statement = 'SDR-069 A: the legacy default 3.0 (rsun-core types.rs, the pipelines) is not the canonical 1.9', status = 'proved', lean = 'EEMT.Radiation.legacy_defaultLinke_ne' },
+  { kind = 'divergence', statement = 'SDR-069 A: the legacy default 3.0 (rsun-core types.rs, the pipelines) is not the canonical 1.9', status = 'not-applicable', reason = 'A literal comparison (3.0 /= 1.9) that holds by the two constants alone. The declaration legacy_defaultLinke_ne is kept as a bridge (lean.bridges), not counted. SDR-069 is a constant change; its record is decisions.toml SDR-069 and the default_1_9 vector case.' },
 ]
 origin = 'radiation.final.registry.toml'
 [equation.lean]
@@ -5846,10 +5845,10 @@ kernel = 'EEMT.Radiation.linkeTurbidity'
 bridges = [
   "EEMT.Radiation.linkeTurbidity_real'",
   'EEMT.Radiation.linkeTurbidity_real',
+  'EEMT.Radiation.legacy_defaultLinke_ne',
 ]
 theorems = [
   'EEMT.Radiation.defaultLinke_mem',
-  'EEMT.Radiation.legacy_defaultLinke_ne',
 ]
 unit_bridges = []
 [equation.lean.refvec]

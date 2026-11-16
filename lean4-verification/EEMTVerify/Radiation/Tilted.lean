@@ -289,9 +289,23 @@ theorem diffuseTiltedSunlit_kb_zero (dhc γ s0 h : ℝ) :
       kb * Real.sin γ * Real.cos aln / (0.1 - 0.008 * h)) := by
   rw [diffuseTiltedLowSun_real', ← diffuseNSunlit_eq_lowSun]; norm_num
 
-/-- W: for `h₀ ≤ 0.1` (in particular on `[0, 0.1]`): `0.1 - 0.008 h₀ ≥ 0.0992 > 0`. -/
-theorem diffuseTiltedLowSun_wd {h : ℝ} (h1 : h ≤ 0.1) : 0.0992 ≤ 0.1 - 0.008 * h ∧ 0 < 0.1 - 0.008 * h := by
+/-- The low-sun denominator: for `h₀ ≤ 0.1`, `0.1 - 0.008 h₀ ≥ 0.0992 > 0` (linear arithmetic, no
+project definition): a helper of `diffuseTiltedLowSun_wd`. -/
+@[eemt_helper] theorem lowSun_denom_pos {h : ℝ} (h1 : h ≤ 0.1) :
+    0.0992 ≤ 0.1 - 0.008 * h ∧ 0 < 0.1 - 0.008 * h := by
   constructor <;> linarith
+
+/-- W: for `h₀ ≤ 0.1` (in particular on `[0, 0.1]`) the low-sun kernel's quotient is a true one:
+its denominator `0.1 - 0.008 h₀` is positive, and the kernel minus its sky term, times the
+denominator, is `D_hc K_b sin γ cos A_LN`. -/
+theorem diffuseTiltedLowSun_wd {dhc γ kb aln h : ℝ} (h1 : h ≤ 0.1) :
+    0 < 0.1 - 0.008 * h ∧
+      (diffuseTiltedLowSun dhc γ kb aln h - dhc * (diffuseSkyFn γ (diffuseNLowSun kb) * (1 - kb))) *
+          (0.1 - 0.008 * h) = dhc * (kb * Real.sin γ * Real.cos aln) := by
+  have hD := (lowSun_denom_pos h1).2
+  refine ⟨hD, ?_⟩
+  rw [diffuseTiltedLowSun_real', show (1.0 : ℝ) = 1 by norm_num, mul_add, add_sub_cancel_left,
+    mul_div_assoc', div_mul_cancel₀ _ hD.ne']
 
 /-- B: for `cos A_LN ≥ 0`, `D_hc ≥ 0`, `K_b ∈ [0, 1]`, `γ ∈ [0, π/2]`, `h₀ ≤ 0.1`: `D_ic ≥ 0`.
 (Unconditionally the branch can be negative: registry witness -3.33 W m⁻².) -/
@@ -300,7 +314,7 @@ theorem diffuseTiltedLowSun_nonneg {dhc γ kb aln h : ℝ} (hd : 0 ≤ dhc) (h0 
     0 ≤ diffuseTiltedLowSun dhc γ kb aln h := by
   have hF := (diffuseSkyFn_sunlit_lower h0 h1 hk0 hk1).2
   have hsg : 0 ≤ Real.sin γ := Real.sin_nonneg_of_nonneg_of_le_pi h0 (by linarith [Real.pi_pos])
-  have hden := (diffuseTiltedLowSun_wd hh1).2
+  have hden := (lowSun_denom_pos hh1).2
   rw [diffuseTiltedLowSun_real]
   apply mul_nonneg hd
   have : 0 ≤ kb * Real.sin γ * Real.cos aln / (0.1 - 0.008 * h) := by positivity
@@ -321,13 +335,21 @@ theorem diffuseTiltedLowSun_tendsto_flat (dhc kb aln h : ℝ) :
   have := hc.tendsto 0
   simpa using this
 
-/-- L (companion): the limit differs from `D_hc` whenever `D_hc ≠ 0` and `K_b ≠ 0`. -/
-theorem diffuseTiltedLowSun_flat_ne {dhc kb : ℝ} (hd : dhc ≠ 0) (hk : kb ≠ 0) : dhc * (1 - kb) ≠ dhc := by
+/-- `d (1 - k) ≠ d` for `d ≠ 0`, `k ≠ 0` (no project definition): a helper of
+`diffuseTiltedLowSun_flat_ne`. -/
+@[eemt_helper] theorem mul_one_sub_ne_self {dhc kb : ℝ} (hd : dhc ≠ 0) (hk : kb ≠ 0) :
+    dhc * (1 - kb) ≠ dhc := by
   intro h
   have : dhc * kb = 0 := by linarith
   rcases mul_eq_zero.1 this with h1 | h1
   · exact hd h1
   · exact hk h1
+
+/-- L (companion): when `D_hc ≠ 0` and `K_b ≠ 0`, the low-sun kernel does NOT tend to `D_hc` as
+`γ → 0` (its limit is `D_hc (1 - K_b)`, `diffuseTiltedLowSun_tendsto_flat`). -/
+theorem diffuseTiltedLowSun_flat_ne {dhc kb aln h : ℝ} (hd : dhc ≠ 0) (hk : kb ≠ 0) :
+    ¬ Tendsto (fun γ => diffuseTiltedLowSun dhc γ kb aln h) (𝓝 0) (𝓝 dhc) := fun ht =>
+  mul_one_sub_ne_self hd hk (tendsto_nhds_unique (diffuseTiltedLowSun_tendsto_flat dhc kb aln h) ht)
 
 @[eemt_bridge] theorem diffuseTiltedShadow_real' (dhc γ : ℝ) :
     diffuseTiltedShadow dhc γ = dhc * (skyViewFraction γ + diffuseSlopeFn γ * 0.252271) := rfl
@@ -535,9 +557,12 @@ theorem nbSlopeFactor_frame (h β a an : ℝ) :
     nbSlopeFactor h β a (an - π) = nbSlopeFactor h β (a + π) an := by
   rw [nbSlopeFactor_real', nbSlopeFactor_real', show an - π - a = an - (a + π) by ring]
 
-/-- Divergence (SDR-026 A): the notebook (`02_solar_topography.ipynb` cell 8) computes the
-factor for the aspect rotated by `π`. -/
-@[eemt_divergence] theorem legacy_nbSlopeFactor_eq_rotated (h β a an : ℝ) :
+/-- SDR-026 A, by definition: the notebook (`02_solar_topography.ipynb` cell 8) computes the
+factor for the aspect rotated by `π`. `Legacy.nbSlopeFactor h β a an` is defined as
+`nbSlopeFactor h β a (an - π)`, so this is `nbSlopeFactor_frame` after unfolding: a bridge, not a
+separately counted divergence (the frame fact is counted once, as the X property; the counted
+divergence is `legacy_nbSlopeFactor_witness`). -/
+@[eemt_bridge] theorem legacy_nbSlopeFactor_eq_rotated (h β a an : ℝ) :
     Legacy.nbSlopeFactor h β a an = nbSlopeFactor h β (a + π) an := by
   show nbSlopeFactor h β a (an - π) = _
   exact nbSlopeFactor_frame h β a an
@@ -598,9 +623,10 @@ theorem defaultLinke_mem : (1 : ℝ) ≤ defaultLinke ∧ (defaultLinke : ℝ) �
   show (1 : ℝ) ≤ 1.9 ∧ (1.9 : ℝ) ≤ 8
   constructor <;> norm_num
 
-/-- Divergence (SDR-069 A): the legacy default 3.0 (`rsun/rsun-core/src/types.rs:16` on master, the pipelines)
-is not the canonical 1.9. -/
-@[eemt_divergence] theorem legacy_defaultLinke_ne : (Legacy.defaultLinke : ℝ) ≠ defaultLinke := by
+/-- SDR-069 A, a literal record: the legacy default 3.0 (`rsun/rsun-core/src/types.rs:16` on
+master, the pipelines) is not the canonical 1.9. It holds by the literals alone, so it is a bridge
+(unfolding of the two constants), not a counted divergence. -/
+@[eemt_bridge] theorem legacy_defaultLinke_ne : (Legacy.defaultLinke : ℝ) ≠ defaultLinke := by
   show (3.0 : ℝ) ≠ 1.9
   norm_num
 

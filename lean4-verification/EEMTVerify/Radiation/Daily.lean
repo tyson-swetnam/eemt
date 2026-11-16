@@ -203,9 +203,11 @@ theorem sampleTimes_step15 {tsr tss : ℝ} (h0 : 0 ≤ tsr) (h1 : tsr ≤ 7.5) (
     stepHoursOfMinutes_real]
   ring
 
-/-- Divergence (SDR-017 A): the legacy pipelines hand r.sun the minutes value as hours; for the
-default 15 minutes that is a step 60 times too long (15 h instead of 0.25 h). -/
-@[eemt_divergence] theorem legacy_step_ratio (m : ℝ) :
+/-- SDR-017 A, by definition: the legacy pipelines hand r.sun the minutes value as hours
+(`Legacy.stepHoursAsPassed` is the identity), a step 60 times too long. True by unfolding and
+arithmetic, so a bridge, not a counted divergence; the counted consequence is
+`sampleTimes_step15` (step 15 h gives one sample, at 07:30) and the legacy vectors. -/
+@[eemt_bridge] theorem legacy_step_ratio (m : ℝ) :
     Legacy.stepHoursAsPassed m = 60 * stepHoursOfMinutes m := by
   show m = _
   rw [stepHoursOfMinutes_real]; ring

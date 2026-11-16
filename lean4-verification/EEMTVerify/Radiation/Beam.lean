@@ -23,15 +23,19 @@ open Real Filter Topology
       0.061359 * (0.1594 + h * (1.123 + 0.065656 * h)) / (1 + h * (28.9344 + 277.3971 * h)) := by
   rw [refractionCorrection_real']; norm_num
 
-/-- W: the denominator `1 + 28.9344 h + 277.3971 h²` is positive for every real `h` (negative
-discriminant). -/
-theorem refraction_denom_pos (h : ℝ) : 0 < 1 + h * (28.9344 + 277.3971 * h) := by
+/-- The denominator `1 + 28.9344 h + 277.3971 h²` is positive for every real `h` (negative
+discriminant). A polynomial fact that does not mention the kernel: a helper of
+`refractionCorrection_mul_denom`. -/
+@[eemt_helper] theorem refraction_denom_pos (h : ℝ) : 0 < 1 + h * (28.9344 + 277.3971 * h) := by
   nlinarith [sq_nonneg (h + 28.9344 / (2 * 277.3971))]
 
-/-- W: the kernel is a true quotient for every real `h`. -/
+/-- W: the kernel is a true quotient for every real `h`: its denominator is positive and the
+kernel times the denominator is the numerator. -/
 theorem refractionCorrection_mul_denom (h : ℝ) :
-    refractionCorrection h * (1 + h * (28.9344 + 277.3971 * h)) =
-      0.061359 * (0.1594 + h * (1.123 + 0.065656 * h)) := by
+    0 < 1 + h * (28.9344 + 277.3971 * h) ∧
+      refractionCorrection h * (1 + h * (28.9344 + 277.3971 * h)) =
+        0.061359 * (0.1594 + h * (1.123 + 0.065656 * h)) := by
+  refine ⟨refraction_denom_pos h, ?_⟩
   rw [refractionCorrection_real, div_mul_cancel₀ _ (refraction_denom_pos h).ne']
 
 /-- B: for `h ≥ 0`, `0 < Δ(h) ≤ Δ(0) = 0.0097806246`. -/
@@ -255,12 +259,20 @@ theorem opticalAirMass_strictAnti_z {h : ℝ} (h0 : 0 ≤ h) (h1 : h ≤ π / 2)
     nlinarith [mul_nonneg (mul_nonneg hm hm) (sub_nonneg.2 h20), sq_nonneg (m - 15.41)]
   nlinarith [mul_nonneg hm hg]
 
-/-- W: on `[0, 20]` the polynomial denominator is at least 6.6296; for `m ≥ 0` the linear one is
-positive. -/
+/-- W: each branch of the kernel is a true reciprocal of its denominator: on `[0, 20]`
+`δ_R(m) · D_low(m) = 1` (with `D_low ≥ 6.6296`, `rayleigh_poly_ge`), and for `m > 20`
+`δ_R(m) · (10.4 + 0.718 m) = 1`. -/
 theorem rayleigh_wd {m : ℝ} (hm : 0 ≤ m) :
-    (m ≤ 20 → 6.6296 ≤ 6.6296 + m * (1.7513 + m * (-0.1202 + m * (0.0065 - m * 0.00013)))) ∧
-      0 < 10.4 + 0.718 * m :=
-  ⟨rayleigh_poly_ge hm, by linarith⟩
+    (m ≤ 20 → rayleigh m * (6.6296 + m * (1.7513 + m * (-0.1202 + m * (0.0065 - m * 0.00013)))) = 1) ∧
+      (20 < m → rayleigh m * (10.4 + 0.718 * m) = 1) := by
+  refine ⟨fun h20 => ?_, fun h20 => ?_⟩
+  · have hp := rayleigh_poly_ge hm h20
+    have hne : 6.6296 + m * (1.7513 + m * (-0.1202 + m * (0.0065 - m * 0.00013))) ≠ 0 := by
+      linarith
+    rw [rayleigh_real, ite_eq_left h20, one_div, inv_mul_cancel₀ hne]
+  · have hn : ¬ m ≤ 20 := not_le.2 h20
+    have hne : 10.4 + 0.718 * m ≠ 0 := by linarith
+    rw [rayleigh_real, ite_eq_right hn, one_div, inv_mul_cancel₀ hne]
 
 /-- B: for `m ≥ 0`, `0 < δ_R(m) ≤ 1/6.6296`. -/
 theorem rayleigh_bounds {m : ℝ} (hm : 0 ≤ m) : 0 < rayleigh m ∧ rayleigh m ≤ 1 / 6.6296 := by

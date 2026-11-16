@@ -54,8 +54,9 @@ theorem airMassDenom_hasDerivAt {u : ℝ} (hu : 0 < u * (180 / π) + 6.07995) :
   rw [Real.sin_pi_div_two_sub] at h
   nlinarith [mul_le_mul hx1 hx1 hx0.le zero_le_one, sq_nonneg (π / 2 - u)]
 
-/-- `g' > 0` on `(0, 1.5702)`. -/
-theorem airMassDenom_deriv_pos {u : ℝ} (h0 : 0 < u) (h1 : u < 1.5702) :
+/-- `g' > 0` on `(0, 1.5702)`, stated on the expanded derivative (no project definition): a
+helper of `airMassDenom_strictMonoOn`. -/
+@[eemt_helper] theorem airMassDenom_deriv_pos {u : ℝ} (h0 : 0 < u) (h1 : u < 1.5702) :
     0 < Real.cos u + 0.50572 * (180 / π * (-1.6364) * (u * (180 / π) + 6.07995) ^ ((-1.6364 : ℝ) - 1)) := by
   have hlo := Real.pi_gt_d6
   have hhi := Real.pi_lt_d6
