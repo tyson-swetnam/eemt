@@ -12437,7 +12437,7 @@
     },
     "status": "ported",
     "theorems": [
-     "EEMT.energyTotal_not_eemt"
+     "EEMT.energyTotal_eemt_iff"
     ],
     "unit_bridges": [
      "EEMT.energyTotal_units"
@@ -12457,9 +12457,10 @@
     },
     {
      "kind": "L",
-     "lean": "EEMT.energyTotal_not_eemt",
+     "lean": "EEMT.energyTotal_eemt_iff",
+     "reason": "'No identity links Eq. 1 to EEMT' quantifies over all identities and is not a Lean statement. Restated for the one identity the docs planned, for all real values of every term: E_Total - E_ET - E_ELEV - E_GEO - sum E_i = E_ePPT + E_BIO (EEMT) iff E_PPT = E_ePPT, and E_Total - E_ET = E_Subsurface (Eq. 2) iff E_PPT = E_ePPT; the 10/4/3 witness is an instance (13 != 7). The former declaration EEMT.energyTotal_not_eemt evaluated two literal sums (13 and 7) and did not mention EEMT or quantify over anything (B3b review, 2026-11-15); it is removed.",
      "statement": "No identity links Eq. 1 to EEMT (Eq. 3) without the extra hypothesis E_PPT = E_ePPT, which the source contradicts (Eq. 1 uses the heat of all precipitation, Eq. 2-4 the effective part). Witness: E_PPT = 10, E_ePPT = 4, E_BIO = 3 W m-2 gives E_PPT + E_BIO = 13 != EEMT = 7. The former planned identity 'E_Total - E_ET - E_ELEV - E_GEO - sum E_i = E_PPT + E_BIO = EEMT' is withdrawn; the true rearrangement is stated on Eq. 2 (npp_eemt.energy_subsurface). Tier 2: no theorem planned for this row.",
-     "status": "proved"
+     "status": "restated"
     }
    ],
    "related_decisions": [

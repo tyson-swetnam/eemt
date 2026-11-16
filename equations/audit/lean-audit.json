@@ -1655,7 +1655,7 @@
    "kind": "def",
    "axioms": []},
   {"status": "ok",
-   "name": "EEMT.energyTotal_not_eemt",
+   "name": "EEMT.energyTotal_eemt_iff",
    "module": "EEMTVerify.NppEemt.Energy",
    "kind": "theorem",
    "axioms": ["propext", "Classical.choice", "Quot.sound"]},

@@ -35,13 +35,6 @@ noncomputable def wq (x : ℝ) : Qty Dim.energyFlux := Qty.of x wPerM2
     (wq a + wq b + wq c + wq d + wq e + wq f).valIn wPerM2 = energyTotal a b c d e f := by
   simp only [valIn_wPerM2, Qty.add_si, wq_si, energyTotal_real]
 
-/-- L: no identity links Eq. 1 to EEMT without `E_PPT = E_ePPT`. Witness `E_PPT = 10`,
-`E_ePPT = 4`, `E_BIO = 3` W m⁻² (other terms 0): Eq. 1 gives 13, EEMT (Eq. 2-3) gives 7. -/
-theorem energyTotal_not_eemt :
-    energyTotal (0 : ℝ) 10 3 0 0 0 = 13 ∧ energySubsurface (4 : ℝ) 3 0 0 0 = 7 := by
-  refine ⟨by rw [energyTotal_real]; norm_num, ?_⟩
-  show (4 : ℝ) + 3 + 0 + 0 + 0 = 7; norm_num
-
 /-! ## `npp_eemt.energy_subsurface` -/
 
 @[eemt_bridge] theorem energySubsurface_real' (a b c d e : ℝ) :
@@ -64,6 +57,20 @@ theorem energyTotal_not_eemt :
 theorem energySubsurface_ge {c d e : ℝ} (a b : ℝ) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e) :
     a + b ≤ energySubsurface a b c d e := by
   rw [energySubsurface_real]; linarith
+
+/-- `npp_eemt.energy_total` L (restated; placed after the Eq. 2 bridges it uses): the planned
+identity linking Eq. 1 to EEMT holds exactly when `E_PPT` (heat of all precipitation, Eq. 1) equals `E_ePPT` (effective precipitation, Eq. 2-3), for all
+values of every term. First conjunct: `E_Total - E_ET - E_ELEV - E_GEO - Σ E_i = E_ePPT + E_BIO`
+(EEMT) iff `E_PPT = E_ePPT`. Second: `E_Total - E_ET = E_Subsurface` (Eq. 2) iff
+`E_PPT = E_ePPT`. So with `E_PPT = 10`, `E_ePPT = 4`, `E_BIO = 3` W m⁻² (other terms 0) the left
+side is 13 and EEMT is 7. -/
+theorem energyTotal_eemt_iff (et ePpt' eePpt eBio' eElev eGeo' eI : ℝ) :
+    (energyTotal et ePpt' eBio' eElev eGeo' eI - et - eElev - eGeo' - eI = eePpt + eBio' ↔
+        ePpt' = eePpt) ∧
+      (energyTotal et ePpt' eBio' eElev eGeo' eI - et =
+          energySubsurface eePpt eBio' eElev eGeo' eI ↔ ePpt' = eePpt) := by
+  rw [energyTotal_real, energySubsurface_real]
+  constructor <;> constructor <;> intro h <;> linarith
 
 /-! ## `npp_eemt.energy_lambda_2011` -/
 
