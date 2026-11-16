@@ -218,6 +218,16 @@ open Real
     hargreavesSamani Tm Tx Tn Ra = 23 / 10000 * (Tm + 178 / 10) * Real.sqrt (Tx - Tn) * Ra := by
   rw [hargreavesSamani_real']; norm_num
 
+@[eemt_bridge] theorem petTopoPeriod_real' (n S a Tx Tn ea r T D g rho v ra : ℝ) :
+    petTopoPeriod n S a Tx Tn ea r T D g rho v ra =
+      petPenman T D g (1.0e6 * netRadiation S a (0.0 - n * netLongwaveFao Tx Tn ea r)) rho v
+        (86400.0 * n) ra := rfl
+@[eemt_bridge] theorem petTopoPeriod_real (n S a Tx Tn ea r T D g rho v ra : ℝ) :
+    petTopoPeriod n S a Tx Tn ea r T D g rho v ra =
+      petPenman T D g (1000000 * netRadiation S a (-(n * netLongwaveFao Tx Tn ea r))) rho v
+        (86400 * n) ra := by
+  rw [petTopoPeriod_real']; norm_num
+
 /-! ## Documented forms used as row kernels -/
 
 @[eemt_bridge] theorem Legacy.Docs.surfaceResistanceLai_real' (lai : ℝ) :

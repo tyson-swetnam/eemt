@@ -117,6 +117,16 @@ theorem penmanCombination_eq_oneFraction (D g R rho v tau ra : ℝ) :
   congr 1
   rw [div_div]; ring
 
+/-- W: for `Δ + γ ≠ 0` the outer division is a true division: the kernel times `λ (Δ + γ)` is the
+numerator `Δ (R_n - G) + ρ_a c_p (e_s - e_a) τ / r_a` (the inner `/ r_a` needs `r_a > 0` on the row
+domain; over ℝ the identity holds without it). -/
+theorem penmanCombination_mul_denom {D g R rho v tau ra : ℝ} (h : D + g ≠ 0) :
+    penmanCombination D g R rho v tau ra * (2.45e6 * (D + g)) = D * R + rho * 1013 * v * tau / ra := by
+  rw [penmanCombination_eq_oneFraction, penmanCombinationOneFraction_real,
+    show (2.45e6 : ℝ) = 2450000 by norm_num]
+  have : (2450000 : ℝ) * (D + g) ≠ 0 := mul_ne_zero (by norm_num) h
+  rw [div_mul_cancel₀ _ this]
+
 /-- B: non-negative on the row domain. -/
 theorem penmanCombination_nonneg {D g R rho v tau ra : ℝ} (hR : 0 ≤ R) (hv : 0 ≤ v)
     (hrho : 0 ≤ rho) (htau : 0 ≤ tau) (hD : 0 ≤ D) (hg : 0 < g) (hra : 0 < ra) :

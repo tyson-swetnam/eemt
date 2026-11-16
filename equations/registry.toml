@@ -12922,6 +12922,7 @@ property = [
   { kind = 'B', statement = 'for z_m > z_0 > 0 and U_z >= 0: 0 < r_a <= 4.72 * (log (z_m/z_0))^2', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_bounds' },
   { kind = 'M', statement = 'strictly decreasing in U_z on U_z >= 0 when z_m > z_0 > 0; strictly increasing in z_m on z_m > z_0', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_strictAntiOn_U', lean_also = ['EEMT.aeroResistanceOpenWater_strictMonoOn_zm'] },
   { kind = 'L', statement = 'r_a at U_z = 0 equals 4.72 * (log (z_m/z_0))^2', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_calm' },
+  { kind = 'U', statement = 'Qty bridge: 4.72 [s m-1] (ln(z_m/z_0))^2 / (1 + 0.536 [s m-1] U_z [m s-1]) read in s m-1 is the kernel, with z_m, z_0 in any one length unit (the log takes their dimensionless ratio)', status = 'proved', lean = 'EEMT.Pet.U.aeroResistanceOpenWater_units' },
   { kind = 'X', statement = 'Legacy.Reemt.ra = 4.72 * (log (z_m/z_0) * 2)/(1 + 0.536 U) and, for z_m > z_0 > 0, aeroResistanceOpenWater = (log (z_m/z_0) / 2) * Legacy.Reemt.ra (exact; the factor is 3.643 at the coded parameters)', status = 'proved', lean = 'EEMT.legacy_reemt_ra_divergence', lean_also = ['EEMT.aeroResistance_published_values'] },
   { kind = 'X', statement = 'Legacy.Smoke.ra, Legacy.Seaz.ra and Legacy.Pinaleno.ra equal the kernel at (2, 0.00137, 5) (rfl)', status = 'proved', lean = 'EEMT.legacy_python_ra_eq' },
 ]
@@ -12948,7 +12949,9 @@ theorems = [
   'EEMT.aeroResistance_published_values',
   'EEMT.legacy_python_ra_eq',
 ]
-unit_bridges = []
+unit_bridges = [
+  'EEMT.Pet.U.aeroResistanceOpenWater_units',
+]
 existing = []
 legacy_refvec = [
   { kernel = 'EEMT.Legacy.Reemt.ra', inputs = ['z_m_m', 'z_0_m', 'U_z_m_s'], outputs = ['r_a_s_m'], domain = { z_m_m = [1.0, 20.0], z_0_m = [0.0001, 0.5], U_z_m_s = [0.0, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'reemt.sh:169, logarithm doubled (SDR-008b); one log.' },
@@ -13085,6 +13088,7 @@ property = [
   { kind = 'B', statement = '0 <= alpha <= 1 and 0 <= S imply 0 <= netShortwave S alpha <= S', status = 'proved', lean = 'EEMT.netShortwave_bounds' },
   { kind = 'M', statement = 'decreasing in alpha (S >= 0); increasing in S (alpha <= 1)', status = 'proved', lean = 'EEMT.netShortwave_antitone_albedo', lean_also = ['EEMT.netShortwave_monotone_S'] },
   { kind = 'L', statement = 'netShortwave S 0 = S (the legacy proxy)', status = 'proved', lean = 'EEMT.netShortwave_zero_albedo' },
+  { kind = 'U', statement = 'Qty bridge: (1 - alpha) S on S : Qty(M T-2) read in any one unit of energy per area (MJ m-2 per period in the pipeline) is the kernel', status = 'proved', lean = 'EEMT.Pet.U.netShortwave_units' },
 ]
 origin = 'pet.final.registry.toml'
 [equation.source]
@@ -13105,7 +13109,9 @@ theorems = [
   'EEMT.netShortwave_monotone_S',
   'EEMT.netShortwave_zero_albedo',
 ]
-unit_bridges = []
+unit_bridges = [
+  'EEMT.Pet.U.netShortwave_units',
+]
 existing = []
 [equation.lean.refvec]
 inputs = ['S_MJ_m2', 'albedo']
@@ -13157,6 +13163,7 @@ property = [
   { kind = 'B', statement = '0 <= e_a < (0.34/0.14)^2 and 0.35/1.35 < R_s/R_so <= 1 and T > 0 K imply R_nl > 0', status = 'proved', lean = 'EEMT.netLongwaveFao_pos' },
   { kind = 'M', statement = 'strictly decreasing in e_a on [0, (0.34/0.14)^2) and strictly increasing in R_s/R_so, for fixed positive temperatures', status = 'restated', lean = 'EEMT.netLongwaveFao_strictAntiOn_ea', lean_also = ['EEMT.netLongwaveFao_strictMono_ratio'], reason = 'The e_a clause needs a positive cloud factor, R_s/R_so > 0.35/1.35 (= 0.2593), which the row domain (R_s/R_so >= 0.25) does not guarantee: below 0.2593 R_nl is negative and increasing in e_a. The R_s/R_so clause holds only up to the FAO-56 limit 1, above which the kernel is constant. Proved: strictly decreasing in e_a on all of e_a >= 0 when R_s/R_so > 0.35/1.35; strictly increasing in R_s/R_so on R_s/R_so <= 1 and non-decreasing everywhere when e_a < (0.34/0.14)^2 (temperatures positive).' },
   { kind = 'L', statement = 'R_s/R_so = 1 gives the factor 1.35 - 0.35 = 1, and so does every R_s/R_so >= 1 (the FAO-56 limit)', status = 'proved', lean = 'EEMT.netLongwaveFao_clear_sky' },
+  { kind = 'U', statement = 'Qty bridge: sigma [MJ m-2 day-1 K-4] (T_max^4 + T_min^4)/2 [K4] times the dimensionless humidity (e_a read in kPa) and cloud factors, read in MJ m-2 day-1, is the kernel; times n days it is n * R_nl in MJ m-2 (a period total)', status = 'proved', lean = 'EEMT.Pet.U.netLongwaveFao_units' },
 ]
 origin = 'pet.final.registry.toml'
 [equation.source]
@@ -13178,7 +13185,9 @@ theorems = [
   'EEMT.netLongwaveFao_strictMono_ratio',
   'EEMT.netLongwaveFao_clear_sky',
 ]
-unit_bridges = []
+unit_bridges = [
+  'EEMT.Pet.U.netLongwaveFao_units',
+]
 existing = []
 [equation.lean.refvec]
 inputs = ['T_max_K', 'T_min_K', 'e_a_kPa', 'Rs_Rso']
@@ -13255,6 +13264,7 @@ property = [
   { kind = 'B', statement = '0 <= netRadiation S alpha L for all inputs; and netRadiation S alpha L <= S when 0 <= alpha <= 1, L <= 0, 0 <= S', status = 'proved', lean = 'EEMT.netRadiation_nonneg', lean_also = ['EEMT.netRadiation_le'] },
   { kind = 'M', statement = 'monotone non-decreasing in S (alpha <= 1) and in L; non-increasing in alpha (S >= 0)', status = 'proved', lean = 'EEMT.netRadiation_mono', lean_also = ['EEMT.netRadiation_antitone_albedo'] },
   { kind = 'L', statement = 'netRadiation S 0 0 = S for S >= 0 (the legacy proxy)', status = 'proved', lean = 'EEMT.netRadiation_legacy_proxy' },
+  { kind = 'U', statement = 'Qty bridge: max(0, (1 - alpha) S + L_n) with S, L_n : Qty(M T-2) (totals per area of one period, MJ m-2 per period in the pipeline) read in the same unit is the kernel, for any unit of energy per area; a daily R_nl must first be multiplied by the days (pet.pet_topo_period)', status = 'proved', lean = 'EEMT.Pet.U.netRadiation_units' },
   { kind = 'X', statement = 'clamp witness: S = 1, alpha = 0.2, L = -2 gives 0, while the unclamped FAO-56 Eq. 40 value is -1.2', status = 'proved', lean = 'EEMT.netRadiation_clamp_witness' },
   { kind = 'X', statement = 'SDR-008h S divergence: the legacy R_n = S_topo (reemt.sh:180-181 and the Python copies) is strictly larger than the approved R_n whenever S > 0, alpha >= 0, L_n <= 0 and alpha > 0 or L_n < 0.', status = 'proved', lean = 'EEMT.netRadiation_lt_legacy_proxy' },
 ]
@@ -13280,7 +13290,9 @@ theorems = [
   'EEMT.netRadiation_clamp_witness',
   'EEMT.netRadiation_lt_legacy_proxy',
 ]
-unit_bridges = []
+unit_bridges = [
+  'EEMT.Pet.U.netRadiation_units',
+]
 existing = []
 [equation.lean.refvec]
 inputs = ['S_MJ_m2', 'albedo', 'L_n_MJ_m2']
@@ -13649,6 +13661,8 @@ legacy = [
 ]
 notes = "The legacy line follows the supplement's Eq. 2 term by term (same Delta fit, same r_a, c_p 1013, lambda 2.45e6, no tau) with the defects of SDR-008a-i added. Legacy Python copies evaluate to about 1e-4 to 8e-4 mm per month because g_psy is 1.5e6 times too large. reemt.sh as written (hypothetical: the script stops at g.mremove, line 98, on GRASS 8 per S1) stays small and positive (2.5e-4 to 2.6e-4 mm) up to T_min = 1.0 degC at the P1 inputs, turns negative between 1.2 and 1.3 degC (-159 mm at 2.0, -5.4e121 at 18); then the Budyko line is NULL (negative base, lib/calc/xpow.c:78-79). The Pinaleno script does not compute it and uses 1 mm/day."
 property = [
+  { kind = 'W', statement = 'Delta + gamma != 0: penmanCombination * (lambda (Delta + gamma)) = Delta (R_n - G) + rho_a c_p VPD tau / r_a (the outer division is a true division; r_a > 0 on the row domain)', status = 'proved', lean = 'EEMT.penmanCombination_mul_denom' },
+  { kind = 'U', statement = 'MJ to J and day to s into this kernel: R_n in MJ m-2 per period enters as 1e6 R_n J m-2 and tau = 86400 n s; proved as the unit bridge of the composed row pet.pet_topo_period (no conversion literal in its quantity-level form)', status = 'proved', lean = 'EEMT.Pet.U.petTopoPeriod_units' },
   { kind = 'E', statement = 'sum-of-terms form equals the single-fraction form (Delta (R_n - G) + rho c_p VPD tau / r_a)/(lambda (Delta + gamma)) when r_a, lambda, Delta + gamma are non-zero', status = 'proved', lean = 'EEMT.penmanCombination_eq_oneFraction' },
   { kind = 'B', statement = 'R_n - G >= 0, VPD >= 0, rho_a >= 0, tau >= 0, Delta >= 0, gamma > 0, r_a > 0 imply penmanCombination >= 0', status = 'proved', lean = 'EEMT.penmanCombination_nonneg', lean_also = ['EEMT.petPenman_nonneg'] },
   { kind = 'L', statement = 'VPD = 0 gives equilibriumEvaporation; and penmanMonteith with r_s = 0 equals this form (per unit time)', status = 'proved', lean = 'EEMT.penmanCombination_vpd_zero', lean_also = ['EEMT.penmanCombination_eq_penmanMonteith_rs0'] },
@@ -13674,6 +13688,7 @@ bridges = [
 ]
 theorems = [
   'EEMT.penmanCombination_eq_oneFraction',
+  'EEMT.penmanCombination_mul_denom',
   'EEMT.penmanCombination_nonneg',
   'EEMT.petPenman_nonneg',
   'EEMT.penmanCombination_vpd_zero',
@@ -13724,6 +13739,120 @@ symbol = 'E_a'
 role = 'input'
 unit = 'kg m-2 per period'
 dimension = 'M L-2'
+[[equation.term]]
+symbol = 'PET_topo'
+role = 'output'
+unit = 'kg m-2 per period (= mm)'
+dimension = 'M L-2'
+
+[[equation]]
+id = 'pet.pet_topo_period'
+family = 'pet'
+tier = 1
+claim = 'model'
+name = 'PET_topo over one period, composed from the net radiation and Penman rows (SDR-008h to SDR-008 handoff)'
+latex = 'PET_{topo} = \mathrm{petPenman}\Big(T,\ \Delta,\ \gamma,\ 10^{6}\,\max\big(0,\ (1-\alpha) S_{topo} - n\, R_{nl}\big),\ \rho_a,\ e_s - e_a,\ 86400\, n,\ r_a\Big)'
+domain = 'n days in the period [1, 31]; S_topo in MJ m-2 per period (r.sun monthly sum); alpha in [0, 1]; R_nl from pet.net_longwave_fao56 in MJ m-2 day-1 (T in K, e_a in kPa, R_s/R_so limited to <= 1 inside Eq. 39); T the period mean in degC (SDR-068 freezing rule); Delta, gamma in kPa K-1; rho_a in kg m-3; e_s - e_a in kPa; r_a in s m-1; G = 0 (SDR-051 S); result kg m-2 (= mm) per period'
+decision = 'SDR-008'
+related_decisions = [
+  'SDR-008h',
+  'SDR-008f',
+  'SDR-051',
+  'SDR-068',
+]
+inventory = []
+legacy = [
+  'eemt/eemt/reemt.sh:180-181',
+]
+notes = "Added in review B3b (item 4): the handoff from pet.net_radiation (MJ m-2 per period, with the daily FAO-56 Eq. 39 rate times n days) to pet.penman_combination (R_n - G in J m-2, tau in s) is where a missing x n (rate used as a total) or x 1e6 (MJ used as J) would go unnoticed between two separately correct rows. The kernel writes both conversions once; its unit bridge EEMT.Pet.U.petTopoPeriod_units states that, read in days, MJ m-2, K, kPa, kPa K-1, kg m-3 and s m-1, the quantity-level form (which has no conversion literal at all: Qty.of _ mjPerM2 meets J m-2, tau is the same n days) is the kernel, and a #guard_msgs test shows a per-day longwave rate does not elaborate as a total. Legacy reemt.sh:180-181 uses R_n = S_topo (Wh m-2 x 3600, no albedo, no longwave, no clamp): see pet.net_radiation X."
+property = [
+  { kind = 'U', statement = 'Qty bridge: petTopoPeriodQ on n : Qty(T) days, S : Qty(M T-2) in MJ m-2, R_nl : Qty(M T-3) per day (FAO-56 Eq. 39), multiplied by n to a total, with tau = n, read in kg m-2 equals petTopoPeriod; so the literals 1e6 (MJ to J) and 86400 (day to s) and the n * R_nl term are the unit conversions. A per-day rate in place of the total is rejected at elaboration (#guard_msgs) and by the dimension lemma', status = 'proved', lean = 'EEMT.Pet.U.petTopoPeriod_units', lean_also = ['EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ'] },
+  { kind = 'B', statement = 'n >= 0, rho_a >= 0, VPD >= 0, Delta >= 0, gamma > 0, r_a > 0 imply petTopoPeriod >= 0 for every temperature and radiation input (the R_n clamp keeps the radiation term non-negative)', status = 'proved', lean = 'EEMT.Pet.U.petTopoPeriod_nonneg' },
+]
+origin = 'pet: review B3b item 4 (2026-11-15)'
+[equation.source]
+key = 'VZJ2015Supp'
+locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eqs. 1-2: R_n = S_topo (1 - alpha) + L_n with S [MJ m-2 month-1] from r.sun, L_n from air temperature following Allen et al. (1998), G = 0, R_n set to 0 where negative; Eq. 2 Penman form with r_s = 0 (unit handling per SDR-008, SDR-008f)"
+verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Units'
+kernel = 'EEMT.petTopoPeriod'
+bridges = [
+  "EEMT.petTopoPeriod_real'",
+  'EEMT.petTopoPeriod_real',
+]
+theorems = [
+  'EEMT.Pet.U.petTopoPeriod_nonneg',
+  'EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ',
+]
+unit_bridges = [
+  'EEMT.Pet.U.petTopoPeriod_units',
+]
+existing = []
+[equation.lean.refvec]
+inputs = ['n_days', 'S_MJ_m2', 'albedo', 'T_max_K', 'T_min_K', 'e_a_kPa', 'Rs_Rso', 'T_mean_degC', 'Delta_kPa_K', 'gamma_kPa_K', 'rho_a_kg_m3', 'vpd_kPa', 'r_a_s_m']
+outputs = ['pet_kg_m2']
+domain = { n_days = [1.0, 31.0], S_MJ_m2 = [0.0, 1500.0], albedo = [0.0, 1.0], T_max_K = [233.15, 333.15], T_min_K = [233.15, 333.15], e_a_kPa = [0.0, 6.0], Rs_Rso = [0.25, 1.5], T_mean_degC = [-60.0, 60.0], Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], r_a_s_m = [1.0, 1000.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain with one sqrt (Eq. 39): rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'), abs 1e-12 in the output unit. Not fitted to any observed result."
+[equation.code]
+python = { symbol = 'eemt_core.equations:pet_topo_period', status = 'pending' }
+rust = { status = 'n/a', reason = 'not-in-rsun' }
+grass = { status = 'n/a', reason = 'replaced-by-python-core' }
+[equation.docs]
+status = 'pending'
+locations = []
+[[equation.term]]
+symbol = 'n'
+role = 'input'
+unit = 'day'
+dimension = 'T'
+[[equation.term]]
+symbol = 'S_topo'
+role = 'input'
+unit = 'MJ m-2 per period'
+dimension = 'M T-2'
+[[equation.term]]
+symbol = 'alpha'
+role = 'input'
+unit = '1'
+dimension = '1'
+[[equation.term]]
+symbol = 'R_nl'
+role = 'input'
+unit = 'MJ m-2 day-1'
+dimension = 'M T-3'
+[[equation.term]]
+symbol = 'T'
+role = 'input'
+unit = 'degC'
+dimension = 'Th (affine)'
+[[equation.term]]
+symbol = 'Delta'
+role = 'input'
+unit = 'kPa K-1'
+dimension = 'M L-1 T-2 Th-1'
+[[equation.term]]
+symbol = 'gamma'
+role = 'input'
+unit = 'kPa K-1'
+dimension = 'M L-1 T-2 Th-1'
+[[equation.term]]
+symbol = 'rho_a'
+role = 'input'
+unit = 'kg m-3'
+dimension = 'M L-3'
+[[equation.term]]
+symbol = 'e_s - e_a'
+role = 'input'
+unit = 'kPa'
+dimension = 'M L-1 T-2'
+[[equation.term]]
+symbol = 'r_a'
+role = 'input'
+unit = 's m-1'
+dimension = 'L-1 T'
 [[equation.term]]
 symbol = 'PET_topo'
 role = 'output'

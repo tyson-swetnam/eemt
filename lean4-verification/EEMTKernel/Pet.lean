@@ -164,6 +164,22 @@ def penmanCombinationOneFraction (Delta gamma RnG rhoA vpd tau ra : α) : α :=
 def petPenman (T Delta gamma RnG rhoA vpd tau ra : α) : α :=
   if T ≤ 0.0 then 0.0 else penmanCombination Delta gamma RnG rhoA vpd tau ra
 
+/-- `pet.pet_topo_period` (SDR-008 A with SDR-008h S, SDR-051 S, SDR-068 A): the approved PET_topo
+of one period of `n` days from the per-period inputs, composed from the row kernels so that the
+two unit conversions between them are written once:
+
+* `R_n = netRadiation S α (-(n · R_nl))`, MJ m⁻² per period: `S` (r.sun, MJ m⁻² per period) and
+  the FAO-56 Eq. 39 net longwave `R_nl`, a daily rate (MJ m⁻² day⁻¹), times the `n` days;
+* `R_n - G = 1e6 · R_n` J m⁻² (MJ → J, `G = 0`), and `τ = 86400 · n` s;
+* `petPenman T Δ γ (R_n - G) ρ_a (e_s - e_a) τ r_a`, kg m⁻² (= mm) per period.
+
+Temperatures for Eq. 39 in K, `T` the period mean in °C (freezing rule), `e_a` and the deficit in
+kPa, `Δ`, `γ` in kPa K⁻¹, `ρ_a` in kg m⁻³, `r_a` in s m⁻¹. -/
+def petTopoPeriod (n S alpha TmaxK TminK ea ratio T Delta gamma rhoA vpd ra : α) : α :=
+  petPenman T Delta gamma
+    (1.0e6 * netRadiation S alpha (0.0 - n * netLongwaveFao TmaxK TminK ea ratio))
+    rhoA vpd (86400.0 * n) ra
+
 /-- `pet.penman_open_water_shuttleworth` (reference; SDR-008 option B, not adopted): Penman 1948
 with the Shuttleworth (1993) wind function,
 `Δ/(Δ+γ) R + γ/(Δ+γ) 6.43 (1 + 0.536 U₂) D / λ`, `λ = 2.45` MJ kg⁻¹; `R` as evaporation

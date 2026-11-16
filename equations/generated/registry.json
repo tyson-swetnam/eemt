@@ -13542,7 +13542,9 @@
      "EEMT.aeroResistance_published_values",
      "EEMT.legacy_python_ra_eq"
     ],
-    "unit_bridges": []
+    "unit_bridges": [
+     "EEMT.Pet.U.aeroResistanceOpenWater_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:169",
@@ -13580,6 +13582,12 @@
      "kind": "L",
      "lean": "EEMT.aeroResistanceOpenWater_calm",
      "statement": "r_a at U_z = 0 equals 4.72 * (log (z_m/z_0))^2",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Pet.U.aeroResistanceOpenWater_units",
+     "statement": "Qty bridge: 4.72 [s m-1] (ln(z_m/z_0))^2 / (1 + 0.536 [s m-1] U_z [m s-1]) read in s m-1 is the kernel, with z_m, z_0 in any one length unit (the log takes their dimensionless ratio)",
      "status": "proved"
     },
     {
@@ -15543,7 +15551,9 @@
      "EEMT.netLongwaveFao_strictMono_ratio",
      "EEMT.netLongwaveFao_clear_sky"
     ],
-    "unit_bridges": []
+    "unit_bridges": [
+     "EEMT.Pet.U.netLongwaveFao_units"
+    ]
    },
    "legacy": [],
    "name": "Net outgoing longwave radiation (FAO-56 Eq. 39)",
@@ -15577,6 +15587,12 @@
      "kind": "L",
      "lean": "EEMT.netLongwaveFao_clear_sky",
      "statement": "R_s/R_so = 1 gives the factor 1.35 - 0.35 = 1, and so does every R_s/R_so >= 1 (the FAO-56 limit)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Pet.U.netLongwaveFao_units",
+     "statement": "Qty bridge: sigma [MJ m-2 day-1 K-4] (T_max^4 + T_min^4)/2 [K4] times the dimensionless humidity (e_a read in kPa) and cloud factors, read in MJ m-2 day-1, is the kernel; times n days it is n * R_nl in MJ m-2 (a period total)",
      "status": "proved"
     }
    ],
@@ -15712,7 +15728,9 @@
      "EEMT.netRadiation_clamp_witness",
      "EEMT.netRadiation_lt_legacy_proxy"
     ],
-    "unit_bridges": []
+    "unit_bridges": [
+     "EEMT.Pet.U.netRadiation_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:180-181",
@@ -15746,6 +15764,12 @@
      "kind": "L",
      "lean": "EEMT.netRadiation_legacy_proxy",
      "statement": "netRadiation S 0 0 = S for S >= 0 (the legacy proxy)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Pet.U.netRadiation_units",
+     "statement": "Qty bridge: max(0, (1 - alpha) S + L_n) with S, L_n : Qty(M T-2) (totals per area of one period, MJ m-2 per period in the pipeline) read in the same unit is the kernel, for any unit of energy per area; a daily R_nl must first be multiplied by the days (pet.pet_topo_period)",
      "status": "proved"
     },
     {
@@ -15877,7 +15901,9 @@
      "EEMT.netShortwave_monotone_S",
      "EEMT.netShortwave_zero_albedo"
     ],
-    "unit_bridges": []
+    "unit_bridges": [
+     "EEMT.Pet.U.netShortwave_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:180",
@@ -15908,6 +15934,12 @@
      "kind": "L",
      "lean": "EEMT.netShortwave_zero_albedo",
      "statement": "netShortwave S 0 = S (the legacy proxy)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Pet.U.netShortwave_units",
+     "statement": "Qty bridge: (1 - alpha) S on S : Qty(M T-2) read in any one unit of energy per area (MJ m-2 per period in the pipeline) is the kernel",
      "status": "proved"
     }
    ],
@@ -16429,6 +16461,7 @@
     "status": "ported",
     "theorems": [
      "EEMT.penmanCombination_eq_oneFraction",
+     "EEMT.penmanCombination_mul_denom",
      "EEMT.penmanCombination_nonneg",
      "EEMT.petPenman_nonneg",
      "EEMT.penmanCombination_vpd_zero",
@@ -16461,6 +16494,18 @@
    },
    "origin": "pet.final.registry.toml",
    "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.penmanCombination_mul_denom",
+     "statement": "Delta + gamma != 0: penmanCombination * (lambda (Delta + gamma)) = Delta (R_n - G) + rho_a c_p VPD tau / r_a (the outer division is a true division; r_a > 0 on the row domain)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Pet.U.petTopoPeriod_units",
+     "statement": "MJ to J and day to s into this kernel: R_n in MJ m-2 per period enters as 1e6 R_n J m-2 and tau = 86400 n s; proved as the unit bridge of the composed row pet.pet_topo_period (no conversion literal in its quantity-level form)",
+     "status": "proved"
+    },
     {
      "kind": "E",
      "lean": "EEMT.penmanCombination_eq_oneFraction",
@@ -16982,6 +17027,232 @@
     }
    ],
    "tier": 2
+  },
+  {
+   "claim": "model",
+   "code": {
+    "grass": {
+     "reason": "replaced-by-python-core",
+     "status": "n/a"
+    },
+    "python": {
+     "status": "pending",
+     "symbol": "eemt_core.equations:pet_topo_period"
+    },
+    "rust": {
+     "reason": "not-in-rsun",
+     "status": "n/a"
+    }
+   },
+   "decision": "SDR-008",
+   "docs": {
+    "locations": [],
+    "status": "pending"
+   },
+   "domain": "n days in the period [1, 31]; S_topo in MJ m-2 per period (r.sun monthly sum); alpha in [0, 1]; R_nl from pet.net_longwave_fao56 in MJ m-2 day-1 (T in K, e_a in kPa, R_s/R_so limited to <= 1 inside Eq. 39); T the period mean in degC (SDR-068 freezing rule); Delta, gamma in kPa K-1; rho_a in kg m-3; e_s - e_a in kPa; r_a in s m-1; G = 0 (SDR-051 S); result kg m-2 (= mm) per period",
+   "family": "pet",
+   "id": "pet.pet_topo_period",
+   "inventory": [],
+   "latex": "PET_{topo} = \\mathrm{petPenman}\\Big(T,\\ \\Delta,\\ \\gamma,\\ 10^{6}\\,\\max\\big(0,\\ (1-\\alpha) S_{topo} - n\\, R_{nl}\\big),\\ \\rho_a,\\ e_s - e_a,\\ 86400\\, n,\\ r_a\\Big)",
+   "lean": {
+    "bridges": [
+     "EEMT.petTopoPeriod_real'",
+     "EEMT.petTopoPeriod_real"
+    ],
+    "existing": [],
+    "kernel": "EEMT.petTopoPeriod",
+    "module": "EEMTVerify.Pet.Units",
+    "refvec": {
+     "domain": {
+      "Delta_kPa_K": [
+       0.0,
+       1.0
+      ],
+      "Rs_Rso": [
+       0.25,
+       1.5
+      ],
+      "S_MJ_m2": [
+       0.0,
+       1500.0
+      ],
+      "T_max_K": [
+       233.15,
+       333.15
+      ],
+      "T_mean_degC": [
+       -60.0,
+       60.0
+      ],
+      "T_min_K": [
+       233.15,
+       333.15
+      ],
+      "albedo": [
+       0.0,
+       1.0
+      ],
+      "e_a_kPa": [
+       0.0,
+       6.0
+      ],
+      "gamma_kPa_K": [
+       0.03,
+       0.08
+      ],
+      "n_days": [
+       1.0,
+       31.0
+      ],
+      "r_a_s_m": [
+       1.0,
+       1000.0
+      ],
+      "rho_a_kg_m3": [
+       0.5,
+       1.5
+      ],
+      "vpd_kPa": [
+       0.0,
+       10.0
+      ]
+     },
+     "inputs": [
+      "n_days",
+      "S_MJ_m2",
+      "albedo",
+      "T_max_K",
+      "T_min_K",
+      "e_a_kPa",
+      "Rs_Rso",
+      "T_mean_degC",
+      "Delta_kPa_K",
+      "gamma_kPa_K",
+      "rho_a_kg_m3",
+      "vpd_kPa",
+      "r_a_s_m"
+     ],
+     "outputs": [
+      "pet_kg_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Penman chain with one sqrt (Eq. 39): rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'), abs 1e-12 in the output unit. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Pet.U.petTopoPeriod_nonneg",
+     "EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ"
+    ],
+    "unit_bridges": [
+     "EEMT.Pet.U.petTopoPeriod_units"
+    ]
+   },
+   "legacy": [
+    "eemt/eemt/reemt.sh:180-181"
+   ],
+   "name": "PET_topo over one period, composed from the net radiation and Penman rows (SDR-008h to SDR-008 handoff)",
+   "notes": "Added in review B3b (item 4): the handoff from pet.net_radiation (MJ m-2 per period, with the daily FAO-56 Eq. 39 rate times n days) to pet.penman_combination (R_n - G in J m-2, tau in s) is where a missing x n (rate used as a total) or x 1e6 (MJ used as J) would go unnoticed between two separately correct rows. The kernel writes both conversions once; its unit bridge EEMT.Pet.U.petTopoPeriod_units states that, read in days, MJ m-2, K, kPa, kPa K-1, kg m-3 and s m-1, the quantity-level form (which has no conversion literal at all: Qty.of _ mjPerM2 meets J m-2, tau is the same n days) is the kernel, and a #guard_msgs test shows a per-day longwave rate does not elaborate as a total. Legacy reemt.sh:180-181 uses R_n = S_topo (Wh m-2 x 3600, no albedo, no longwave, no clamp): see pet.net_radiation X.",
+   "origin": "pet: review B3b item 4 (2026-11-15)",
+   "property": [
+    {
+     "kind": "U",
+     "lean": "EEMT.Pet.U.petTopoPeriod_units",
+     "lean_also": [
+      "EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ"
+     ],
+     "statement": "Qty bridge: petTopoPeriodQ on n : Qty(T) days, S : Qty(M T-2) in MJ m-2, R_nl : Qty(M T-3) per day (FAO-56 Eq. 39), multiplied by n to a total, with tau = n, read in kg m-2 equals petTopoPeriod; so the literals 1e6 (MJ to J) and 86400 (day to s) and the n * R_nl term are the unit conversions. A per-day rate in place of the total is rejected at elaboration (#guard_msgs) and by the dimension lemma",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Pet.U.petTopoPeriod_nonneg",
+     "statement": "n >= 0, rho_a >= 0, VPD >= 0, Delta >= 0, gamma > 0, r_a > 0 imply petTopoPeriod >= 0 for every temperature and radiation input (the R_n clamp keeps the radiation term non-negative)",
+     "status": "proved"
+    }
+   ],
+   "related_decisions": [
+    "SDR-008h",
+    "SDR-008f",
+    "SDR-051",
+    "SDR-068"
+   ],
+   "source": {
+    "key": "VZJ2015Supp",
+    "locator": "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eqs. 1-2: R_n = S_topo (1 - alpha) + L_n with S [MJ m-2 month-1] from r.sun, L_n from air temperature following Allen et al. (1998), G = 0, R_n set to 0 where negative; Eq. 2 Penman form with r_s = 0 (unit handling per SDR-008, SDR-008f)",
+    "verification": "primary-read"
+   },
+   "term": [
+    {
+     "dimension": "T",
+     "role": "input",
+     "symbol": "n",
+     "unit": "day"
+    },
+    {
+     "dimension": "M T-2",
+     "role": "input",
+     "symbol": "S_topo",
+     "unit": "MJ m-2 per period"
+    },
+    {
+     "dimension": "1",
+     "role": "input",
+     "symbol": "alpha",
+     "unit": "1"
+    },
+    {
+     "dimension": "M T-3",
+     "role": "input",
+     "symbol": "R_nl",
+     "unit": "MJ m-2 day-1"
+    },
+    {
+     "dimension": "Th (affine)",
+     "role": "input",
+     "symbol": "T",
+     "unit": "degC"
+    },
+    {
+     "dimension": "M L-1 T-2 Th-1",
+     "role": "input",
+     "symbol": "Delta",
+     "unit": "kPa K-1"
+    },
+    {
+     "dimension": "M L-1 T-2 Th-1",
+     "role": "input",
+     "symbol": "gamma",
+     "unit": "kPa K-1"
+    },
+    {
+     "dimension": "M L-3",
+     "role": "input",
+     "symbol": "rho_a",
+     "unit": "kg m-3"
+    },
+    {
+     "dimension": "M L-1 T-2",
+     "role": "input",
+     "symbol": "e_s - e_a",
+     "unit": "kPa"
+    },
+    {
+     "dimension": "L-1 T",
+     "role": "input",
+     "symbol": "r_a",
+     "unit": "s m-1"
+    },
+    {
+     "dimension": "M L-2",
+     "role": "output",
+     "symbol": "PET_topo",
+     "unit": "kg m-2 per period (= mm)"
+    }
+   ],
+   "tier": 1
   },
   {
    "claim": "empirical",

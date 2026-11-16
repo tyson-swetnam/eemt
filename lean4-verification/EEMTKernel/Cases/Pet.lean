@@ -391,13 +391,46 @@ def hargreavesSamaniSpec : Spec where
     c "max_inputs" "boundary" #[60.0, 60.0, -60.0, 30.0]
   ]
 
+/-- `pet.pet_topo_period` (SDR-008 with SDR-008h, SDR-051, SDR-068): the composed PET_topo of one
+period. Inputs n [days], S [MJ m⁻² per period], albedo, T_max,K, T_min,K [K], e_a [kPa],
+R_s/R_so, T_mean [°C], Δ, γ [kPa K⁻¹], ρ_a [kg m⁻³], e_s - e_a [kPa], r_a [s m⁻¹]. -/
+def petTopoPeriodSpec : Spec where
+  id := "pet.pet_topo_period"
+  leanDecl := "EEMT.petTopoPeriod"
+  inputs := #["n_days", "S_MJ_m2", "albedo", "T_max_K", "T_min_K", "e_a_kPa", "Rs_Rso",
+    "T_mean_degC", "Delta_kPa_K", "gamma_kPa_K", "rho_a_kg_m3", "vpd_kPa", "r_a_s_m"]
+  outputs := #["pet_kg_m2"]
+  exact := false
+  eval := fun xs => #[petTopoPeriod xs[0]! xs[1]! xs[2]! xs[3]! xs[4]! xs[5]! xs[6]! xs[7]! xs[8]!
+    xs[9]! xs[10]! xs[11]! xs[12]!]
+  cases := #[
+    c "july_P1" "regression" #[31.0, 750.0, 0.15, 306.16, 291.16, 1.2, 1.0, 25.5, 0.189, 0.0608,
+      1.05, 2.4, 68.09],
+    c "one_day_P1" "interior" #[1.0, 24.2, 0.15, 306.16, 291.16, 1.2, 1.0, 25.5, 0.189, 0.0608,
+      1.05, 2.4, 68.09],
+    c "january_P3" "interior" #[31.0, 300.0, 0.2, 285.16, 270.16, 0.4, 1.0, 4.5, 0.06, 0.06, 1.2,
+      0.5, 68.09],
+    c "rn_clamped_dark" "guard" #[31.0, 1.0, 0.2, 285.16, 270.16, 0.4, 1.0, 4.5, 0.06, 0.06, 1.2,
+      0.5, 68.09],
+    c "freeze_below" "guard" #[31.0, 300.0, 0.2, 285.16, 270.16, 0.4, 1.0, -0.5, 0.06, 0.06, 1.2,
+      0.5, 68.09],
+    c "freeze_at_zero" "guard" #[31.0, 300.0, 0.2, 285.16, 270.16, 0.4, 1.0, 0.0, 0.06, 0.06, 1.2,
+      0.5, 68.09],
+    c "freeze_above" "guard" #[31.0, 300.0, 0.2, 285.16, 270.16, 0.4, 1.0, 0.5, 0.06, 0.06, 1.2,
+      0.5, 68.09],
+    c "overcast_ratio_0_5" "interior" #[30.0, 400.0, 0.15, 298.16, 288.16, 1.5, 0.5, 20.0, 0.145,
+      0.0665, 1.2, 1.0, 68.09],
+    c "upper_corner" "boundary" #[31.0, 1500.0, 0.0, 333.15, 333.15, 0.0, 1.5, 60.0, 1.0, 0.03, 1.5,
+      10.0, 1.0]
+  ]
+
 def petFamily : Family := { name := "pet", specs := #[
   hamon1963Spec, hamonDailySpec, hamonHaithShoemakerSpec, hamonPeriodSpec,
   aeroResistanceOpenWaterSpec, netShortwaveSpec, netLongwaveFaoSpec, netRadiationSpec,
   soilHeatFluxMonthlySpec, equilibriumEvaporationSpec, penmanAerodynamicTermSpec,
   penmanCombinationSpec, penmanOpenWaterSpec, priestleyTaylorSpec, penmanMonteithSpec,
   fao56ReferenceEt0Spec, aeroResistanceLogLawSpec, surfaceResistanceLaiSpec,
-  canopyHeightFromLaiSpec, hargreavesSamaniSpec] }
+  canopyHeightFromLaiSpec, hargreavesSamaniSpec, petTopoPeriodSpec] }
 
 /-! ## Legacy transcriptions (`pet_legacy.json`)
 
