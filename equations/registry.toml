@@ -7442,7 +7442,7 @@ notes = 'Feeds terrain.curvature_profile_tangential. All three GRASS second deri
 property = [
   { kind = 'W', statement = 'H, V > 0 make every denominator positive.', status = 'proved', lean = 'EEMT.Terrain.grassSecond_denoms_pos', note = 'Stated through the kernels: each denominator is positive and dxx * (3/32) H^2 = -(s4 + s5), dyy * (3/32) V^2 = -(s4 + s6), dxy * (1/16) H V = -s3.' },
   { kind = 'L', statement = 'Exact (negated) on quadratics: for z = a + b x + c y + d x^2 + e x y + f y^2 sampled on the stencil with spacings dx, dy (H = 8 dx, V = 8 dy): dxx = -2d, dyy = -2f, dxy = -e.', status = 'proved', lean = 'EEMT.Terrain.grassSecond_quadratic' },
-  { kind = 'L', statement = 'Linear in z and invariant under z -> z + const + linear terms (all three vanish on planes).', status = 'proved', lean = 'EEMT.Terrain.grassSecond_plane', lean_also = ['EEMT.Terrain.grassDxx_linear'] },
+  { kind = 'L', statement = 'Linear in z and invariant under z -> z + const + linear terms (all three vanish on planes).', status = 'proved', lean = 'EEMT.Terrain.grassSecond_plane', lean_also = ['EEMT.Terrain.grassDxx_linear', 'EEMT.Terrain.grassDyy_linear', 'EEMT.Terrain.grassDxy_linear'], note = 'Linearity of each of dxx, dyy, dxy in the window (grassDxx_linear, grassDyy_linear, grassDxy_linear) together with vanishing on planes (grassSecond_plane) gives invariance under adding a plane.' },
 ]
 origin = 'terrain-horizon.final.registry.toml'
 [equation.source]
@@ -7464,6 +7464,8 @@ theorems = [
   'EEMT.Terrain.grassSecond_quadratic',
   'EEMT.Terrain.grassSecond_plane',
   'EEMT.Terrain.grassDxx_linear',
+  'EEMT.Terrain.grassDyy_linear',
+  'EEMT.Terrain.grassDxy_linear',
 ]
 unit_bridges = []
 existing_module = 'none'

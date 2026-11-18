@@ -317,4 +317,18 @@ theorem grassDxx_linear (k l c1 c2 c3 c4 c5 c6 c7 c8 c9 y1 y2 y3 y4 y5 y6 y7 y8 
       k * grassDxx c1 c2 c3 c4 c5 c6 c7 c8 c9 H + l * grassDxx y1 y2 y3 y4 y5 y6 y7 y8 y9 H := by
   simp only [grassDxx_real]; ring
 
+/-- L: `dyy` is linear in the window. -/
+theorem grassDyy_linear (k l c1 c2 c3 c4 c5 c6 c7 c8 c9 y1 y2 y3 y4 y5 y6 y7 y8 y9 V : ℝ) :
+    grassDyy (k * c1 + l * y1) (k * c2 + l * y2) (k * c3 + l * y3) (k * c4 + l * y4)
+        (k * c5 + l * y5) (k * c6 + l * y6) (k * c7 + l * y7) (k * c8 + l * y8)
+        (k * c9 + l * y9) V =
+      k * grassDyy c1 c2 c3 c4 c5 c6 c7 c8 c9 V + l * grassDyy y1 y2 y3 y4 y5 y6 y7 y8 y9 V := by
+  simp only [grassDyy_real]; ring
+
+/-- L: `dxy` is linear in the window. -/
+theorem grassDxy_linear (k l c1 c3 c7 c9 y1 y3 y7 y9 H V : ℝ) :
+    grassDxy (k * c1 + l * y1) (k * c3 + l * y3) (k * c7 + l * y7) (k * c9 + l * y9) H V =
+      k * grassDxy c1 c3 c7 c9 H V + l * grassDxy y1 y3 y7 y9 H V := by
+  simp only [grassDxy_real]; ring
+
 end EEMT.Terrain

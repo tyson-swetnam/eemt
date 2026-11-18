@@ -30139,7 +30139,9 @@
      "EEMT.Terrain.grassSecond_denoms_pos",
      "EEMT.Terrain.grassSecond_quadratic",
      "EEMT.Terrain.grassSecond_plane",
-     "EEMT.Terrain.grassDxx_linear"
+     "EEMT.Terrain.grassDxx_linear",
+     "EEMT.Terrain.grassDyy_linear",
+     "EEMT.Terrain.grassDxy_linear"
     ],
     "unit_bridges": []
    },
@@ -30165,8 +30167,11 @@
      "kind": "L",
      "lean": "EEMT.Terrain.grassSecond_plane",
      "lean_also": [
-      "EEMT.Terrain.grassDxx_linear"
+      "EEMT.Terrain.grassDxx_linear",
+      "EEMT.Terrain.grassDyy_linear",
+      "EEMT.Terrain.grassDxy_linear"
      ],
+     "note": "Linearity of each of dxx, dyy, dxy in the window (grassDxx_linear, grassDyy_linear, grassDxy_linear) together with vanishing on planes (grassSecond_plane) gives invariance under adding a plane.",
      "statement": "Linear in z and invariant under z -> z + const + linear terms (all three vanish on planes).",
      "status": "proved"
     }
