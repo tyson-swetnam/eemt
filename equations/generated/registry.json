@@ -46969,61 +46969,174 @@
    ],
    "latex": "AET_{ZB} = PPT\\,F_\\omega\\!\\left(\\frac{PET}{PPT}\\right) = PPT + PET - \\bigl(PPT^{\\omega} + PET^{\\omega}\\bigr)^{1/\\omega} \\;(PPT > 0); \\qquad AET_{ZB} = 0 \\;(PPT = 0)",
    "lean": {
+    "bridges": [
+     "EEMT.aetBudyko_real'",
+     "EEMT.aetBudyko_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.budykoAET",
     "existing_matches": "partial",
     "existing_module": "EEMTVerify.Climate.BudykoAET",
     "existing_note": "budykoAET precip pet omega := precip * budykoRatio (pet / precip) omega (BudykoAET.lean:51-52): the unguarded form. At precip = 0 it evaluates to 0 only through Lean's x/0 = 0 convention, which Float does not share. The module's 'Structural Correspondence' (lines 117-130) quotes reemt.sh without its if(tmean_topo > 0, ..., 0) wrapper. No bound on budykoAET itself is stated.",
-    "kernel": "EEMT.Kernel.aetBudyko"
+    "kernel": "EEMT.aetBudyko",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "PET_mm": [
+        0.0,
+        2000.0
+       ],
+       "PPT_mm": [
+        0.0,
+        2000.0
+       ]
+      },
+      "inputs": [
+       "PPT_mm",
+       "PET_mm"
+      ],
+      "kernel": "EEMT.Legacy.Python.aetBudyko",
+      "outputs": [
+       "AET_mm"
+      ],
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-09
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Budyko",
+    "refvec": {
+     "domain": {
+      "PET_mm": [
+       0.0,
+       2000.0
+      ],
+      "PPT_mm": [
+       0.0,
+       2000.0
+      ]
+     },
+     "inputs": [
+      "PPT_mm",
+      "PET_mm"
+     ],
+     "outputs": [
+      "AET_mm"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Cancellation-prone Budyko chain 1 + phi - (1 + phi^w)^(1/w): rel 1e-9 (design tolerance table, 'Budyko at small aridity'); abs 1e-12 (ratio) or 1e-9 mm (depths) for results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.aetBudykoW_wellDefined",
+     "EEMT.aetBudykoW_eq_closed",
+     "EEMT.aetBudykoW_closed",
+     "EEMT.aetBudyko_bounds",
+     "EEMT.aetBudykoW_bounds",
+     "EEMT.aetBudykoW_zero_and_continuity",
+     "EEMT.aetBudykoW_mono_pet",
+     "EEMT.aetBudykoW_mono_ppt",
+     "EEMT.aetBudykoW_strictMonoOn_pet",
+     "EEMT.aetBudykoW_symm",
+     "EEMT.aetBudykoW_homogeneous",
+     "EEMT.aetBudykoW_superadditive",
+     "EEMT.aetBudykoW_additive_of_proportional",
+     "EEMT.aetBudyko_daily_ne_monthly",
+     "EEMT.legacyPython_aetBudyko_agree"
+    ],
+    "unit_bridges": [
+     "EEMT.aetBudyko_units"
+    ]
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:190 (monthly; no prcp guard; wrapped in if(tmean_topo > 0, ..., 0))",
-    "scripts/eemt_smoke_test.py:630-634 (monthly mode), 793-797 (daily mode)",
-    "scripts/seaz_eemt_streaming.py:388-392 (daily)",
-    "pinaleno/scripts/eemt_pinaleno_year.py:214-218 (daily; PET replaced by the constant 1.0)"
+    "eemt/eemt/reemt.sh:194 (monthly; no prcp guard; wrapped in if(tmean_topo > 0, ..., 0))",
+    "scripts/eemt_smoke_test.py:635-639 (monthly mode), 793-797 (daily mode)",
+    "scripts/seaz_eemt_streaming.py:393-397 (daily)",
+    "pinaleno/scripts/eemt_pinaleno_year.py:219-223 (daily; PET replaced by the constant 1.0)"
    ],
-   "legacy_notes": "Executed (water-evidence/exp_guard2.log, GRASS 8.3.2): at prcp = 0 reemt.sh:190 yields NULL, but F (line 193) and E_ppt_topo (line 215) are 0 because if(prcp > 0, x, 0) returns its third argument when the condition is false even if x is NULL; so the missing guard does not reach the output. At PET_topo < 0 the result is NULL in r.mapcalc and NaN in numpy, and that does reach EEMT_Topo. Python: AET = 0 at prcp <= 0.",
+   "legacy_notes": "Executed (water-evidence/exp_guard2.log, GRASS 8.3.2): at prcp = 0 reemt.sh:194 yields NULL, but F (line 197) and E_ppt_topo (line 219) are 0 because if(prcp > 0, x, 0) returns its third argument when the condition is false even if x is NULL; so the missing guard does not reach the output. At PET_topo < 0 the result is NULL in r.mapcalc and NaN in numpy, and that does reach EEMT_Topo. Python: AET = 0 at prcp <= 0.",
    "name": "Zhang-Budyko actual evapotranspiration",
    "origin": "water.final.registry.toml",
    "property": [
     {
      "kind": "W",
-     "statement": "The kernel is 'if P <= 0 then 0 else P * budykoRatio (E / P) omega': on P > 0, E >= 0 the division is by a positive number and the ratio argument is >= 0; on P <= 0 no division is evaluated."
+     "lean": "EEMT.aetBudykoW_wellDefined",
+     "statement": "The kernel is 'if P <= 0 then 0 else P * budykoRatio (E / P) omega': on P > 0, E >= 0 the division is by a positive number and the ratio argument is >= 0; on P <= 0 no division is evaluated.",
+     "status": "proved"
     },
     {
      "kind": "W",
-     "statement": "Precondition met by the published PET (pet family states and proves it; recorded here because this row's domain relies on it): for Delta > 0, gamma > 0, lambda > 0, rho_a * c_p > 0, r_a > 0, e_s > 0, 0 <= RH <= 1 and any real R_n: (Delta * max 0 R_n + rho_a * c_p * (e_s - RH * e_s) / r_a) / (lambda * (Delta + gamma)) >= 0 (supplement p.2 Eq. 2 with the p.3 clamp on R_n and e_a = RH * e_s)."
+     "reason": "A property of the PET kernel, which the pet family owns: pet.penman_combination B (EEMT.penmanCombination_nonneg and EEMT.petPenman_nonneg on branch area-b/fam-pet, stated on the pet kernel with the SDR-042 B factor tau). The former water copy EEMT.petPm_nonneg was removed (B3b review): it was the positivity of an inline expression that mentions no kernel and omits tau = 86400 D_m. This row's own W (EEMT.aetBudykoW_wellDefined) takes PET >= 0 as its precondition.",
+     "statement": "Precondition PET >= 0, met by the published PET (supplement p.2 Eq. 2 with the p.3 clamp on R_n).",
+     "status": "not-applicable"
     },
     {
      "kind": "E",
-     "statement": "Closed form: for P > 0, E >= 0, omega > 0: P * budykoRatio (E / P) omega = P + E - (P ^ omega + E ^ omega) ^ (1 / omega). Over the reals the right-hand side is also 0 at P = 0 (E >= 0), so the guard branch is the value of the closed form."
+     "lean": "EEMT.aetBudykoW_eq_closed",
+     "lean_also": [
+      "EEMT.aetBudykoW_closed"
+     ],
+     "statement": "Closed form: for P > 0, E >= 0, omega > 0: P * budykoRatio (E / P) omega = P + E - (P ^ omega + E ^ omega) ^ (1 / omega). Over the reals the right-hand side is also 0 at P = 0 (E >= 0), so the guard branch is the value of the closed form.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "For P >= 0, E >= 0, omega >= 1: 0 <= aetBudyko P E omega <= min P E (water limit and energy limit)."
+     "lean": "EEMT.aetBudyko_bounds",
+     "lean_also": [
+      "EEMT.aetBudykoW_bounds"
+     ],
+     "statement": "For P >= 0, E >= 0, omega >= 1: 0 <= aetBudyko P E omega <= min P E (water limit and energy limit).",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "aetBudyko P 0 omega = 0 and aetBudyko 0 E omega = 0; and since 0 <= aetBudyko P E omega <= P, |aetBudyko P E omega - aetBudyko 0 E omega| <= P: the guard at P = 0 introduces no jump."
+     "lean": "EEMT.aetBudykoW_zero_and_continuity",
+     "statement": "aetBudyko P 0 omega = 0 and aetBudyko 0 E omega = 0; and since 0 <= aetBudyko P E omega <= P, |aetBudyko P E omega - aetBudyko 0 E omega| <= P: the guard at P = 0 introduces no jump.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "For omega >= 1: aetBudyko is non-decreasing in E for fixed P >= 0 and non-decreasing in P for fixed E >= 0; strictly increasing in E when P > 0 and omega > 1."
+     "lean": "EEMT.aetBudykoW_mono_pet",
+     "lean_also": [
+      "EEMT.aetBudykoW_mono_ppt",
+      "EEMT.aetBudykoW_strictMonoOn_pet"
+     ],
+     "statement": "For omega >= 1: aetBudyko is non-decreasing in E for fixed P >= 0 and non-decreasing in P for fixed E >= 0; strictly increasing in E when P > 0 and omega > 1.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "Symmetry: for P > 0, E > 0: aetBudyko P E omega = aetBudyko E P omega."
+     "lean": "EEMT.aetBudykoW_symm",
+     "statement": "Symmetry: for P > 0, E > 0: aetBudyko P E omega = aetBudyko E P omega.",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Homogeneity of degree 1: for c > 0, aetBudyko (c*P) (c*E) omega = c * aetBudyko P E omega. Unit bridge: Kernel.aetBudyko p_mm e_mm = (aetBudykoQ (Qty.of p_mm mm) (Qty.of e_mm mm)).in mm, and the same value results from metres or kg m-2."
+     "lean": "EEMT.aetBudyko_units",
+     "lean_also": [
+      "EEMT.aetBudykoW_homogeneous"
+     ],
+     "statement": "Homogeneity of degree 1: for c > 0, aetBudyko (c*P) (c*E) omega = c * aetBudyko P E omega. Unit bridge: Kernel.aetBudyko p_mm e_mm = (aetBudykoQ (Qty.of p_mm mm) (Qty.of e_mm mm)).in mm, and the same value results from metres or kg m-2.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Stretch (SDR-015), Minkowski: for non-negative P1, P2, E1, E2 and omega >= 1: aetBudyko P1 E1 omega + aetBudyko P2 E2 omega <= aetBudyko (P1+P2) (E1+E2) omega; hence the sum of daily AET never exceeds AET of the period totals. Equality holds when the daily (P, E) pairs are proportional. The curve applied daily is therefore NOT equivalent to the curve applied monthly."
+     "lean": "EEMT.aetBudykoW_superadditive",
+     "lean_also": [
+      "EEMT.aetBudykoW_additive_of_proportional",
+      "EEMT.aetBudyko_daily_ne_monthly"
+     ],
+     "statement": "Stretch (SDR-015), Minkowski: for non-negative P1, P2, E1, E2 and omega >= 1: aetBudyko P1 E1 omega + aetBudyko P2 E2 omega <= aetBudyko (P1+P2) (E1+E2) omega; hence the sum of daily AET never exceeds AET of the period totals. Equality holds when the daily (P, E) pairs are proportional. The curve applied daily is therefore NOT equivalent to the curve applied monthly.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Legacy.Python.aetBudyko P E = if P > 0 then P * budykoRatio (E / max P 1e-10) 2.63 else 0 agrees with the kernel for P >= 1e-10 or P <= 0 (E >= 0); on 0 < P < 1e-10 both lie in [0, P], so they differ by at most 1e-10."
+     "lean": "EEMT.legacyPython_aetBudyko_agree",
+     "statement": "Legacy.Python.aetBudyko P E = if P > 0 then P * budykoRatio (E / max P 1e-10) 2.63 else 0 agrees with the kernel for P >= 1e-10 or P <= 0 (E >= 0); on 0 < P < 1e-10 both lie in [0, P], so they differ by at most 1e-10.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -47100,17 +47213,86 @@
    ],
    "latex": "AET_{zb} = \\begin{cases} AET_{ZB}(PPT, PET) & T_{topo} > 0 \\\\ 0 & T_{topo} \\le 0 \\end{cases}",
    "lean": {
+    "bridges": [
+     "EEMT.aetGated_real'",
+     "EEMT.aetGated_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration; BudykoAET.lean models the ungated form only.",
-    "kernel": "EEMT.Kernel.aetGated"
+    "kernel": "EEMT.aetGated",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "PET_mm": [
+        0.0,
+        2000.0
+       ],
+       "PPT_mm": [
+        0.001,
+        2000.0
+       ],
+       "T_topo_degC": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "T_topo_degC",
+       "PPT_mm",
+       "PET_mm"
+      ],
+      "kernel": "EEMT.Legacy.Reemt.aetZb",
+      "outputs": [
+       "AET_zb_mm"
+      ],
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-09
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Budyko",
+    "refvec": {
+     "domain": {
+      "AET_mm": [
+       0.0,
+       2000.0
+      ],
+      "T_topo_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_topo_degC",
+      "AET_mm"
+     ],
+     "outputs": [
+      "AET_zb_mm"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.aetGated_bounds",
+     "EEMT.aetGated_cases",
+     "EEMT.aetGated_unobservable_eppt",
+     "EEMT.aetGated_redundant_sdr068",
+     "EEMT.legacyReemt_aetZb"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:190",
-    "scripts/eemt_smoke_test.py:632-634, 795-797",
-    "scripts/seaz_eemt_streaming.py:390-392",
-    "pinaleno/scripts/eemt_pinaleno_year.py:216-218"
+    "eemt/eemt/reemt.sh:194",
+    "scripts/eemt_smoke_test.py:637-639, 800-802",
+    "scripts/seaz_eemt_streaming.py:395-397",
+    "pinaleno/scripts/eemt_pinaleno_year.py:221-223"
    ],
    "legacy_notes": "The Lean model and every doc omit the gate.",
    "name": "Temperature gate on Budyko AET (code only)",
@@ -47118,15 +47300,33 @@
    "property": [
     {
      "kind": "B",
-     "statement": "For AET >= 0: 0 <= aetGated T AET <= AET."
+     "lean": "EEMT.aetGated_bounds",
+     "statement": "For AET >= 0: 0 <= aetGated T AET <= AET.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "T <= 0 -> aetGated T AET = 0; T > 0 -> aetGated T AET = AET. Do NOT state continuity in T: for AET > 0 the function jumps by AET at T = 0."
+     "lean": "EEMT.aetGated_cases",
+     "statement": "T <= 0 -> aetGated T AET = 0; T > 0 -> aetGated T AET = AET. Do NOT state continuity in T: for AET > 0 the function jumps by AET at T = 0.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "The gate is unobservable in E_PPT: for all T, P, AET, alpha, c: (if P > 0 and T > 0 then alpha * (P - aetGated T AET) * c * T else 0) = (if P > 0 and T > 0 then alpha * (P - AET) * c * T else 0)."
+     "lean": "EEMT.aetGated_unobservable_eppt",
+     "statement": "The gate is unobservable in E_PPT: for all T, P, AET, alpha, c: (if P > 0 and T > 0 then alpha * (P - aetGated T AET) * c * T else 0) = (if P > 0 and T > 0 then alpha * (P - AET) * c * T else 0).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.aetGated_redundant_sdr068",
+     "statement": "SDR-068 (PET = 0 for T_mean <= 0 degC), applied to the same temperature, makes the gate redundant: aetGated T (aetBudyko P (if T <= 0 then 0 else E)) = aetBudyko P (if T <= 0 then 0 else E) for P >= 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.legacyReemt_aetZb",
+     "statement": "Legacy.Reemt.aetZb (reemt.sh:194, this tree) equals aetGated T (aetBudyko P E) for every PPT > 0 (at PPT = 0 r.mapcalc yields NULL, not represented).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -47134,10 +47334,10 @@
    ],
    "source": {
     "key": "none",
-    "locator": "eemt/eemt/reemt.sh:190 and the Python copies; no such gate is printed in doi:10.2136/vzj2014.07.0102 p. 7-8 nor in its Supplemental Material pp. 2-4 (read at reconciliation). The nearest published statement is for a different quantity: doi:10.2136/sssaj2003.0283 p. 1268 'Months where the MAT was less than zero were adjusted to a value of 0 degC'",
+    "locator": "eemt/eemt/reemt.sh:194 and the Python copies; no such gate is printed in doi:10.2136/vzj2014.07.0102 p. 7-8 nor in its Supplemental Material pp. 2-4 (read at reconciliation). The nearest published statement is for a different quantity: doi:10.2136/sssaj2003.0283 p. 1268 'Months where the MAT was less than zero were adjusted to a value of 0 degC'",
     "verification": "unsourced"
    },
-   "source_notes": "With the gate, P_eff = PPT (all precipitation counted as effective) in frozen periods. That value never reaches EEMT because E_ppt_topo is gated by the same condition (reemt.sh:215), but it would be wrong in any exported P_eff or F raster.",
+   "source_notes": "With the gate, P_eff = PPT (all precipitation counted as effective) in frozen periods. That value never reaches EEMT because E_ppt_topo is gated by the same condition (reemt.sh:219), but it would be wrong in any exported P_eff or F raster.",
    "term": [
     {
      "dimension": "Theta (affine)",
@@ -47191,11 +47391,50 @@
    ],
    "latex": "F_Z(\\varphi; w) = \\frac{1 + w\\varphi}{1 + w\\varphi + 1/\\varphi} = 1 - \\frac{1}{1 + \\varphi + w\\varphi^{2}}",
    "lean": {
+    "bridges": [
+     "EEMT.zhang2001_real'",
+     "EEMT.zhang2001_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration.",
-    "kernel": "EEMT.Kernel.zhang2001 (Findings only; Tier 2)"
+    "kernel": "EEMT.zhang2001",
+    "module": "EEMTVerify.Water.Peff",
+    "refvec": {
+     "domain": {
+      "phi": [
+       0.01,
+       50.0
+      ],
+      "w": [
+       0.0,
+       5.0
+      ]
+     },
+     "inputs": [
+      "phi",
+      "w"
+     ],
+     "outputs": [
+      "F_Z"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.zhang2001_wellDefined",
+     "EEMT.zhang2001_bounds",
+     "EEMT.zhang2001_ne_budyko",
+     "EEMT.budykoRatio_one",
+     "EEMT.zhang2001_gt_self",
+     "EEMT.zhang2001_witness"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "legacy_notes": "No code computes it.",
@@ -47204,19 +47443,34 @@
    "property": [
     {
      "kind": "W",
-     "statement": "phi > 0, w >= 0 -> the denominator 1 + w*phi + 1/phi > 0; and zhang2001 phi w = 1 - 1 / (1 + phi + w * phi^2)."
+     "lean": "EEMT.zhang2001_wellDefined",
+     "statement": "phi > 0, w >= 0 -> the denominator 1 + w*phi + 1/phi > 0; and zhang2001 phi w = 1 - 1 / (1 + phi + w * phi^2).",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "For phi > 0, w >= 0: 0 < zhang2001 phi w < 1."
+     "lean": "EEMT.zhang2001_bounds",
+     "statement": "For phi > 0, w >= 0: 0 < zhang2001 phi w < 1.",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "Refutation of the docs label: zhang2001 1 2.63 = 3.63/4.63 (0.78402) while budykoRatio 1 2.63 = 2 - 2^(1/2.63) (0.69845); the two are different functions."
+     "lean": "EEMT.zhang2001_ne_budyko",
+     "lean_also": [
+      "EEMT.budykoRatio_one"
+     ],
+     "note": "Proves zhang2001 1 2.63 = 363/463 exactly and budykoRatio 1 2.63 = 2 - 2^(1/2.63) < 3/4; the decimals 0.78402 and 0.69845 are in the vectors.",
+     "statement": "Refutation of the docs label: zhang2001 1 2.63 = 3.63/4.63 (0.78402) while budykoRatio 1 2.63 = 2 - 2^(1/2.63) (0.69845); the two are different functions.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "Energy limit violated: for w > 1 and 0 < phi < (w - 1)/w: zhang2001 phi w > phi (AET > PET). With w = 2.63 this holds for phi < 0.6198; witness phi = 0.3 gives 0.34926 > 0.3. The Fu form never does this (water.budyko_fu_ratio, B)."
+     "lean": "EEMT.zhang2001_gt_self",
+     "lean_also": [
+      "EEMT.zhang2001_witness"
+     ],
+     "statement": "Energy limit violated: for w > 1 and 0 < phi < (w - 1)/w: zhang2001 phi w > phi (AET > PET). With w = 2.63 this holds for phi < 0.6198; witness phi = 0.3 gives 0.34926 > 0.3. The Fu form never does this (water.budyko_fu_ratio, B).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -47282,17 +47536,81 @@
    ],
    "latex": "\\varphi = \\frac{PET}{PPT}",
    "lean": {
+    "bridges": [
+     "EEMT.aridity_real'",
+     "EEMT.aridity_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.aridityIndex",
     "existing_matches": "yes",
     "existing_module": "EEMTVerify.Climate.BudykoAET",
     "existing_note": "aridityIndex pet precip := pet / precip (BudykoAET.lean:41-42). The docstring at lines 39-40 labels the regimes backwards ('AI > 1: arid (energy-limited regime); AI < 1: humid (water-limited regime)'); the paper (p. 9) and standard usage have AI > 1 water-limited and AI < 1 energy-limited. No theorems use it.",
-    "kernel": "EEMT.Kernel.aridity"
+    "kernel": "EEMT.aridity",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "PET_mm": [
+        0.0,
+        2000.0
+       ],
+       "PPT_mm": [
+        0.0,
+        2000.0
+       ]
+      },
+      "inputs": [
+       "PPT_mm",
+       "PET_mm"
+      ],
+      "kernel": "EEMT.Legacy.Python.petRatio",
+      "outputs": [
+       "pet_ratio"
+      ],
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Budyko",
+    "refvec": {
+     "domain": {
+      "PET_mm": [
+       0.0,
+       2000.0
+      ],
+      "PPT_mm": [
+       0.001,
+       2000.0
+      ]
+     },
+     "inputs": [
+      "PET_mm",
+      "PPT_mm"
+     ],
+     "outputs": [
+      "phi"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.aridity_wellDefined",
+     "EEMT.aridity_homogeneous",
+     "EEMT.aridity_strictMono_pet",
+     "EEMT.aridity_strictAntiOn_ppt",
+     "EEMT.legacyPython_petRatio"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:190 (PET_topo/prcp inline, twice, no guard: NULL where prcp = 0 - executed)",
-    "scripts/eemt_smoke_test.py:630-631, 793-794 (prcp_safe = max(prcp, 1e-10); ratio set to 0 where prcp <= 0)",
-    "scripts/seaz_eemt_streaming.py:388-389 (same)",
-    "pinaleno/scripts/eemt_pinaleno_year.py:214-215 (numerator is the constant 1.0 where tmean_topo > 0, not a PET: see SDR-NEW-water-2)"
+    "eemt/eemt/reemt.sh:194 (PET_topo/prcp inline, twice, no guard: NULL where prcp = 0 - executed)",
+    "scripts/eemt_smoke_test.py:635-636, 798-799 (prcp_safe = max(prcp, 1e-10); ratio set to 0 where prcp <= 0)",
+    "scripts/seaz_eemt_streaming.py:393-394 (same)",
+    "pinaleno/scripts/eemt_pinaleno_year.py:219-220 (numerator is the constant 1.0 where tmean_topo > 0, not a PET: see SDR-NEW-water-2)"
    ],
    "legacy_notes": "All daily pipelines evaluate the ratio per day (mm/day over mm/day); reemt.sh evaluates it per month. A negative PET_topo gives a negative ratio and then NaN (numpy, 'invalid value encountered in power') or NULL (r.mapcalc) in the Budyko step - executed.",
    "name": "Aridity (dryness) index",
@@ -47304,19 +47622,31 @@
    "property": [
     {
      "kind": "W",
-     "statement": "PPT > 0 -> the division is by a non-zero number; with PET >= 0, aridity PET PPT >= 0."
+     "lean": "EEMT.aridity_wellDefined",
+     "statement": "PPT > 0 -> the division is by a non-zero number; with PET >= 0, aridity PET PPT >= 0.",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Homogeneity of degree 0: for c > 0, aridity (c*PET) (c*PPT) = aridity PET PPT; so the index is the same in mm, m or kg m-2 and for any common period length."
+     "lean": "EEMT.aridity_homogeneous",
+     "statement": "Homogeneity of degree 0: for c > 0, aridity (c*PET) (c*PPT) = aridity PET PPT; so the index is the same in mm, m or kg m-2 and for any common period length.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "For PPT > 0: strictly increasing in PET; for PET > 0: strictly decreasing in PPT on (0, inf)."
+     "lean": "EEMT.aridity_strictMono_pet",
+     "lean_also": [
+      "EEMT.aridity_strictAntiOn_ppt"
+     ],
+     "statement": "For PPT > 0: strictly increasing in PET; for PET > 0: strictly decreasing in PPT on (0, inf).",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Legacy.Python.petRatio P E = if P > 0 then E / max P 1e-10 else 0 equals aridity E P whenever P >= 1e-10; the two differ only on 0 < P < 1e-10."
+     "lean": "EEMT.legacyPython_petRatio",
+     "reason": "The earlier statement ('the two differ only on 0 < P < 1e-10') had no domain and is false for P < 0 with PET != 0; the earlier theorem proved only P >= 1e-10 and one witness. Restricted to P >= 0 (B3b review); the P = 0 equality and the P < 0 disagreement are now proved as conjuncts.",
+     "statement": "Legacy.Python.petRatio P E = if P > 0 then E / max P 1e-10 else 0 equals aridity E P whenever P >= 1e-10 and at P = 0 (over the reals both are 0 there; the Float kernel is non-finite at P = 0, outside its domain P > 0); so on the domain P >= 0 the two differ only on 0 < P < 1e-10 (witness P = 1e-11, PET = 1: 1e10 against 1e11). For P < 0 and PET != 0 they differ (petRatio 0, aridity PET / P != 0).",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -47385,11 +47715,52 @@
    ],
    "latex": "W = PPT - SR = AET + F \\quad\\Longleftrightarrow\\quad F = (PPT - AET) - SR",
    "lean": {
+    "bridges": [
+     "EEMT.subsurfaceFlux_real'",
+     "EEMT.subsurfaceFlux_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration. Not worth a kernel of its own: state the two properties over the kernels of water.peff_budyko and water.redistributed_flux.",
-    "kernel": ""
+    "kernel": "EEMT.subsurfaceFlux",
+    "module": "EEMTVerify.Water.Peff",
+    "refvec": {
+     "domain": {
+      "AET_mm": [
+       0.0,
+       1000.0
+      ],
+      "PPT_mm": [
+       0.0,
+       1000.0
+      ],
+      "SR_mm": [
+       -500.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "PPT_mm",
+      "AET_mm",
+      "SR_mm"
+     ],
+     "outputs": [
+      "F_mm"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.subsurfaceFlux_iff",
+     "EEMT.runoff_sum_eq_neg_cov",
+     "EEMT.redistributedFlux_conservation"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "legacy_notes": "No code computes W or SR.",
@@ -47401,11 +47772,19 @@
    "property": [
     {
      "kind": "E",
-     "statement": "For all real PPT, SR, AET, F: (PPT - SR = AET + F) <-> (F = (PPT - AET) - SR)."
+     "lean": "EEMT.subsurfaceFlux_iff",
+     "statement": "For all real PPT, SR, AET, F: (PPT - SR = AET + F) <-> (F = (PPT - AET) - SR).",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "With F_i = alpha_i * P_i (Eq. 10) and SR_i := P_i - F_i: SR_i = (1 - alpha_i) * P_i, and with alpha_i = lambda_i / mean(lambda): sum_i SR_i = -N * cov(alpha, P) (population covariance), which is 0 when P is uniform."
+     "lean": "EEMT.runoff_sum_eq_neg_cov",
+     "lean_also": [
+      "EEMT.redistributedFlux_conservation"
+     ],
+     "note": "Stated over Fin N -> R (a catchment of N cells) rather than two lists of equal length; -sum (alpha_i - 1)(P_i - mean P) is -N cov(alpha, P).",
+     "statement": "With F_i = alpha_i * P_i (Eq. 10) and SR_i := P_i - F_i: SR_i = (1 - alpha_i) * P_i, and with alpha_i = lambda_i / mean(lambda): sum_i SR_i = -N * cov(alpha, P) (population covariance), which is 0 when P is uniform.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -47491,18 +47870,69 @@
    ],
    "latex": "F_\\omega(\\varphi) = 1 + \\varphi - \\bigl(1 + \\varphi^{\\omega}\\bigr)^{1/\\omega}, \\qquad \\omega = 2.63",
    "lean": {
+    "bridges": [
+     "EEMT.budykoRatio_real'",
+     "EEMT.budykoRatio_real",
+     "EEMT.budykoRatio_eq_reemt"
+    ],
     "existing_decl": "EEMTVerify.Climate.budykoRatio",
     "existing_matches": "yes",
     "existing_module": "EEMTVerify.Climate.BudykoAET",
     "existing_note": "budykoRatio ai omega := 1 + ai - (1 + ai ^ omega) ^ (1 / omega), omega defaulting to Constants.budykoOmega = 2.63 (Constants.lean:119). budykoRatio_le_one (line 71) and budykoRatio_nonneg (line 81) are sorry; both are true as stated (omega > 1, ai >= 0). budykoRatio_le_ai and budykoRatio_at_zero are proved. The module header calls omega 'Fu 1981 shape parameter' (line 29), which is right for the form; the value is the VZJ paper's.",
-    "kernel": "EEMT.Kernel.budykoRatio"
+    "kernel": "EEMT.budykoRatio",
+    "module": "EEMTVerify.Water.Budyko",
+    "refvec": {
+     "domain": {
+      "omega": [
+       1.0,
+       4.0
+      ],
+      "phi": [
+       0.0,
+       50.0
+      ]
+     },
+     "inputs": [
+      "phi",
+      "omega"
+     ],
+     "outputs": [
+      "F_omega"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Cancellation-prone Budyko chain 1 + phi - (1 + phi^w)^(1/w): rel 1e-9 (design tolerance table, 'Budyko at small aridity'); abs 1e-12 (ratio) or 1e-9 mm (depths) for results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.budykoRatio_wellDefined",
+     "EEMT.budykoRatio_bounds",
+     "EEMT.budykoRatio_nonneg",
+     "EEMT.budykoRatio_le_one",
+     "EEMT.budykoRatio_le_self",
+     "EEMT.budykoRatio_lt_one_and_lt_self",
+     "EEMT.budykoRatio_pos",
+     "EEMT.budykoRatio_half_one",
+     "EEMT.budykoRatio_strictMonoOn",
+     "EEMT.budykoRatio_omega_one",
+     "EEMT.budykoRatio_hasDerivAt",
+     "EEMT.budykoRatio_mono_omega",
+     "EEMT.budykoRatio_26_le_263",
+     "EEMT.budykoRatio_zero",
+     "EEMT.budykoRatio_one",
+     "EEMT.budykoRatio_tendsto_one",
+     "EEMT.budykoRatio_263_sub_26"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:190 ((1+(PET_topo/prcp)-(1+(PET_topo/prcp)^2.63)^(1/2.63)))",
-    "scripts/eemt_smoke_test.py:633, 796 (1.0 + pet_ratio - (1.0 + pet_ratio ** 2.63) ** (1.0 / 2.63))",
-    "scripts/seaz_eemt_streaming.py:391",
-    "pinaleno/scripts/eemt_pinaleno_year.py:217",
-    "lean4-verification/generate_report.py:905-921, 1446 (omega_B = 2.63)"
+    "eemt/eemt/reemt.sh:194 ((1+(PET_topo/prcp)-(1+(PET_topo/prcp)^2.63)^(1/2.63)))",
+    "scripts/eemt_smoke_test.py:638, 801 (1.0 + pet_ratio - (1.0 + pet_ratio ** 2.63) ** (1.0 / 2.63))",
+    "scripts/seaz_eemt_streaming.py:396",
+    "pinaleno/scripts/eemt_pinaleno_year.py:222",
+    "lean4-verification/generate_report.py:910-926, 1451 (omega_B = 2.63)"
    ],
    "legacy_notes": "Every code copy uses omega = 2.63 as a literal (no named constant in Python or Bash).",
    "name": "Fu / Zhang Budyko curve: evaporation ratio as a function of the aridity index",
@@ -47510,39 +47940,76 @@
    "property": [
     {
      "kind": "W",
-     "statement": "For phi >= 0 and omega > 0: 1 + phi^omega >= 1 > 0, so both real powers have a non-negative base and budykoRatio is the genuine real expression (no totalisation point is hit)."
+     "lean": "EEMT.budykoRatio_wellDefined",
+     "note": "B3b review: the earlier statement only bounded phi^omega and never mentioned the kernel; it now also states continuity of the kernel on its domain.",
+     "statement": "For omega > 0 and every phi >= 0: phi^omega >= 0 and 1 + phi^omega >= 1 > 0, so both real powers have a non-negative base (no totalisation point of Real.rpow is hit), and fun phi => budykoRatio phi omega is continuous on [0, inf).",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "For phi >= 0 and omega >= 1: 0 <= budykoRatio phi omega, budykoRatio phi omega <= 1 and budykoRatio phi omega <= phi (so AET/PPT <= min(1, phi)). The two upper bounds need only omega > 0. For phi > 0 and omega > 1 all three are strict. This closes the two sorry sites budykoRatio_le_one and budykoRatio_nonneg."
+     "lean": "EEMT.budykoRatio_bounds",
+     "lean_also": [
+      "EEMT.budykoRatio_nonneg",
+      "EEMT.budykoRatio_le_one",
+      "EEMT.budykoRatio_le_self",
+      "EEMT.budykoRatio_lt_one_and_lt_self",
+      "EEMT.budykoRatio_pos"
+     ],
+     "statement": "For phi >= 0 and omega >= 1: 0 <= budykoRatio phi omega, budykoRatio phi omega <= 1 and budykoRatio phi omega <= phi (so AET/PPT <= min(1, phi)). The two upper bounds need only omega > 0. For phi > 0 and omega > 1 all three are strict. This closes the two sorry sites budykoRatio_le_one and budykoRatio_nonneg.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "The lower bound is false for 0 < omega < 1: witness omega = 1/2, phi = 1 gives 1 + 1 - (1 + 1)^2 = -2. The hypothesis omega >= 1 cannot be dropped."
+     "lean": "EEMT.budykoRatio_half_one",
+     "statement": "The lower bound is false for 0 < omega < 1: witness omega = 1/2, phi = 1 gives 1 + 1 - (1 + 1)^2 = -2. The hypothesis omega >= 1 cannot be dropped.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "For omega > 1: StrictMonoOn (fun phi => budykoRatio phi omega) (Set.Ici 0). (Equivalent: g(phi) = (1 + phi^omega)^(1/omega) - phi is strictly decreasing.) For omega = 1 the function is identically 0."
+     "lean": "EEMT.budykoRatio_strictMonoOn",
+     "lean_also": [
+      "EEMT.budykoRatio_omega_one",
+      "EEMT.budykoRatio_hasDerivAt"
+     ],
+     "statement": "For omega > 1: StrictMonoOn (fun phi => budykoRatio phi omega) (Set.Ici 0). (Equivalent: g(phi) = (1 + phi^omega)^(1/omega) - phi is strictly decreasing.) For omega = 1 the function is identically 0.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "Stretch: for phi >= 0 and 1 <= w1 <= w2: budykoRatio phi w1 <= budykoRatio phi w2 (p-norms decrease in p). Corollary: budykoRatio phi 2.6 <= budykoRatio phi 2.63 for every phi >= 0."
+     "lean": "EEMT.budykoRatio_mono_omega",
+     "lean_also": [
+      "EEMT.budykoRatio_26_le_263"
+     ],
+     "statement": "Stretch: for phi >= 0 and 1 <= w1 <= w2: budykoRatio phi w1 <= budykoRatio phi w2 (p-norms decrease in p). Corollary: budykoRatio phi 2.6 <= budykoRatio phi 2.63 for every phi >= 0.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "budykoRatio 0 omega = 0 for omega > 0 (exists: budykoRatio_at_zero); budykoRatio phi 1 = 0; budykoRatio 1 omega = 2 - 2^(1/omega)."
+     "lean": "EEMT.budykoRatio_zero",
+     "lean_also": [
+      "EEMT.budykoRatio_omega_one",
+      "EEMT.budykoRatio_one"
+     ],
+     "statement": "budykoRatio 0 omega = 0 for omega > 0 (exists: budykoRatio_at_zero); budykoRatio phi 1 = 0; budykoRatio 1 omega = 2 - 2^(1/omega).",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "Stretch: for omega > 1, budykoRatio phi omega tends to 1 as phi -> +inf (the water limit)."
+     "lean": "EEMT.budykoRatio_tendsto_one",
+     "statement": "Stretch: for omega > 1, budykoRatio phi omega tends to 1 as phi -> +inf (the water limit).",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "Bridge: Kernel.budykoRatio phi 2.63 = 1 + phi - (1 + phi ^ (2.63:Real)) ^ (1 / (2.63:Real)); this is the documented form (VZJ Eq. 8, eemt-calculations.md:206) and the implemented form (reemt.sh:190)."
+     "reason": "reemt.sh evaluates the identical expression; no second independent form exists. The kernel's own bridge (EEMT.budykoRatio_real) and the bridge EEMT.budykoRatio_eq_reemt to the separate transcription Legacy.Reemt.budykoInline show only that the generic definition unfolds as written; neither is a property (B3b review: budykoRatio_eq_reemt was counted as a theorem and the E property was marked restated).",
+     "statement": "Documented form = implemented form: Kernel.budykoRatio phi 2.63 = 1 + phi - (1 + phi ^ (2.63:Real)) ^ (1 / (2.63:Real)); this is the documented form (VZJ Eq. 8, eemt-calculations.md:206) and the implemented form (reemt.sh:194 in this tree).",
+     "status": "not-applicable"
     },
     {
      "kind": "X",
-     "statement": "Docs constant: budykoRatio 1 2.63 - budykoRatio 1 2.6 = 2^(1/2.6) - 2^(1/2.63) > 0.003 (numerically 0.00396), so the two parameter values are distinguishable at tolerance 1e-9."
+     "lean": "EEMT.budykoRatio_263_sub_26",
+     "statement": "Docs constant: budykoRatio 1 2.63 - budykoRatio 1 2.6 = 2^(1/2.6) - 2^(1/2.63) > 0.003 (numerically 0.00396), so the two parameter values are distinguishable at tolerance 1e-9.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -47608,14 +48075,53 @@
    ],
    "latex": "r(i) = \\operatorname*{arg\\,max}_{k:\\; s_{ik} > 0} s_{ik}, \\quad s_{ik} = \\frac{z_i - z_k}{d_k \\cdot 10\\ \\mathrm{m}},\\; d_k \\in \\{1,\\, 1.414\\}; \\qquad n_i = 1 + \\sum_{j:\\; r(j) = i} n_j",
    "lean": {
+    "bridges": [
+     "EEMT.d8Drop_real'",
+     "EEMT.d8Drop_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration; none recommended (raster graph algorithm). The W and B properties are candidates for a Python property test (Area C) rather than Lean.",
-    "kernel": ""
+    "kernel": "EEMT.d8Drop",
+    "module": "EEMTVerify.Water.Twi",
+    "refvec": {
+     "domain": {
+      "c_m": [
+       0.1,
+       1000.0
+      ],
+      "d": [
+       1.0,
+       1.5
+      ],
+      "dz_m": [
+       0.0,
+       100.0
+      ]
+     },
+     "inputs": [
+      "dz_m",
+      "d",
+      "c_m"
+     ],
+     "outputs": [
+      "s"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.d8Drop_diag"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "scripts/eemt_smoke_test.py:249-291 (called from :1105 for the shared twi.tif that seaz_eemt_streaming.py:541 and eemt_pinaleno_year.py:347 also read)"
+    "scripts/eemt_smoke_test.py:254-296 (called from :1110 for the shared twi.tif that seaz_eemt_streaming.py:546 and eemt_pinaleno_year.py:352 also read)"
    ],
    "legacy_notes": "Executed at reconciliation on sol/examples/mcn_10m.tif (logic copied verbatim into water.final.effects.py part B, eemt:legacy-e7637f45c202): 48,016 valid cells; 4,367 cells without a receiver; n ranges 1 to 86 with mean 3.41; the sum of n over the cells without a receiver is 48,016. GRASS r.watershed on the same DEM (water-evidence/exp_twi.log) reaches 12,439 (MFD) and 12,453 (SFD) because it routes through depressions.",
    "name": "D8 receiver and accumulation count of the smoke test (the n behind its wetness index)",
@@ -47623,23 +48129,34 @@
    "property": [
     {
      "kind": "W",
-     "statement": "Every receiver is strictly lower (s_ik > 0 iff z_k < z_i), so a flow path strictly decreases in elevation: the receiver graph is acyclic and the descending-elevation order is a topological order (cells of equal elevation never route to each other), so the accumulation loop computes the recursion exactly."
+     "reason": "Property of the whole raster algorithm (receiver graph and accumulation over a grid), not of a per-cell formula; outside what this Lean project models (kernels generic over Elem). Candidate for a Python property test (Area C), as existing_note says.",
+     "statement": "Every receiver is strictly lower (s_ik > 0 iff z_k < z_i), so a flow path strictly decreases in elevation: the receiver graph is acyclic and the descending-elevation order is a topological order (cells of equal elevation never route to each other), so the accumulation loop computes the recursion exactly.",
+     "status": "not-applicable"
     },
     {
      "kind": "B",
-     "statement": "1 <= n_i <= N for every valid cell, N the number of valid cells."
+     "reason": "Property of the whole raster algorithm (receiver graph and accumulation over a grid), not of a per-cell formula; outside what this Lean project models (kernels generic over Elem). Candidate for a Python property test (Area C), as existing_note says.",
+     "statement": "1 <= n_i <= N for every valid cell, N the number of valid cells.",
+     "status": "not-applicable"
     },
     {
      "kind": "B",
-     "statement": "Conservation: the sum of n_i over the cells without a receiver equals N (each cell is counted once, at the end of its unique path). Executed on mcn_10m: 48,016 = 48,016."
+     "reason": "Property of the whole raster algorithm (receiver graph and accumulation over a grid), not of a per-cell formula; outside what this Lean project models (kernels generic over Elem). Candidate for a Python property test (Area C), as existing_note says. The executed check is in legacy_notes.",
+     "statement": "Conservation: the sum of n_i over the cells without a receiver equals N (each cell is counted once, at the end of its unique path). Executed on mcn_10m: 48,016 = 48,016.",
+     "status": "not-applicable"
     },
     {
      "kind": "X",
-     "statement": "Diagonal distance 1.414: the computed diagonal drop per metre is larger than the exact one by sqrt 2 / 1.414 (about 1.00015), so the receiver differs from the one chosen with the exact sqrt 2 only where a cardinal and a diagonal drop per metre agree to within a relative 1.5e-4; not measured on mcn_10m."
+     "lean": "EEMT.d8Drop_diag",
+     "reason": "Proved for the per-neighbour drop kernel: d8Drop dz 1.414 c = (sqrt 2 / 1.414) * d8Drop dz (sqrt 2) c with 1.00014 < sqrt 2 / 1.414 < 1.00016. The consequence for the receiver (argmax over neighbours) is not stated: the receiver choice is part of the raster algorithm.",
+     "statement": "Diagonal distance 1.414: the computed diagonal drop per metre is larger than the exact one by sqrt 2 / 1.414 (about 1.00015), so the receiver differs from the one chosen with the exact sqrt 2 only where a cardinal and a diagonal drop per metre agree to within a relative 1.5e-4; not measured on mcn_10m.",
+     "status": "restated"
     },
     {
      "kind": "X",
-     "statement": "No depression handling: the count stops at the first pit, so the smoke-test index differs from a GRASS or D-infinity index by more than its area convention (mcn_10m: max n 86 against 12,453)."
+     "reason": "An executed comparison of two raster algorithms on mcn_10m (max n 86 against 12,453), i.e. a measurement, not a theorem about a formula.",
+     "statement": "No depression handling: the count stops at the first pit, so the smoke-test index differs from a GRASS or D-infinity index by more than its area convention (mcn_10m: max n 86 against 12,453).",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -47647,7 +48164,7 @@
    ],
    "source": {
     "key": "none",
-    "locator": "scripts/eemt_smoke_test.py:249 (valid = dem > 0), :253-255 (offsets and distances 1 / 1.414), :258-259 (n starts at 1), :264 (cells sorted by descending elevation), :266-281 (receiver: max_slope = 0 and strict 'drop > max_slope'), :283-291 (accumulation in the same order)",
+    "locator": "scripts/eemt_smoke_test.py:254 (valid = dem > 0), :258-260 (offsets and distances 1 / 1.414), :263-264 (n starts at 1), :269 (cells sorted by descending elevation), :271-286 (receiver: max_slope = 0 and strict 'drop > max_slope'), :288-296 (accumulation in the same order)",
     "verification": "unsourced"
    },
    "source_notes": "The single-direction steepest-descent idea is the D8 method usually attributed to O'Callaghan and Mark (1984) - recalled, not read; this row records the implementation, which has no source of its own. The paper routed with D-infinity (VZJ p. 8). Added at reconciliation (checker missing-equation item, accepted).",
@@ -47720,11 +48237,60 @@
    ],
    "latex": "f_{ik} = \\frac{s_{ik}^{\\,p}}{\\sum_{m:\\; z_m < z_i} s_{im}^{\\,p}}, \\quad s_{ik} = \\frac{z_i - z_k}{\\lVert\\Delta_k\\rVert\\, c}, \\quad p = 1.1; \\qquad acc_i = w_i + \\sum_{j \\in \\mathrm{up}(i)} acc_j",
    "lean": {
+    "bridges": [
+     "EEMT.mfdFraction_real'",
+     "EEMT.mfdFraction_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration; none recommended (doc-only sketch).",
-    "kernel": ""
+    "kernel": "EEMT.mfdFraction",
+    "module": "EEMTVerify.Water.Mcwi",
+    "refvec": {
+     "domain": {
+      "p": [
+       0.5,
+       3.0
+      ],
+      "s_1": [
+       1e-06,
+       10.0
+      ],
+      "s_2": [
+       1e-06,
+       10.0
+      ],
+      "s_3": [
+       1e-06,
+       10.0
+      ]
+     },
+     "inputs": [
+      "s_1",
+      "s_2",
+      "s_3",
+      "p"
+     ],
+     "outputs": [
+      "f_1",
+      "f_2",
+      "f_3"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (libm log/tan/pow): rel 1e-12 (design tolerance table); abs 1e-12 for outputs near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.mfdFraction_wellDefined",
+     "EEMT.mfdFraction_bounds",
+     "EEMT.mfdFraction_single",
+     "EEMT.d8Docs_rotated"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "legacy_notes": "No code computes it; the pipelines use the numpy D8 (water.flow_accumulation_d8_numpy) or r.watershed.",
@@ -47732,20 +48298,33 @@
    "origin": "water.final.registry.toml",
    "property": [
     {
+     "helpers": [
+      "EEMT.mfdDen_pos"
+     ],
      "kind": "W",
-     "statement": "The MFD fractions are defined iff the cell has at least one strictly lower neighbour; then every s_ik > 0 and the denominator is > 0."
+     "lean": "EEMT.mfdFraction_wellDefined",
+     "note": "B3b review: only the if direction was proved before; the only-if direction (empty list gives denominator 0) is now a conjunct.",
+     "statement": "The MFD fractions are defined iff the cell has at least one strictly lower neighbour: for drops s_m > 0 of the strictly lower neighbours, the denominator sum_m s_m^p is non-zero iff that list is non-empty; then it is > 0 and f_k * sum_m s_m^p = s_k^p (a true division); with no lower neighbour it is the empty sum 0.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "For p > 0: 0 < f_ik <= 1 and the fractions of a cell sum to 1."
+     "lean": "EEMT.mfdFraction_bounds",
+     "note": "Holds for every real p (all drops > 0), so p > 0 is not needed.",
+     "statement": "For p > 0: 0 < f_ik <= 1 and the fractions of a cell sum to 1.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "With exactly one lower neighbour the fraction is 1 (MFD reduces to single-direction routing there)."
+     "lean": "EEMT.mfdFraction_single",
+     "statement": "With exactly one lower neighbour the fraction is 1 (MFD reduces to single-direction routing there).",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "Refutation of the D8 labels as coded: the docs code gives the east neighbour (offset (0, +1) in (row, column)) the code 64, which its own diagram assigns to north."
+     "lean": "EEMT.d8Docs_rotated",
+     "statement": "Refutation of the D8 labels as coded: the docs code gives the east neighbour (offset (0, +1) in (row, column)) the code 64, which its own diagram assigns to north.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -47819,7 +48398,7 @@
     "docs/workflows/index.md:311-342 ('Following Rasmussen et al. (2014) Eq. 9-10'; 'Normalize by mean wetness index'; the computation is left as a placeholder)",
     "docs/api/cli.md:56, 77-78, 87 and docs/api-reference/index.md (mcwi_method parameter of an API that does not exist)"
    ],
-   "domain": "N >= 1 cells of one catchment (or the whole valid domain), mean(lambda) != 0. Meaningful domain: lambda_i > 0 for every i (then alpha_i > 0). The weight is invariant under lambda -> c*lambda but NOT under lambda -> lambda + k, so it depends on the length unit and on the area convention of lambda (SDR-016).",
+   "domain": "N >= 1 cells of the normalisation domain (per catchment in the paper; the whole valid DEM domain per SDR-011 A), with at least one lambda_j > 0, so that the mean of the clamped values is > 0 (if every lambda_j <= 0 that mean is 0: 0/0 is NaN in Float and 0 over the reals; outside the domain). lambda_i may be any real: cells with lambda_i <= 0 get alpha_i = 0, the others alpha_i > 0, and sum alpha_i = N in every case. The weight is invariant under lambda -> c*lambda for c > 0 but NOT under lambda -> lambda + k, so it depends on the length unit and on the area convention of lambda (SDR-016).",
    "family": "water",
    "id": "water.mcwi_alpha",
    "inventory": [
@@ -47827,55 +48406,187 @@
     "math-docs:topo.mcwi",
     "lean-audit:Topographic/TWI.lean"
    ],
-   "latex": "\\alpha_i = \\frac{\\lambda_i}{\\bar\\lambda}, \\qquad \\bar\\lambda = \\frac{1}{N}\\sum_{j=1}^{N}\\lambda_j, \\qquad \\sum_{i=1}^{N}\\alpha_i = N",
+   "latex": "\\alpha_i = \\frac{\\max(0, \\lambda_i)}{\\frac{1}{N}\\sum_{j=1}^{N}\\max(0, \\lambda_j)}, \\qquad \\sum_{i=1}^{N}\\alpha_i = N; \\qquad \\alpha_i = \\frac{\\lambda_i}{\\bar\\lambda},\\ \\bar\\lambda = \\frac{1}{N}\\sum_{j=1}^{N}\\lambda_j \\ \\text{(VZJ Eq. 9) when every } \\lambda_j > 0",
+   "latex_note": "Canonical form = SDR-011 option A as approved: VZJ Eq. 9 with lambda clamped at 0 before the mean. The clamp is an implementation rule with no published source (SDR-011 A note); the paper had no cell with lambda <= 0 (Supplemental Fig. S2: MCWI >= about 0.4). Where every lambda_j > 0 the clamped form is Eq. 9 as printed (latex_published), proved as the third conjunct of EEMT.mcwiAlpha_clamped. This is the form the kernel EEMT.mcwiAlpha and the reference vectors (lambda in [-5, 25]) implement; a consumer that implements latex_published fails the vector cases negative_clamped and bounds.",
+   "latex_published": "\\alpha_i = \\frac{\\lambda_i}{\\bar\\lambda}, \\qquad \\bar\\lambda = \\frac{1}{N}\\sum_{j=1}^{N}\\lambda_j, \\qquad \\sum_{i=1}^{N}\\alpha_i = N",
    "lean": {
+    "bridges": [
+     "EEMT.mcwiAlpha_real'",
+     "EEMT.mcwiAlpha_real"
+    ],
     "existing_decl": "EEMTVerify.Topographic.mcwiScale",
     "existing_matches": "no",
     "existing_module": "EEMTVerify.Topographic.TWI",
     "existing_note": "TWI.lean:79-84 defines mcwiScale meanPrecip meanTWI := meanPrecip / meanTWI and mcwi twiVal meanPrecip meanTWI := twiVal * mcwiScale .., i.e. the docs quantity (water.mcwi_docs_scaled), with the means as free parameters; nothing represents a list of cells, so the conservation law announced in the docstring (lines 72-75) is neither stated nor proved. No declaration corresponds to Eq. 9.",
-    "kernel": "EEMT.Kernel.mcwiAlpha (a fold over List Elem: mean, then one division per cell)"
+    "kernel": "EEMT.mcwiAlpha",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "lambda": [
+        0.01,
+        25.0
+       ]
+      },
+      "inputs": [
+       "lambda"
+      ],
+      "kernel": "EEMT.Legacy.Reemt.mcwiAlpha",
+      "outputs": [
+       "alpha"
+      ],
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     },
+     {
+      "domain": {
+       "lambda": [
+        -5.0,
+        25.0
+       ],
+       "median": [
+        -5.0,
+        25.0
+       ]
+      },
+      "inputs": [
+       "lambda",
+       "median"
+      ],
+      "kernel": "EEMT.Legacy.Python.mcwiAlphaMedian",
+      "outputs": [
+       "alpha"
+      ],
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Mcwi",
+    "refvec": {
+     "domain": {
+      "lambda_1": [
+       -5.0,
+       25.0
+      ],
+      "lambda_2": [
+       -5.0,
+       25.0
+      ],
+      "lambda_3": [
+       -5.0,
+       25.0
+      ],
+      "lambda_4": [
+       -5.0,
+       25.0
+      ],
+      "lambda_5": [
+       -5.0,
+       25.0
+      ]
+     },
+     "inputs": [
+      "lambda_1",
+      "lambda_2",
+      "lambda_3",
+      "lambda_4",
+      "lambda_5"
+     ],
+     "outputs": [
+      "alpha_1",
+      "alpha_2",
+      "alpha_3",
+      "alpha_4",
+      "alpha_5"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Mean over a list (right fold in Lean; numpy uses pairwise summation, so the last bits may differ): rel 1e-12, abs 1e-12. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.mcwiAlpha_wellDefined",
+     "EEMT.mcwiAlphaEq9_sum",
+     "EEMT.mcwiAlphaEq9_mem_bounds",
+     "EEMT.mcwiAlphaEq9_const",
+     "EEMT.mcwiAlphaEq9_scale",
+     "EEMT.mcwiAlphaEq9_shift",
+     "EEMT.mcwiMedian_sum",
+     "EEMT.mcwiMedian_witness",
+     "EEMT.mcwiReemt_one",
+     "EEMT.mcwiAlpha_clamped"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:186, 188 (twi_median=median(twi); a_i = twi/twi_median)",
-    "scripts/eemt_smoke_test.py:623-628, 686-691 (np.nanmedian over valid cells; 1.0 if the median is 0)",
-    "scripts/seaz_eemt_streaming.py:277-282 (same)",
-    "pinaleno/scripts/eemt_pinaleno_year.py:101-106 (same)"
+    "eemt/eemt/reemt.sh:190, 192 (twi_median=median(twi); a_i = twi/twi_median)",
+    "scripts/eemt_smoke_test.py:628-633, 691-696 (np.nanmedian over valid cells; 1.0 if the median is 0)",
+    "scripts/seaz_eemt_streaming.py:282-287 (same)",
+    "pinaleno/scripts/eemt_pinaleno_year.py:106-111 (same)"
    ],
-   "legacy_notes": "reemt.sh: r.mapcalc median() is a per-cell function of its arguments (OSGeo/grass 8.5.0 lib/calc/xmedian.c:8-10, 47-97; r.mapcalc.md:378 'median(x, y[, z...]) Median value of those listed'), so median(twi) = twi and a_i = 1 wherever twi != 0 (S1; re-executed: a_i = 1, and NULL where twi = 0). In addition line 186 as written, without spaces around '=', is rejected by GRASS 8.3.2: 'ERROR: r.mapcalc: Sorry, <twi_median> is not a valid parameter', exit 1 (water-evidence/exp_guard2.log); under 'set -e' the script stops there. Python: a true spatial median, so sum(alpha)/N = mean/median. Producers that can put twi.tif on disk: 1.0285 for the smoke test's own numpy D8 TWI on mcn_10m (re-run at reconciliation; the earlier 1.092 was measured on a GRASS r.watershed -s stand-in, checker item accepted) and 1.056 for precompute_twi.sh as written. Sensitivities of variants no pipeline produces: 1.137 for pseudo-specific MFD, 1.479 for r.watershed tci. The Python a_i is computed on the unmasked array (nodata -9999 included) and masked later.",
+   "legacy_notes": "reemt.sh: r.mapcalc median() is a per-cell function of its arguments (OSGeo/grass 8.5.0 lib/calc/xmedian.c:8-10, 47-97; r.mapcalc.md:378 'median(x, y[, z...]) Median value of those listed'), so median(twi) = twi and a_i = 1 wherever twi != 0 (S1; re-executed: a_i = 1, and NULL where twi = 0). In addition line 190 as written, without spaces around '=', is rejected by GRASS 8.3.2: 'ERROR: r.mapcalc: Sorry, <twi_median> is not a valid parameter', exit 1 (water-evidence/exp_guard2.log); under 'set -e' the script stops there. Python: a true spatial median, so sum(alpha)/N = mean/median. Producers that can put twi.tif on disk: 1.0285 for the smoke test's own numpy D8 TWI on mcn_10m (re-run at reconciliation; the earlier 1.092 was measured on a GRASS r.watershed -s stand-in, checker item accepted) and 1.056 for precompute_twi.sh as written. Sensitivities of variants no pipeline produces: 1.137 for pseudo-specific MFD, 1.479 for r.watershed tci. The Python a_i is computed on the unmasked array (nodata -9999 included) and masked later.",
    "name": "Mass-conservative wetness index (MCWI) weight",
    "origin": "water.final.registry.toml",
    "property": [
     {
      "kind": "W",
-     "statement": "For a non-empty list l with mean l != 0, every alpha is a division by a non-zero number; if all entries are > 0 then mean l > 0."
+     "lean": "EEMT.mcwiAlpha_wellDefined",
+     "note": "B3b review: the earlier theorem was stated on the unclamped mean and its second conjunct was the field identity x / m * m = x, which mentions no kernel.",
+     "statement": "Canonical clamped kernel: if some lambda_j > 0, then m = mean_j max(0, lambda_j) > 0 and every weight of mcwiAlpha is a true division, alpha_i * m = max(0, lambda_i); if every lambda_j <= 0 then m = 0 (outside the domain: 0/0).",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "Normalisation identity (VZJ Eq. 9): for a non-empty list l with mean l != 0, (l.map (fun x => x / mean l)).sum = l.length."
+     "lean": "EEMT.mcwiAlphaEq9_sum",
+     "statement": "Normalisation identity (VZJ Eq. 9): for a non-empty list l with mean l != 0, (l.map (fun x => x / mean l)).sum = l.length.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "If every lambda_j > 0 then 0 < alpha_i <= N for every i."
+     "lean": "EEMT.mcwiAlphaEq9_mem_bounds",
+     "statement": "If every lambda_j > 0 then 0 < alpha_i <= N for every i.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "Constant field: if every lambda_j = c != 0 then every alpha_i = 1."
+     "lean": "EEMT.mcwiAlphaEq9_const",
+     "statement": "Constant field: if every lambda_j = c != 0 then every alpha_i = 1.",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Scale invariance: for c != 0, alpha computed from c * lambda equals alpha computed from lambda. NOT shift invariant: with lambda'_j = lambda_j + k and mean + k != 0, alpha'_i - 1 = (lambda_i - mean) / (mean + k); for mean > 0 and k > 0 this gives |alpha'_i - 1| < |alpha_i - 1| whenever lambda_i != mean. So adding ln(10) (total area instead of specific area) or ln(180/pi) (the degree bug) pulls every weight towards 1."
+     "lean": "EEMT.mcwiAlphaEq9_scale",
+     "lean_also": [
+      "EEMT.mcwiAlphaEq9_shift"
+     ],
+     "statement": "Scale invariance: for c != 0, alpha computed from c * lambda equals alpha computed from lambda. NOT shift invariant: with lambda'_j = lambda_j + k and mean + k != 0, alpha'_i - 1 = (lambda_i - mean) / (mean + k); for mean > 0 and k > 0 this gives |alpha'_i - 1| < |alpha_i - 1| whenever lambda_i != mean. So adding ln(10) (total area instead of specific area) or ln(180/pi) (the degree bug) pulls every weight towards 1.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Median normalisation does not conserve: Legacy.Python.alphaMedian sums to N * mean l / median l, which equals N iff mean l = median l. Witness l = [1, 1, 4]: mean-normalised weights [1/2, 1/2, 2] sum to 3; median-normalised weights [1, 1, 4] sum to 6."
+     "lean": "EEMT.mcwiMedian_sum",
+     "lean_also": [
+      "EEMT.mcwiMedian_witness"
+     ],
+     "statement": "Median normalisation does not conserve: Legacy.Python.alphaMedian sums to N * mean l / median l, which equals N iff mean l = median l. Witness l = [1, 1, 4]: mean-normalised weights [1/2, 1/2, 2] sum to 3; median-normalised weights [1, 1, 4] sum to 6.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Legacy.Reemt.alpha x := x / x (the single-argument median is the identity) equals 1 for every x != 0, so the legacy shell pipeline performs no redistribution."
+     "lean": "EEMT.mcwiReemt_one",
+     "statement": "Legacy.Reemt.alpha x := x / x (the single-argument median is the identity) equals 1 for every x != 0, so the legacy shell pipeline performs no redistribution.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "Clamp-before-mean variant (SDR-011 option A, rule for lambda <= 0): for a non-empty list l with at least one entry > 0, the weights max 0 x / mean (l.map (max 0)) are all >= 0 and sum to l.length; they equal the mean weights when every entry is > 0."
+     "lean": "EEMT.mcwiAlpha_clamped",
+     "statement": "Clamp-before-mean variant (SDR-011 option A, rule for lambda <= 0): for a non-empty list l with at least one entry > 0, the weights max 0 x / mean (l.map (max 0)) are all >= 0 and sum to l.length; they equal the mean weights when every entry is > 0.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -47950,14 +48661,57 @@
    ],
    "latex": "MCWI_i = \\lambda_i \\,\\frac{\\bar P}{\\bar\\lambda} = \\alpha_i\\,\\bar P, \\qquad \\sum_{i=1}^{N} MCWI_i = \\sum_{i=1}^{N} P_i",
    "lean": {
+    "bridges": [
+     "EEMT.mcwiDocs_real'",
+     "EEMT.mcwiDocs_real"
+    ],
     "existing_decl": "EEMTVerify.Topographic.mcwi",
     "existing_matches": "yes",
     "existing_module": "EEMTVerify.Topographic.TWI",
     "existing_note": "mcwi twiVal meanPrecip meanTWI := twiVal * (meanPrecip / meanTWI) (TWI.lean:79-84) is exactly this docs form. It is not what any code computes and not the paper's Eq. 9 or Eq. 10.",
-    "kernel": "EEMT.Kernel.mcwiDocs (optional; Tier 2)"
+    "kernel": "EEMT.mcwiDocs",
+    "module": "EEMTVerify.Water.Mcwi",
+    "refvec": {
+     "domain": {
+      "P_bar_mm": [
+       0.0,
+       2000.0
+      ],
+      "lambda": [
+       -5.0,
+       25.0
+      ],
+      "lambda_bar": [
+       0.1,
+       25.0
+      ]
+     },
+     "inputs": [
+      "lambda",
+      "P_bar_mm",
+      "lambda_bar"
+     ],
+     "outputs": [
+      "MCWI_mm"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.mcwiDocs_sum",
+     "EEMT.mcwiDocs_eq_alpha",
+     "EEMT.redistributedFlux_conservation",
+     "EEMT.redistributedFlux_counterexample",
+     "EEMT.mcwiDocs_strictMono"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "lean4-verification/generate_report.py:932"
+    "lean4-verification/generate_report.py:937"
    ],
    "legacy_notes": "No pipeline computes it.",
    "name": "Docs 'MCWI' (wetness index rescaled to mean precipitation)",
@@ -47965,19 +48719,30 @@
    "property": [
     {
      "kind": "B",
-     "statement": "The docs' conservation law, never stated in Lean so far: for non-empty lists lam, P of equal length with mean lam != 0: (lam.map (fun x => x * (mean P / mean lam))).sum = P.sum."
+     "lean": "EEMT.mcwiDocs_sum",
+     "statement": "The docs' conservation law, never stated in Lean so far: for non-empty lists lam, P of equal length with mean lam != 0: (lam.map (fun x => x * (mean P / mean lam))).sum = P.sum.",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "mcwi lam_i (mean P) (mean lam) = mcwiAlpha_i * mean P: the docs quantity is the paper's weight times the mean precipitation."
+     "lean": "EEMT.mcwiDocs_eq_alpha",
+     "statement": "mcwi lam_i (mean P) (mean lam) = mcwiAlpha_i * mean P: the docs quantity is the paper's weight times the mean precipitation.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Docs code line 128: sum_i alpha_i * P_i = P.sum + sum_i (alpha_i - 1) * (P_i - mean P), not P.sum; witness as in water.redistributed_flux."
+     "lean": "EEMT.redistributedFlux_conservation",
+     "lean_also": [
+      "EEMT.redistributedFlux_counterexample"
+     ],
+     "statement": "Docs code line 128: sum_i alpha_i * P_i = P.sum + sum_i (alpha_i - 1) * (P_i - mean P), not P.sum; witness as in water.redistributed_flux.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "Existing mcwi_monotone (strictly increasing in twiVal for fixed positive means) is true but treats the mean as independent of the cell value; keep it only with that caveat in the docstring."
+     "lean": "EEMT.mcwiDocs_strictMono",
+     "statement": "Existing mcwi_monotone (strictly increasing in twiVal for fixed positive means) is true but treats the mean as independent of the cell value; keep it only with that caveat in the docstring.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -48053,17 +48818,61 @@
    ],
    "latex": "P_{eff} = PPT - AET_{ZB} = \\bigl(PPT^{\\omega} + PET^{\\omega}\\bigr)^{1/\\omega} - PET",
    "lean": {
+    "bridges": [
+     "EEMT.peffBudyko_real'",
+     "EEMT.peffBudyko_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.effectivePrecip",
     "existing_matches": "yes",
     "existing_module": "EEMTVerify.Climate.BudykoAET",
     "existing_note": "effectivePrecip precip pet omega := precip - budykoAET precip pet omega (BudykoAET.lean:56-57). Its only theorem takes 'budykoRatio (PET / P) omega <= 1' as a hypothesis (lines 110-115), i.e. the sorry'd bound.",
-    "kernel": "EEMT.Kernel.peffBudyko"
+    "kernel": "EEMT.peffBudyko",
+    "module": "EEMTVerify.Water.Peff",
+    "refvec": {
+     "domain": {
+      "PET_mm": [
+       0.0,
+       2000.0
+      ],
+      "PPT_mm": [
+       0.0,
+       2000.0
+      ]
+     },
+     "inputs": [
+      "PPT_mm",
+      "PET_mm"
+     ],
+     "outputs": [
+      "P_eff_mm"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Cancellation-prone Budyko chain 1 + phi - (1 + phi^w)^(1/w): rel 1e-9 (design tolerance table, 'Budyko at small aridity'); abs 1e-12 (ratio) or 1e-9 mm (depths) for results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.peffBudyko_bounds",
+     "EEMT.peffBudykoW_bounds",
+     "EEMT.peffBudykoW_closed",
+     "EEMT.peffBudykoW_clamp_id",
+     "EEMT.peffBudykoW_mono",
+     "EEMT.peffBudykoW_limits",
+     "EEMT.peffBudykoW_homogeneous",
+     "EEMT.peffTrad_le_peffBudykoW",
+     "EEMT.peffBudykoW_subadditive"
+    ],
+    "unit_bridges": [
+     "EEMT.peffBudyko_units"
+    ]
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:192",
-    "scripts/eemt_smoke_test.py:635, 798",
-    "scripts/seaz_eemt_streaming.py:393",
-    "pinaleno/scripts/eemt_pinaleno_year.py:219"
+    "eemt/eemt/reemt.sh:196",
+    "scripts/eemt_smoke_test.py:640, 803",
+    "scripts/seaz_eemt_streaming.py:398",
+    "pinaleno/scripts/eemt_pinaleno_year.py:224"
    ],
    "legacy_notes": "The legacy value uses the gated AET (water.aet_frozen_guard), so P_eff = PPT where tmean_topo <= 0.",
    "name": "Effective precipitation, EEMT_TOPO (precipitation minus Budyko AET)",
@@ -48074,35 +48883,58 @@
    "property": [
     {
      "kind": "B",
-     "statement": "For P >= 0, E >= 0, omega >= 1: 0 <= peffBudyko P E omega <= P. (Replaces effectivePrecip_nonneg_of_aet_le_precip, which assumes its key fact as a hypothesis.)"
+     "lean": "EEMT.peffBudyko_bounds",
+     "lean_also": [
+      "EEMT.peffBudykoW_bounds"
+     ],
+     "statement": "For P >= 0, E >= 0, omega >= 1: 0 <= peffBudyko P E omega <= P. (Replaces effectivePrecip_nonneg_of_aet_le_precip, which assumes its key fact as a hypothesis.)",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "For P > 0, E >= 0, omega > 0: peffBudyko P E omega = (P ^ omega + E ^ omega) ^ (1 / omega) - E."
+     "lean": "EEMT.peffBudykoW_closed",
+     "statement": "For P > 0, E >= 0, omega > 0: peffBudyko P E omega = (P ^ omega + E ^ omega) ^ (1 / omega) - E.",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "The documented clamp is the identity on the domain: max 0 (peffBudyko P E omega) = peffBudyko P E omega for P >= 0, E >= 0, omega >= 1 (docs/algorithms/eemt-calculations.md:212)."
+     "lean": "EEMT.peffBudykoW_clamp_id",
+     "statement": "The documented clamp is the identity on the domain: max 0 (peffBudyko P E omega) = peffBudyko P E omega for P >= 0, E >= 0, omega >= 1 (docs/algorithms/eemt-calculations.md:212).",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "For omega >= 1: non-decreasing in P for fixed E >= 0; non-increasing in E for fixed P >= 0."
+     "lean": "EEMT.peffBudykoW_mono",
+     "statement": "For omega >= 1: non-decreasing in P for fixed E >= 0; non-increasing in E for fixed P >= 0.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "peffBudyko P 0 omega = P; peffBudyko 0 E omega = 0."
+     "lean": "EEMT.peffBudykoW_limits",
+     "statement": "peffBudyko P 0 omega = P; peffBudyko 0 E omega = 0.",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Homogeneity of degree 1 (from water.aet_budyko); unit bridge mm <-> kg m-2 via time.depth_to_areal_mass (1 mm = 1 kg m-2 at rho_w = 1000 kg m-3; VZJ p. 7)."
+     "lean": "EEMT.peffBudyko_units",
+     "lean_also": [
+      "EEMT.peffBudykoW_homogeneous"
+     ],
+     "note": "The mm -> kg m-2 step uses Units.rhoWater (1000 kg m-3), the same fact as time.depth_to_areal_mass.",
+     "statement": "Homogeneity of degree 1 (from water.aet_budyko); unit bridge mm <-> kg m-2 via time.depth_to_areal_mass (1 mm = 1 kg m-2 at rho_w = 1000 kg m-3; VZJ p. 7).",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "For P >= 0, E >= 0, omega >= 1: max 0 (P - E) <= peffBudyko P E omega, i.e. the traditional effective precipitation (water.peff_trad with the same PET) never exceeds the Budyko one."
+     "lean": "EEMT.peffTrad_le_peffBudykoW",
+     "statement": "For P >= 0, E >= 0, omega >= 1: max 0 (P - E) <= peffBudyko P E omega, i.e. the traditional effective precipitation (water.peff_trad with the same PET) never exceeds the Budyko one.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Stretch (SDR-015): peffBudyko (P1+P2) (E1+E2) omega <= peffBudyko P1 E1 omega + peffBudyko P2 E2 omega for non-negative inputs and omega >= 1 (daily application gives at least as much effective precipitation as monthly)."
+     "lean": "EEMT.peffBudykoW_subadditive",
+     "statement": "Stretch (SDR-015): peffBudyko (P1+P2) (E1+E2) omega <= peffBudyko P1 E1 omega + peffBudyko P2 E2 omega for non-negative inputs and omega >= 1 (daily application gives at least as much effective precipitation as monthly).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -48164,11 +48996,41 @@
    "inventory": [],
    "latex": "P_{eff} = 0.3\\,P",
    "lean": {
+    "bridges": [
+     "EEMT.peffFixedFraction_real'",
+     "EEMT.peffFixedFraction_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration; none recommended.",
-    "kernel": ""
+    "kernel": "EEMT.peffFixedFraction",
+    "module": "EEMTVerify.Water.Peff",
+    "refvec": {
+     "domain": {
+      "P_mm": [
+       0.0,
+       5000.0
+      ]
+     },
+     "inputs": [
+      "P_mm"
+     ],
+     "outputs": [
+      "P_eff_mm"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.peffFixedFraction_bounds",
+     "EEMT.peffFixedFraction_vs_published"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 18 (create_climate_gradient_analysis)"
@@ -48179,11 +49041,16 @@
    "property": [
     {
      "kind": "B",
-     "statement": "For P >= 0: 0 <= 0.3 * P <= P."
+     "lean": "EEMT.peffFixedFraction_bounds",
+     "statement": "For P >= 0: 0 <= 0.3 * P <= P.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Independent of PET: at P = 500 mm and PET = 350 mm (phi = 0.7) it gives 150 mm against 216.91 mm for water.peff_budyko and 150 mm for water.peff_trad; at PET = 0 both published forms give 500 mm (water.final.effects.py)."
+     "lean": "EEMT.peffFixedFraction_vs_published",
+     "reason": "The Budyko value 216.91 mm at P = 500, PET = 350 is not proved as a number (it needs rpow evaluation); proved: 0.3 P = 150 = peffTrad, 150 < peffBudyko 500 350, and at PET = 0 both published forms give 500. The Float value is in the vectors (water.peff_budyko, case scenario_500_350).",
+     "statement": "Independent of PET: at P = 500 mm and PET = 350 mm (phi = 0.7) it gives 150 mm against 216.91 mm for water.peff_budyko and 150 mm for water.peff_trad; at PET = 0 both published forms give 500 mm (water.final.effects.py).",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -48243,11 +49110,77 @@
    ],
    "latex": "AET = \\min\\bigl(AET_{pm},\\, PPT\\bigr), \\qquad P_{eff} = PPT - AET = \\max\\bigl(0,\\; PPT - AET_{pm}\\bigr)",
    "lean": {
+    "bridges": [
+     "EEMT.peffTopoVeg_real'",
+     "EEMT.peffTopoVeg_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration. Kernel reuse: EEMT.Kernel.peffTrad (property E).",
-    "kernel": "EEMT.Kernel.peffTrad"
+    "kernel": "EEMT.peffTopoVeg",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "AET_pm_mm": [
+        0.0,
+        2000.0
+       ],
+       "PPT_mm": [
+        0.0,
+        2000.0
+       ]
+      },
+      "inputs": [
+       "PPT_mm",
+       "AET_pm_mm"
+      ],
+      "kernel": "EEMT.Legacy.Docs.peffTopoVeg",
+      "outputs": [
+       "P_eff_mm"
+      ],
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Peff",
+    "refvec": {
+     "domain": {
+      "AET_pm_mm": [
+       0.0,
+       2000.0
+      ],
+      "PPT_mm": [
+       0.0,
+       2000.0
+      ]
+     },
+     "inputs": [
+      "PPT_mm",
+      "AET_pm_mm"
+     ],
+     "outputs": [
+      "P_eff_mm"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.peffTopoVeg_eq_clamp",
+     "EEMT.peffTopoVeg_eq_peffTrad",
+     "EEMT.peffTopoVeg_bounds",
+     "EEMT.peffTopoVeg_mono",
+     "EEMT.legacyDocs_peffTopoVeg"
+    ],
+    "unit_bridges": [
+     "EEMT.peffTopoVeg_units"
+    ]
    },
    "legacy": [],
    "legacy_notes": "No pipeline computes EEMT_TOPO-VEG. The two documentation copies subtract with no clamp, so their P_eff is negative wherever AET_pm > PPT; their AET is also a different Penman-Monteith (gamma = 0.665, daily 900/(T+273) form, r_aero = 208/u ln(2/(0.1 h)) with h = 2 LAI), which the pet family records.",
@@ -48259,31 +49192,46 @@
    "property": [
     {
      "kind": "W",
-     "statement": "Total on the reals (min, max and subtraction only)."
+     "reason": "No totalisation point: the kernel is P - min A P (a subtraction and a branch), with no division, logarithm, root or power, so it is defined and finite for all finite inputs both over the reals and in Float. The former peffTopoVeg_total was a copy of the bridge peffTopoVeg_real and was removed (B3b review).",
+     "statement": "Total on the reals (min, max and subtraction only).",
+     "status": "not-applicable"
     },
     {
      "kind": "E",
-     "statement": "Paper rule = clamp form: for all real P, A: P - min A P = max 0 (P - A)."
+     "lean": "EEMT.peffTopoVeg_eq_clamp",
+     "statement": "Paper rule = clamp form: for all real P, A: P - min A P = max 0 (P - A).",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "Same function as the traditional kernel: peffTopoVeg P A = peffTrad P A for all real P, A (only the model of the subtracted term differs), so EEMT.Kernel.peffTrad is reused."
+     "lean": "EEMT.peffTopoVeg_eq_peffTrad",
+     "note": "The kernel is the paper's rule P - min(AET_pm, P), a definition distinct from EEMT.peffTrad; this theorem proves them equal.",
+     "statement": "Same function as the traditional kernel: peffTopoVeg P A = peffTrad P A for all real P, A (only the model of the subtracted term differs), so EEMT.Kernel.peffTrad is reused.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "0 <= peffTopoVeg P A for all real P, A; for A >= 0: peffTopoVeg P A <= max 0 P; and the implied AET = min A P satisfies AET <= P."
+     "lean": "EEMT.peffTopoVeg_bounds",
+     "statement": "0 <= peffTopoVeg P A for all real P, A; for A >= 0: peffTopoVeg P A <= max 0 P; and the implied AET = min A P satisfies AET <= P.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "Non-decreasing in P and non-increasing in A."
+     "lean": "EEMT.peffTopoVeg_mono",
+     "statement": "Non-decreasing in P and non-increasing in A.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Docs form P - A equals the paper's value iff A <= P; witness P = 20, A = 50: -30 (docs) against 0 (paper)."
+     "lean": "EEMT.legacyDocs_peffTopoVeg",
+     "statement": "Docs form P - A equals the paper's value iff A <= P; witness P = 20, A = 50: -30 (docs) against 0 (paper).",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Unit bridge as water.peff_trad (time.depth_to_areal_mass: 1 mm = 1 kg m-2)."
+     "lean": "EEMT.peffTopoVeg_units",
+     "statement": "Unit bridge as water.peff_trad (time.depth_to_areal_mass: 1 mm = 1 kg m-2).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -48359,19 +49307,85 @@
    ],
    "latex": "P_{eff} = \\max\\bigl(0,\\; PPT - PET\\bigr)",
    "lean": {
+    "bridges": [
+     "EEMT.peffTrad_real'",
+     "EEMT.peffTrad_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
-    "existing_note": "No declaration. EEMT/EPpt.lean takes pEff as an input and its ePpt_nonneg assumes pEff >= 0, which reemt.sh:197 does not guarantee.",
-    "kernel": "EEMT.Kernel.peffTrad"
+    "existing_note": "No declaration. EEMT/EPpt.lean takes pEff as an input and its ePpt_nonneg assumes pEff >= 0, which reemt.sh:201 does not guarantee.",
+    "kernel": "EEMT.peffTrad",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "PET_mm": [
+        0.0,
+        2000.0
+       ],
+       "PPT_mm": [
+        0.0,
+        2000.0
+       ]
+      },
+      "inputs": [
+       "PPT_mm",
+       "PET_mm"
+      ],
+      "kernel": "EEMT.Legacy.Reemt.peffTrad",
+      "outputs": [
+       "P_eff_mm"
+      ],
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Peff",
+    "refvec": {
+     "domain": {
+      "PET_mm": [
+       0.0,
+       2000.0
+      ],
+      "PPT_mm": [
+       0.0,
+       2000.0
+      ]
+     },
+     "inputs": [
+      "PPT_mm",
+      "PET_mm"
+     ],
+     "outputs": [
+      "P_eff_mm"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.peffTrad_bounds",
+     "EEMT.peffTrad_mono",
+     "EEMT.peffTrad_cases_continuous",
+     "EEMT.peffTrad_homogeneous",
+     "EEMT.legacyReemt_peffTrad"
+    ],
+    "unit_bridges": [
+     "EEMT.peffTrad_units"
+    ]
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:197 (inline, NOT clamped: (prcp - (PET_Trad*10)), gated by prcp > 0 && tmean_loc > 0)",
-    "scripts/eemt_smoke_test.py:641-642, 803-804 (np.maximum(0, prcp - PET_Trad * 10.0))",
-    "scripts/seaz_eemt_streaming.py:397-398 (clamped)",
-    "pinaleno/scripts/eemt_pinaleno_year.py:222-223 (clamped)"
+    "eemt/eemt/reemt.sh:201 (inline, NOT clamped: (prcp - (PET_Trad*10)), gated by prcp > 0 && tmean_loc > 0)",
+    "scripts/eemt_smoke_test.py:646-647, 808-809 (np.maximum(0, prcp - PET_Trad * 10.0))",
+    "scripts/seaz_eemt_streaming.py:402-403 (clamped)",
+    "pinaleno/scripts/eemt_pinaleno_year.py:227-228 (clamped)"
    ],
-   "legacy_notes": "reemt.sh produces a negative E_ppt_trad whenever PET_Trad*10 > prcp > 0 and tmean_loc > 0; the Python copies clamp ('E_ppt can be negative if PET > prcp; clamp to 0', eemt_smoke_test.py:640).",
+   "legacy_notes": "reemt.sh produces a negative E_ppt_trad whenever PET_Trad*10 > prcp > 0 and tmean_loc > 0; the Python copies clamp ('E_ppt can be negative if PET > prcp; clamp to 0', eemt_smoke_test.py:645).",
    "name": "Effective precipitation, EEMT_TRAD (precipitation in excess of PET)",
    "old_ids_in_text_now": {
     "SDR-NEW-water-3": "SDR-042",
@@ -48381,27 +49395,43 @@
    "property": [
     {
      "kind": "W",
-     "statement": "Total on the reals (subtraction and max only)."
+     "reason": "No totalisation point: the kernel is a subtraction and a branch (max 0 x), with no division, logarithm, root or power, so it is defined and finite for all finite inputs both over the reals and in Float. The former peffTrad_total was a copy of the bridge peffTrad_real and was removed (B3b review); continuity is proved under L (EEMT.peffTrad_cases_continuous).",
+     "statement": "Total on the reals (subtraction and max only).",
+     "status": "not-applicable"
     },
     {
      "kind": "B",
-     "statement": "0 <= peffTrad P E for all real P, E; and for E >= 0: peffTrad P E <= max 0 P."
+     "lean": "EEMT.peffTrad_bounds",
+     "note": "B3b review: the first conjunct used to carry the hypothesis E >= 0 as well; it is now stated for all real P, E.",
+     "statement": "0 <= peffTrad P E for all real P, E; and for E >= 0: peffTrad P E <= max 0 P.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "Monotone (non-decreasing) in P and antitone (non-increasing) in E."
+     "lean": "EEMT.peffTrad_mono",
+     "statement": "Monotone (non-decreasing) in P and antitone (non-increasing) in E.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "E <= P -> peffTrad P E = P - E; P <= E -> peffTrad P E = 0. The function is continuous (max of continuous functions)."
+     "lean": "EEMT.peffTrad_cases_continuous",
+     "statement": "E <= P -> peffTrad P E = P - E; P <= E -> peffTrad P E = 0. The function is continuous (max of continuous functions).",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Unit bridge: mm of water per month = kg m-2 per month (time.depth_to_areal_mass), feeding npp_eemt.e_ppt_trad_month."
+     "lean": "EEMT.peffTrad_units",
+     "lean_also": [
+      "EEMT.peffTrad_homogeneous"
+     ],
+     "statement": "Unit bridge: mm of water per month = kg m-2 per month (time.depth_to_areal_mass), feeding npp_eemt.e_ppt_trad_month.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Legacy.Reemt.peffTrad P E = P - E; Legacy.Reemt.peffTrad P E = peffTrad P E <-> E <= P; witness P = 20, E = 80: -60 vs 0."
+     "lean": "EEMT.legacyReemt_peffTrad",
+     "statement": "Legacy.Reemt.peffTrad P E = P - E; Legacy.Reemt.peffTrad P E = peffTrad P E <-> E <= P; witness P = 20, E = 80: -60 vs 0.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -48475,14 +49505,46 @@
    ],
    "latex": "f_{rain}(T) = \\begin{cases} 1 & T \\ge T_r \\\\ 0 & T \\le T_s \\\\ \\dfrac{T - T_s}{T_r - T_s} & T_s < T < T_r \\end{cases} = \\max\\!\\Bigl(0, \\min\\!\\Bigl(1, \\tfrac{T - T_s}{T_r - T_s}\\Bigr)\\Bigr), \\qquad T_s = -1,\\; T_r = 3\\ ^{\\circ}\\mathrm{C}",
    "lean": {
+    "bridges": [
+     "EEMT.rainFraction_real'",
+     "EEMT.rainFraction_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.rainFraction",
     "existing_matches": "yes",
     "existing_module": "EEMTVerify.Climate.PrecipPartition",
     "existing_note": "Matches the docs form (PrecipPartition.lean:30-33). The header (line 5) and lines 138-140 claim reemt.sh applies the thresholds 'implicitly'; it does not. The thresholds are also duplicated as Constants.tempRainThreshold / tempSnowThreshold (Constants.lean:72, 75), which the definition does not use.",
-    "kernel": "EEMT.Kernel.rainFraction (optional; Tier 2)"
+    "kernel": "EEMT.rainFraction",
+    "module": "EEMTVerify.Water.Rain",
+    "refvec": {
+     "domain": {
+      "T_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_degC"
+     ],
+     "outputs": [
+      "f_rain"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.rainFraction_bounds",
+     "EEMT.rainFraction_eq_clamp",
+     "EEMT.rainFraction_mono",
+     "EEMT.rainFraction_limits"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "lean4-verification/generate_report.py:829-857 (quotes r.mapcalc lines such as 'snow = precip - rain' that exist in no script)"
+    "lean4-verification/generate_report.py:834-862 (quotes r.mapcalc lines such as 'snow = precip - rain' that exist in no script)"
    ],
    "legacy_notes": "Implemented nowhere: no rain_fraction, T_rain, T_snow or snow variable exists in any .py, .sh, .rs, .wgsl or .cu file (lean audit; grep repeated this session).",
    "merged_row": [
@@ -48604,19 +49666,27 @@
    "property": [
     {
      "kind": "B",
-     "statement": "0 <= rainFraction T <= 1 for every real T (exists: rainFraction_bounded)."
+     "lean": "EEMT.rainFraction_bounds",
+     "statement": "0 <= rainFraction T <= 1 for every real T (exists: rainFraction_bounded).",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "Branch form = clamp form: rainFraction T = max 0 (min 1 ((T + 1) / 4)) for every real T."
+     "lean": "EEMT.rainFraction_eq_clamp",
+     "statement": "Branch form = clamp form: rainFraction T = max 0 (min 1 ((T + 1) / 4)) for every real T.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "Monotone (non-decreasing) on the whole real line; strictly increasing on (-1, 3) (the latter exists: transition_zone_linear)."
+     "lean": "EEMT.rainFraction_mono",
+     "statement": "Monotone (non-decreasing) on the whole real line; strictly increasing on (-1, 3) (the latter exists: transition_zone_linear).",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "Continuous on the reals (the branches agree at T = -1 and T = 3; follows from the clamp form); rainFraction 1 = 1/2 (exists: midpoint_equal_split); rainFraction T = 1 for T >= 3 and 0 for T <= -1."
+     "lean": "EEMT.rainFraction_limits",
+     "statement": "Continuous on the reals (the branches agree at T = -1 and T = 3; follows from the clamp form); rainFraction 1 = 1/2 (exists: midpoint_equal_split); rainFraction T = 1 for T >= 3 and 0 for T <= -1.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -48699,14 +49769,52 @@
    ],
    "latex": "P_{rain} = f_{rain}(T)\\,P, \\qquad P_{snow} = \\bigl(1 - f_{rain}(T)\\bigr)\\,P, \\qquad P_{rain} + P_{snow} = P",
    "lean": {
+    "bridges": [
+     "EEMT.rainSnowAmounts_real'",
+     "EEMT.rainSnowAmounts_real"
+    ],
     "existing_decl": "EEMTVerify.Climate.rain",
     "existing_matches": "yes",
     "existing_module": "EEMTVerify.Climate.PrecipPartition",
     "existing_note": "rain, snow and snowFraction (PrecipPartition.lean:37-46) match the docs. Nine theorems, all true; none concerns code that exists.",
-    "kernel": "EEMT.Kernel.rainAmount, EEMT.Kernel.snowAmount (optional; Tier 2)"
+    "kernel": "EEMT.rainSnowAmounts",
+    "module": "EEMTVerify.Water.Rain",
+    "refvec": {
+     "domain": {
+      "P_mm": [
+       0.0,
+       2000.0
+      ],
+      "T_degC": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "T_degC",
+      "P_mm"
+     ],
+     "outputs": [
+      "P_rain_mm",
+      "P_snow_mm"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.rainSnow_partition",
+     "EEMT.rainSnow_bounds",
+     "EEMT.rainSnow_limits",
+     "EEMT.rainSnow_mono"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "lean4-verification/generate_report.py:840-844, 1300"
+    "lean4-verification/generate_report.py:845-849, 1305"
    ],
    "legacy_notes": "Implemented nowhere.",
    "merged_row": [
@@ -48821,19 +49929,28 @@
    "property": [
     {
      "kind": "B",
-     "statement": "rain T P + snow T P = P for all real T, P (exists: partition_conserves; report it as true by construction, not as a verified conservation law of the pipeline)."
+     "lean": "EEMT.rainSnow_partition",
+     "note": "True by construction (snow is (1 - f) P); not a verified conservation law of any pipeline.",
+     "statement": "rain T P + snow T P = P for all real T, P (exists: partition_conserves; report it as true by construction, not as a verified conservation law of the pipeline).",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "For P >= 0: 0 <= rain T P <= P and 0 <= snow T P <= P (non-negativity exists: rain_nonneg, snow_nonneg)."
+     "lean": "EEMT.rainSnow_bounds",
+     "statement": "For P >= 0: 0 <= rain T P <= P and 0 <= snow T P <= P (non-negativity exists: rain_nonneg, snow_nonneg).",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "T >= 3 -> rain T P = P and snow T P = 0; T <= -1 -> snow T P = P and rain T P = 0 (exist: all_rain_warm, all_snow_cold)."
+     "lean": "EEMT.rainSnow_limits",
+     "statement": "T >= 3 -> rain T P = P and snow T P = 0; T <= -1 -> snow T P = P and rain T P = 0 (exist: all_rain_warm, all_snow_cold).",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "For P >= 0: rain T P is non-decreasing in T and snow T P is non-increasing in T."
+     "lean": "EEMT.rainSnow_mono",
+     "statement": "For P >= 0: rain T P is non-decreasing in T and snow T P is non-increasing in T.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -48914,17 +50031,89 @@
    ],
    "latex": "F_i = \\alpha_i \\, P_{eff,i}",
    "lean": {
+    "bridges": [
+     "EEMT.redistributedFlux_real'",
+     "EEMT.redistributedFlux_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
-    "existing_note": "No declaration: the lean audit notes that F = a_i * P_eff (reemt.sh:193, 215) has no Lean counterpart.",
-    "kernel": "EEMT.Kernel.redistributed"
+    "existing_note": "No declaration: the lean audit notes that F = a_i * P_eff (reemt.sh:197, 219) has no Lean counterpart.",
+    "kernel": "EEMT.redistributedFlux",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "PPT_mm": [
+        0.0,
+        2000.0
+       ],
+       "P_eff_mm": [
+        0.0,
+        2000.0
+       ],
+       "alpha": [
+        0.0,
+        10.0
+       ]
+      },
+      "inputs": [
+       "PPT_mm",
+       "alpha",
+       "P_eff_mm"
+      ],
+      "kernel": "EEMT.Legacy.Reemt.fGuarded",
+      "outputs": [
+       "F_mm"
+      ],
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Mcwi",
+    "refvec": {
+     "domain": {
+      "P_eff_mm": [
+       0.0,
+       2000.0
+      ],
+      "alpha": [
+       0.0,
+       10.0
+      ]
+     },
+     "inputs": [
+      "alpha",
+      "P_eff_mm"
+     ],
+     "outputs": [
+      "F_mm"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.redistributedFlux_nonneg",
+     "EEMT.redistributedFlux_conservation",
+     "EEMT.redistributedFlux_counterexample",
+     "EEMT.fGuarded_redundant",
+     "EEMT.fGuarded_peffBudyko",
+     "EEMT.mcwiReemt_one"
+    ],
+    "unit_bridges": [
+     "EEMT.redistributedFlux_units"
+    ]
    },
    "legacy": [
-    "eemt/eemt/reemt.sh:193 (F = if(prcp > 0, a_i*P_eff, 0)), :215 (consumer)",
-    "scripts/eemt_smoke_test.py:636, 799",
-    "scripts/seaz_eemt_streaming.py:394",
-    "pinaleno/scripts/eemt_pinaleno_year.py:220"
+    "eemt/eemt/reemt.sh:197 (F = if(prcp > 0, a_i*P_eff, 0)), :219 (consumer)",
+    "scripts/eemt_smoke_test.py:641, 804",
+    "scripts/seaz_eemt_streaming.py:399",
+    "pinaleno/scripts/eemt_pinaleno_year.py:225"
    ],
    "legacy_notes": "With reemt.sh's a_i = 1, F = P_eff. With the Python median weight, F is too large by the factor mean/median everywhere: 2.85 % for the smoke test's own numpy D8 TWI on mcn_10m (re-run at reconciliation) and 5.6 % for precompute_twi.sh as written; the 9.2 % given before was measured on a GRASS r.watershed -s stand-in (checker item, accepted).",
    "name": "Topographically redistributed effective precipitation F",
@@ -48932,27 +50121,43 @@
    "property": [
     {
      "kind": "B",
-     "statement": "alpha >= 0 and P >= 0 -> redistributed alpha P >= 0."
+     "lean": "EEMT.redistributedFlux_nonneg",
+     "statement": "alpha >= 0 and P >= 0 -> redistributed alpha P >= 0.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "Conservation, exact statement: for lists alpha, P of equal length N >= 1 with alpha.sum = N: (zipWith (*) alpha P).sum = P.sum + sum_i (alpha_i - 1) * (P_i - mean P). If P is constant, the sum equals P.sum (= N * P)."
+     "lean": "EEMT.redistributedFlux_conservation",
+     "note": "Stated over Fin N -> R (a catchment of N cells) rather than two lists of equal length; same content.",
+     "statement": "Conservation, exact statement: for lists alpha, P of equal length N >= 1 with alpha.sum = N: (zipWith (*) alpha P).sum = P.sum + sum_i (alpha_i - 1) * (P_i - mean P). If P is constant, the sum equals P.sum (= N * P).",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Counterexample to unconditional conservation: alpha = [1/2, 1/2, 2], P = [5, 10, 15]: sum F = 37.5, sum P = 30."
+     "lean": "EEMT.redistributedFlux_counterexample",
+     "statement": "Counterexample to unconditional conservation: alpha = [1/2, 1/2, 2], P = [5, 10, 15]: sum F = 37.5, sum P = 30.",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Unit bridge: alpha is a pure number, so F has the unit of P_eff; Kernel.redistributed a p_mm = (Qty.of p_mm mm).smul a in mm, and mm = kg m-2 by time.depth_to_areal_mass."
+     "lean": "EEMT.redistributedFlux_units",
+     "statement": "Unit bridge: alpha is a pure number, so F has the unit of P_eff; Kernel.redistributed a p_mm = (Qty.of p_mm mm).smul a in mm, and mm = kg m-2 by time.depth_to_areal_mass.",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "The legacy guard is redundant on canonical inputs: if P = 0 -> Peff = 0 (true for water.peff_budyko), then (if P > 0 then alpha * Peff else 0) = alpha * Peff for all alpha, P >= 0."
+     "lean": "EEMT.fGuarded_redundant",
+     "lean_also": [
+      "EEMT.fGuarded_peffBudyko"
+     ],
+     "statement": "The legacy guard is redundant on canonical inputs: if P = 0 -> Peff = 0 (true for water.peff_budyko), then (if P > 0 then alpha * Peff else 0) = alpha * Peff for all alpha, P >= 0.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Legacy.Reemt: with alpha = 1, redistributed 1 P = P (no topographic term in the shell pipeline's E_ppt_topo)."
+     "lean": "EEMT.mcwiReemt_one",
+     "statement": "Legacy.Reemt: with alpha = 1, redistributed 1 P = P (no topographic term in the shell pipeline's E_ppt_topo).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -49019,11 +50224,56 @@
    ],
    "latex": "w_i = c\\,\\frac{m_i - m_{min}}{m_{max} - m_{min}} + (1 - c), \\qquad R_i = P_i\\, w_i \\,\\frac{\\sum_j P_j}{\\sum_j P_j w_j}",
    "lean": {
+    "bridges": [
+     "EEMT.minmaxWeight_real'",
+     "EEMT.minmaxWeight_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration; none recommended.",
-    "kernel": ""
+    "kernel": "EEMT.minmaxWeight",
+    "module": "EEMTVerify.Water.Mcwi",
+    "refvec": {
+     "domain": {
+      "c": [
+       0.0,
+       1.0
+      ],
+      "m": [
+       0.0,
+       1000.0
+      ],
+      "m_max": [
+       0.0,
+       1000.0
+      ],
+      "m_min": [
+       0.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "m",
+      "m_min",
+      "m_max",
+      "c"
+     ],
+     "outputs": [
+      "w"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.minmaxWeight_wellDefined",
+     "EEMT.minmax_conservation"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "legacy_notes": "No code computes it.",
@@ -49032,11 +50282,17 @@
    "property": [
     {
      "kind": "W",
-     "statement": "m_max != m_min and sum_j P_j * w_j != 0 are needed; on a constant index field the first denominator is 0 (docs code would produce NaN)."
+     "lean": "EEMT.minmaxWeight_wellDefined",
+     "reason": "Proved as: for m_min < m_max the denominator is non-zero and, for m in [m_min, m_max] and c >= 0, the weight lies in [1 - c, 1] with 1 - c at the minimum cell (0 at the default c = 1). The 'sum P w != 0' requirement is a hypothesis of minmax_conservation; the NaN of the docs code on a constant field is a Float fact, not stated.",
+     "statement": "m_max != m_min and sum_j P_j * w_j != 0 are needed; on a constant index field the first denominator is 0 (docs code would produce NaN).",
+     "status": "restated"
     },
     {
      "kind": "B",
-     "statement": "Conservation by construction: under the W hypotheses, sum_i R_i = sum_i P_i. Recommended action is removal or an 'illustrative' label rather than formalisation (SDR-024)."
+     "lean": "EEMT.minmax_conservation",
+     "reason": "True for arbitrary weights by construction: sum_i P_i w_i (sum P / sum P w) = sum P holds for any w with sum P w != 0, so it carries no information about the min-max weight. Stated with w_i = minmaxWeight m_i m_min m_max c and the hypothesis sum P w != 0 so that the theorem names this row (B3b review).",
+     "statement": "Conservation by construction: under the W hypotheses, sum_i R_i = sum_i P_i. Recommended action is removal or an 'illustrative' label rather than formalisation (SDR-024).",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -49108,15 +50364,49 @@
    ],
    "latex": "SWI = \\ln\\!\\left(\\frac{\\sqrt{A_M}}{\\tan(\\max(\\beta_{min},\\, \\beta_c + 0.1^{\\circ}))}\\right), \\quad A_M = \\max\\bigl(A,\\; s(\\beta)\\,\\max_{nbr} A_M\\bigr) \\text{ iterated to a fixed point}, \\quad s(\\beta) = \\left(\\frac{1}{t^{\\beta}}\\right)^{\\exp(t^{\\beta})},\\; t = 10",
    "lean": {
+    "bridges": [
+     "EEMT.sagaSuction_real'",
+     "EEMT.sagaSuction_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "EEMTVerify.Topographic.TWI",
     "existing_note": "No declaration models the SAGA index; TWI.lean attributes water.twi to this tool by mistake.",
-    "kernel": ""
+    "kernel": "EEMT.sagaSuction",
+    "module": "EEMTVerify.Water.Twi",
+    "refvec": {
+     "domain": {
+      "beta_rad": [
+       0.0,
+       0.5
+      ],
+      "t_suction": [
+       1.5,
+       20.0
+      ]
+     },
+     "inputs": [
+      "t_suction",
+      "beta_rad"
+     ],
+     "outputs": [
+      "s"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (libm log/tan/pow): rel 1e-12 (design tolerance table); abs 1e-12 for outputs near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.sagaSuction_props"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "eemt/eemt/twi.sh:13-30",
-    "eemt/eemt/run-workflow:134-138, 144-145 (twi.tif, slope_rad.tif, aspect_rad.tif are inputs of every reemt rule; no rule produces them), :273 (twi.sh only checked for existence)"
+    "eemt/eemt/twi.sh:17-34",
+    "eemt/eemt/run-workflow:138-142, 148-149 (twi.tif, slope_rad.tif, aspect_rad.tif are inputs of every reemt rule; no rule produces them), :273 (twi.sh only checked for existence)"
    ],
    "legacy_notes": "twi.sh cannot run in any current image: 'command -v saga_cmd' is empty in eemt:legacy-e7637f45c202 (executed), and the new conda environment has no SAGA.",
    "name": "SAGA Wetness Index (what eemt/eemt/twi.sh actually requests)",
@@ -49124,11 +50414,15 @@
    "property": [
     {
      "kind": "W",
-     "statement": "Suction factor only: for t > 1 and beta >= 0, s(beta) = (1 / t ^ beta) ^ Real.exp (t ^ beta) has a positive base, so 0 < s(beta); s(0) = 1; and s(beta) < 1 for beta > 0."
+     "lean": "EEMT.sagaSuction_props",
+     "statement": "Suction factor only: for t > 1 and beta >= 0, s(beta) = (1 / t ^ beta) ^ Real.exp (t ^ beta) has a positive base, so 0 < s(beta); s(0) = 1; and s(beta) < 1 for beta > 0.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "No equivalence with water.twi is claimed or planned: with AREA_TYPE = 1 the index uses sqrt(A_M) in metres, not A/w, and A_M >= A. Recommended: keep this row as the record of the legacy behaviour, with a waiver for further theorems (external tool, iterative fixed point over a raster)."
+     "reason": "The row claims no equivalence and asks for a waiver: SAGA's index uses sqrt of a modified catchment area from an iterative fixed point over the raster inside an external tool that no image contains; only the suction factor is a kernel.",
+     "statement": "No equivalence with water.twi is claimed or planned: with AREA_TYPE = 1 the index uses sqrt(A_M) in metres, not A/w, and A_M >= A. Recommended: keep this row as the record of the legacy behaviour, with a waiver for further theorems (external tool, iterative fixed point over a raster).",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -49139,7 +50433,7 @@
     "locator": "saga-gis/saga-gis @ caa91d47 saga-gis/src/tools/terrain_analysis/ta_hydrology/SAGA_Wetness_Index.cpp:281-282 (suction), :341-365 (modified catchment area), :449-492 (index; AREA_TYPE and SLOPE_TYPE switches); tool documentation ta_hydrology_15 in v2.1.3, v2.1.4, v3.0.0 and v7.9.0, all titled 'SAGA Wetness Index' with DEM as the only required input and AREA, SLOPE, AREA_MOD, TWI as OUTPUTS",
     "verification": "primary-read"
    },
-   "source_notes": "Primary-read applies to the tool's source code and documentation, read at the mirror's master (not at the version a legacy image would have carried; no legacy image contains saga_cmd, so the version actually used is unknown; docker/grass72 built SAGA 3.0.0). The underlying papers (Boehner et al. 2002; Boehner & Selige 2006) were NOT read. Consequences for twi.sh, by reading the documented interface, not by execution: (1) line 20 passes -SLOPE slope_grid_rad.sgrd and -AREA catchment_grid.sgrd, which are output parameters of tool 15, so the D-infinity catchment area from line 17 is not used and both grids are overwritten; (2) line 23 then exports the overwritten slope grid (catchment-mean slope) as slope_rad.tif, the file reemt.sh reads for northness; (3) the exported twi.tif is the SAGA Wetness Index, not ln(a/tan beta). The standard index is tool 20 ('Topographic Wetness Index (TWI)', inputs SLOPE and AREA, option CONV). Reconciliation: re-read at caa91d47, AREA and SLOPE are declared PARAMETER_OUTPUT_OPTIONAL (SAGA_Wetness_Index.cpp:106-116) and the index uses tan(M_GET_MAX(Slope_Min, Slope + Slope_Off)) (:482); the max with SLOPE_MIN (default 0) was added to the latex (checker item, accepted). CROSS-FAMILY CONTRADICTION (checker item, accepted; to resolve at merge): terrain-horizon.registry.toml:200 states that slope_rad.tif from twi.sh is the ta_morphometry 0 estimator, whereas by the documented interface twi.sh:20 overwrites slope_grid_rad.sgrd with the SAGA catchment slope before line 23 exports it. Neither reading was executed (no saga_cmd in any image), and whether saga_cmd replaces an existing grid named as an optional output in the SAGA version of 2017 is not verified; the terrain row should cite this row and carry the same caveat.",
+   "source_notes": "Primary-read applies to the tool's source code and documentation, read at the mirror's master (not at the version a legacy image would have carried; no legacy image contains saga_cmd, so the version actually used is unknown; docker/grass72 built SAGA 3.0.0). The underlying papers (Boehner et al. 2002; Boehner & Selige 2006) were NOT read. Consequences for twi.sh, by reading the documented interface, not by execution: (1) line 24 passes -SLOPE slope_grid_rad.sgrd and -AREA catchment_grid.sgrd, which are output parameters of tool 15, so the D-infinity catchment area from line 21 is not used and both grids are overwritten; (2) line 27 then exports the overwritten slope grid (catchment-mean slope) as slope_rad.tif, the file reemt.sh reads for northness; (3) the exported twi.tif is the SAGA Wetness Index, not ln(a/tan beta). The standard index is tool 20 ('Topographic Wetness Index (TWI)', inputs SLOPE and AREA, option CONV). Reconciliation: re-read at caa91d47, AREA and SLOPE are declared PARAMETER_OUTPUT_OPTIONAL (SAGA_Wetness_Index.cpp:106-116) and the index uses tan(M_GET_MAX(Slope_Min, Slope + Slope_Off)) (:482); the max with SLOPE_MIN (default 0) was added to the latex (checker item, accepted). CROSS-FAMILY CONTRADICTION (checker item, accepted; to resolve at merge): terrain-horizon.registry.toml:200 states that slope_rad.tif from twi.sh is the ta_morphometry 0 estimator, whereas by the documented interface twi.sh:24 overwrites slope_grid_rad.sgrd with the SAGA catchment slope before line 27 exports it. Neither reading was executed (no saga_cmd in any image), and whether saga_cmd replaces an existing grid named as an optional output in the SAGA version of 2017 is not verified; the terrain row should cite this row and carry the same caveat.",
    "term": [
     {
      "dimension": "L2",
@@ -49221,16 +50515,91 @@
    ],
    "latex": "a = \\frac{A}{w} = \\frac{n\\,c_x c_y}{w}; \\qquad \\text{square cells, } w = c:\\; a = n\\,c",
    "lean": {
+    "bridges": [
+     "EEMT.specificCatchmentArea_real'",
+     "EEMT.specificCatchmentArea_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "Topographic/TWI.lean takes 'area' as a bare real; its docstring says specific contributing area [m2/m] but nothing ties it to a cell count.",
-    "kernel": "EEMT.Kernel.specificCatchmentArea"
+    "kernel": "EEMT.specificCatchmentArea",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "c_m": [
+        0.1,
+        1000.0
+       ],
+       "n_cells": [
+        1.0,
+        10000000.0
+       ]
+      },
+      "inputs": [
+       "n_cells",
+       "c_m"
+      ],
+      "kernel": "EEMT.Legacy.Smoke.area",
+      "outputs": [
+       "A_m2"
+      ],
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-15
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Twi",
+    "refvec": {
+     "domain": {
+      "cx_m": [
+       0.1,
+       1000.0
+      ],
+      "cy_m": [
+       0.1,
+       1000.0
+      ],
+      "n_cells": [
+       1.0,
+       10000000.0
+      ],
+      "w_m": [
+       0.01,
+       2000.0
+      ]
+     },
+     "inputs": [
+      "n_cells",
+      "cx_m",
+      "cy_m",
+      "w_m"
+     ],
+     "outputs": [
+      "a_m"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.sca_pos",
+     "EEMT.sca_square",
+     "EEMT.legacySmoke_area_eq",
+     "EEMT.sca_grass_sfd"
+    ],
+    "unit_bridges": [
+     "EEMT.sca_units"
+    ]
    },
    "legacy": [
-    "scripts/eemt_smoke_test.py:258-296 with :49 (D8 count * CELL_AREA = 100 m2: TOTAL area in m2, cell size hard-coded to 10 m at :277 and :49; the count n is water.flow_accumulation_d8_numpy)",
-    "pinaleno/scripts/precompute_twi.sh:29-31 (r.watershed MFD count, abs(flow_acc) * 100.0: TOTAL area in m2, hard-coded)",
-    "eemt/eemt/twi.sh:17 (SAGA ta_hydrology 1 -METHOD 2 = Deterministic Infinity; its output is then overwritten by tool 15, see water.saga_wetness_index)"
+    "scripts/eemt_smoke_test.py:263-301 with :54 (D8 count * CELL_AREA = 100 m2: TOTAL area in m2, cell size hard-coded to 10 m at :282 and :54; the count n is water.flow_accumulation_d8_numpy)",
+    "pinaleno/scripts/precompute_twi.sh:34-36 (r.watershed MFD count, abs(flow_acc) * 100.0: TOTAL area in m2, hard-coded)",
+    "eemt/eemt/twi.sh:21 (SAGA ta_hydrology 1 -METHOD 2 = Deterministic Infinity; its output is then overwritten by tool 15, see water.saga_wetness_index)"
    ],
    "legacy_notes": "Neither surviving implementation divides by a contour width, so both feed ln() an area in m2 instead of a length in m: a constant +ln(10) = +2.302585 on a 10 m grid (measured on mcn_10m: 2.30258509299, water-evidence/exp_twi.log). A fourth, input-only route took a pre-computed TauDEM index from OpenTopography (water.twi_taudem_opentopo).",
    "name": "Specific catchment area from a flow-accumulation count",
@@ -49238,23 +50607,36 @@
    "property": [
     {
      "kind": "W",
-     "statement": "w > 0 -> division defined; n >= 1, c > 0 -> a > 0 (so the logarithm in water.twi is defined)."
+     "lean": "EEMT.sca_pos",
+     "statement": "w > 0 -> division defined; n >= 1, c > 0 -> a > 0 (so the logarithm in water.twi is defined).",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "Unit bridge: Kernel.sca n c = ((Qty.of (n * c * c) m2) / (Qty.of c m)).in m - an area divided by a length is a length."
+     "lean": "EEMT.sca_units",
+     "statement": "Unit bridge: Kernel.sca n c = ((Qty.of (n * c * c) m2) / (Qty.of c m)).in m - an area divided by a length is a length.",
+     "status": "proved"
     },
     {
      "kind": "L",
-     "statement": "Square cells with w = c: sca n c = n * c, and n >= 1 gives sca n c >= c."
+     "lean": "EEMT.sca_square",
+     "statement": "Square cells with w = c: sca n c = n * c, and n >= 1 gives sca n c >= c.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Legacy total area: Legacy.Smoke.area n c = n * c * c = c * sca n c; with c = 10 the legacy value is 10 times the canonical one."
+     "lean": "EEMT.legacySmoke_area_eq",
+     "statement": "Legacy total area: Legacy.Smoke.area n c = n * c * c = c * sca n c; with c = 10 the legacy value is 10 times the canonical one.",
+     "status": "proved"
     },
     {
+     "helpers": [
+      "EEMT.tan_pi_div_eight"
+     ],
      "kind": "X",
-     "statement": "GRASS SFD contour width: for res > 0, w8 = tan(pi/8) * res and n >= 1: n * res * res / w8 = sca n res / tan(pi/8), so ln of the GRASS value exceeds ln of the pseudo-specific value by -ln(tan(pi/8)) = ln(1 + sqrt 2) (about 0.8814) for every cell routed to a single receiver."
+     "lean": "EEMT.sca_grass_sfd",
+     "statement": "GRASS SFD contour width: for res > 0, w8 = tan(pi/8) * res and n >= 1: n * res * res / w8 = sca n res / tan(pi/8), so ln of the GRASS value exceeds ln of the pseudo-specific value by -ln(tan(pi/8)) = ln(1 + sqrt 2) (about 0.8814) for every cell routed to a single receiver.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -49337,50 +50719,173 @@
    ],
    "latex": "\\lambda = \\ln\\!\\left(\\frac{a}{\\tan\\beta}\\right)",
    "lean": {
+    "bridges": [
+     "EEMT.twi_real'",
+     "EEMT.twi_real"
+    ],
     "existing_decl": "EEMTVerify.Topographic.twi",
     "existing_matches": "yes",
     "existing_module": "EEMTVerify.Topographic.TWI",
     "existing_note": "twi area slope := Real.log (area / Real.tan slope) (TWI.lean:34-35) is the canonical form. The 'Structural Correspondence' (lines 93-103) says 'saga_cmd ta_hydrology 15' computes ln(specific_catchment_area / tan(slope)); tool 15 is the SAGA Wetness Index, which does not.",
-    "kernel": "EEMT.Kernel.twi"
+    "kernel": "EEMT.twi",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "beta_rad": [
+        0.0,
+        1.5
+       ],
+       "n_cells": [
+        1.0,
+        10000000.0
+       ]
+      },
+      "inputs": [
+       "n_cells",
+       "beta_rad"
+      ],
+      "kernel": "EEMT.Legacy.Smoke.twi",
+      "outputs": [
+       "lambda"
+      ],
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     },
+     {
+      "domain": {
+       "beta_rad": [
+        0.0,
+        1.5
+       ],
+       "n_cells": [
+        1.0,
+        10000000.0
+       ]
+      },
+      "inputs": [
+       "n_cells",
+       "beta_rad"
+      ],
+      "kernel": "EEMT.Legacy.Precompute.twi",
+      "outputs": [
+       "lambda"
+      ],
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Twi",
+    "refvec": {
+     "domain": {
+      "a_m": [
+       0.5,
+       10000000.0
+      ],
+      "beta_rad": [
+       0.001,
+       1.5
+      ]
+     },
+     "inputs": [
+      "a_m",
+      "beta_rad"
+     ],
+     "outputs": [
+      "lambda"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (libm log/tan/pow): rel 1e-12 (design tolerance table); abs 1e-12 for outputs near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.twi_wellDefined",
+     "EEMT.twi_strictMonoOn_area",
+     "EEMT.twi_strictAntiOn_slope",
+     "EEMT.twi_nonneg_iff",
+     "EEMT.twi_grid_pos",
+     "EEMT.twi_scale",
+     "EEMT.twi_total_area",
+     "EEMT.legacySmoke_twi",
+     "EEMT.twi_degree_offset",
+     "EEMT.legacyPrecompute_twi"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "scripts/eemt_smoke_test.py:293-297 (ln(total_area_m2 / max(tan(slope_rad), 0.001)); D8)",
-    "pinaleno/scripts/precompute_twi.sh:31 (r.mapcalc log((abs(flow_acc)*100.0)/max(tan(slope_rad),0.001)); tan() takes DEGREES, the map is in radians)",
-    "eemt/eemt/twi.sh:20 (SAGA ta_hydrology 15: the SAGA Wetness Index, a different quantity; see water.saga_wetness_index)",
-    "lean4-verification/generate_report.py:931, 939 (quotes an r.mapcalc line 'log(abs(flow_acc) * resolution / tan(slope * pi / 180))' that exists nowhere in the repository and would itself be wrong in r.mapcalc)",
-    "eemt/eemt/read_meta.py:49-56, 84-87 and identical sol/sol/read_meta.py (fourth producer, input route: OpenTopography TauDEM tiles twip*.tif merged to twi.tif; see water.twi_taudem_opentopo)"
+    "scripts/eemt_smoke_test.py:298-302 (ln(total_area_m2 / max(tan(slope_rad), 0.001)); D8)",
+    "pinaleno/scripts/precompute_twi.sh:36 (r.mapcalc log((abs(flow_acc)*100.0)/max(tan(slope_rad),0.001)); tan() takes DEGREES, the map is in radians)",
+    "eemt/eemt/twi.sh:24 (SAGA ta_hydrology 15: the SAGA Wetness Index, a different quantity; see water.saga_wetness_index)",
+    "lean4-verification/generate_report.py:936, 944 (quotes an r.mapcalc line 'log(abs(flow_acc) * resolution / tan(slope * pi / 180))' that exists nowhere in the repository and would itself be wrong in r.mapcalc)",
+    "eemt/eemt/read_meta.py:54-61, 89-92 and identical sol/sol/read_meta.py (fourth producer, input route: OpenTopography TauDEM tiles twip*.tif merged to twi.tif; see water.twi_taudem_opentopo)"
    ],
-   "legacy_notes": "Four producers, four quantities (the fourth, read_meta.py, is an input route from OpenTopography TauDEM tiles, Python 2, called by no pipeline: water.twi_taudem_opentopo). Measured on sol/examples/mcn_10m.tif (47,112 valid cells, GRASS 8.3.2; water-evidence/exp_twi.log): precompute_twi.sh as written has mean 11.38 (median 10.78); the same with tan corrected 7.30 (6.70); pseudo-specific area 5.00 (4.40); r.watershed's own tci 5.29 (3.58, sd 4.60 against 1.92). The smoke test's own numpy D8 (re-run at reconciliation, water.final.effects.py part B): mean 6.515, median 6.334 over all 48,016 dem > 0 cells; its routing has no depression handling, so the largest count is 86 cells (r.watershed: 12,453) and 4,367 cells have no receiver. The degree bug adds ln(tan(beta) / max(tan(beta*pi/180), 0.001)), which is not a constant: 0.38 to 4.96 on mcn_10m, mean 4.08. eemt_pinaleno_year.py:347 and seaz_eemt_streaming.py:541 read whichever twi.tif is on disk, so the Pinaleno results depend on whether precompute_twi.sh or the numpy D8 ran first.",
+   "legacy_notes": "Four producers, four quantities (the fourth, read_meta.py, is an input route from OpenTopography TauDEM tiles, Python 2, called by no pipeline: water.twi_taudem_opentopo). Measured on sol/examples/mcn_10m.tif (47,112 valid cells, GRASS 8.3.2; water-evidence/exp_twi.log): precompute_twi.sh as written has mean 11.38 (median 10.78); the same with tan corrected 7.30 (6.70); pseudo-specific area 5.00 (4.40); r.watershed's own tci 5.29 (3.58, sd 4.60 against 1.92). The smoke test's own numpy D8 (re-run at reconciliation, water.final.effects.py part B): mean 6.515, median 6.334 over all 48,016 dem > 0 cells; its routing has no depression handling, so the largest count is 86 cells (r.watershed: 12,453) and 4,367 cells have no receiver. The degree bug adds ln(tan(beta) / max(tan(beta*pi/180), 0.001)), which is not a constant: 0.38 to 4.96 on mcn_10m, mean 4.08. eemt_pinaleno_year.py:352 and seaz_eemt_streaming.py:546 read whichever twi.tif is on disk, so the Pinaleno results depend on whether precompute_twi.sh or the numpy D8 ran first.",
    "name": "Topographic wetness index",
    "origin": "water.final.registry.toml",
    "property": [
     {
      "kind": "W",
-     "statement": "a > 0, 0 < beta < pi/2 -> tan beta > 0 and a / tan beta > 0, so Real.log is applied to a positive number; then twi a beta = Real.log a - Real.log (tan beta) (exists: twi_well_defined)."
+     "lean": "EEMT.twi_wellDefined",
+     "statement": "a > 0, 0 < beta < pi/2 -> tan beta > 0 and a / tan beta > 0, so Real.log is applied to a positive number; then twi a beta = Real.log a - Real.log (tan beta) (exists: twi_well_defined).",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "Strictly increasing in a on (0, inf) for fixed beta in (0, pi/2) (exists: twi_increasing_area); strictly decreasing in beta on (0, pi/2) for fixed a > 0 (exists: twi_decreasing_slope)."
+     "lean": "EEMT.twi_strictMonoOn_area",
+     "lean_also": [
+      "EEMT.twi_strictAntiOn_slope"
+     ],
+     "statement": "Strictly increasing in a on (0, inf) for fixed beta in (0, pi/2) (exists: twi_increasing_area); strictly decreasing in beta on (0, pi/2) for fixed a > 0 (exists: twi_decreasing_slope).",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "For a > 0, 0 < beta < pi/2: 0 <= twi a beta <-> tan beta <= a. Negative values are legitimate (steep cells with small a) and make alpha_i negative: see water.mcwi_alpha."
+     "lean": "EEMT.twi_nonneg_iff",
+     "statement": "For a > 0, 0 < beta < pi/2: 0 <= twi a beta <-> tan beta <= a. Negative values are legitimate (steep cells with small a) and make alpha_i negative: see water.mcwi_alpha.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "Positivity on a grid: for n >= 1, c > 0, 0 < beta < pi/2: tan beta < c -> 0 < twi (n * c) beta. With a in metres and c = 10 m every cell steeper than 0 and flatter than about 84.3 degrees has lambda > 0; on sub-metre LiDAR grids (c = 0.5 m) lambda <= 0 is possible from 26.6 degrees, so the lambda <= 0 rule of SDR-011 matters there."
+     "lean": "EEMT.twi_grid_pos",
+     "statement": "Positivity on a grid: for n >= 1, c > 0, 0 < beta < pi/2: tan beta < c -> 0 < twi (n * c) beta. With a in metres and c = 10 m every cell steeper than 0 and flatter than about 84.3 degrees has lambda > 0; on sub-metre LiDAR grids (c = 0.5 m) lambda <= 0 is possible from 26.6 degrees, so the lambda <= 0 rule of SDR-011 matters there.",
+     "status": "proved"
     },
     {
      "kind": "U",
-     "statement": "The index is not unit-free: for k > 0, twi (k * a) beta = twi a beta + Real.log k. Canonical unit: metres."
+     "lean": "EEMT.twi_scale",
+     "statement": "The index is not unit-free: for k > 0, twi (k * a) beta = twi a beta + Real.log k. Canonical unit: metres.",
+     "status": "proved"
     },
     {
      "kind": "X",
-     "statement": "Total-area variant: for n >= 1, c > 0: Real.log (n * c * c / tan beta) = twi (n * c) beta + Real.log c; with c = 10, a constant offset Real.log 10."
+     "lean": "EEMT.twi_total_area",
+     "lean_also": [
+      "EEMT.legacySmoke_twi"
+     ],
+     "statement": "Total-area variant: for n >= 1, c > 0: Real.log (n * c * c / tan beta) = twi (n * c) beta + Real.log c; with c = 10, a constant offset Real.log 10.",
+     "status": "proved"
     },
     {
+     "helpers": [
+      "EEMT.twi_degree_offset_le",
+      "EEMT.log_tan_ratio_strictMonoOn",
+      "EEMT.tan_degree_bounds",
+      "EEMT.tan_mul_le"
+     ],
      "kind": "X",
-     "statement": "Angle unit: tanDeg (radToDeg beta) = tan beta, whereas r.mapcalc's tan applied to a radian value computes tan (beta * pi / 180). For 0 < beta < pi/2: tan (beta * pi / 180) <= (pi / 180) * tan beta (convexity of tan on [0, pi/2)), hence Real.log (tan beta / tan (beta * pi / 180)) >= Real.log (180 / pi) (about 4.048), with equality only in the limit beta -> 0: the legacy offset is at least ln(180/pi) wherever the 0.001 floor is inactive and grows with slope."
+     "lean": "EEMT.twi_degree_offset",
+     "lean_also": [
+      "EEMT.legacyPrecompute_twi"
+     ],
+     "note": "B3b review: the strict bound, the strict monotonicity in beta (strict concavity of sin on [0, pi]) and the limit (sin x / x -> 1) were claimed but not proved before; all three are now conjuncts of EEMT.twi_degree_offset, stated on the kernel twi.",
+     "statement": "Angle unit: r.mapcalc's tan takes degrees, so a radian slope beta fed to it evaluates the index at beta * pi / 180 (while tan ((beta * 180 / pi) * pi / 180) = tan beta). For a > 0 and 0 < beta < pi/2: twi a (beta * pi / 180) - twi a beta = Real.log (tan beta / tan (beta * pi / 180)) > Real.log (180 / pi) (about 4.048), the offset is strictly increasing in beta on (0, pi/2), and it tends to Real.log (180 / pi) as beta -> 0+ (equality only in that limit): the legacy offset exceeds ln(180/pi) wherever the 0.001 floor is inactive and grows with slope.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -49450,44 +50955,127 @@
    ],
    "latex": "\\lambda_f = \\ln\\!\\left(\\frac{a}{\\max(\\tan\\beta,\\; t_{min})}\\right), \\qquad t_{min} = 0.001",
    "lean": {
+    "bridges": [
+     "EEMT.twiFloored_real'",
+     "EEMT.twiFloored_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration.",
-    "kernel": "EEMT.Kernel.twiFloored"
+    "kernel": "EEMT.twiFloored",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "a_m": [
+        0.5,
+        10000000.0
+       ],
+       "beta_rad": [
+        0.0,
+        1.5
+       ]
+      },
+      "inputs": [
+       "a_m",
+       "beta_rad"
+      ],
+      "kernel": "EEMT.Legacy.Docs.twiAngleFloor",
+      "outputs": [
+       "lambda"
+      ],
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Water.Twi",
+    "refvec": {
+     "domain": {
+      "a_m": [
+       0.5,
+       10000000.0
+      ],
+      "beta_rad": [
+       0.0,
+       1.5
+      ],
+      "t_min": [
+       0.0001,
+       0.1
+      ]
+     },
+     "inputs": [
+      "a_m",
+      "beta_rad",
+      "t_min"
+     ],
+     "outputs": [
+      "lambda_f"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (libm log/tan/pow): rel 1e-12 (design tolerance table); abs 1e-12 for outputs near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.twiFloored_wellDefined",
+     "EEMT.twiFloored_eq_twi",
+     "EEMT.twiFloored_le",
+     "EEMT.twiFloored_mono",
+     "EEMT.twiFloored_vs_docs"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "scripts/eemt_smoke_test.py:294-297",
-    "pinaleno/scripts/precompute_twi.sh:31"
+    "scripts/eemt_smoke_test.py:299-302",
+    "pinaleno/scripts/precompute_twi.sh:36"
    ],
-   "legacy_notes": "eemt_smoke_test.py:294 evaluates np.tan on the whole slope_rad array, including the -9999 nodata cells; those cells are overwritten at :298, so the output is unaffected. Correction at reconciliation (executed, water.final.effects.py part B): that holds for DEM-nodata cells only. gdaldem slope (eemt_smoke_test.py:205, no -compute_edges) also writes -9999 on the DEM border and next to NaN cells; these cells have dem > 0, are not masked (:214-216 mask only dem <= 0), and enter as tan(deg2rad(-9999)) = tan(81 deg) = 6.3138: 904 of 48,016 valid cells on mcn_10m get the index of an 81-degree slope.",
+   "legacy_notes": "eemt_smoke_test.py:299 evaluates np.tan on the whole slope_rad array, including the -9999 nodata cells; those cells are overwritten at :303, so the output is unaffected. Correction at reconciliation (executed, water.final.effects.py part B): that holds for DEM-nodata cells only. gdaldem slope (eemt_smoke_test.py:210, no -compute_edges) also writes -9999 on the DEM border and next to NaN cells; these cells have dem > 0, are not masked (:219-221 mask only dem <= 0), and enter as tan(deg2rad(-9999)) = tan(81 deg) = 6.3138: 904 of 48,016 valid cells on mcn_10m get the index of an 81-degree slope.",
    "name": "Wetness index with a floor on the slope gradient (code only)",
    "origin": "water.final.registry.toml",
    "property": [
     {
      "kind": "W",
-     "statement": "a > 0, 0 <= beta < pi/2, t_min > 0 -> max (tan beta) t_min >= t_min > 0, so the logarithm argument is positive (this includes beta = 0, where water.twi is undefined)."
+     "lean": "EEMT.twiFloored_wellDefined",
+     "note": "B3b review: the earlier theorem mentioned only the floor, never the kernel; it now also states the kernel decomposition.",
+     "statement": "a > 0, t_min > 0 -> for every beta (this includes beta = 0, where water.twi is undefined): max (tan beta) t_min >= t_min > 0, so the logarithm argument a / max (tan beta) t_min is positive, and twiFloored a beta t_min = Real.log a - Real.log (max (tan beta) t_min).",
+     "status": "proved"
     },
     {
      "kind": "E",
-     "statement": "t_min <= tan beta -> twiFloored a beta t_min = twi a beta."
+     "lean": "EEMT.twiFloored_eq_twi",
+     "statement": "t_min <= tan beta -> twiFloored a beta t_min = twi a beta.",
+     "status": "proved"
     },
     {
      "kind": "B",
-     "statement": "twiFloored a beta t_min <= Real.log (a / t_min); with t_min = 0.001 this is Real.log a + Real.log 1000."
+     "lean": "EEMT.twiFloored_le",
+     "statement": "twiFloored a beta t_min <= Real.log (a / t_min); with t_min = 0.001 this is Real.log a + Real.log 1000.",
+     "status": "proved"
     },
     {
      "kind": "M",
-     "statement": "Strictly increasing in a; non-increasing in beta on [0, pi/2) (constant while tan beta <= t_min, so NOT strictly decreasing)."
+     "lean": "EEMT.twiFloored_mono",
+     "statement": "Strictly increasing in a; non-increasing in beta on [0, pi/2) (constant while tan beta <= t_min, so NOT strictly decreasing).",
+     "status": "proved"
     },
     {
+     "helpers": [
+      "EEMT.tan_milli_bound"
+     ],
      "kind": "X",
-     "statement": "Docs variant floors the angle: Real.log (a / tan (max beta 0.001)). It equals twiFloored a beta 0.001 for beta >= 0.001 and differs by at most Real.log (tan 0.001 / 0.001) < 4e-7 otherwise."
+     "lean": "EEMT.twiFloored_vs_docs",
+     "statement": "Docs variant floors the angle: Real.log (a / tan (max beta 0.001)). It equals twiFloored a beta 0.001 for beta >= 0.001 and differs by at most Real.log (tan 0.001 / 0.001) < 4e-7 otherwise.",
+     "status": "proved"
     }
    ],
    "source": {
     "key": "none",
-    "locator": "scripts/eemt_smoke_test.py:294-297 and pinaleno/scripts/precompute_twi.sh:31; the value 0.001 is given without a source ('avoid division by zero')",
+    "locator": "scripts/eemt_smoke_test.py:299-302 and pinaleno/scripts/precompute_twi.sh:36; the value 0.001 is given without a source ('avoid division by zero')",
     "verification": "unsourced"
    },
    "source_notes": "The published definition has no floor. Tools handle flat cells differently: SAGA's wetness index adds a slope offset of 0.1 degree (SAGA_Wetness_Index.cpp:454,482); r.watershed takes the gradient towards the downslope cell, from integer-scaled elevations, and substitutes 0.5/distance where the downslope cell is not lower (do_cum.c:94-100, 206). On mcn_10m no cell reaches the floor with the correct tangent (0 of 47,112, minimum slope 0.084 degree), but with the degree bug in precompute_twi.sh the floor is active for every slope below 3.28 degrees.",
@@ -49547,14 +51135,69 @@
    "inventory": [],
    "latex": "\\lambda_{TD} = \\ln\\!\\left(\\frac{a_{D\\infty}}{S_{D\\infty}}\\right)\\ \\text{(TauDEM, recalled)}; \\qquad \\lambda_{warp}(x) = \\sum_{k=1}^{4} w_k(x)\\, \\lambda_{TD}(x_k),\\quad w_k \\ge 0,\\ \\sum_k w_k = 1",
    "lean": {
+    "bridges": [
+     "EEMT.bilinear_real'",
+     "EEMT.bilinear_real"
+    ],
     "existing_decl": "",
     "existing_matches": "none",
     "existing_module": "",
     "existing_note": "No declaration; none recommended (external data product).",
-    "kernel": ""
+    "kernel": "EEMT.bilinear",
+    "module": "EEMTVerify.Water.Mcwi",
+    "refvec": {
+     "domain": {
+      "fx": [
+       0.0,
+       1.0
+      ],
+      "fy": [
+       0.0,
+       1.0
+      ],
+      "l00": [
+       -5.0,
+       25.0
+      ],
+      "l01": [
+       -5.0,
+       25.0
+      ],
+      "l10": [
+       -5.0,
+       25.0
+      ],
+      "l11": [
+       -5.0,
+       25.0
+      ]
+     },
+     "inputs": [
+      "fx",
+      "fy",
+      "l00",
+      "l10",
+      "l01",
+      "l11"
+     ],
+     "outputs": [
+      "lambda_warp"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.bilinear_bounds",
+     "EEMT.bilinear_log_le"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
-    "eemt/eemt/read_meta.py:49-92, 179-283",
+    "eemt/eemt/read_meta.py:54-97, 184-288",
     "sol/sol/read_meta.py (identical file; diff is empty)"
    ],
    "legacy_notes": "The only legacy route to a D-infinity index, i.e. a precedent for SDR-016 option A1. If the warp is reached, a logarithmic index is resampled onto a grid with a non-integer cell size, which also changes N in Eq. 9.",
@@ -49563,11 +51206,17 @@
    "property": [
     {
      "kind": "B",
-     "statement": "Bilinear resampling is a convex combination: for w_k >= 0 with sum 1, min_k lambda_k <= sum_k w_k lambda_k <= max_k lambda_k (no new extremes)."
+     "lean": "EEMT.bilinear_bounds",
+     "reason": "Proved for the bilinear weights ((1-fx)(1-fy), fx(1-fy), (1-fx)fy, fx fy) with fx, fy in [0, 1] (the weights gdalwarp -r bilinear uses, non-negative and summing to 1), not for arbitrary convex weights.",
+     "statement": "Bilinear resampling is a convex combination: for w_k >= 0 with sum 1, min_k lambda_k <= sum_k w_k lambda_k <= max_k lambda_k (no new extremes).",
+     "status": "restated"
     },
     {
      "kind": "X",
-     "statement": "Interpolating the log index gives the log of a weighted geometric mean: for ratios q_k > 0 and convex weights, sum_k w_k ln q_k <= ln (sum_k w_k q_k) (weighted AM-GM), so the warped index never exceeds the index of the interpolated ratio."
+     "lean": "EEMT.bilinear_log_le",
+     "reason": "Proved for the same bilinear weights (two nested two-point concavity steps of log), not for arbitrary convex weights.",
+     "statement": "Interpolating the log index gives the log of a weighted geometric mean: for ratios q_k > 0 and convex weights, sum_k w_k ln q_k <= ln (sum_k w_k q_k) (weighted AM-GM), so the warped index never exceeds the index of the interpolated ratio.",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -49575,10 +51224,10 @@
    ],
    "source": {
     "key": "TauDEM",
-    "locator": "TauDEM wetness index = ln(D-infinity specific catchment area / D-infinity slope): recalled, not read, and the OpenTopography service of 2017 was not read either. Legacy use read in eemt/eemt/read_meta.py:49-56 ('Extracting archived DEMs from Open Topography', ['TWI.tar.gz', 'pitRemove.tar.gz']), :63-77 (commented merges of D-infinity catchment area scap*, flow angle angp*, slope slpp*), :84-87 ('Total Wetness Index': twip*.tif merged to twi.tif), :248-283 (gdalwarp -r bilinear to +proj=lcc +lat_1=25 +lat_2=60 +lat_0=42.5 +lon_0=-100 of pit.tif and twi.tif into *_c.tif)",
+    "locator": "TauDEM wetness index = ln(D-infinity specific catchment area / D-infinity slope): recalled, not read, and the OpenTopography service of 2017 was not read either. Legacy use read in eemt/eemt/read_meta.py:54-61 ('Extracting archived DEMs from Open Topography', ['TWI.tar.gz', 'pitRemove.tar.gz']), :68-82 (commented merges of D-infinity catchment area scap*, flow angle angp*, slope slpp*), :89-92 ('Total Wetness Index': twip*.tif merged to twi.tif), :253-288 (gdalwarp -r bilinear to +proj=lcc +lat_1=25 +lat_2=60 +lat_0=42.5 +lon_0=-100 of pit.tif and twi.tif into *_c.tif)",
     "verification": "recalled"
    },
-   "source_notes": "Verified at reconciliation (checker items R5/D3, accepted with a correction): read_meta.py is Python 2 (print statements) and is called by no pipeline (grep: run-workflow:223 calls the parser method read_meta of parser.py, not this script). As committed, driver() calls read_meta() at :92 without the dem argument that def read_meta(dem) at :179 requires, so, by reading, it stops with a TypeError after merging twi.tif and before the warp; the warped twi_c.tif is therefore not produced by this code path, and the twi.tif that run-workflow:138 hands to reemt.sh could have been this unwarped merge. Not executed (no Python 2, no archives). The comment at :244-246 says the warp 'will alter the cell size and it will not be integer'.",
+   "source_notes": "Verified at reconciliation (checker items R5/D3, accepted with a correction): read_meta.py is Python 2 (print statements) and is called by no pipeline (grep: run-workflow:227 calls the parser method read_meta of parser.py, not this script). As committed, driver() calls read_meta() at :97 without the dem argument that def read_meta(dem) at :184 requires, so, by reading, it stops with a TypeError after merging twi.tif and before the warp; the warped twi_c.tif is therefore not produced by this code path, and the twi.tif that run-workflow:142 hands to reemt.sh could have been this unwarped merge. Not executed (no Python 2, no archives). The comment at :249-251 says the warp 'will alter the cell size and it will not be integer'.",
    "term": [
     {
      "dimension": "L",

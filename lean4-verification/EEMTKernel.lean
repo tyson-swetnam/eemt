@@ -28,3 +28,6 @@ import EEMTKernel.Cases.ClimateLegacy
 import EEMTKernel.Pet
 import EEMTKernel.PetLegacy
 import EEMTKernel.Cases.Pet
+import EEMTKernel.Water
+import EEMTKernel.WaterLegacy
+import EEMTKernel.Cases.Water

@@ -50,3 +50,12 @@ import EEMTVerify.Pet.Penman
 import EEMTVerify.Pet.Docs
 import EEMTVerify.Pet.Legacy
 import EEMTVerify.Pet.Units
+import EEMTVerify.Water.Bridges
+import EEMTVerify.Water.Lemmas
+import EEMTVerify.Water.Budyko
+import EEMTVerify.Water.Peff
+import EEMTVerify.Water.Rain
+import EEMTVerify.Water.Twi
+import EEMTVerify.Water.Mcwi
+import EEMTVerify.Water.Legacy
+import EEMTVerify.Water.Units
