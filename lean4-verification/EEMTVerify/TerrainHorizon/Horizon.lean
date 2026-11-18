@@ -822,4 +822,44 @@ theorem maxSearchLength_sound {z0 zmax L z : ℝ} (hz : z0 ≤ zmax) (hL : (zmax
   rw [div_lt_iff₀ ht] at hL
   linarith
 
+/-- B: consequence of the cut-off for `tan H`. When the search length is the slope limit
+(`(z_max - z₀)/t ≤ maxdistance`) and every dropped sample `ys` lies beyond `maxSearchLength`, below
+`z_max` and has `κ ≥ 0`, then truncating the ray to `xs` lowers `tan H` by less than
+`t = 0.008727` (never raises it), `tan H(xs ++ ys) ≤ max(tan H(xs), t)`, and nothing changes
+when `tan H(xs) ≥ t`. -/
+theorem maxSearchLength_truncation (κ : ℝ → ℝ) {z0 zmax maxdist : ℝ} (hz : z0 ≤ zmax)
+    (hbind : (zmax - z0) / 0.008727 ≤ maxdist) (xs ys : List (ℝ × ℝ))
+    (hys : ∀ s ∈ ys, maxSearchLength z0 zmax maxdist < s.1 ∧ s.2 ≤ zmax ∧ 0 ≤ κ s.1) :
+    horizonTanWith κ z0 xs ≤ horizonTanWith κ z0 (xs ++ ys) ∧
+      horizonTanWith κ z0 (xs ++ ys) ≤ max (horizonTanWith κ z0 xs) 0.008727 ∧
+      horizonTanWith κ z0 (xs ++ ys) - horizonTanWith κ z0 xs < 0.008727 ∧
+      (0.008727 ≤ horizonTanWith κ z0 xs →
+        horizonTanWith κ z0 (xs ++ ys) = horizonTanWith κ z0 xs) := by
+  set f : ℝ × ℝ → ℝ := fun s => sampleTan κ z0 s.1 s.2 with hf
+  have hlt : ∀ s ∈ ys, f s < 0.008727 := by
+    intro s hs
+    obtain ⟨h1, h2, h3⟩ := hys s hs
+    rw [maxSearchLength_real, min_eq_left hbind] at h1
+    have hsound := maxSearchLength_sound hz h1 h2
+    have hL : 0 < s.1 := lt_of_le_of_lt (div_nonneg (by linarith) (by norm_num)) h1
+    simp only [hf, sampleTan_real]
+    have : (s.2 - z0 - κ s.1) / s.1 ≤ (s.2 - z0) / s.1 :=
+      div_le_div_of_nonneg_right (by linarith) hL.le
+    linarith
+  have hT := horizonTanWith_nonneg κ z0 xs
+  have hfull : horizonTanWith κ z0 (xs ++ ys) =
+      ys.foldl (fun m s => max m (f s)) (horizonTanWith κ z0 xs) := by
+    rw [horizonTanWith_real, horizonTanWith_real, List.foldl_append]
+  refine ⟨(horizonTanWith_append κ z0 xs ys).1, ?_, ?_, ?_⟩
+  · rw [hfull]
+    exact foldl_max_le f (le_max_left _ _) (fun s hs => (hlt s hs).le.trans (le_max_right _ _))
+  · rw [hfull]
+    rcases foldl_max_cases f ys (horizonTanWith κ z0 xs) with he | ⟨s, hs, he⟩
+    · rw [he]; norm_num
+    · rw [he]; linarith [hlt s hs]
+  · intro hge
+    rw [hfull]
+    exact le_antisymm (foldl_max_le f le_rfl (fun s hs => ((hlt s hs).trans_le hge).le))
+      (foldl_max_ge_init _ _ _)
+
 end EEMT.Horizon

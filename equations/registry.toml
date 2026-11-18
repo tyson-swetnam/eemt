@@ -7319,7 +7319,7 @@ legacy = [
 notes = 'Documented in GRASS, not implemented in rsun. Point mode uses only maxdistance (main.c:850).'
 property = [
   { kind = 'W', statement = 'tan(0.5 deg) is a positive literal; z_max >= z_0 gives L_max >= 0.', status = 'proved', lean = 'EEMT.Horizon.maxSearchLength_nonneg' },
-  { kind = 'B', statement = 'Soundness of the cut-off: any sample with L > (z_max - z_0)/t and z <= z_max has (z - z_0)/L < t, so truncating the search changes tan H by less than t = 0.008727 (and not at all when the true horizon is at least 0.5 deg).', status = 'proved', lean = 'EEMT.Horizon.maxSearchLength_sound', note = 'Proves the per-sample statement ((z - z0)/L < t for every cut-off sample); the consequence for tan H follows from the running-maximum theorems of horizon.height and is not restated.' },
+  { kind = 'B', statement = 'Soundness of the cut-off: any sample with L > (z_max - z_0)/t and z <= z_max has (z - z_0)/L < t, so truncating the search changes tan H by less than t = 0.008727 (and not at all when the true horizon is at least 0.5 deg).', status = 'proved', lean = 'EEMT.Horizon.maxSearchLength_truncation', lean_also = ['EEMT.Horizon.maxSearchLength_sound'], note = 'maxSearchLength_sound is the per-sample inequality (z - z0)/L < t. maxSearchLength_truncation is the consequence for tan H through the kernel: for kappa >= 0 and dropped samples beyond maxSearchLength (with the slope limit binding, (zmax - z0)/t <= maxdistance, so the cut-off is the one in the statement) and below zmax, tanH(xs) <= tanH(xs ++ ys) <= max(tanH(xs), t), tanH(xs ++ ys) - tanH(xs) < t, and tanH(xs ++ ys) = tanH(xs) when tanH(xs) >= t.' },
 ]
 origin = 'terrain-horizon.final.registry.toml'
 [equation.source]
@@ -7337,6 +7337,7 @@ bridges = [
 theorems = [
   'EEMT.Horizon.maxSearchLength_nonneg',
   'EEMT.Horizon.maxSearchLength_sound',
+  'EEMT.Horizon.maxSearchLength_truncation',
 ]
 unit_bridges = []
 existing_module = 'none'
