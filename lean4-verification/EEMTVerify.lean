@@ -18,3 +18,11 @@ import EEMTVerify.Solar.Sunrise
 import EEMTVerify.Solar.Tier2
 import EEMTVerify.Solar.Legacy
 import EEMTVerify.NppEemt.LiethTemp
+import EEMTVerify.Radiation.Common
+import EEMTVerify.Radiation.Beam
+import EEMTVerify.Radiation.Diffuse
+import EEMTVerify.Radiation.Incidence
+import EEMTVerify.Radiation.Tilted
+import EEMTVerify.Radiation.Daily
+import EEMTVerify.Radiation.SkyView
+import EEMTVerify.Radiation.AirMassMono

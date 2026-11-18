@@ -15901,6 +15901,50 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "K_b = \\frac{B_{hc}}{G_{0h}},\\qquad G_{0h} = G_0\\,\\sin h_0",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.beamClearness_real'",
+     "EEMT.Radiation.beamClearness_real"
+    ],
+    "kernel": "EEMT.Radiation.beamClearness",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "Bhc_W_m2": [
+       0.0,
+       1413.0
+      ],
+      "G0_W_m2": [
+       1321.0,
+       1413.0
+      ],
+      "h_rad": [
+       0.01,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "Bhc_W_m2",
+      "G0_W_m2",
+      "h_rad"
+     ],
+     "outputs": [
+      "Kb"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.beamClearness_eq_tau",
+     "EEMT.Radiation.beamClearness_bounds",
+     "EEMT.Radiation.beamClearness_wd"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:124",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:109",
@@ -15908,18 +15952,25 @@
    ],
    "name": "Beam clearness K_b (beam / extraterrestrial on the horizontal)",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "doc-impl-equivalence",
-     "statement": "for G_0 > 0, 0 < h_0 < pi, K_c^b = 1: K_b = (G_0 sin h_0 tau_b)/(G_0 sin h_0) = tau_b"
+     "lean": "EEMT.Radiation.beamClearness_eq_tau",
+     "statement": "for G_0 > 0, 0 < h_0 < pi, K_c^b = 1: K_b = (G_0 sin h_0 tau_b)/(G_0 sin h_0) = tau_b",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "0 < K_b <= 1 when sunlit; K_b = 0 when the horizontal beam passed in is 0"
+     "lean": "EEMT.Radiation.beamClearness_bounds",
+     "statement": "0 < K_b <= 1 when sunlit; K_b = 0 when the horizontal beam passed in is 0",
+     "status": "proved"
     },
     {
      "kind": "well-definedness",
-     "statement": "division by G_0*sin h_0 is safe because the caller only evaluates samples with h_0 > 0"
+     "lean": "EEMT.Radiation.beamClearness_wd",
+     "reason": "Proved for G_0 > 0 and 0 < h_0 < pi: the divisor is positive and the kernel is a true quotient; vectors keep h_0 >= 0.01.",
+     "statement": "division by G_0*sin h_0 is safe because the caller only evaluates samples with h_0 > 0",
+     "status": "proved"
     }
    ],
    "source": {
@@ -16000,6 +16051,46 @@
     "math-rust:radiation.beam"
    ],
    "latex": "B_{hc} = B_{0c}\\,\\sin h_0",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.beamHorizontal_real'",
+     "EEMT.Radiation.beamHorizontal_real"
+    ],
+    "kernel": "EEMT.Radiation.beamHorizontal",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "B0c_W_m2": [
+       0.0,
+       1413.0
+      ],
+      "h_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "B0c_W_m2",
+      "h_rad"
+     ],
+     "outputs": [
+      "Bhc_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.beamHorizontal_bounds",
+     "EEMT.Radiation.beamHorizontal_limits"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.beamHorizontal_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -16029,22 +16120,31 @@
     "SDR-NEW-radiation-2": "SDR-031"
    },
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for h in [0, pi/2], G_0 > 0: 0 <= B_hc <= G_0*sin h_0 <= G_0"
+     "lean": "EEMT.Radiation.beamHorizontal_bounds",
+     "reason": "Stated with 0 <= B_0c <= G_0 as hypothesis, which beamNormal_bounds supplies for G_0 > 0.",
+     "statement": "for h in [0, pi/2], G_0 > 0: 0 <= B_hc <= G_0*sin h_0 <= G_0",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "B_hc = 0 at h_0 = 0; B_hc = B_0c at h_0 = pi/2"
+     "lean": "EEMT.Radiation.beamHorizontal_limits",
+     "statement": "B_hc = 0 at h_0 = 0; B_hc = B_0c at h_0 = pi/2",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "[W m-2] * [1] = [W m-2]"
+     "lean": "EEMT.Radiation.beamHorizontal_units",
+     "statement": "[W m-2] * [1] = [W m-2]",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS value 503.7102 / 979.1379 W m-2 (flat, z = 1000 m, lat 32.5102 N, T_LK = 3, day 355 / 172, 12:00) reproduced by the kernel within 1e-3"
+     "reason": "OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.",
+     "statement": "GRASS value 503.7102 / 979.1379 W m-2 (flat, z = 1000 m, lat 32.5102 N, T_LK = 3, day 355 / 172, 12:00) reproduced by the kernel within 1e-3",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -16121,6 +16221,45 @@
     "math-docs:solar.components"
    ],
    "latex": "B_{0c} = G_0\\,\\tau_b",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.beamNormal_real'",
+     "EEMT.Radiation.beamNormal_real"
+    ],
+    "kernel": "EEMT.Radiation.beamNormal",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "G0_W_m2": [
+       1321.0,
+       1413.0
+      ],
+      "tau_b": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "G0_W_m2",
+      "tau_b"
+     ],
+     "outputs": [
+      "B0c_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.beamNormal_bounds"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.beamNormal_units"
+    ]
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:63-64",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:72-73",
@@ -16129,14 +16268,19 @@
    "name": "Clear-sky beam irradiance normal to the solar beam",
    "notes": "No implementation stores B_0c: GRASS and rsun compute B_hc directly and recover the tilted beam as B_hc*s0/sin h_0.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for G_0 > 0: 0 < B_0c <= G_0"
+     "lean": "EEMT.Radiation.beamNormal_bounds",
+     "reason": "Proved for the composed B_0c = G_0 tau_b(T_LK, m) with T_LK >= 0 and m >= 0, the domain of the transmittance row.",
+     "statement": "for G_0 > 0: 0 < B_0c <= G_0",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "[W m-2] * [1] = [W m-2]"
+     "lean": "EEMT.Radiation.beamNormal_units",
+     "statement": "[W m-2] * [1] = [W m-2]",
+     "status": "proved"
     }
    ],
    "source": {
@@ -16216,6 +16360,51 @@
     "math-docs:solar.components"
    ],
    "latex": "B_{ic} = B_{0c}\\,\\sin\\delta_{exp} = B_{hc}\\,\\frac{\\sin\\delta_{exp}}{\\sin h_0}\\ \\ (\\sin\\delta_{exp} > 0,\\ \\text{not in shadow});\\qquad B_{ic} = 0\\ \\text{otherwise}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.beamTilted_real'",
+     "EEMT.Radiation.beamTilted_real"
+    ],
+    "kernel": "EEMT.Radiation.beamTilted",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "Bhc_W_m2": [
+       0.0,
+       1413.0
+      ],
+      "h_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "s0": [
+       -1.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "Bhc_W_m2",
+      "s0",
+      "h_rad"
+     ],
+     "outputs": [
+      "Bic_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.beamTilted_eq_doc",
+     "EEMT.Radiation.beamTilted_bounds",
+     "EEMT.Radiation.beamTilted_limits",
+     "EEMT.Radiation.beamTilted_mono"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -16303,26 +16492,37 @@
    "name": "Clear-sky beam irradiance on an inclined surface",
    "notes": "docs/algorithms/solar-radiation.md:53 writes I_direct = I_0 tau_b cos(theta_i): the same relation with I_0 := G_0, tau_b := radiation.beam_transmittance, cos(theta_i) := sin(delta_exp). rsun divides by sin h_0 even on flat ground (s0 = sin h_0 there, so the result agrees); GRASS takes the horizontal branch. The teaching notebook (02_solar_topography.ipynb:427-441) forms the Eq. 12 factor max(0, cos theta_i)/sin h_0 but applies it (:470) to its normal-incidence value I_0*0.75^m (radiation.nb_bulk_transmission, called 'horizontal_radiation' there), so its product is I_0*0.75^m*cos(theta_i)/sin(h_0), not B_ic: the factor is right, the base quantity is not B_hc.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "doc-impl-equivalence",
-     "statement": "for 0 < h_0 < pi and s0 > 0: (G_0*sin h_0*tau)*s0/sin h_0 = G_0*s0*tau (Eq. 12 = Eq. 11 = docs form I_0 tau_b cos theta_i)"
+     "lean": "EEMT.Radiation.beamTilted_eq_doc",
+     "statement": "for 0 < h_0 < pi and s0 > 0: (G_0*sin h_0*tau)*s0/sin h_0 = G_0*s0*tau (Eq. 12 = Eq. 11 = docs form I_0 tau_b cos theta_i)",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "for G_0 > 0, 0 <= s0 <= 1: 0 <= B_ic <= B_0c <= G_0 <= 1.03344*I_0"
+     "lean": "EEMT.Radiation.beamTilted_bounds",
+     "reason": "Proved 0 <= B_ic <= B_0c <= G_0 for T_LK >= 0, m >= 0, 0 <= s0 <= 1 and 0 < h_0 < pi. The last link of the planned chain, G_0 <= 1.03344 I_0, is the eccentricity-factor bound of the solar family (solar.eccentricity_factor) and is not restated here.",
+     "statement": "for G_0 > 0, 0 <= s0 <= 1: 0 <= B_ic <= B_0c <= G_0 <= 1.03344*I_0",
+     "status": "restated"
     },
     {
      "kind": "limiting-case",
-     "statement": "B_ic = 0 when s0 <= 0 or h_0 <= 0; on a horizontal surface (s0 = sin h_0) B_ic = B_hc"
+     "lean": "EEMT.Radiation.beamTilted_limits",
+     "statement": "B_ic = 0 when s0 <= 0 or h_0 <= 0; on a horizontal surface (s0 = sin h_0) B_ic = B_hc",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "for s0 > 0, G_0 > 0: B_ic is strictly decreasing in T_LK and strictly increasing in s0"
+     "lean": "EEMT.Radiation.beamTilted_mono",
+     "statement": "for s0 > 0, G_0 > 0: B_ic is strictly decreasing in T_LK and strictly increasing in s0",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS mode-1 beam on the four 30-degree planes (36 cases, S1 conventions fixture) reproduced within 1e-3 W m-2 by the kernel fed compass aspect"
+     "reason": "OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.",
+     "statement": "GRASS mode-1 beam on the four 30-degree planes (36 cases, S1 conventions fixture) reproduced within 1e-3 W m-2 by the kernel fed compass aspect",
+     "status": "planned"
     }
    ],
    "source": {
@@ -16409,6 +16609,46 @@
     "math-docs:solar.components"
    ],
    "latex": "\\tau_b = \\exp\\{-0.8662\\,T_{LK}\\,m\\,\\delta_R(m)\\}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.beamTransmittance_real'",
+     "EEMT.Radiation.beamTransmittance_real"
+    ],
+    "kernel": "EEMT.Radiation.beamTransmittance",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "linke": [
+       1.0,
+       8.0
+      ],
+      "m": [
+       0.0,
+       40.0
+      ]
+     },
+     "inputs": [
+      "linke",
+      "m"
+     ],
+     "outputs": [
+      "tau_b"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.beamTransmittance_bounds",
+     "EEMT.Radiation.beamTransmittance_strictAnti_linke",
+     "EEMT.Radiation.beamTransmittance_strictAntiOn_m",
+     "EEMT.Radiation.beamTransmittance_one"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -16454,26 +16694,36 @@
    ],
    "name": "Clear-sky beam transmittance with the air-mass-2 Linke turbidity factor",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for T_LK >= 0 and m >= 0: 0 < tau_b <= 1; strict < 1 when T_LK > 0 and m > 0"
+     "lean": "EEMT.Radiation.beamTransmittance_bounds",
+     "statement": "for T_LK >= 0 and m >= 0: 0 < tau_b <= 1; strict < 1 when T_LK > 0 and m > 0",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "for m > 0: T_LK -> tau_b is strictly decreasing"
+     "lean": "EEMT.Radiation.beamTransmittance_strictAnti_linke",
+     "statement": "for m > 0: T_LK -> tau_b is strictly decreasing",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "for T_LK > 0: m -> tau_b(m) = exp(-0.8662 T_LK m delta_R(m)) is strictly decreasing on [0, +inf) (uses strict monotonicity of m*delta_R(m))"
+     "lean": "EEMT.Radiation.beamTransmittance_strictAntiOn_m",
+     "statement": "for T_LK > 0: m -> tau_b(m) = exp(-0.8662 T_LK m delta_R(m)) is strictly decreasing on [0, +inf) (uses strict monotonicity of m*delta_R(m))",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "tau_b = 1 when T_LK = 0 or m = 0"
+     "lean": "EEMT.Radiation.beamTransmittance_one",
+     "statement": "tau_b = 1 when T_LK = 0 or m = 0",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS exp(-rayl*m*(0.8662*linke)) and Rust exp(-rayl*m*air_mass_2_linke) share one association order; refvec at (T_LK, m) in {1, 3, 8} x {1, 5, 19.999, 20.001}"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "GRASS exp(-rayl*m*(0.8662*linke)) and Rust exp(-rayl*m*air_mass_2_linke) share one association order; refvec at (T_LK, m) in {1, 3, 8} x {1, 5, 19.999, 20.001}",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -16572,6 +16822,114 @@
     "math-docs:solar.components"
    ],
    "latex": "\\sin\\delta_{exp} = \\sin\\varphi'\\,\\sin\\delta + \\cos\\delta\\,(q\\,\\cos T - p\\,\\sin T)",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.cosIncidence_real'",
+     "EEMT.Radiation.cosIncidence_real",
+     "EEMT.Radiation.rsunSinPhiL_real",
+     "EEMT.Radiation.rsunQ1_real",
+     "EEMT.Radiation.rsunNum_real",
+     "EEMT.Radiation.rsunLambda_real"
+    ],
+    "kernel": "EEMT.Radiation.cosIncidence",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "AN_rad": [
+        0.0,
+        6.283185307179586
+       ],
+       "T_rad": [
+        -3.141592653589793,
+        3.141592653589793
+       ],
+       "decl_rad": [
+        -0.41,
+        0.41
+       ],
+       "gamma_rad": [
+        0.0,
+        1.5707963267948966
+       ],
+       "lat_rad": [
+        -1.5707963267948966,
+        1.5707963267948966
+       ]
+      },
+      "inputs": [
+       "lat_rad",
+       "decl_rad",
+       "T_rad",
+       "gamma_rad",
+       "AN_rad"
+      ],
+      "kernel": "EEMT.Radiation.Legacy.rsunPipelineCosIncidence",
+      "location": "rsun/rsun-core/src/lib.rs:77-86,120 and rsun/rsun-core/src/radiation.rs:166-212",
+      "outputs": [
+       "s0"
+      ],
+      "relation": "for A_N in (0, pi/2): the canonical value at A_N + pi/2 (EEMT.Radiation.rsunPipeline_eq_rotated)",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-09
+      }
+     }
+    ],
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "AN_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "T_rad": [
+       -3.141592653589793,
+       3.141592653589793
+      ],
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "lat_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "lat_rad",
+      "decl_rad",
+      "T_rad",
+      "gamma_rad",
+      "AN_rad"
+     ],
+     "outputs": [
+      "s0"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Trigonometric chain with cancellation (cos-incidence, Jenco forms, tilted diffuse, design table: 1e-9 for long or cancellation-prone chains): rel 1e-9, abs 1e-9. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.cosIncidence_abs_le",
+     "EEMT.Radiation.cosIncidence_flat",
+     "EEMT.Radiation.cosIncidence_south",
+     "EEMT.Radiation.cosIncidence_eq_jenco",
+     "EEMT.Radiation.cosIncidence_eq_horizon",
+     "EEMT.Radiation.rsunCosIncidence_eq",
+     "EEMT.Radiation.grassLumcline2_eq",
+     "EEMT.Radiation.rsunPipeline_eq_rotated",
+     "EEMT.Radiation.rsunAspectInternal_first_quadrant",
+     "EEMT.Radiation.rsunPipeline_witness"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -16622,30 +16980,64 @@
    "name": "Cosine of the solar incidence angle on an inclined surface (canonical, inverse-trig-free form)",
    "notes": "Recommended canonical kernel: no asin/atan, no branch, total on the reals, frame = geographic (compass aspect). GRASS clamps negative values to 0 (rsunlib.c:420-421); rsun returns the signed value and tests s0 > 0. The incidence itself has no horizontal branch in GRASS: for an aspect cell 0 (UNDEF = 0, main.c:1859-1862) GRASS still evaluates the Jenco s0 with internal aspect 0 (compass north) and the given slope (main.c:1925-1960 uses sunSlopeGeom.aspect unconditionally) and gates the beam on that s0 > 0; only brad/drad then switch to the horizontal formulas when aspect == UNDEF or slope == 0 (rsunlib.c:462, :546). So a cell with aspect 0 and slope > 0 is gated as a north-facing slope but receives B_hc (GRASS 8.3.2 aspect_value=0, slope 30, day 355: beam 0 at 09:00 and 15:00, 513.78 W m-2 = B_hc at 12:00; reproduced by radiation.final.effects.py). rsun tests |slope| < 1e-6 only and treats aspect 0 as a real angle. See radiation.horizontal_branch_predicate.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for all real inputs: |sin(delta_exp)| <= 1 (dot product of two unit vectors)"
+     "lean": "EEMT.Radiation.cosIncidence_abs_le",
+     "reason": "The legacy cosIncidence_bounded (sorry in v4.16.0), proved for every real input.",
+     "statement": "for all real inputs: |sin(delta_exp)| <= 1 (dot product of two unit vectors)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "gamma = 0: sin(delta_exp) = sin phi sin delta + cos phi cos delta cos T = sin h_0 (no hypothesis on phi needed in this form)"
+     "lean": "EEMT.Radiation.cosIncidence_flat",
+     "reason": "The legacy flat_surface_eq_altitude (sorry, false as stated there), proved for every real latitude in this form.",
+     "statement": "gamma = 0: sin(delta_exp) = sin phi sin delta + cos phi cos delta cos T = sin h_0 (no hypothesis on phi needed in this form)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "A_N = pi (south-facing): sin(delta_exp) = sin(phi - gamma) sin delta + cos(phi - gamma) cos delta cos T (horizontal plane at latitude phi - gamma)"
+     "lean": "EEMT.Radiation.cosIncidence_south",
+     "statement": "A_N = pi (south-facing): sin(delta_exp) = sin(phi - gamma) sin delta + cos(phi - gamma) cos delta cos T (horizontal plane at latitude phi - gamma)",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "equals the Jenco form cos(phi') cos(delta) cos(T + atan2(p, q)) + sin(phi') sin(delta) whenever (p, q) != (0, 0)"
+     "lean": "EEMT.Radiation.cosIncidence_eq_jenco",
+     "reason": "Proved for every real input (no (p, q) != (0, 0) hypothesis needed).",
+     "statement": "equals the Jenco form cos(phi') cos(delta) cos(T + atan2(p, q)) + sin(phi') sin(delta) whenever (p, q) != (0, 0)",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "equals the documented horizon form cos(gamma) sin(h_0) + sin(gamma) cos(h_0) cos(A_0 - A_N) when cos(h_0) sin(A_0) = -cos(delta) sin(T) and cos(h_0) cos(A_0) = cos(phi) sin(delta) - sin(phi) cos(delta) cos(T)"
+     "lean": "EEMT.Radiation.cosIncidence_eq_horizon",
+     "statement": "equals the documented horizon form cos(gamma) sin(h_0) + sin(gamma) cos(h_0) cos(A_0 - A_N) when cos(h_0) sin(A_0) = -cos(delta) sin(T) and cos(h_0) cos(A_0) = cos(phi) sin(delta) - sin(phi) cos(delta) cos(T)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "rsun cos_incidence(gamma, pi - A_N, phi, delta, T) = canonical (sin gamma sin A_N != 0, q != 0); GRASS lumcline2 value = max(0, canonical)"
+     "lean": "EEMT.Radiation.rsunCosIncidence_eq",
+     "lean_also": [
+      "EEMT.Radiation.grassLumcline2_eq"
+     ],
+     "reason": "The rsun clause is proved with rsun's own threshold: rsun cos_incidence(gamma, pi - A_N, phi, delta, T) equals the canonical value for sin(gamma) > 0, A_N in (0, 2 pi), sin(A_N) != 0 and |q| > 1e-10 (radiation.rs:189); for 0 < |q| <= 1e-10 rsun takes its q = 0 branch, so the planned 'q != 0' form is not what rsun computes there. The GRASS clause is proved as planned: lumcline2 (negated latitude and declination) = max(0, canonical) for q != 0.",
+     "statement": "rsun cos_incidence(gamma, pi - A_N, phi, delta, T) = canonical (sin gamma sin A_N != 0, q != 0); GRASS lumcline2 value = max(0, canonical)",
+     "status": "restated"
+    },
+    {
+     "kind": "divergence",
+     "lean": "EEMT.Radiation.rsunPipeline_eq_rotated",
+     "lean_also": [
+      "EEMT.Radiation.rsunAspectInternal_first_quadrant"
+     ],
+     "statement": "SDR-021 A: for a compass aspect A_N in (0, pi/2) the rsun pipeline (lib.rs:77-86 '90 - c' conversion, then cos_incidence) returns the canonical incidence of the aspect A_N + pi/2 (the surface turned by 90 deg)",
+     "status": "proved"
+    },
+    {
+     "kind": "divergence",
+     "lean": "EEMT.Radiation.rsunPipeline_witness",
+     "statement": "SDR-021 A witness: latitude 30 deg, slope 30 deg, aspect 45 deg, equinox noon: canonical 3/4 - sqrt2/8, rsun pipeline 3/4 + sqrt2/8",
+     "status": "proved"
     }
    ],
    "source": {
@@ -16747,6 +17139,54 @@
     "math-code:nb.terrain"
    ],
    "latex": "\\cos\\theta_i = \\cos\\beta\\,\\cos Z + \\sin\\beta\\,\\sin Z\\,\\cos(\\phi_s - \\phi_n)",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.cosIncidenceHorizon_real'",
+     "EEMT.Radiation.cosIncidenceHorizon_real"
+    ],
+    "kernel": "EEMT.Radiation.cosIncidenceHorizon",
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "Z_rad": [
+       0.0,
+       3.141592653589793
+      ],
+      "beta_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "phi_n_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "phi_s_rad": [
+       0.0,
+       6.283185307179586
+      ]
+     },
+     "inputs": [
+      "beta_rad",
+      "Z_rad",
+      "phi_s_rad",
+      "phi_n_rad"
+     ],
+     "outputs": [
+      "cos_theta_i"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Trigonometric chain with cancellation (cos-incidence, Jenco forms, tilted diffuse, design table: 1e-9 for long or cancellation-prone chains): rel 1e-9, abs 1e-9. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.cosIncidence_eq_horizon",
+     "EEMT.Radiation.cosIncidenceHorizon_abs_le"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb:427-429",
     "notebooks/gordon_gulch_eemt_report.ipynb cell 3 lines 9-10 (az = 315 deg compass, aspect compass: consistent)",
@@ -16859,14 +17299,19 @@
    "name": "Cosine of incidence from solar zenith and azimuth (documented form)",
    "notes": "The docs give the angles in degrees and do not state the azimuth frame. r.sun does not evaluate this form (it uses the Jenco form).\nMERGED at integration (2026-11-15): terrain.hillshade_lambert (terrain-horizon.final.registry.toml) is folded into this row. Reason: same relation cos(theta_i) = cos(beta) cos(Z) + sin(beta) sin(Z) cos(phi_s - phi_n) with Z = pi/2 - h (terrain-horizon.reconcile.md R11 says so); the hillshade notebook uses move to this row. Differences: tier 2 (radiation.cos_incidence_horizon_form) vs 3 (terrain.hillshade_lambert): kept 2; latex differs; twin latex kept in merged_row: S = \\sin h\\,\\cos\\beta + \\cos h\\,\\sin\\beta\\,\\cos(A - c).",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "doc-impl-equivalence",
-     "statement": "with Z = pi/2 - h_0 and (h_0, phi_s) the altitude and compass azimuth of the sun vector, cos(theta_i) = radiation.cos_incidence for all inputs"
+     "lean": "EEMT.Radiation.cosIncidence_eq_horizon",
+     "reason": "Proved with the sun vector's altitude and compass azimuth given by their defining equations (sin h_0, cos h_0 sin A_0, cos h_0 cos A_0) as hypotheses.",
+     "statement": "with Z = pi/2 - h_0 and (h_0, phi_s) the altitude and compass azimuth of the sun vector, cos(theta_i) = radiation.cos_incidence for all inputs",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "|cos(theta_i)| <= 1"
+     "lean": "EEMT.Radiation.cosIncidenceHorizon_abs_le",
+     "statement": "|cos(theta_i)| <= 1",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -16968,6 +17413,55 @@
     "math-rust:radiation.cos_incidence"
    ],
    "latex": "\\sin\\delta_{exp} = C'_{31}\\,\\cos(T + \\lambda') + C'_{33},\\qquad C'_{31} = \\cos\\varphi'\\,\\cos\\delta,\\quad C'_{33} = \\sin\\varphi'\\,\\sin\\delta",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.cosIncidenceJenco_real'",
+     "EEMT.Radiation.cosIncidenceJenco_real"
+    ],
+    "kernel": "EEMT.Radiation.cosIncidenceJenco",
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "T_rad": [
+       -3.141592653589793,
+       3.141592653589793
+      ],
+      "decl_rad": [
+       -0.41,
+       0.41
+      ],
+      "lambda_rad": [
+       -3.141592653589793,
+       3.141592653589793
+      ],
+      "lat_eq_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "decl_rad",
+      "T_rad",
+      "lat_eq_rad",
+      "lambda_rad"
+     ],
+     "outputs": [
+      "s0"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Trigonometric chain with cancellation (cos-incidence, Jenco forms, tilted diffuse, design table: 1e-9 for long or cancellation-prone chains): rel 1e-9, abs 1e-9. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.cosIncidenceJenco_C31",
+     "EEMT.Radiation.cosIncidenceJenco_paper_form",
+     "EEMT.Radiation.cosIncidenceJenco_wd"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -16987,18 +17481,26 @@
    "name": "Cosine of incidence in Jenco form, as implemented by GRASS r.sun and rsun",
    "notes": "CPU asin(sin_phi_l) is unclamped (radiation.rs:206); WGSL and CUDA clamp to [-1, 1]. GRASS computes latid_l = asin(sin_phi_l) unclamped (main.c:1940).",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "doc-impl-equivalence",
-     "statement": "cos(arcsin x) = sqrt(1 - x^2) for |x| <= 1, so C'_31 = sqrt(p^2 + q^2)*cos(delta)"
+     "lean": "EEMT.Radiation.cosIncidenceJenco_C31",
+     "statement": "cos(arcsin x) = sqrt(1 - x^2) for |x| <= 1, so C'_31 = sqrt(p^2 + q^2)*cos(delta)",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "paper form cos(T - l) with tan l = -p/q equals implemented form cos(-T - l') with tan l' = p/q (l' = -l)"
+     "lean": "EEMT.Radiation.cosIncidenceJenco_paper_form",
+     "reason": "B3b review (vacuity): the former statement was the arctan identity cos(T - arctan(-p/q)) = cos(-T - arctan(p/q)), which never mentioned the kernel. Restated on the kernel: cosIncidenceJenco delta T phi_l (arctan(p/q)) = cos(phi_l) cos(delta) cos(T - arctan(-p/q)) + sin(phi_l) sin(delta), i.e. the kernel with the implemented lambda' equals H&S 2002 Eq. 16-17 with tan l = -p/q (Eq. 18).",
+     "statement": "paper form cos(T - l) with tan l = -p/q equals implemented form cos(-T - l') with tan l' = p/q (l' = -l)",
+     "status": "restated"
     },
     {
      "kind": "well-definedness",
-     "statement": "Float-vs-Real: asin of a value rounded just above 1 is NaN in f64 (CPU, GRASS) but clamped in WGSL/CUDA; guard vectors with |sin phi'| <= 1 - 1e-12"
+     "lean": "EEMT.Radiation.cosIncidenceJenco_wd",
+     "reason": "The real clause is the theorem: |sin phi'| <= 1, so arcsin is applied inside its domain. The Float clause (asin of a value rounded above 1 is NaN on CPU and in GRASS, clamped in WGSL/CUDA) is not a theorem; vectors keep the argument within [-1, 1].",
+     "statement": "Float-vs-Real: asin of a value rounded just above 1 is NaN in f64 (CPU, GRASS) but clamped in WGSL/CUDA; guard vectors with |sin phi'| <= 1 - 1e-12",
+     "status": "restated"
     }
    ],
    "source": {
@@ -17099,6 +17601,96 @@
     "math-docs:solar.integration"
    ],
    "latex": "H_d = \\Delta t \\sum_{k=1}^{K} G_{ic}(t_k)\\,[h_0(t_k) > 0] \\qquad (\\text{separately for beam, diffuse, reflected})",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.dailyIrradiation_real'",
+     "EEMT.Radiation.dailyIrradiation_real",
+     "EEMT.Radiation.legacy_step_ratio"
+    ],
+    "kernel": "EEMT.Radiation.dailyIrradiation",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "G_peak_W_m2": [
+        0.0,
+        1413.0
+       ],
+       "step_min": [
+        1.0,
+        60.0
+       ],
+       "t_sr_h": [
+        0.0,
+        24.0
+       ],
+       "t_ss_h": [
+        0.0,
+        24.0
+       ]
+      },
+      "inputs": [
+       "step_min",
+       "t_sr_h",
+       "t_ss_h",
+       "G_peak_W_m2"
+      ],
+      "kernel": "EEMT.Radiation.Legacy.stepHoursAsPassed",
+      "location": "eemt/eemt/rsun.sh:171,180; sol/sol/rsun.sh:176",
+      "outputs": [
+       "H_Wh_m2"
+      ],
+      "relation": "r.sun step in hours = the minutes value, 60 x the canonical step (EEMT.Radiation.legacy_step_ratio)",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Radiation.Daily",
+    "refvec": {
+     "domain": {
+      "G_peak_W_m2": [
+       0.0,
+       1413.0
+      ],
+      "step_h": [
+       0.01,
+       24.0
+      ],
+      "t_sr_h": [
+       0.0,
+       24.0
+      ],
+      "t_ss_h": [
+       0.0,
+       24.0
+      ]
+     },
+     "inputs": [
+      "step_h",
+      "t_sr_h",
+      "t_ss_h",
+      "G_peak_W_m2"
+     ],
+     "outputs": [
+      "H_Wh_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Daily loop: sample times and the synthetic altitude and irradiance of the vectors use only IEEE +, -, *, / and floor/ceil (no libm), so the values are reproducible; rel 1e-12 / abs 1e-9 bound the accumulated sum. The sample count is an integer and is never within tolerance of a different count. Fixed a priori."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.dailyIrradiation_bounds",
+     "EEMT.Radiation.dailyIrradiation_single",
+     "EEMT.Radiation.dailyIrradiation_add"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.dailyIrradiation_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -17153,26 +17745,43 @@
     "SDR-NEW-radiation-5": "SDR-009"
    },
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "unit-bridge",
-     "statement": "Qty [T] * Qty [M T-3] = Qty [M T-2]; with hours and W m-2 the number is in Wh m-2; H[J m-2] = 3600*H[Wh m-2]"
+     "lean": "EEMT.Radiation.dailyIrradiation_units",
+     "statement": "Qty [T] * Qty [M T-3] = Qty [M T-2]; with hours and W m-2 the number is in Wh m-2; H[J m-2] = 3600*H[Wh m-2]",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "if G_ic(t_k) >= 0 for every sample then H_d >= 0; if G_ic(t_k) <= G_max then H_d <= K*Delta t*G_max <= (t_ss - t_sr + Delta t)*G_max"
+     "lean": "EEMT.Radiation.dailyIrradiation_bounds",
+     "reason": "Proved with the bound (max(0, t_ss - t_sr) + Delta t) G_max, which equals the planned (t_ss - t_sr + Delta t) G_max when t_ss >= t_sr; G_max >= 0 assumed.",
+     "statement": "if G_ic(t_k) >= 0 for every sample then H_d >= 0; if G_ic(t_k) <= G_max then H_d <= K*Delta t*G_max <= (t_ss - t_sr + Delta t)*G_max",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "K = 1: H_d = Delta t*G_ic(t_1) (linear in the step: the step=15 collapse)"
+     "lean": "EEMT.Radiation.dailyIrradiation_single",
+     "statement": "K = 1: H_d = Delta t*G_ic(t_1) (linear in the step: the step=15 collapse)",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "sum over samples of Delta t*(B + D + R) = Delta t*sum B + Delta t*sum D + Delta t*sum R (rsun per-sample sum = GRASS per-component sums, in exact arithmetic)"
+     "lean": "EEMT.Radiation.dailyIrradiation_add",
+     "statement": "sum over samples of Delta t*(B + D + R) = Delta t*sum B + Delta t*sum D + Delta t*sum R (rsun per-sample sum = GRASS per-component sums, in exact arithmetic)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS glob_rad for the S1 fixture (flat and four planes, days 80/172/355, step 0.5) reproduced by the kernel within 0.007 Wh m-2"
+     "reason": "OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.",
+     "statement": "GRASS glob_rad for the S1 fixture (flat and four planes, days 80/172/355, step 0.5) reproduced by the kernel within 0.007 Wh m-2",
+     "status": "planned"
+    },
+    {
+     "kind": "divergence",
+     "reason": "Holds by definition: Legacy.stepHoursAsPassed is the identity, so the statement is m = 60 * (m/60). The declaration legacy_step_ratio is kept as a bridge (lean.bridges), not counted. The SDR-017 effect is counted by radiation.daily_sample_times L (sampleTimes_step15: step 15 h gives one sample, at 07:30) and carried by the legacy vectors (radiation_legacy.json).",
+     "statement": "SDR-017 A: the legacy pipelines pass the minutes value to r.sun's step in hours: a step 60 times too long (15 h for the default 15 min)",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -17269,6 +17878,99 @@
     "math-docs:solar.integration"
    ],
    "latex": "n = \\lfloor t_{sr}/\\Delta t \\rfloor,\\quad t_1 = \\begin{cases} (n + 1/2)\\,\\Delta t & t_{sr} - n\\,\\Delta t \\le \\Delta t/2 \\\\ (n + 3/2)\\,\\Delta t & \\text{otherwise} \\end{cases},\\quad t_k = t_1 + (k-1)\\,\\Delta t,\\quad T_k = (t_k - 12)\\,\\pi/12,\\quad \\text{stop after the first } k \\text{ with } T_k + \\Delta t\\,\\pi/12 > T_{ss}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.sampleTimes_real'",
+     "EEMT.Radiation.sampleTimes_real",
+     "EEMT.Radiation.firstSampleTime_real'",
+     "EEMT.Radiation.firstSampleTime_real",
+     "EEMT.Radiation.rsunFirstSampleTime_real",
+     "EEMT.Radiation.stepHoursOfMinutes_real'",
+     "EEMT.Radiation.stepHoursOfMinutes_real"
+    ],
+    "kernel": "EEMT.Radiation.sampleTimes",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "step_h": [
+        0.01,
+        24.0
+       ],
+       "t_sr_h": [
+        0.0,
+        24.0
+       ],
+       "t_ss_h": [
+        0.0,
+        24.0
+       ]
+      },
+      "inputs": [
+       "step_h",
+       "t_sr_h",
+       "t_ss_h"
+      ],
+      "kernel": "EEMT.Radiation.Legacy.rsunSampleTimes",
+      "location": "rsun/rsun-core/src/lib.rs:93-107,149",
+      "outputs": [
+       "t_first_h",
+       "n_samples",
+       "t_last_h"
+      ],
+      "relation": "first sample half a step from the canonical one for t_sr > 0 (EEMT.Radiation.rsunFirstSampleTime_half_step)",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Radiation.Daily",
+    "refvec": {
+     "domain": {
+      "step_h": [
+       0.01,
+       24.0
+      ],
+      "t_sr_h": [
+       0.0,
+       24.0
+      ],
+      "t_ss_h": [
+       0.0,
+       24.0
+      ]
+     },
+     "inputs": [
+      "step_h",
+      "t_sr_h",
+      "t_ss_h"
+     ],
+     "outputs": [
+      "t_first_h",
+      "n_samples",
+      "t_last_h"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Daily loop: sample times and the synthetic altitude and irradiance of the vectors use only IEEE +, -, *, / and floor/ceil (no libm), so the values are reproducible; rel 1e-12 / abs 1e-9 bound the accumulated sum. The sample count is an integer and is never within tolerance of a different count. Fixed a priori. Every case keeps sunset off the sample grid except sunset_on_grid_ieee, an IEEE-only GRASS divergence (see notes): a port of the GRASS hour-angle loop is expected to fail that case (23 samples instead of 24) and no other."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.sampleTimesFrom_length_le",
+     "EEMT.Radiation.sampleTimesFrom_length_ge",
+     "EEMT.Radiation.firstSampleTime_bounds",
+     "EEMT.Radiation.firstSampleTime_least_midpoint",
+     "EEMT.Radiation.sampleCount_bound",
+     "EEMT.Radiation.sampleTimes_step15",
+     "EEMT.Radiation.rsunFirstSampleTime_half_step",
+     "EEMT.Radiation.rsunFirstSampleTime_witness"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.stepHoursOfMinutes_units"
+    ]
+   },
    "legacy": [
     "rsun/rsun-core/src/lib.rs:48-49",
     "rsun/rsun-core/src/lib.rs:93-101",
@@ -17292,35 +17994,53 @@
    ],
    "merge_hint": "the minutes-to-hours conversion kernel is time.step_minutes_to_hours (same decision SDR-017)",
    "name": "Sample times of the all-day integration (mid-points of a step grid anchored at midnight)",
-   "notes": "Equivalent closed form: the samples are the mid-points (j + 1/2) Delta t that lie in [t_sr, t_ss], or the single first mid-point >= t_sr when there is none (checked on 20000 random cases). rsun CPU and CUDA use t_1 = ceil(t_sr/Delta t)*Delta t instead (lib.rs:91-98 says this is what GRASS does: it is not); WGSL uses the GRASS rule but a while-loop (no forced first sample). With Delta t = 15 and t_sr <= 7.5 the only sample is 07:30; with t_sr > 7.5 it is 22:30 (night, output 0). rsun/validation/compare.sh:84-86 is a further r.sun call site (step=$STEP with STEP=0.5 at :15, hours: consistent with r.sun). The rsun-core design plan (docs/superpowers/plans/2026-03-22-rsun-core.md:1270-1274) specified exactly this GRASS half-step rule; the ceil rule in lib.rs:93-98 is a later implementation deviation. docs/algorithms/rsun-rust-implementation.md:111 states a different count, ceil(day_length/step) (radiation.doc_sample_count): day 172, lat 32.51 N, step 0.5 gives 29 by that formula, r.sun takes 28 samples.",
+   "notes": "Equivalent closed form: the samples are the mid-points (j + 1/2) Delta t that lie in [t_sr, t_ss], or the single first mid-point >= t_sr when there is none (checked on 20000 random cases). rsun CPU and CUDA use t_1 = ceil(t_sr/Delta t)*Delta t instead (lib.rs:91-98 says this is what GRASS does: it is not); WGSL uses the GRASS rule but a while-loop (no forced first sample). With Delta t = 15 and t_sr <= 7.5 the only sample is 07:30; with t_sr > 7.5 it is 22:30 (night, output 0). rsun/validation/compare.sh:84-86 is a further r.sun call site (step=$STEP with STEP=0.5 at :15, hours: consistent with r.sun). The rsun-core design plan (docs/superpowers/plans/2026-03-22-rsun-core.md:1270-1274) specified exactly this GRASS half-step rule; the ceil rule in lib.rs:93-98 is a later implementation deviation. docs/algorithms/rsun-rust-implementation.md:111 states a different count, ceil(day_length/step) (radiation.doc_sample_count): day 172, lat 32.51 N, step 0.5 gives 29 by that formula, r.sun takes 28 samples. IEEE-only divergence from GRASS (B3b review): with sunset exactly on the sample grid the kernel (hours, t + step exact on a dyadic grid) keeps the sample at sunset, while the GRASS loop in accumulated hour angles can overshoot and drop it; reference case sunset_on_grid_ieee (0.5, 6.25, 17.75): 24 vs 23 samples. The guard cases of the first-sample threshold use t_ss = 17.6 (off the grid), where the two loops agree.",
    "old_ids_in_text_now": {
     "SDR-NEW-radiation-1": "SDR-030"
    },
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for Delta t > 0 and t_sr >= 0: t_sr <= t_1 < t_sr + Delta t"
+     "lean": "EEMT.Radiation.firstSampleTime_bounds",
+     "reason": "Proved for every t_sr (no t_sr >= 0 hypothesis needed).",
+     "statement": "for Delta t > 0 and t_sr >= 0: t_sr <= t_1 < t_sr + Delta t",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "t_1 is the least element of {(j + 1/2) Delta t : j in N} that is >= t_sr"
+     "lean": "EEMT.Radiation.firstSampleTime_least_midpoint",
+     "reason": "Proved over j in Z, with the index of t_1 non-negative when t_sr >= 0, which gives the planned statement over N.",
+     "statement": "t_1 is the least element of {(j + 1/2) Delta t : j in N} that is >= t_sr",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "number of samples K satisfies (K - 1) Delta t <= max(0, t_ss - t_sr), i.e. K <= floor((t_ss - t_sr)/Delta t) + 1"
+     "lean": "EEMT.Radiation.sampleCount_bound",
+     "statement": "number of samples K satisfies (K - 1) Delta t <= max(0, t_ss - t_sr), i.e. K <= floor((t_ss - t_sr)/Delta t) + 1",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "Delta t = 15, 0 <= t_sr <= 7.5, t_ss < 22.5: exactly one sample, at t = 7.5 (the legacy 'step=15' behaviour observed in S1)"
+     "lean": "EEMT.Radiation.sampleTimes_step15",
+     "statement": "Delta t = 15, 0 <= t_sr <= 7.5, t_ss < 22.5: exactly one sample, at t = 7.5 (the legacy 'step=15' behaviour observed in S1)",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "minutes -> decimal hours: step_h = step_min/60; 15 min = 0.25 h (the --step-minutes contract)"
+     "lean": "EEMT.Radiation.stepHoursOfMinutes_units",
+     "statement": "minutes -> decimal hours: step_h = step_min/60; 15 min = 0.25 h (the --step-minutes contract)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "canonical rule = GRASS = WGSL when t_1 <= t_ss; CPU/CUDA ceil rule differs (divergent until SDR-NEW-radiation-1)"
+     "lean": "EEMT.Radiation.rsunFirstSampleTime_half_step",
+     "lean_also": [
+      "EEMT.Radiation.rsunFirstSampleTime_witness"
+     ],
+     "reason": "Canonical = GRASS holds over the reals only. The kernel transcribes the GRASS first-sample rule (main.c:1385-1392) and runs GRASS's do-while loop in hours; GRASS runs it in hour angles (T += step*M_PI/12., stop once T > (t_ss - 12)*M_PI/12., main.c:1394-1441). Over the reals the loops are the same (scaling by pi/12 > 0); in binary64 they differ when a sample lands exactly on sunset: reference case sunset_on_grid_ieee (step 0.5, t_sr 6.25, t_ss 17.75) gives 24 samples ending 17.75 in the kernel and 23 ending 17.25 in a binary64 transcription of the GRASS loop (eemt-validation-inputs/area-b/fam-radiation/b3b_sample_grid.py; r.sun was not run). No theorem relates the kernel to GRASS, and the WGSL rule is not transcribed in Lean. What is proved is the CPU/CUDA difference (SDR-030 A): for t_sr > 0 the rsun ceil rule (lib.rs:93-98) is exactly half a step away from the GRASS rule, with a witness (sunrise 06:24, step 1 h: 06:30 vs 07:00).",
+     "statement": "canonical rule = GRASS = WGSL when t_1 <= t_ss; CPU/CUDA ceil rule differs (divergent until SDR-NEW-radiation-1)",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -17415,6 +18135,45 @@
     "math-rust:radiation.diffuse_transmission"
    ],
    "latex": "F_d(h_0) = A_1 + A_2\\,\\sin h_0 + A_3\\,\\sin^2 h_0",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseAltitudeFn_real'",
+     "EEMT.Radiation.diffuseAltitudeFn_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseAltitudeFn",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "h_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "linke": [
+       1.0,
+       8.0
+      ]
+     },
+     "inputs": [
+      "linke",
+      "h_rad"
+     ],
+     "outputs": [
+      "Fd"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseAltitudeFn_bounds",
+     "EEMT.Radiation.diffuse_poly_nonneg",
+     "EEMT.Radiation.diffuseAltitudeFn_limits"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -17433,14 +18192,21 @@
    ],
    "name": "Diffuse solar-altitude function Fd(h_0)",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for T_LK in [1, 8] and sin h_0 in [0, 1]: Fd >= A_1 > 0 (because A_2 + A_3 > 0 and A_3 < 0 give A_2 s + A_3 s^2 >= 0)"
+     "lean": "EEMT.Radiation.diffuseAltitudeFn_bounds",
+     "lean_also": [
+      "EEMT.Radiation.diffuse_poly_nonneg"
+     ],
+     "statement": "for T_LK in [1, 8] and sin h_0 in [0, 1]: Fd >= A_1 > 0 (because A_2 + A_3 > 0 and A_3 < 0 give A_2 s + A_3 s^2 >= 0)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "Fd = A_1 at h_0 = 0; Fd = A_1 + A_2 + A_3 at h_0 = pi/2"
+     "lean": "EEMT.Radiation.diffuseAltitudeFn_limits",
+     "statement": "Fd = A_1 at h_0 = 0; Fd = A_1 + A_2 + A_3 at h_0 = pi/2",
+     "status": "proved"
     }
    ],
    "source": {
@@ -17517,6 +18283,41 @@
     "math-rust:radiation.diffuse_transmission"
    ],
    "latex": "A_1 = \\begin{cases} 0.0022/Tn(T_{LK}) & A_1'\\,Tn(T_{LK}) < 0.0022 \\\\ A_1' & \\text{otherwise} \\end{cases}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseA1_real'",
+     "EEMT.Radiation.diffuseA1_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseA1",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "linke": [
+       1.0,
+       8.0
+      ]
+     },
+     "inputs": [
+      "linke"
+     ],
+     "outputs": [
+      "A1"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseA1_guard_active",
+     "EEMT.Radiation.diffuseA1_eq_maxForm",
+     "EEMT.Radiation.diffuseA1_bounds",
+     "EEMT.Radiation.diffuseA1_wd"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -17535,22 +18336,32 @@
    ],
    "name": "Guarded coefficient A1 of the diffuse solar-altitude function",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "doc-impl-equivalence",
-     "statement": "for Tn > 0: (if A1'*Tn < 0.0022 then 0.0022/Tn else A1') = max (0.0022/Tn) A1' (published if-form = legacy Lean max-form)"
+     "lean": "EEMT.Radiation.diffuseA1_eq_maxForm",
+     "statement": "for Tn > 0: (if A1'*Tn < 0.0022 then 0.0022/Tn else A1') = max (0.0022/Tn) A1' (published if-form = legacy Lean max-form)",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "for T_LK in [1, 8]: A_1*Tn >= 0.0022 and A_1 > 0"
+     "lean": "EEMT.Radiation.diffuseA1_bounds",
+     "reason": "Proved for every T_LK >= 1 (stronger than [1, 8]).",
+     "statement": "for T_LK in [1, 8]: A_1*Tn >= 0.0022 and A_1 > 0",
+     "status": "proved"
     },
     {
      "kind": "well-definedness",
-     "statement": "Float-vs-Real: 0.0022/Tn needs Tn != 0 (Tn root 0.515409); keep refvec T_LK >= 1"
+     "lean": "EEMT.Radiation.diffuseA1_wd",
+     "reason": "The real clause is the theorem: Tn != 0 (Tn > 0) for T_LK >= 1, so the guard quotient is a true quotient; the Float clause is the vector domain linke in [1, 8] (refvec refuses points outside it).",
+     "statement": "Float-vs-Real: 0.0022/Tn needs Tn != 0 (Tn root 0.515409); keep refvec T_LK >= 1",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec on both sides of the guard: T_LK in {1, 3, 5.82, 5.83, 7, 8}"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec on both sides of the guard: T_LK in {1, 3, 5.82, 5.83, 7, 8}",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -17628,6 +18439,38 @@
     "math-rust:radiation.diffuse_transmission"
    ],
    "latex": "A_1' = 0.26463 - 0.061581\\,T_{LK} + 0.0031408\\,T_{LK}^2",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseA1Raw_real'",
+     "EEMT.Radiation.diffuseA1Raw_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseA1Raw",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "linke": [
+       1.0,
+       8.0
+      ]
+     },
+     "inputs": [
+      "linke"
+     ],
+     "outputs": [
+      "A1_raw"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseA1Raw_strictAntiOn"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -17646,14 +18489,18 @@
    ],
    "name": "Raw coefficient A1' of the diffuse solar-altitude function",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "monotonicity",
-     "statement": "A_1'(T_LK) is strictly decreasing on [1, 8] (derivative -0.061581 + 0.0062816 T_LK < 0 for T_LK < 9.8034)"
+     "lean": "EEMT.Radiation.diffuseA1Raw_strictAntiOn",
+     "statement": "A_1'(T_LK) is strictly decreasing on [1, 8] (derivative -0.061581 + 0.0062816 T_LK < 0 for T_LK < 9.8034)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec at T_LK in {1, 3, 5.82, 5.83, 7, 8}"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec at T_LK in {1, 3, 5.82, 5.83, 7, 8}",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -17724,6 +18571,38 @@
     "math-rust:radiation.diffuse_transmission"
    ],
    "latex": "A_2 = 2.04020 + 0.018945\\,T_{LK} - 0.011161\\,T_{LK}^2",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseA2_real'",
+     "EEMT.Radiation.diffuseA2_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseA2",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "linke": [
+       1.0,
+       8.0
+      ]
+     },
+     "inputs": [
+      "linke"
+     ],
+     "outputs": [
+      "A2"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseA2_bounds"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:111",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:97",
@@ -17732,14 +18611,18 @@
    ],
    "name": "Coefficient A2 of the diffuse solar-altitude function",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for T_LK in [1, 8]: A_2 >= A_2(8) = 1.477456 > 0"
+     "lean": "EEMT.Radiation.diffuseA2_bounds",
+     "statement": "for T_LK in [1, 8]: A_2 >= A_2(8) = 1.477456 > 0",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec at T_LK in {1, 3, 5.82, 7, 8}"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec at T_LK in {1, 3, 5.82, 7, 8}",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -17810,6 +18693,38 @@
     "math-rust:radiation.diffuse_transmission"
    ],
    "latex": "A_3 = -1.3025 + 0.039231\\,T_{LK} + 0.0085079\\,T_{LK}^2",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseA3_real'",
+     "EEMT.Radiation.diffuseA3_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseA3",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "linke": [
+       1.0,
+       8.0
+      ]
+     },
+     "inputs": [
+      "linke"
+     ],
+     "outputs": [
+      "A3"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseA3_bounds"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:112",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:98",
@@ -17818,14 +18733,18 @@
    ],
    "name": "Coefficient A3 of the diffuse solar-altitude function",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for T_LK in [1, 8]: A_3 <= A_3(8) = -0.444146 < 0, and A_2 + A_3 >= 0.79322 > 0 (with radiation.diffuse_coeff_a2)"
+     "lean": "EEMT.Radiation.diffuseA3_bounds",
+     "statement": "for T_LK in [1, 8]: A_3 <= A_3(8) = -0.444146 < 0, and A_2 + A_3 >= 0.79322 > 0 (with radiation.diffuse_coeff_a2)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec at T_LK in {1, 3, 5.82, 7, 8}"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec at T_LK in {1, 3, 5.82, 7, 8}",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -17899,6 +18818,53 @@
     "math-docs:solar.components"
    ],
    "latex": "D_{hc} = G_0\\,Tn(T_{LK})\\,F_d(h_0)",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseHorizontal_real'",
+     "EEMT.Radiation.diffuseHorizontal_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseHorizontal",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "G0_W_m2": [
+       1321.0,
+       1413.0
+      ],
+      "h_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "linke": [
+       1.0,
+       8.0
+      ]
+     },
+     "inputs": [
+      "G0_W_m2",
+      "linke",
+      "h_rad"
+     ],
+     "outputs": [
+      "Dhc_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseHorizontal_lower",
+     "EEMT.Radiation.diffuseHorizontal_upper",
+     "EEMT.Radiation.diffuse_upper_guard",
+     "EEMT.Radiation.diffuse_upper_low"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.diffuseHorizontal_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -17917,22 +18883,34 @@
    "name": "Clear-sky diffuse irradiance on a horizontal surface",
    "notes": "docs/algorithms/solar-radiation.md:73 writes I_diffuse = I_0 tau_d F_sky with a horizon-integral sky-view factor; r.sun has no horizon-dependent sky-view factor. D_hc does not depend on elevation z. The code multiplies by the real-sky factor cdh in the same expression (rsunlib.c:544): that factor is radiation.real_sky_coefficients.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for T_LK in [1, 8], sin h_0 in [0, 1], G_0 > 0: D_hc >= 0.0022*G_0 > 0"
+     "lean": "EEMT.Radiation.diffuseHorizontal_lower",
+     "statement": "for T_LK in [1, 8], sin h_0 in [0, 1], G_0 > 0: D_hc >= 0.0022*G_0 > 0",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "on the same box: D_hc <= 0.27*G_0 (numerical maximum of Tn*Fd is 0.26342 at T_LK = 8; polynomial bound by interval arithmetic or nlinarith)"
+     "lean": "EEMT.Radiation.diffuseHorizontal_upper",
+     "lean_also": [
+      "EEMT.Radiation.diffuse_upper_guard",
+      "EEMT.Radiation.diffuse_upper_low"
+     ],
+     "statement": "on the same box: D_hc <= 0.27*G_0 (numerical maximum of Tn*Fd is 0.26342 at T_LK = 8; polynomial bound by interval arithmetic or nlinarith)",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "[W m-2] * [1] * [1] = [W m-2]"
+     "lean": "EEMT.Radiation.diffuseHorizontal_units",
+     "statement": "[W m-2] * [1] * [1] = [W m-2]",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS flat diffuse 72.72916 W m-2 (lat 32.5102 N, z = 1500, T_LK = 3, day 355, 09:00) reproduced within 1e-4"
+     "reason": "OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.",
+     "statement": "GRASS flat diffuse 72.72916 W m-2 (lat 32.5102 N, z = 1500, T_LK = 3, day 355, 09:00) reproduced within 1e-4",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -18019,6 +18997,42 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "N = 0.00263 - 0.712\\,K_b - 0.6883\\,K_b^2 \\ \\ (\\text{sunlit});\\qquad N = 0.252271 \\ \\ (\\text{shadow})",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseNSunlit_real'",
+     "EEMT.Radiation.diffuseNSunlit_real",
+     "EEMT.Radiation.diffuseNLowSun_real'"
+    ],
+    "kernel": "EEMT.Radiation.diffuseNSunlit",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "Kb": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "Kb"
+     ],
+     "outputs": [
+      "N"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseNSunlit_strictAntiOn",
+     "EEMT.Radiation.diffuseNSunlit_eq_lowSun",
+     "EEMT.Radiation.diffuseNSunlit_bounds",
+     "EEMT.Radiation.diffuseNShadow_value"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:139",
     "rsun/rsun-core/src/radiation.rs:141",
@@ -18032,22 +19046,34 @@
    ],
    "name": "Muneer N term: sunlit clear-sky polynomial in K_b, constant for shadowed surfaces",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "monotonicity",
-     "statement": "K_b -> 0.00263 - 0.712 K_b - 0.6883 K_b^2 is strictly decreasing on [0, +inf)"
+     "lean": "EEMT.Radiation.diffuseNSunlit_strictAntiOn",
+     "lean_also": [
+      "EEMT.Radiation.diffuseNSunlit_eq_lowSun"
+     ],
+     "reason": "Proved for the sunlit spelling; the low-sun spelling of the statement is equal to it for every K_b (diffuseNSunlit_eq_lowSun).",
+     "statement": "K_b -> 0.00263 - 0.712 K_b - 0.6883 K_b^2 is strictly decreasing on [0, +inf)",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "for K_b in [0, 1]: -1.39767 <= N <= 0.00263"
+     "lean": "EEMT.Radiation.diffuseNSunlit_bounds",
+     "statement": "for K_b in [0, 1]: -1.39767 <= N <= 0.00263",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "0.00263 - K_b*(0.712 + 0.6883*K_b) = 0.00263 - 0.712*K_b - 0.6883*K_b*K_b (the two spellings in the sunlit and low-sun branches)"
+     "lean": "EEMT.Radiation.diffuseNSunlit_eq_lowSun",
+     "statement": "0.00263 - K_b*(0.712 + 0.6883*K_b) = 0.00263 - 0.712*K_b - 0.6883*K_b*K_b (the two spellings in the sunlit and low-sun branches)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "|0.252271 - 2*5.73/(pi*(3 + 2*5.73))| < 1e-6"
+     "lean": "EEMT.Radiation.diffuseNShadow_value",
+     "statement": "|0.252271 - 2*5.73/(pi*(3 + 2*5.73))| < 1e-6",
+     "status": "proved"
     }
    ],
    "source": {
@@ -18116,6 +19142,45 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "F(\\gamma_N) = r_i(\\gamma_N) + f(\\gamma_N)\\,N",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseSkyFn_real'",
+     "EEMT.Radiation.diffuseSkyFn_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseSkyFn",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "N": [
+       -1.39767,
+       0.252271
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "gamma_rad",
+      "N"
+     ],
+     "outputs": [
+      "F"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseSkyFn_zero",
+     "EEMT.Radiation.diffuseSkyFn_shadow_lower",
+     "EEMT.Radiation.diffuseSkyFn_sunlit_lower"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:139",
     "rsun/rsun-core/src/radiation.rs:141",
@@ -18125,18 +19190,24 @@
    ],
    "name": "Diffuse sky-irradiance function F(gamma_N)",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "limiting-case",
-     "statement": "F(0) = 1 for every N"
+     "lean": "EEMT.Radiation.diffuseSkyFn_zero",
+     "statement": "F(0) = 1 for every N",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "shadow (N = 0.252271), gamma in [0, pi/2]: F >= 1/2 + 0.252271*(1 - pi/2) > 0.356"
+     "lean": "EEMT.Radiation.diffuseSkyFn_shadow_lower",
+     "statement": "shadow (N = 0.252271), gamma in [0, pi/2]: F >= 1/2 + 0.252271*(1 - pi/2) > 0.356",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "sunlit (K_b in [0, 1]), gamma in [0, pi/2]: F >= 1/2 + 0.00263*(1 - pi/2) > 0.498 (N <= 0.00263 and f <= 0 give f*N >= 0.00263*f)"
+     "lean": "EEMT.Radiation.diffuseSkyFn_sunlit_lower",
+     "statement": "sunlit (K_b in [0, 1]), gamma in [0, pi/2]: F >= 1/2 + 0.00263*(1 - pi/2) > 0.498 (N <= 0.00263 and f <= 0 give f*N >= 0.00263*f)",
+     "status": "proved"
     }
    ],
    "source": {
@@ -18217,6 +19288,43 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "f(\\gamma_N) = \\sin\\gamma_N - \\gamma_N\\cos\\gamma_N - \\pi\\,\\sin^2(\\gamma_N/2)",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseSlopeFn_real'",
+     "EEMT.Radiation.diffuseSlopeFn_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseSlopeFn",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "gamma_rad"
+     ],
+     "outputs": [
+      "f"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseSlopeFn_continuous",
+     "EEMT.Radiation.diffuseSlopeFn_limits",
+     "EEMT.Radiation.diffuseSlopeFn_strictAntiOn",
+     "EEMT.Radiation.diffuseSlopeFn_strictMonoOn",
+     "EEMT.Radiation.hasDerivAt_diffuseSlopeFn",
+     "EEMT.Radiation.diffuseSlopeFn_bounds"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:134-135",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:116",
@@ -18224,18 +19332,28 @@
    ],
    "name": "Slope function f(gamma_N) of the Muneer inclined-surface diffuse model",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "limiting-case",
-     "statement": "f(0) = 0, f(pi/2) = 1 - pi/2, f(pi) = 0"
+     "lean": "EEMT.Radiation.diffuseSlopeFn_limits",
+     "statement": "f(0) = 0, f(pi/2) = 1 - pi/2, f(pi) = 0",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "f'(gamma) = (gamma - pi/2)*sin(gamma): f is strictly decreasing on [0, pi/2] and strictly increasing on [pi/2, pi]"
+     "lean": "EEMT.Radiation.diffuseSlopeFn_strictAntiOn",
+     "lean_also": [
+      "EEMT.Radiation.diffuseSlopeFn_strictMonoOn",
+      "EEMT.Radiation.hasDerivAt_diffuseSlopeFn"
+     ],
+     "statement": "f'(gamma) = (gamma - pi/2)*sin(gamma): f is strictly decreasing on [0, pi/2] and strictly increasing on [pi/2, pi]",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "for gamma in [0, pi]: 1 - pi/2 <= f(gamma) <= 0"
+     "lean": "EEMT.Radiation.diffuseSlopeFn_bounds",
+     "statement": "for gamma in [0, pi]: 1 - pi/2 <= f(gamma) <= 0",
+     "status": "proved"
     }
    ],
    "source": {
@@ -18309,6 +19427,61 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "D_{ic} = D_{hc}\\,\\{F(\\gamma_N)\\,(1 - K_b) + K_b\\,\\sin\\gamma_N\\,\\cos A_{LN}/(0.1 - 0.008\\,h_0)\\},\\qquad 0 < h_0 < 0.1,\\ \\sin\\delta_{exp} > 0",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseTiltedLowSun_real'",
+     "EEMT.Radiation.diffuseTiltedLowSun_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseTiltedLowSun",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "A_LN_rad": [
+       -3.141592653589793,
+       3.141592653589793
+      ],
+      "Dhc_W_m2": [
+       0.0,
+       400.0
+      ],
+      "Kb": [
+       0.0,
+       1.0
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "h_rad": [
+       0.0,
+       0.1
+      ]
+     },
+     "inputs": [
+      "Dhc_W_m2",
+      "gamma_rad",
+      "Kb",
+      "A_LN_rad",
+      "h_rad"
+     ],
+     "outputs": [
+      "Dic_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Trigonometric chain with cancellation (cos-incidence, Jenco forms, tilted diffuse, design table: 1e-9 for long or cancellation-prone chains): rel 1e-9, abs 1e-9. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseTiltedLowSun_wd",
+     "EEMT.Radiation.diffuseTiltedLowSun_nonneg",
+     "EEMT.Radiation.diffuseTiltedLowSun_tendsto_flat",
+     "EEMT.Radiation.diffuseTiltedLowSun_flat_ne"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:143-147",
     "rsun/rsun-core/src/radiation.rs:149",
@@ -18320,22 +19493,35 @@
    "name": "Clear-sky diffuse irradiance on a sunlit inclined surface, low sun (h_0 < 0.1 rad)",
    "notes": "This is the only place where the solar azimuth enters r.sun's irradiance (through cos A_LN), so it is the only radiation kernel that sees the azimuth/aspect frame of SDR-021 besides the incidence kernel. The value can be negative and does not tend to D_hc as the slope tends to 0: day 355, 07:30, lat 32.51 N, z = 1500 m: flat 29.63 W m-2, slope 0.001 deg 22.28 W m-2 (daily diffuse 722.53 vs 719.19 Wh m-2).",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "well-definedness",
-     "statement": "for h_0 in [0, 0.1]: 0.1 - 0.008*h_0 >= 0.0992 > 0"
+     "lean": "EEMT.Radiation.diffuseTiltedLowSun_wd",
+     "reason": "B3b review (vacuity): the former statement (0.1 - 0.008 h_0 >= 0.0992 > 0) was linear arithmetic that never mentioned the kernel; it is now the helper lowSun_denom_pos. Restated on the kernel: for h_0 <= 0.1, 0 < 0.1 - 0.008 h_0 and (D_ic - D_hc F (1 - K_b)) * (0.1 - 0.008 h_0) = D_hc K_b sin(gamma) cos(A_LN), i.e. the quotient is a true one. The bound 0.0992 is in the helper.",
+     "statement": "for h_0 in [0, 0.1]: 0.1 - 0.008*h_0 >= 0.0992 > 0",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "for cos(A_LN) >= 0, D_hc >= 0, K_b in [0, 1], gamma in [0, pi/2]: D_ic >= 0"
+     "lean": "EEMT.Radiation.diffuseTiltedLowSun_nonneg",
+     "reason": "Proved with h_0 <= 0.1, the domain of this branch (it is evaluated only for h_0 < 0.1).",
+     "statement": "for cos(A_LN) >= 0, D_hc >= 0, K_b in [0, 1], gamma in [0, pi/2]: D_ic >= 0",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "gamma -> 0: D_ic -> D_hc*(1 - K_b) (NOT D_hc: the low-sun branch is discontinuous with the horizontal branch)"
+     "lean": "EEMT.Radiation.diffuseTiltedLowSun_tendsto_flat",
+     "lean_also": [
+      "EEMT.Radiation.diffuseTiltedLowSun_flat_ne"
+     ],
+     "statement": "gamma -> 0: D_ic -> D_hc*(1 - K_b) (NOT D_hc: the low-sun branch is discontinuous with the horizontal branch)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec at h_0 in {0.02, 0.05, 0.0999}, gamma in {0.1, 0.5236}, A_LN in {0, 1, 2.5, -2.5}; kernel takes cos-invariant frame"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec at h_0 in {0.02, 0.05, 0.0999}, gamma in {0.1, 0.5236}, A_LN in {0, 1, 2.5, -2.5}; kernel takes cos-invariant frame",
+     "status": "planned"
     }
    ],
    "source": {
@@ -18440,6 +19626,45 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "D_{ic} = D_{hc}\\,\\{r_i(\\gamma_N) + 0.252271\\,f(\\gamma_N)\\},\\qquad \\text{cast shadow or } \\sin\\delta_{exp} \\le 0,\\ h_0 > 0",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseTiltedShadow_real'",
+     "EEMT.Radiation.diffuseTiltedShadow_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseTiltedShadow",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "Dhc_W_m2": [
+       0.0,
+       400.0
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "Dhc_W_m2",
+      "gamma_rad"
+     ],
+     "outputs": [
+      "Dic_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseTiltedShadow_bounds",
+     "EEMT.Radiation.diffuseTiltedShadow_strictAntiOn",
+     "EEMT.Radiation.diffuseTiltedShadow_flat"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:137-139",
     "rsun/rsun-core/src/radiation.rs:149",
@@ -18451,27 +19676,35 @@
    ],
    "name": "Clear-sky diffuse irradiance on an inclined surface in shadow",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for D_hc >= 0 and gamma in [0, pi/2]: 0.356*D_hc <= D_ic <= D_hc"
+     "lean": "EEMT.Radiation.diffuseTiltedShadow_bounds",
+     "statement": "for D_hc >= 0 and gamma in [0, pi/2]: 0.356*D_hc <= D_ic <= D_hc",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "for D_hc > 0: gamma -> D_ic is strictly decreasing on [0, pi/2] (both r_i and f decrease)"
+     "lean": "EEMT.Radiation.diffuseTiltedShadow_strictAntiOn",
+     "statement": "for D_hc > 0: gamma -> D_ic is strictly decreasing on [0, pi/2] (both r_i and f decrease)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "gamma = 0: D_ic = D_hc"
+     "lean": "EEMT.Radiation.diffuseTiltedShadow_flat",
+     "statement": "gamma = 0: D_ic = D_hc",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS north plane, day 355, 09:00: diff_rad 64.85002 W m-2 reproduced within 1e-4"
+     "reason": "OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.",
+     "statement": "GRASS north plane, day 355, 09:00: diff_rad 64.85002 W m-2 reproduced within 1e-4",
+     "status": "planned"
     }
    ],
    "source": {
     "key": "HofierkaSuri2002",
-    "locator": "Hofierka & Suri 2002, Proc. Open source GIS - GRASS users conference, Trento (no DOI; archived copy of skagit.meas.ncsu.edu/~jaroslav/trento/Hofierka_Jaroslav.pdf) Eq. 28-29, p. 6; OSGeo/grass@8.5.0:raster/r.sun/rsunlib.c:559-560,571",
+    "locator": "Hofierka & Suri 2002, Proc. Open source GIS - GRASS users conference, Trento (no DOI; archived copy of skagit.meas.ncsu.edu/~jaroslav/trento/Hofierka_Jaroslav.pdf) Eq. 28-30 (Eq. 28 with F from Eq. 29 and r_i from Eq. 30), p. 6; OSGeo/grass@8.5.0:raster/r.sun/rsunlib.c:559-560,571",
     "verification": "primary-read"
    },
    "source_notes": "H&S 2002 states the condition as 'delta_exp < 0 and h_0 >= 0'; GRASS uses isShadow == 1 (cast shadow) or sh <= 0, where sh has already been clamped to 0 for negative values (rsunlib.c:420-421). rsun uses s0 <= 0 and calls drad with s0 = 0 when horizon-shadowed (lib.rs:133-137).",
@@ -18548,6 +19781,60 @@
     "math-docs:solar.components"
    ],
    "latex": "D_{ic} = D_{hc}\\,\\{F(\\gamma_N)\\,(1 - K_b) + K_b\\,\\sin\\delta_{exp}/\\sin h_0\\},\\qquad h_0 \\ge 0.1,\\ \\sin\\delta_{exp} > 0",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseTiltedSunlit_real'",
+     "EEMT.Radiation.diffuseTiltedSunlit_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseTiltedSunlit",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "Dhc_W_m2": [
+       0.0,
+       400.0
+      ],
+      "Kb": [
+       0.0,
+       1.0
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "h_rad": [
+       0.1,
+       1.5707963267948966
+      ],
+      "s0": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "Dhc_W_m2",
+      "gamma_rad",
+      "Kb",
+      "s0",
+      "h_rad"
+     ],
+     "outputs": [
+      "Dic_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Trigonometric chain with cancellation (cos-incidence, Jenco forms, tilted diffuse, design table: 1e-9 for long or cancellation-prone chains): rel 1e-9, abs 1e-9. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseTiltedSunlit_nonneg",
+     "EEMT.Radiation.diffuseTiltedSunlit_flat",
+     "EEMT.Radiation.diffuseTiltedSunlit_kb_zero"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "theorem",
@@ -18568,22 +19855,30 @@
    ],
    "name": "Clear-sky diffuse irradiance on a sunlit inclined surface, h_0 >= 0.1 rad",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for D_hc >= 0, K_b in [0, 1], s0 >= 0, 0 < h_0 <= pi/2, gamma in [0, pi/2]: D_ic >= 0"
+     "lean": "EEMT.Radiation.diffuseTiltedSunlit_nonneg",
+     "statement": "for D_hc >= 0, K_b in [0, 1], s0 >= 0, 0 < h_0 <= pi/2, gamma in [0, pi/2]: D_ic >= 0",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "gamma = 0 and s0 = sin h_0: D_ic = D_hc*((1 - K_b) + K_b) = D_hc (agrees with the horizontal branch)"
+     "lean": "EEMT.Radiation.diffuseTiltedSunlit_flat",
+     "statement": "gamma = 0 and s0 = sin h_0: D_ic = D_hc*((1 - K_b) + K_b) = D_hc (agrees with the horizontal branch)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "K_b = 0: D_ic = D_hc*(r_i + 0.00263*f(gamma))"
+     "lean": "EEMT.Radiation.diffuseTiltedSunlit_kb_zero",
+     "statement": "K_b = 0: D_ic = D_hc*(r_i + 0.00263*f(gamma))",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS diff_rad on the 30-degree planes at 09:00/12:00/15:00, days 80/172/355 (S1 fixture) reproduced within 1e-4 W m-2"
+     "reason": "OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.",
+     "statement": "GRASS diff_rad on the 30-degree planes at 09:00/12:00/15:00, days 80/172/355 (S1 fixture) reproduced within 1e-4 W m-2",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -18687,6 +19982,40 @@
     "math-rust:radiation.diffuse_transmission"
    ],
    "latex": "Tn(T_{LK}) = -0.015843 + 0.030543\\,T_{LK} + 0.0003797\\,T_{LK}^2",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.diffuseTransmission_real'",
+     "EEMT.Radiation.diffuseTransmission_real"
+    ],
+    "kernel": "EEMT.Radiation.diffuseTransmission",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "linke": [
+       1.0,
+       8.0
+      ]
+     },
+     "inputs": [
+      "linke"
+     ],
+     "outputs": [
+      "Tn"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.diffuseTransmission_bounds",
+     "EEMT.Radiation.diffuseTransmission_pos",
+     "EEMT.Radiation.diffuseTransmission_strictMonoOn"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -18705,18 +20034,27 @@
    ],
    "name": "Diffuse transmission function Tn(T_LK)",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for T_LK >= 1: Tn(T_LK) >= Tn(1) = 0.0150797 > 0; on [1, 8]: Tn <= Tn(8) = 0.2528018"
+     "lean": "EEMT.Radiation.diffuseTransmission_bounds",
+     "lean_also": [
+      "EEMT.Radiation.diffuseTransmission_pos"
+     ],
+     "statement": "for T_LK >= 1: Tn(T_LK) >= Tn(1) = 0.0150797 > 0; on [1, 8]: Tn <= Tn(8) = 0.2528018",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "Tn is strictly increasing on [0, +inf)"
+     "lean": "EEMT.Radiation.diffuseTransmission_strictMonoOn",
+     "statement": "Tn is strictly increasing on [0, +inf)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec at T_LK in {1, 2, 3, 5, 5.9, 8}"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec at T_LK in {1, 2, 3, 5, 5.9, 8}",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -18778,22 +20116,76 @@
     "math-docs:solar.components"
    ],
    "latex": "I_{diffuse} = I_0\\,\\tau_d\\,F_{sky},\\qquad F_{sky} = \\frac{1}{2\\pi}\\int_0^{2\\pi} \\cos^2 H(\\phi)\\,d\\phi",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.docDiffuseSkyView_real'",
+     "EEMT.Radiation.docDiffuseSkyView_real"
+    ],
+    "kernel": "EEMT.Radiation.docDiffuseSkyView",
+    "module": "EEMTVerify.Radiation.SkyView",
+    "refvec": {
+     "domain": {
+      "F_sky": [
+       0.0,
+       1.0
+      ],
+      "I0_W_m2": [
+       1321.0,
+       1413.0
+      ],
+      "tau_d": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "I0_W_m2",
+      "tau_d",
+      "F_sky"
+     ],
+     "outputs": [
+      "I_diffuse_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.skyViewFactor_bounds",
+     "EEMT.Radiation.skyViewFactor_open",
+     "EEMT.Radiation.docDiffuseSkyView_open"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [],
    "name": "Diffuse irradiance with a horizon-based sky-view factor (documented, not what r.sun computes)",
    "notes": "r.sun uses r_i = (1 + cos gamma_N)/2 with the Muneer anisotropy terms and never reduces diffuse irradiance for an obstructed horizon. For an infinite inclined plane the horizon integral equals (1 + cos gamma)/2 (checked numerically at 10, 30, 60 degrees to 1e-9).",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "0 <= F_sky <= 1 for measurable H with values in [0, pi/2]"
+     "lean": "EEMT.Radiation.skyViewFactor_bounds",
+     "reason": "Proved for every measurable H (the bound does not need H in [0, pi/2]).",
+     "statement": "0 <= F_sky <= 1 for measurable H with values in [0, pi/2]",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "H = 0 everywhere: F_sky = 1"
+     "lean": "EEMT.Radiation.skyViewFactor_open",
+     "lean_also": [
+      "EEMT.Radiation.docDiffuseSkyView_open"
+     ],
+     "statement": "H = 0 everywhere: F_sky = 1",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "optional: for H(phi) = arctan(max(0, tan(gamma) cos(phi))) (an infinite plane of slope gamma < pi/2), F_sky = (1 + cos gamma)/2, using the integral of 1/(1 + a^2 cos^2 psi) over [-pi/2, pi/2] = pi/sqrt(1 + a^2)"
+     "reason": "Optional in the plan; not attempted in this step. It needs the integral of 1/(1 + a^2 cos^2 psi) over [-pi/2, pi/2] (= pi/sqrt(1 + a^2)) through a continuous antiderivative; the registry note records a numerical check only.",
+     "statement": "optional: for H(phi) = arctan(max(0, tan(gamma) cos(phi))) (an infinite plane of slope gamma < pi/2), F_sky = (1 + cos gamma)/2, using the integral of 1/(1 + a^2 cos^2 psi) over [-pi/2, pi/2] = pi/sqrt(1 + a^2)",
+     "status": "unproved"
     }
    ],
    "source": {
@@ -18869,6 +20261,51 @@
     "math-docs:solar.components"
    ],
    "latex": "I_{reflected} = \\rho\\,(I_{direct} + I_{diffuse})\\,F_{terrain}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.docReflectedTerrain_real'",
+     "EEMT.Radiation.docReflectedTerrain_real"
+    ],
+    "kernel": "EEMT.Radiation.docReflectedTerrain",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "F_terrain": [
+       0.0,
+       1.0
+      ],
+      "I_diffuse_W_m2": [
+       0.0,
+       400.0
+      ],
+      "I_direct_W_m2": [
+       0.0,
+       1413.0
+      ],
+      "rho": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "rho",
+      "I_direct_W_m2",
+      "I_diffuse_W_m2",
+      "F_terrain"
+     ],
+     "outputs": [
+      "I_refl_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [],
+    "unit_bridges": []
+   },
    "legacy": [],
    "name": "Reflected irradiance from surrounding terrain (documented form)",
    "notes": "Differs from radiation.reflected_tilted: r.sun multiplies the albedo by the HORIZONTAL global irradiance B_hc + D_hc, not by the tilted components, and F_terrain is (1 - cos gamma_N)/2 with no terrain geometry. Numbers at the 30-degree south plane, day 355 noon: 12.91 vs 8.20 W m-2.",
@@ -18943,6 +20380,48 @@
    "id": "radiation.doc_sample_count",
    "inventory": [],
    "latex": "K_{doc} = \\lceil (t_{ss} - t_{sr})/\\Delta t \\rceil",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.docSampleCount_real'",
+     "EEMT.Radiation.docSampleCount_real"
+    ],
+    "kernel": "EEMT.Radiation.docSampleCount",
+    "module": "EEMTVerify.Radiation.Daily",
+    "refvec": {
+     "domain": {
+      "step_h": [
+       0.01,
+       24.0
+      ],
+      "t_sr_h": [
+       0.0,
+       24.0
+      ],
+      "t_ss_h": [
+       0.0,
+       24.0
+      ]
+     },
+     "inputs": [
+      "step_h",
+      "t_sr_h",
+      "t_ss_h"
+     ],
+     "outputs": [
+      "n_doc"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Daily loop: sample times and the synthetic altitude and irradiance of the vectors use only IEEE +, -, *, / and floor/ceil (no libm), so the values are reproducible; rel 1e-12 / abs 1e-9 bound the accumulated sum. The sample count is an integer and is never within tolerance of a different count. Fixed a priori."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.docSampleCount_close"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [],
    "name": "Documented sample count of the daily integration (not the r.sun rule)",
    "notes": "Lat 32.51 N: day 172 (day length 14.1388 h) gives ceil = 29 at step 0.5 and 57 at step 0.25 while r.sun takes 28 and 56; day 355 (9.8614 h) gives 20 and 40, equal to r.sun. The '~24 steps/day at step 0.5' of line 112 holds only near the equinox (12 h). The rsun ceil first-sample rule (lib.rs:93-98) happens to produce ceil-like counts (29 at day 172), which is part of SDR-NEW-radiation-1 (radiation.final.effects.py).",
@@ -18950,10 +20429,13 @@
     "SDR-NEW-radiation-1": "SDR-030"
    },
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for the r.sun count K of radiation.daily_sample_times with t_ss > t_sr: |K - K_doc| <= 1 (the interval of length L contains floor(L/Delta t) or floor(L/Delta t) + 1 mid-points; checked numerically: max |K - K_doc| = 1 over 20000 random cases, radiation.final.effects.py)"
+     "lean": "EEMT.Radiation.docSampleCount_close",
+     "reason": "Proved for t_ss >= t_sr with the extra hypothesis (t_ss - t_sr)/Delta t <= 99999: the kernel's loop carries a fuel of 100000 samples (true for every step >= 0.00025 h).",
+     "statement": "for the r.sun count K of radiation.daily_sample_times with t_ss > t_sr: |K - K_doc| <= 1 (the interval of length L contains floor(L/Delta t) or floor(L/Delta t) + 1 mid-points; checked numerically: max |K - K_doc| = 1 over 20000 random cases, radiation.final.effects.py)",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -19033,6 +20515,45 @@
     "math-rust:radiation.diffuse_transmission"
    ],
    "latex": "G_{hc} = B_{hc} + D_{hc}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.globalHorizontal_real'",
+     "EEMT.Radiation.globalHorizontal_real"
+    ],
+    "kernel": "EEMT.Radiation.globalHorizontal",
+    "module": "EEMTVerify.Radiation.Diffuse",
+    "refvec": {
+     "domain": {
+      "Bhc_W_m2": [
+       0.0,
+       1413.0
+      ],
+      "Dhc_W_m2": [
+       0.0,
+       400.0
+      ]
+     },
+     "inputs": [
+      "Bhc_W_m2",
+      "Dhc_W_m2"
+     ],
+     "outputs": [
+      "Ghc_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.globalHorizontal_bounds"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.globalHorizontal_units"
+    ]
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:116",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:102",
@@ -19041,14 +20562,18 @@
    "name": "Clear-sky global irradiance on a horizontal surface",
    "notes": "As implemented, the B_hc summand is 0 on samples where the surface itself is self-shaded or in cast shadow, so G_h = D_hc there.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "G_hc >= D_hc >= 0 and G_hc >= B_hc"
+     "lean": "EEMT.Radiation.globalHorizontal_bounds",
+     "statement": "G_hc >= D_hc >= 0 and G_hc >= B_hc",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "[W m-2] + [W m-2] = [W m-2]"
+     "lean": "EEMT.Radiation.globalHorizontal_units",
+     "statement": "[W m-2] + [W m-2] = [W m-2]",
+     "status": "proved"
     }
    ],
    "source": {
@@ -19126,6 +20651,52 @@
     "math-rust:integration.compute_day"
    ],
    "latex": "G_{ic} = B_{ic} + D_{ic} + R_i",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.globalTilted_real'",
+     "EEMT.Radiation.globalTilted_real"
+    ],
+    "kernel": "EEMT.Radiation.globalTilted",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "Bic_W_m2": [
+       0.0,
+       1413.0
+      ],
+      "Dic_W_m2": [
+       -50.0,
+       400.0
+      ],
+      "Ri_W_m2": [
+       0.0,
+       400.0
+      ]
+     },
+     "inputs": [
+      "Bic_W_m2",
+      "Dic_W_m2",
+      "Ri_W_m2"
+     ],
+     "outputs": [
+      "Gic_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.globalTilted_nonneg",
+     "EEMT.Radiation.beamTilted_bounds",
+     "EEMT.Radiation.globalTilted_flat"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.globalTilted_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -19164,18 +20735,27 @@
    "name": "Global clear-sky irradiance on the surface",
    "notes": "GRASS accumulates the three daily sums separately and adds them when writing glob_rad; rsun adds per sample. docs/algorithms/solar-radiation.md:323,330 checks 'instantaneous < 1367 W m-2': the model gives about 1258 W m-2 in the scenarios computed for T_LK = 3 (sun-normal surface, z = 4500 m, January) but 1392.96 W m-2 for T_LK = 1 at z = 8848 m, so that check is not a theorem of the model.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "if B, D, R >= 0 then G >= 0; B_ic <= G_0 (beam alone)"
+     "lean": "EEMT.Radiation.globalTilted_nonneg",
+     "lean_also": [
+      "EEMT.Radiation.beamTilted_bounds"
+     ],
+     "statement": "if B, D, R >= 0 then G >= 0; B_ic <= G_0 (beam alone)",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "sum of three [W m-2] quantities"
+     "lean": "EEMT.Radiation.globalTilted_units",
+     "statement": "sum of three [W m-2] quantities",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "horizontal surface: G = B_hc + D_hc (R = 0, D_ic = D_hc)"
+     "lean": "EEMT.Radiation.globalTilted_flat",
+     "statement": "horizontal surface: G = B_hc + D_hc (R = 0, D_ic = D_hc)",
+     "status": "proved"
     }
    ],
    "source": {
@@ -19257,6 +20837,39 @@
     "math-rust:radiation.reflected"
    ],
    "latex": "r_g(\\gamma_N) = \\frac{1 - \\cos\\gamma_N}{2}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.groundViewFraction_real'",
+     "EEMT.Radiation.groundViewFraction_real"
+    ],
+    "kernel": "EEMT.Radiation.groundViewFraction",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "gamma_rad"
+     ],
+     "outputs": [
+      "r_g"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.groundViewFraction_bounds",
+     "EEMT.Radiation.groundViewFraction_zero"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -19290,14 +20903,18 @@
    ],
    "name": "Fraction of the ground seen by an inclined surface",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for all gamma: 0 <= r_g <= 1; for gamma in [0, pi/2]: 0 <= r_g <= 1/2"
+     "lean": "EEMT.Radiation.groundViewFraction_bounds",
+     "statement": "for all gamma: 0 <= r_g <= 1; for gamma in [0, pi/2]: 0 <= r_g <= 1/2",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "r_g(0) = 0"
+     "lean": "EEMT.Radiation.groundViewFraction_zero",
+     "statement": "r_g(0) = 0",
+     "status": "proved"
     }
    ],
    "source": {
@@ -19366,6 +20983,65 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "\\mathrm{flat}_{G} = \\big(A_{cell} = 0\\big) \\lor \\big(\\gamma_N = 0\\big);\\qquad \\mathrm{flat}_{rsun} = |\\gamma_N| < 10^{-6};\\qquad \\text{beam gate in both: } \\sin\\delta_{exp}(\\gamma_N, A_{int}) > 0 \\text{ with } A_{int} = 0 \\text{ when } A_{cell} = 0",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.flatSlope_real'",
+     "EEMT.Radiation.flatSlope_real",
+     "EEMT.Radiation.grassFlat_real"
+    ],
+    "kernel": "EEMT.Radiation.flatSlope",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "gamma_rad": [
+        0.0,
+        1.5707963267948966
+       ]
+      },
+      "inputs": [
+       "gamma_rad"
+      ],
+      "kernel": "EEMT.Radiation.Legacy.rsunFlat",
+      "location": "rsun/rsun-core/src/radiation.rs:119",
+      "outputs": [
+       "flat"
+      ],
+      "relation": "differs from the canonical predicate for 0 < |slope| < 1e-6 (EEMT.Radiation.rsunFlat_ne_flatSlope)",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "gamma_rad"
+     ],
+     "outputs": [
+      "flat"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Branch predicate with outputs 0 or 1: exact comparison (rel 0, abs 0)."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.grass_aspect0_branch",
+     "EEMT.Radiation.flat_inclined_eq_horizontal",
+     "EEMT.Radiation.horizontalBranch_grass_rsun",
+     "EEMT.Radiation.rsunFlat_ne_flatSlope"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:119",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:105",
@@ -19374,18 +21050,30 @@
    "name": "Predicate selecting the horizontal-surface formulas in brad/drad (GRASS: aspect cell 0 = UNDEF or slope 0)",
    "notes": "Consequence in GRASS: a cell with aspect 0 and slope > 0 is gated as a north-facing slope (Jenco s0 with internal aspect 0) but, when lit, receives the horizontal B_hc and D_hc and no reflected term. The EEMT flat run passes aspect=zeros slope=zeros (eemt/eemt/rsun.sh:176,180), which takes the horizontal branch as intended. rsun: brad divides by sin h_0 on every surface (no branch), drad returns (D_hc, 0) only for |slope| < 1e-6, and aspect 0 is an ordinary angle. Which aspect value marks 'flat' in rsun inputs is part of SDR-021 (option A note: horizontal branch only for slope = 0).",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "limiting-case",
-     "statement": "GRASS: aspect cell 0 and slope gamma > 0 with sin(delta_exp)(gamma, A_int = 0) > 0 gives beam B_hc (not B_hc*s0/sin h_0) and reflected 0"
+     "lean": "EEMT.Radiation.grass_aspect0_branch",
+     "statement": "GRASS: aspect cell 0 and slope gamma > 0 with sin(delta_exp)(gamma, A_int = 0) > 0 gives beam B_hc (not B_hc*s0/sin h_0) and reflected 0",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "when flat holds and sin(delta_exp) = sin h_0 (true slope 0): the inclined formulas agree with the horizontal ones (B_ic = B_hc, D_ic = D_hc by radiation.diffuse_tilted_sunlit limiting case, R_i = 0)"
+     "lean": "EEMT.Radiation.flat_inclined_eq_horizontal",
+     "statement": "when flat holds and sin(delta_exp) = sin h_0 (true slope 0): the inclined formulas agree with the horizontal ones (B_ic = B_hc, D_ic = D_hc by radiation.diffuse_tilted_sunlit limiting case, R_i = 0)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS and rsun select the same branch for slope = 0 and for |slope| >= 1e-6 with aspect cell != 0; they differ for 0 < |slope| < 1e-6 and for aspect cell 0 with slope > 0 (refvec must include both cases as guard vectors)"
+     "lean": "EEMT.Radiation.horizontalBranch_grass_rsun",
+     "statement": "GRASS and rsun select the same branch for slope = 0 and for |slope| >= 1e-6 with aspect cell != 0; they differ for 0 < |slope| < 1e-6 and for aspect cell 0 with slope > 0 (refvec must include both cases as guard vectors)",
+     "status": "proved"
+    },
+    {
+     "kind": "divergence",
+     "lean": "EEMT.Radiation.rsunFlat_ne_flatSlope",
+     "statement": "SDR-021 A: rsun's |slope| < 1e-6 test (radiation.rs:119) calls a slope of 1e-7 rad flat; the canonical predicate (slope = 0) does not",
+     "status": "proved"
     }
    ],
    "source": {
@@ -19449,26 +21137,70 @@
    "id": "radiation.incidence_angle_output",
    "inventory": [],
    "latex": "\\theta_{inc} = \\begin{cases} \\dfrac{180}{\\pi}\\,\\arcsin(\\sin\\delta_{exp}) & \\sin\\delta_{exp} > 0 \\\\ \\text{NULL} & \\text{otherwise (facing away or cast shadow)} \\end{cases}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.incidenceAngleDeg_real'",
+     "EEMT.Radiation.incidenceAngleDeg_real"
+    ],
+    "kernel": "EEMT.Radiation.incidenceAngleDeg",
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "s0": [
+       1e-06,
+       1.0
+      ]
+     },
+     "inputs": [
+      "s0"
+     ],
+     "outputs": [
+      "theta_deg"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.incidenceAngleDeg_bounds",
+     "EEMT.Radiation.incidenceAngleDeg_flat",
+     "EEMT.Radiation.incidenceAngleDeg_strictMonoOn",
+     "EEMT.Radiation.incidenceAngleDeg_wd"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [],
    "name": "r.sun mode-1 incidence-angle output (incidout): angle between the inclined surface and the solar beam",
    "notes": "Not used by any repository pipeline: git grep finds no 'incidout' in eemt-validation master. Registered because the S1 and solar-family execution checks read it, and to keep the incidence chain complete. Values (radiation.final.effects.py, day 355, 12:00, lat 32.51 N, 30-degree planes): N 4.051, E/W 29.007, S 64.052 deg; flat 34.051 deg = h_0.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for 0 < sin(delta_exp) <= 1: 0 < theta_inc <= 90"
+     "lean": "EEMT.Radiation.incidenceAngleDeg_bounds",
+     "statement": "for 0 < sin(delta_exp) <= 1: 0 < theta_inc <= 90",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "horizontal surface (sin(delta_exp) = sin h_0, 0 < h_0 <= pi/2): theta_inc = h_0 in degrees"
+     "lean": "EEMT.Radiation.incidenceAngleDeg_flat",
+     "statement": "horizontal surface (sin(delta_exp) = sin h_0, 0 < h_0 <= pi/2): theta_inc = h_0 in degrees",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "theta_inc is strictly increasing in sin(delta_exp) on (0, 1]"
+     "lean": "EEMT.Radiation.incidenceAngleDeg_strictMonoOn",
+     "statement": "theta_inc is strictly increasing in sin(delta_exp) on (0, 1]",
+     "status": "proved"
     },
     {
      "kind": "well-definedness",
-     "statement": "Float-vs-Real: asin of a value rounded above 1 is NaN in f64 (GRASS does not clamp); guard vectors with sin(delta_exp) <= 1 - 1e-12"
+     "lean": "EEMT.Radiation.incidenceAngleDeg_wd",
+     "reason": "The real clause is the theorem: for s in [-1, 1] arcsin is applied inside its domain (sin(theta pi/180) = s). The Float clause (GRASS does not clamp) is not a theorem; vectors keep s in [1e-6, 1].",
+     "statement": "Float-vs-Real: asin of a value rounded above 1 is NaN in f64 (GRASS does not clamp); guard vectors with sin(delta_exp) <= 1 - 1e-12",
+     "status": "restated"
     }
    ],
    "source": {
@@ -19542,6 +21274,57 @@
     "math-code:rsun.daily"
    ],
    "latex": "t_{ins} = \\Delta t \\cdot \\#\\{k : h_0(t_k) > 0,\\ \\text{not in cast shadow},\\ \\sin\\delta_{exp}(t_k) > 0\\}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.insolationTime_real'",
+     "EEMT.Radiation.insolationTime_real"
+    ],
+    "kernel": "EEMT.Radiation.insolationTime",
+    "module": "EEMTVerify.Radiation.Daily",
+    "refvec": {
+     "domain": {
+      "step_h": [
+       0.01,
+       24.0
+      ],
+      "t_lit_h": [
+       0.0,
+       24.0
+      ],
+      "t_sr_h": [
+       0.0,
+       24.0
+      ],
+      "t_ss_h": [
+       0.0,
+       24.0
+      ]
+     },
+     "inputs": [
+      "step_h",
+      "t_sr_h",
+      "t_ss_h",
+      "t_lit_h"
+     ],
+     "outputs": [
+      "t_ins_h"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Daily loop: sample times and the synthetic altitude and irradiance of the vectors use only IEEE +, -, *, / and floor/ceil (no libm), so the values are reproducible; rel 1e-12 / abs 1e-9 bound the accumulated sum. The sample count is an integer and is never within tolerance of a different count. Fixed a priori."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.insolationTime_bounds",
+     "EEMT.Radiation.insolationTime_steps",
+     "EEMT.Radiation.insolationTime_all_lit",
+     "EEMT.Radiation.insolationTime_exceeds_day_length",
+     "EEMT.Radiation.sampleTimes_witness"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "theorem",
@@ -19580,18 +21363,34 @@
     "SDR-NEW-solar-3": "SDR-028"
    },
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "0 <= t_ins <= K*Delta t <= (t_ss - t_sr) + Delta t"
+     "lean": "EEMT.Radiation.insolationTime_bounds",
+     "reason": "Proved with max(0, t_ss - t_sr) + Delta t (equal to the planned bound when t_ss >= t_sr): the true bound is one step more than the day length (SDR-033 A).",
+     "statement": "0 <= t_ins <= K*Delta t <= (t_ss - t_sr) + Delta t",
+     "status": "proved"
     },
     {
      "kind": "well-definedness",
-     "statement": "t_ins / Delta t is a natural number"
+     "lean": "EEMT.Radiation.insolationTime_steps",
+     "statement": "t_ins / Delta t is a natural number",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "horizontal surface without cast shadow: if h_0(t_k) > 0 for every sample then t_ins = K*Delta t"
+     "lean": "EEMT.Radiation.insolationTime_all_lit",
+     "statement": "horizontal surface without cast shadow: if h_0(t_k) > 0 for every sample then t_ins = K*Delta t",
+     "status": "proved"
+    },
+    {
+     "kind": "divergence",
+     "lean": "EEMT.Radiation.insolationTime_exceeds_day_length",
+     "lean_also": [
+      "EEMT.Radiation.sampleTimes_witness"
+     ],
+     "statement": "SDR-033 A: 't_ins <= day length' (docs/algorithms/rsun-rust-implementation.md:104, legacy Lean) is false: a 1.2 h day lit throughout gives t_ins = 2 h at a step of 1 h",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -19665,6 +21464,50 @@
     "math-rust:radiation.cos_incidence"
    ],
    "latex": "\\sin\\varphi' = \\sin\\varphi\\,\\cos\\gamma_N + \\cos\\varphi\\,\\sin\\gamma_N\\,\\cos A_N",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.jencoSinLat_real'",
+     "EEMT.Radiation.jencoSinLat_real"
+    ],
+    "kernel": "EEMT.Radiation.jencoSinLat",
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "AN_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "lat_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "lat_rad",
+      "gamma_rad",
+      "AN_rad"
+     ],
+     "outputs": [
+      "sin_lat_eq"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.jencoSinLat_abs_le",
+     "EEMT.Radiation.jencoSinLat_limits",
+     "EEMT.Radiation.jencoSinLat_rsun_grass"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -19683,18 +21526,24 @@
    ],
    "name": "Jenco transform: latitude of the horizontal plane parallel to the inclined surface",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "|sin(phi')| <= 1 (dot product of the unit vectors (cos phi, sin phi) and (sin gamma cos A, cos gamma) scaled by at most 1)"
+     "lean": "EEMT.Radiation.jencoSinLat_abs_le",
+     "statement": "|sin(phi')| <= 1 (dot product of the unit vectors (cos phi, sin phi) and (sin gamma cos A, cos gamma) scaled by at most 1)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "gamma = 0: sin(phi') = sin(phi); A_N = 0 (north-facing): sin(phi') = sin(phi + gamma); A_N = pi: sin(phi') = sin(phi - gamma)"
+     "lean": "EEMT.Radiation.jencoSinLat_limits",
+     "statement": "gamma = 0: sin(phi') = sin(phi); A_N = 0 (north-facing): sin(phi') = sin(phi + gamma); A_N = pi: sin(phi') = sin(phi - gamma)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "rsun kernel(phi, gamma, pi - A_N) = canonical(phi, gamma, A_N); GRASS expression(-phi, gamma, A_N) = -canonical(phi, gamma, A_N)"
+     "lean": "EEMT.Radiation.jencoSinLat_rsun_grass",
+     "statement": "rsun kernel(phi, gamma, pi - A_N) = canonical(phi, gamma, A_N); GRASS expression(-phi, gamma, A_N) = -canonical(phi, gamma, A_N)",
+     "status": "proved"
     }
    ],
    "source": {
@@ -19777,6 +21626,53 @@
     "math-rust:radiation.cos_incidence"
    ],
    "latex": "p = \\sin\\gamma_N\\,\\sin A_N,\\qquad q = \\cos\\varphi\\,\\cos\\gamma_N - \\sin\\varphi\\,\\sin\\gamma_N\\,\\cos A_N",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.jencoPQ_real'",
+     "EEMT.Radiation.jencoPQ_real",
+     "EEMT.Radiation.jencoP_real'",
+     "EEMT.Radiation.jencoQ_real'"
+    ],
+    "kernel": "EEMT.Radiation.jencoPQ",
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "AN_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "lat_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "lat_rad",
+      "gamma_rad",
+      "AN_rad"
+     ],
+     "outputs": [
+      "p",
+      "q"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.jenco_sq_sum",
+     "EEMT.Radiation.jencoPQ_flat",
+     "EEMT.Radiation.jencoPQ_rsun_grass"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -19799,18 +21695,25 @@
    "name": "Jenco transform: components p and q of the surface normal in the rotated (equatorial) frame",
    "notes": "Used by radiation.cos_incidence (canonical expanded form), radiation.jenco_relative_longitude and radiation.jenco_relative_longitude_grass. p is the East component and q the equatorial-plane component of the unit surface normal after rotating the local frame to the equivalent horizontal plane.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "doc-impl-equivalence",
-     "statement": "identity p^2 + q^2 + sin^2(phi') = 1 with sin(phi') from radiation.jenco_equivalent_latitude, hence cos(phi') = sqrt(p^2 + q^2) >= 0"
+     "lean": "EEMT.Radiation.jenco_sq_sum",
+     "reason": "B3b review (count once): the former jencoPQ_identity was jenco_sq_sum conjoined with cos(arcsin(sin phi')) = sqrt(p^2 + q^2), and the second clause is the C31 property of radiation.cos_incidence_jenco (cosIncidenceJenco_C31). jencoPQ_identity is removed; this property cites the identity jencoP^2 + jencoQ^2 + jencoSinLat^2 = 1 alone, and the hence-clause is counted once, under cos_incidence_jenco.",
+     "statement": "identity p^2 + q^2 + sin^2(phi') = 1 with sin(phi') from radiation.jenco_equivalent_latitude, hence cos(phi') = sqrt(p^2 + q^2) >= 0",
+     "status": "restated"
     },
     {
      "kind": "limiting-case",
-     "statement": "gamma_N = 0: p = 0 and q = cos(phi)"
+     "lean": "EEMT.Radiation.jencoPQ_flat",
+     "statement": "gamma_N = 0: p = 0 and q = cos(phi)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "rsun kernel numerator -cos_u*cos_v and q1 evaluated at (phi, gamma, pi - A_N) equal (p, q) at (phi, gamma, A_N); GRASS numerator and q1 at (-phi, gamma, A_N) equal (p, q)"
+     "lean": "EEMT.Radiation.jencoPQ_rsun_grass",
+     "statement": "rsun kernel numerator -cos_u*cos_v and q1 evaluated at (phi, gamma, pi - A_N) equal (p, q) at (phi, gamma, A_N); GRASS numerator and q1 at (-phi, gamma, A_N) equal (p, q)",
+     "status": "proved"
     }
    ],
    "source": {
@@ -19888,22 +21791,69 @@
     "math-rust:radiation.cos_incidence"
    ],
    "latex": "\\lambda' = \\operatorname{atan2}(p, q)",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.jencoLambda_real'",
+     "EEMT.Radiation.jencoLambda_real"
+    ],
+    "kernel": "EEMT.Radiation.jencoLambda",
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "p": [
+       -1.0,
+       1.0
+      ],
+      "q": [
+       -1.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "p",
+      "q"
+     ],
+     "outputs": [
+      "lambda_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.jencoLambda_mem",
+     "EEMT.Radiation.jencoLambda_cos_sin",
+     "EEMT.Radiation.jencoLambda_east"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [],
    "name": "Jenco transform: hour-angle shift of the equivalent horizontal plane (canonical atan2 form)",
    "notes": "Canonical form recommended by SDR-021 option A only if a Jenco-form kernel is kept at all; the recommended kernel radiation.cos_incidence needs neither lambda nor an inverse trigonometric function.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "well-definedness",
-     "statement": "atan2 form: Complex.arg of (q + p i) is defined for (p, q) != (0, 0); record the p = q = 0 exclusion (aspect(0,0)-type)"
+     "lean": "EEMT.Radiation.jencoLambda_mem",
+     "reason": "Over the reals atan2R (Complex.arg) is total, so there is no exclusion to prove; the statement proved is its range (-pi, pi]. The points where Float.atan2 and atan2R differ ((p, q) = (0, 0), signed zeros) are kept out of the vectors (vector rule, EEMTVerify.Atan2).",
+     "statement": "atan2 form: Complex.arg of (q + p i) is defined for (p, q) != (0, 0); record the p = q = 0 exclusion (aspect(0,0)-type)",
+     "status": "restated"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "for (p, q) != (0, 0): sqrt(p^2 + q^2) cos(lambda') = q and sqrt(p^2 + q^2) sin(lambda') = p"
+     "lean": "EEMT.Radiation.jencoLambda_cos_sin",
+     "reason": "Proved for every (p, q), including (0, 0) over the reals (stronger).",
+     "statement": "for (p, q) != (0, 0): sqrt(p^2 + q^2) cos(lambda') = q and sqrt(p^2 + q^2) sin(lambda') = p",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "A_N = pi/2 (east-facing), 0 < gamma < pi/2, |phi| < pi/2: q > 0, p > 0, lambda' in (0, pi/2) (best in the morning)"
+     "lean": "EEMT.Radiation.jencoLambda_east",
+     "statement": "A_N = pi/2 (east-facing), 0 < gamma < pi/2, |phi| < pi/2: q > 0, p > 0, lambda' in (0, pi/2) (best in the morning)",
+     "status": "proved"
     }
    ],
    "source": {
@@ -19975,6 +21925,50 @@
     "math-rust:radiation.cos_incidence"
    ],
    "latex": "\\lambda'_G = \\arctan(p/q) - \\pi\\,s,\\quad s = \\big[(0 < A_N \\le \\pi) \\ne (p/q > 0)\\big]\\ \\ (q \\ne 0);\\qquad q = 0:\\ \\lambda'_G = \\pi/2 - \\pi\\,\\big[\\neg(0 < A_N \\le \\pi)\\big]",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.jencoLambdaGrass_real'",
+     "EEMT.Radiation.jencoLambdaGrass_real"
+    ],
+    "kernel": "EEMT.Radiation.jencoLambdaGrass",
+    "module": "EEMTVerify.Radiation.Incidence",
+    "refvec": {
+     "domain": {
+      "AN_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "p": [
+       -1.0,
+       1.0
+      ],
+      "q": [
+       -1.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "p",
+      "q",
+      "AN_rad"
+     ],
+     "outputs": [
+      "lambda_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.jencoLambdaGrass_eq_atan2",
+     "EEMT.Radiation.jencoLambdaGrass_eq_shift",
+     "EEMT.Radiation.rsunLambda_eq_grass"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -19994,14 +21988,22 @@
    "name": "Jenco hour-angle shift as implemented by GRASS r.sun and rsun: arctan plus the 12-hour shift",
    "notes": "Float-vs-Real: for an exactly south- or north-facing surface (sin A_N = 0) the exact-real GRASS rule gives p/q = 0, isBestAM = false, and for A_N = pi shouldBeBestAM = true, i.e. a spurious 12 h shift. In IEEE doubles cos(pi/2 + 180*deg2rad) = -1.8e-16 makes p/q a tiny number with the sign of q, so GRASS and rsun return the right value (checked: max error 1.5e-11 over 20000 random cases per cardinal aspect). Keep exact cardinal aspects out of Real-specified vectors for this form, or specify the canonical kernel without inverse trigonometry (radiation.cos_incidence). q = 0: GRASS sets lambda' = pi/2 and isBestAM = true; rsun uses |q| <= 1e-10.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "doc-impl-equivalence",
-     "statement": "for q != 0 and sin(gamma)*sin(A_N) != 0 with A_N in (0, 2 pi]: cos(-T - arctan(p/q) + (if (0 < A_N <= pi) != (p/q > 0) then pi else 0)) = cos(T + atan2(p, q)) for every T"
+     "lean": "EEMT.Radiation.jencoLambdaGrass_eq_atan2",
+     "lean_also": [
+      "EEMT.Radiation.jencoLambdaGrass_eq_shift"
+     ],
+     "reason": "Proved with sin(gamma) > 0, sin(A_N) != 0, A_N in (0, 2 pi] and q != 0; on the slope domain [0, pi/2] sin(gamma) > 0 is the planned sin(gamma) != 0.",
+     "statement": "for q != 0 and sin(gamma)*sin(A_N) != 0 with A_N in (0, 2 pi]: cos(-T - arctan(p/q) + (if (0 < A_N <= pi) != (p/q > 0) then pi else 0)) = cos(T + atan2(p, q)) for every T",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "rsun kernels (|q| > 1e-10 test) and GRASS (q != 0 test) agree except for 0 < |q| <= 1e-10; refvec avoids exact cardinal aspects and |q| < 1e-9"
+     "lean": "EEMT.Radiation.rsunLambda_eq_grass",
+     "statement": "rsun kernels (|q| > 1e-10 test) and GRASS (q != 0 test) agree except for 0 < |q| <= 1e-10; refvec avoids exact cardinal aspects and |q| < 1e-9",
+     "status": "proved"
     }
    ],
    "source": {
@@ -20072,6 +22074,44 @@
     "math-docs:solar.linke"
    ],
    "latex": "T_L = \\frac{\\delta_{atm}}{\\delta_{clean}}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.linkeTurbidity_real'",
+     "EEMT.Radiation.linkeTurbidity_real",
+     "EEMT.Radiation.legacy_defaultLinke_ne"
+    ],
+    "kernel": "EEMT.Radiation.linkeTurbidity",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "delta_atm": [
+       0.01,
+       1.0
+      ],
+      "delta_clean": [
+       0.01,
+       1.0
+      ]
+     },
+     "inputs": [
+      "delta_atm",
+      "delta_clean"
+     ],
+     "outputs": [
+      "T_L"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.defaultLinke_mem"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -20089,10 +22129,19 @@
    "name": "Linke turbidity factor (definition)",
    "notes": "A definition; nothing computes it. The pipelines use the constant 3.0 at every elevation and month; the r.sun manual table lists 1.5-2.3 for mountains (annual 1.90) and 2.1-3.5 for rural sites (annual 2.75). See the open question in radiation.notes.md.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "defaultLinke = 3 lies in the accepted range [1, 8] (a literal check of the constant only; the ratio form itself carries no theorem while it is unsourced)"
+     "lean": "EEMT.Radiation.defaultLinke_mem",
+     "reason": "SDR-069 A (owner, 2026-11-15) sets the default to 1.9, not 3: the literal check is proved for 1.9 in [1, 8].",
+     "statement": "defaultLinke = 3 lies in the accepted range [1, 8] (a literal check of the constant only; the ratio form itself carries no theorem while it is unsourced)",
+     "status": "restated"
+    },
+    {
+     "kind": "divergence",
+     "reason": "A literal comparison (3.0 /= 1.9) that holds by the two constants alone. The declaration legacy_defaultLinke_ne is kept as a bridge (lean.bridges), not counted. SDR-069 is a constant change; its record is decisions.toml SDR-069 and the default_1_9 vector case.",
+     "statement": "SDR-069 A: the legacy default 3.0 (rsun-core types.rs, the pipelines) is not the canonical 1.9",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -20163,6 +22212,46 @@
     "math-docs:solar.linke"
    ],
    "latex": "T_L = \\operatorname{clip}_{[1,8]}\\Big( (T_{base}(\\varphi) - 0.5\\,z_{km})\\,\\big(1 + 0.3\\,\\sin(2\\pi\\,(month - 3)/12)\\big) \\Big),\\quad T_{base} = 2\\ (|\\varphi| > 60^\\circ),\\ 3\\ (|\\varphi| > 35^\\circ),\\ 4\\ \\text{otherwise}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.linkeEstimate_real'",
+     "EEMT.Radiation.linkeEstimate_real"
+    ],
+    "kernel": "EEMT.Radiation.linkeEstimate",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "lat_deg": [
+       -90.0,
+       90.0
+      ],
+      "month": [
+       1.0,
+       12.0
+      ],
+      "z_km": [
+       0.0,
+       9.0
+      ]
+     },
+     "inputs": [
+      "lat_deg",
+      "z_km",
+      "month"
+     ],
+     "outputs": [
+      "T_L"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [],
+    "unit_bridges": []
+   },
    "legacy": [],
    "name": "Linke turbidity estimate from latitude, elevation and month (docs heuristic)",
    "notes": "Not implemented anywhere. At lat 32, z = 2.5 km it gives 2.04 (January) and 3.46 (July); the raw value falls below 1 above 6 km and is clipped.",
@@ -20391,20 +22480,99 @@
    ],
    "latex": "f = \\begin{cases}\\dfrac{\\max\\bigl(0,\\ \\sin h_0\\cos\\beta + \\cos h_0\\sin\\beta\\cos(A_{nb} - a)\\bigr)}{\\sin h_0}, & h_0 > 0\\\\ 0, & \\text{otherwise}\\end{cases}",
    "lean": {
+    "bridges": [
+     "EEMT.Radiation.nbSlopeFactor_real'",
+     "EEMT.Radiation.nbSlopeFactor_real",
+     "EEMT.Radiation.legacy_nbSlopeFactor_eq_rotated"
+    ],
     "existing": [],
+    "kernel": "EEMT.Radiation.nbSlopeFactor",
     "kernel_proposed": "none (notebook-only; regression vectors only)",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "AN_rad": [
+        0.0,
+        6.283185307179586
+       ],
+       "aspect_rad": [
+        0.0,
+        6.283185307179586
+       ],
+       "beta_rad": [
+        0.0,
+        1.5707963267948966
+       ],
+       "h_rad": [
+        -1.5707963267948966,
+        1.5707963267948966
+       ]
+      },
+      "inputs": [
+       "h_rad",
+       "beta_rad",
+       "aspect_rad",
+       "AN_rad"
+      ],
+      "kernel": "EEMT.Radiation.Legacy.nbSlopeFactor",
+      "location": "notebooks/01_background/02_solar_topography.ipynb#cell8:L7-42",
+      "outputs": [
+       "f"
+      ],
+      "relation": "equals the canonical factor of the aspect rotated by pi (EEMT.Radiation.legacy_nbSlopeFactor_eq_rotated)",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-09
+      }
+     }
+    ],
+    "module": "EEMTVerify.Radiation.Tilted",
     "not_planned": [
      {
       "reason": "false off the E-W symmetric cases; witness lat 35 N day 172 slope 30 south-facing: 30.448 vs 29.616 (summed numerator)",
       "statement": "f(A_nb, a) = f(A_N, a)"
      }
     ],
-    "planned": [
-     {
-      "kind": "X",
-      "statement": "frame witness: for all h0 beta a A, f(A - pi, a) = f(A, a + pi), i.e. feeding A_nb = A_N - pi is the same as rotating the aspect by pi"
-     }
-    ]
+    "refvec": {
+     "domain": {
+      "AN_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "aspect_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "beta_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "h_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "h_rad",
+      "beta_rad",
+      "aspect_rad",
+      "AN_rad"
+     ],
+     "outputs": [
+      "f"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Trigonometric chain with cancellation (cos-incidence, Jenco forms, tilted diffuse, design table: 1e-9 for long or cancellation-prone chains): rel 1e-9, abs 1e-9. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.nbSlopeFactor_frame",
+     "EEMT.Radiation.legacy_nbSlopeFactor_witness"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb#cell8:L7-42 (slope_radiation_factor)",
@@ -20417,6 +22585,26 @@
     "SDR-NEW-terrain-horizon-3": "SDR-036"
    },
    "origin": "solar.final.registry.toml",
+   "property": [
+    {
+     "kind": "X",
+     "lean": "EEMT.Radiation.nbSlopeFactor_frame",
+     "statement": "frame witness: for all h0 beta a A, f(A - pi, a) = f(A, a + pi), i.e. feeding A_nb = A_N - pi is the same as rotating the aspect by pi",
+     "status": "proved"
+    },
+    {
+     "kind": "divergence",
+     "reason": "Holds by definition: Legacy.nbSlopeFactor h beta a A is defined as nbSlopeFactor h beta a (A - pi), so after unfolding this is the X frame property (nbSlopeFactor_frame), counted once there. The declaration legacy_nbSlopeFactor_eq_rotated is kept as a bridge (lean.bridges). The SDR-026 divergence is counted by legacy_nbSlopeFactor_witness (0 vs sqrt 3).",
+     "statement": "SDR-026 A: the notebook factor (cell 8, South-origin azimuth A_N - pi) equals the compass-frame factor of the aspect rotated by pi, for every input",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "divergence",
+     "lean": "EEMT.Radiation.legacy_nbSlopeFactor_witness",
+     "statement": "SDR-026 A witness: north-facing 30 deg slope, sun due south at 30 deg altitude: canonical 0 (grazing), notebook sqrt 3",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "unsourced",
     "locator": "notebooks/01_background/02_solar_topography.ipynb#cell8:L7-42; no citation. The numerator is the standard tilted-plane cos-incidence (same relation as the terrain-horizon hillshade row and the radiation family's documented cos(theta_i)); it is right only when the solar azimuth and the aspect are in the same frame, which they are not here",
@@ -20503,6 +22691,50 @@
     "math-rust:radiation.air_mass"
    ],
    "latex": "m = \\frac{p/p_0}{\\sin h_0^{ref} + 0.50572\\,\\left(h_0^{ref}\\cdot 180/\\pi + 6.07995\\right)^{-1.6364}}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.opticalAirMass_real'",
+     "EEMT.Radiation.opticalAirMass_real"
+    ],
+    "kernel": "EEMT.Radiation.opticalAirMass",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "h_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "z_m": [
+       -500.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "h_rad",
+      "z_m"
+     ],
+     "outputs": [
+      "m"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Kasten-Young power: pow is not correctly rounded (registry: 4 ulp f64); rel 1e-12 is about 4500 ulp of binary64 and covers that with margin; abs 1e-12. Fixed a priori, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.airMassDenom_hasDerivAt",
+     "EEMT.Radiation.refractedAltitude_mem",
+     "EEMT.Radiation.opticalAirMass_wd",
+     "EEMT.Radiation.opticalAirMass_bounds",
+     "EEMT.Radiation.opticalAirMass_strictAnti_z",
+     "EEMT.Radiation.opticalAirMass_strictAntiOn_h",
+     "EEMT.Radiation.airMassDenom_strictMonoOn",
+     "EEMT.Radiation.opticalAirMass_zenith_close"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -20522,30 +22754,46 @@
    "name": "Relative optical air mass (Kasten & Young 1989) with pressure correction",
    "notes": "m(h_0 -> 0+, z=0) = 30.67 (not 38: the '38' in AirMass.lean:91 is the formula without the refraction offset, 37.92). m(pi/2, 0) = 0.99971. generate_report.py:728 prints (h^circ + 6.07995): it must be h_ref in degrees; the Rust snippet printed at generate_report.py:735 names the same quantity h_deg.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "well-definedness",
-     "statement": "for h in [0, pi/2] and all z: sin(h_ref) > 0 and h_ref*180/pi + 6.07995 > 0, so the denominator is positive and rpow has a positive base"
+     "lean": "EEMT.Radiation.opticalAirMass_wd",
+     "statement": "for h in [0, pi/2] and all z: sin(h_ref) > 0 and h_ref*180/pi + 6.07995 > 0, so the denominator is positive and rpow has a positive base",
+     "status": "proved"
     },
     {
      "kind": "bounds",
-     "statement": "for h in [0, pi/2]: 0 < m(h, z) < (p/p0) / sin(h_ref(h))"
+     "lean": "EEMT.Radiation.opticalAirMass_bounds",
+     "statement": "for h in [0, pi/2]: 0 < m(h, z) < (p/p0) / sin(h_ref(h))",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "for fixed h: z -> m(h, z) is strictly decreasing"
+     "lean": "EEMT.Radiation.opticalAirMass_strictAnti_z",
+     "statement": "for fixed h: z -> m(h, z) is strictly decreasing",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "for fixed z: h -> m(h, z) is strictly decreasing on [0, 1.57] (optional; needs the rpow derivative)"
+     "lean": "EEMT.Radiation.opticalAirMass_strictAntiOn_h",
+     "lean_also": [
+      "EEMT.Radiation.airMassDenom_strictMonoOn"
+     ],
+     "reason": "Proved on [0, 1.57] as planned (EEMTVerify.Radiation.AirMassMono): h_ref maps [0, 1.57] into [0, 1.5702] and the denominator g(u) = sin u + 0.50572 (u 180/pi + 6.07995)^-1.6364 has g' > 0 on (0, 1.5702), shown on five sub-intervals with B^-2.6364 <= B^-5/2 and lower bounds of cos.",
+     "statement": "for fixed z: h -> m(h, z) is strictly decreasing on [0, 1.57] (optional; needs the rpow derivative)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "|m(pi/2, 0) - 1| < 3e-4 (value 0.9997121)"
+     "lean": "EEMT.Radiation.opticalAirMass_zenith_close",
+     "statement": "|m(pi/2, 0) - 1| < 3e-4 (value 0.9997121)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec at (h, z) in {0.02, 0.1, 0.5236, 1.0, 1.5} x {0, 1500, 3000}; pow is not correctly rounded: per-equation tolerance 4 ulp(f64), 8 ulp(f32)"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec at (h, z) in {0.02, 0.1, 0.5236, 1.0, 1.5} x {0, 1500, 3000}; pow is not correctly rounded: per-equation tolerance 4 ulp(f64), 8 ulp(f32)",
+     "status": "planned"
     }
    ],
    "source": {
@@ -20623,6 +22871,42 @@
     "math-rust:radiation.elevation_correction"
    ],
    "latex": "p/p_0 = \\exp(-z/8434.5)",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.pressureCorrection_real'",
+     "EEMT.Radiation.pressureCorrection_real"
+    ],
+    "kernel": "EEMT.Radiation.pressureCorrection",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "z_m": [
+       -500.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "z_m"
+     ],
+     "outputs": [
+      "p_ratio"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.pressureCorrection_bounds",
+     "EEMT.Radiation.pressureCorrection_strictAnti",
+     "EEMT.Radiation.pressureCorrection_zero"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.pressureCorrection_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -20684,26 +22968,36 @@
    ],
    "name": "Elevation (pressure) correction of the air mass",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for all z: p/p0 > 0; for z >= 0: p/p0 <= 1"
+     "lean": "EEMT.Radiation.pressureCorrection_bounds",
+     "statement": "for all z: p/p0 > 0; for z >= 0: p/p0 <= 1",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "z -> exp(-z/8434.5) is strictly decreasing on R"
+     "lean": "EEMT.Radiation.pressureCorrection_strictAnti",
+     "statement": "z -> exp(-z/8434.5) is strictly decreasing on R",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "p/p0 = 1 at z = 0"
+     "lean": "EEMT.Radiation.pressureCorrection_zero",
+     "statement": "p/p0 = 1 at z = 0",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "z [m] / 8434.5 [m] is dimensionless; output dimensionless"
+     "lean": "EEMT.Radiation.pressureCorrection_units",
+     "statement": "z [m] / 8434.5 [m] is dimensionless; output dimensionless",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec at z in {0, 1000, 1500, 2500, 4500}: Rust f64 bit-equal to the kernel; f32 kernels within 1 ulp(f32)"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec at z in {0, 1000, 1500, 2500, 4500}: Rust f64 bit-equal to the kernel; f32 kernels within 1 ulp(f32)",
+     "status": "planned"
     }
    ],
    "source": {
@@ -20771,6 +23065,36 @@
     "math-docs:solar.integration"
    ],
    "latex": "1000 < H_{annual}\\,[\\mathrm{MJ\\,m^{-2}\\,yr^{-1}}] < 9000,\\qquad G < 1367\\ \\mathrm{W\\,m^{-2}}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.qcAnnualInRange_real'",
+     "EEMT.Radiation.qcAnnualInRange_real"
+    ],
+    "kernel": "EEMT.Radiation.qcAnnualInRange",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "H_MJ_m2_yr": [
+       0.0,
+       20000.0
+      ]
+     },
+     "inputs": [
+      "H_MJ_m2_yr"
+     ],
+     "outputs": [
+      "in_range"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Branch predicate with outputs 0 or 1: exact comparison (rel 0, abs 0)."
+    },
+    "status": "ported",
+    "theorems": [],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -20847,6 +23171,46 @@
     "math-rust:radiation.rayleigh"
    ],
    "latex": "\\delta_R(m) = \\begin{cases} 1/(6.6296 + 1.7513\\,m - 0.1202\\,m^2 + 0.0065\\,m^3 - 0.00013\\,m^4) & m \\le 20 \\\\ 1/(10.4 + 0.718\\,m) & m > 20 \\end{cases}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.rayleigh_real'",
+     "EEMT.Radiation.rayleigh_real"
+    ],
+    "kernel": "EEMT.Radiation.rayleigh",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "m": [
+       0.0,
+       40.0
+      ]
+     },
+     "inputs": [
+      "m"
+     ],
+     "outputs": [
+      "delta_R"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.rayleigh_wd",
+     "EEMT.Radiation.rayleigh_bounds",
+     "EEMT.Radiation.rayleigh_pos",
+     "EEMT.Radiation.rayleigh_strictAntiOn_low",
+     "EEMT.Radiation.rayleigh_strictAntiOn_high",
+     "EEMT.Radiation.rayleigh_mul_strictMonoOn",
+     "EEMT.Radiation.rayleigh_jump_20",
+     "EEMT.Radiation.rayleigh_at_20",
+     "EEMT.Radiation.rayleigh_not_continuousAt_20"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -20897,30 +23261,58 @@
    "name": "Rayleigh optical thickness at air mass m (Kasten 1996), two branches",
    "notes": "m = 20 is crossed at h_0 = 1.56 deg (z = 0), 0.89 deg (z = 1500 m), 0.25 deg (z = 3000 m). Jump: +2.543e-5 (+0.063 %) in delta_R; beam transmittance drops by 0.044 % / 0.13 % / 0.35 % at T_LK = 1 / 3 / 8.",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "well-definedness",
-     "statement": "for m in [0, 20]: 6.6296 + m*(1.7513 + m*(-0.1202 + m*(0.0065 - 0.00013*m))) >= 6.6296; for m >= 0: 10.4 + 0.718*m > 0"
+     "lean": "EEMT.Radiation.rayleigh_wd",
+     "reason": "B3b review (vacuity): the former statement was polynomial positivity that never mentioned the kernel. Restated on the kernel: for m >= 0, m <= 20 -> rayleigh m * (6.6296 + m*(1.7513 + m*(-0.1202 + m*(0.0065 - m*0.00013)))) = 1, and m > 20 -> rayleigh m * (10.4 + 0.718*m) = 1 (each branch is a true reciprocal). The planned bound D_low >= 6.6296 on [0, 20] is the helper rayleigh_poly_ge, used in the proof.",
+     "statement": "for m in [0, 20]: 6.6296 + m*(1.7513 + m*(-0.1202 + m*(0.0065 - 0.00013*m))) >= 6.6296; for m >= 0: 10.4 + 0.718*m > 0",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "for m >= 0: 0 < delta_R(m) <= 1/6.6296"
+     "lean": "EEMT.Radiation.rayleigh_bounds",
+     "lean_also": [
+      "EEMT.Radiation.rayleigh_pos"
+     ],
+     "statement": "for m >= 0: 0 < delta_R(m) <= 1/6.6296",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "delta_R is strictly decreasing on [0, 20] and on (20, +inf) separately"
+     "lean": "EEMT.Radiation.rayleigh_strictAntiOn_low",
+     "lean_also": [
+      "EEMT.Radiation.rayleigh_strictAntiOn_high"
+     ],
+     "statement": "delta_R is strictly decreasing on [0, 20] and on (20, +inf) separately",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "m -> m*delta_R(m) is strictly increasing on [0, +inf), including across m = 20 (0.8072458 at 20, 0.8077544 just above; on [0,20] the numerator of the derivative is 6.6296 + 0.1202 m^2 - 0.013 m^3 + 0.00039 m^4 >= 6.6296)"
+     "lean": "EEMT.Radiation.rayleigh_mul_strictMonoOn",
+     "statement": "m -> m*delta_R(m) is strictly increasing on [0, +inf), including across m = 20 (0.8072458 at 20, 0.8077544 just above; on [0,20] the numerator of the derivative is 6.6296 + 0.1202 m^2 - 0.013 m^3 + 0.00039 m^4 >= 6.6296)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "exact jump: rayleighHigh 20 - rayleighLow 20 = 1/24.76 - 1/24.7756 > 0 and < 2.6e-5"
+     "lean": "EEMT.Radiation.rayleigh_jump_20",
+     "lean_also": [
+      "EEMT.Radiation.rayleigh_at_20"
+     ],
+     "statement": "exact jump: rayleighHigh 20 - rayleighLow 20 = 1/24.76 - 1/24.7756 > 0 and < 2.6e-5",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "refvec on both sides of the branch: m in {0.7, 1, 2, 5, 10, 19.999, 20, 20.001, 25, 30}; all four implementations use m <= 20 for the polynomial branch"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "refvec on both sides of the branch: m in {0.7, 1, 2, 5, 10, 19.999, 20, 20.001, 25, 30}; all four implementations use m <= 20 for the polynomial branch",
+     "status": "planned"
+    },
+    {
+     "kind": "limiting-case",
+     "lean": "EEMT.Radiation.rayleigh_not_continuousAt_20",
+     "statement": "delta_R is not continuous at m = 20 (the GRASS and rsun branch split m <= 20 takes the polynomial; the jump is a property of GRASS itself, S1)",
+     "status": "proved"
     }
    ],
    "source": {
@@ -21089,6 +23481,52 @@
     "math-docs:solar.components"
    ],
    "latex": "R_i = \\rho_g\\,G_{hc}\\,r_g(\\gamma_N) = \\rho_g\\,(B_{hc} + D_{hc})\\,\\frac{1 - \\cos\\gamma_N}{2}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.reflectedTilted_real'",
+     "EEMT.Radiation.reflectedTilted_real"
+    ],
+    "kernel": "EEMT.Radiation.reflectedTilted",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "Ghc_W_m2": [
+       0.0,
+       1800.0
+      ],
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "rho_g": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "rho_g",
+      "Ghc_W_m2",
+      "gamma_rad"
+     ],
+     "outputs": [
+      "Ri_W_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel with outputs of order 1e2-1e3 W m-2: rel 1e-12, abs 1e-9 W m-2. Fixed a priori from libm rounding, not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.reflectedTilted_bounds",
+     "EEMT.Radiation.reflectedTilted_flat",
+     "EEMT.Radiation.reflectedTilted_mono"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.reflectedTilted_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -21143,26 +23581,36 @@
     "SDR-NEW-radiation-5": "SDR-009"
    },
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for rho_g in [0, 1], G_hc >= 0, gamma in [0, pi/2]: 0 <= R_i <= rho_g*G_hc/2"
+     "lean": "EEMT.Radiation.reflectedTilted_bounds",
+     "statement": "for rho_g in [0, 1], G_hc >= 0, gamma in [0, pi/2]: 0 <= R_i <= rho_g*G_hc/2",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "R_i = 0 at gamma = 0"
+     "lean": "EEMT.Radiation.reflectedTilted_flat",
+     "statement": "R_i = 0 at gamma = 0",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "for G_hc >= 0: R_i is monotone in rho_g and in gamma on [0, pi]"
+     "lean": "EEMT.Radiation.reflectedTilted_mono",
+     "statement": "for G_hc >= 0: R_i is monotone in rho_g and in gamma on [0, pi]",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "[1] * [W m-2] * [1] = [W m-2]"
+     "lean": "EEMT.Radiation.reflectedTilted_units",
+     "statement": "[1] * [W m-2] * [1] = [W m-2]",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "GRASS refl_rad 8.199598 (noon) and 0.9744012 (09:00, self-shaded north plane) W m-2, day 355, reproduced within 1e-5"
+     "reason": "OPEN (not run in B2 or B3b): an executed comparison with GRASS r.sun output (S1 fixture), not a Lean statement. The GRASS fixture test (tests/fixtures/grass, design must-fix 2) has not been run; no grass or rsun link status of this row may move to divergent or linked on the strength of this property until it has. The kernel transcribes the cited rsunlib.c expression (bridges), which is not an execution.",
+     "statement": "GRASS refl_rad 8.199598 (noon) and 0.9744012 (09:00, self-shaded north plane) W m-2, day 355, reproduced within 1e-5",
+     "status": "planned"
     }
    ],
    "related_decisions": [
@@ -21250,6 +23698,39 @@
     "math-rust:radiation.refraction"
    ],
    "latex": "h_0^{ref} = h_0 + \\Delta h_0^{ref}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.refractedAltitude_real'",
+     "EEMT.Radiation.refractedAltitude_real"
+    ],
+    "kernel": "EEMT.Radiation.refractedAltitude",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "h_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "h_rad"
+     ],
+     "outputs": [
+      "href_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.refractedAltitude_bounds",
+     "EEMT.Radiation.refractedAltitude_strictMonoOn"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -21267,14 +23748,18 @@
    ],
    "name": "Refraction-corrected solar altitude",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for h in [0, pi/2]: h < h_ref <= h + 0.0097806246, hence 0 < h_ref < pi and sin(h_ref) > 0"
+     "lean": "EEMT.Radiation.refractedAltitude_bounds",
+     "statement": "for h in [0, pi/2]: h < h_ref <= h + 0.0097806246, hence 0 < h_ref < pi and sin(h_ref) > 0",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "h -> h_ref is strictly increasing on [0, +inf): |Delta'(h)| <= 0.061359*3.48914336 = 0.2141 < 1 for h >= 0"
+     "lean": "EEMT.Radiation.refractedAltitude_strictMonoOn",
+     "statement": "h -> h_ref is strictly increasing on [0, +inf): |Delta'(h)| <= 0.061359*3.48914336 = 0.2141 < 1 for h >= 0",
+     "status": "proved"
     }
    ],
    "source": {
@@ -21349,6 +23834,43 @@
     "math-rust:radiation.refraction"
    ],
    "latex": "\\Delta h_0^{ref} = 0.061359\\,\\frac{0.1594 + 1.123\\,h_0 + 0.065656\\,h_0^2}{1 + 28.9344\\,h_0 + 277.3971\\,h_0^2}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.refractionCorrection_real'",
+     "EEMT.Radiation.refractionCorrection_real"
+    ],
+    "kernel": "EEMT.Radiation.refractionCorrection",
+    "module": "EEMTVerify.Radiation.Beam",
+    "refvec": {
+     "domain": {
+      "h_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "h_rad"
+     ],
+     "outputs": [
+      "dh_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.refractionCorrection_mul_denom",
+     "EEMT.Radiation.refractionCorrection_bounds",
+     "EEMT.Radiation.refractionCorrection_strictAntiOn",
+     "EEMT.Radiation.refractionCorrection_zero"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.refractionCorrection_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -21366,30 +23888,44 @@
    ],
    "name": "Atmospheric refraction correction of the solar altitude",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "well-definedness",
-     "statement": "for all real h, 1 + h*(28.9344 + 277.3971*h) > 0 (discriminant 28.9344^2 - 4*277.3971 < 0)"
+     "lean": "EEMT.Radiation.refractionCorrection_mul_denom",
+     "reason": "B3b review (vacuity): the former theorem refraction_denom_pos was polynomial positivity that never mentioned the kernel; it is now @[eemt_helper]. Restated on the kernel: 0 < 1 + h*(28.9344 + 277.3971*h) and refractionCorrection h * (1 + h*(28.9344 + 277.3971*h)) = 0.061359*(0.1594 + h*(1.123 + 0.065656*h)) for every real h (the kernel is a true quotient). Not weaker: the planned positivity is the first conjunct.",
+     "statement": "for all real h, 1 + h*(28.9344 + 277.3971*h) > 0 (discriminant 28.9344^2 - 4*277.3971 < 0)",
+     "status": "restated"
     },
     {
      "kind": "bounds",
-     "statement": "for all h >= 0: 0 < Delta(h) <= Delta(0) = 0.061359*0.1594 = 0.0097806246"
+     "lean": "EEMT.Radiation.refractionCorrection_bounds",
+     "statement": "for all h >= 0: 0 < Delta(h) <= Delta(0) = 0.061359*0.1594 = 0.0097806246",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "Delta is strictly decreasing on [0, +inf): N'D - N D' = -3.48914336 - 88.30288348 h - 309.6172263336 h^2 < 0 (the cubic terms cancel exactly)"
+     "lean": "EEMT.Radiation.refractionCorrection_strictAntiOn",
+     "statement": "Delta is strictly decreasing on [0, +inf): N'D - N D' = -3.48914336 - 88.30288348 h - 309.6172263336 h^2 < 0 (the cubic terms cancel exactly)",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "Delta(0) = 0.0097806246 rad (33.6 arcmin, horizontal refraction)"
+     "lean": "EEMT.Radiation.refractionCorrection_zero",
+     "statement": "Delta(0) = 0.0097806246 rad (33.6 arcmin, horizontal refraction)",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
-     "statement": "angle in radians -> angle in radians (dimensionless Qty); no degree form is planned because the published degree coefficients are rounded"
+     "lean": "EEMT.Radiation.refractionCorrection_units",
+     "reason": "Proved as planned (radians in, radians out, a dimensionless Qty); the theorem also states the degree reading of the output (180/pi times the kernel value), which is a unit conversion of the result, not a degree form of the formula.",
+     "statement": "angle in radians -> angle in radians (dimensionless Qty); no degree form is planned because the published degree coefficients are rounded",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "Rust f64, WGSL f32 and CUDA f32 evaluate the same expression tree as GRASS (temp1, temp2, 0.061359*temp1/temp2); reference vectors on h in {0.001, 0.1, 0.5, 1.0, pi/2}"
+     "reason": "OPEN (not run in B2 or B3b): a cross-implementation comparison with code, not a Lean statement. The vectors for this row are emitted in equations/refvec/radiation.json (the points named in the statement are among the cases where they lie in the row domain); the consumer tests (Rust rsun, WGSL/CUDA, Python core) have not been run.",
+     "statement": "Rust f64, WGSL f32 and CUDA f32 evaluate the same expression tree as GRASS (temp1, temp2, 0.061359*temp1/temp2); reference vectors on h in {0.001, 0.1, 0.5, 1.0, pi/2}",
+     "status": "planned"
     }
    ],
    "source": {
@@ -21458,6 +23994,41 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "r_i(\\gamma_N) = \\frac{1 + \\cos\\gamma_N}{2}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.skyViewFraction_real'",
+     "EEMT.Radiation.skyViewFraction_real"
+    ],
+    "kernel": "EEMT.Radiation.skyViewFraction",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "gamma_rad": [
+       0.0,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "gamma_rad"
+     ],
+     "outputs": [
+      "r_i"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.skyViewFraction_bounds",
+     "EEMT.Radiation.skyViewFraction_strictAntiOn",
+     "EEMT.Radiation.skyViewFraction_limits",
+     "EEMT.Radiation.skyView_add_groundView"
+    ],
+    "unit_bridges": []
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -21500,22 +24071,30 @@
    ],
    "name": "Fraction of the sky dome seen by an inclined surface (isotropic)",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for all gamma: 0 <= r_i <= 1; for gamma in [0, pi/2]: 1/2 <= r_i <= 1"
+     "lean": "EEMT.Radiation.skyViewFraction_bounds",
+     "statement": "for all gamma: 0 <= r_i <= 1; for gamma in [0, pi/2]: 1/2 <= r_i <= 1",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
-     "statement": "r_i is strictly decreasing on [0, pi]"
+     "lean": "EEMT.Radiation.skyViewFraction_strictAntiOn",
+     "statement": "r_i is strictly decreasing on [0, pi]",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "r_i(0) = 1, r_i(pi/2) = 1/2"
+     "lean": "EEMT.Radiation.skyViewFraction_limits",
+     "statement": "r_i(0) = 1, r_i(pi/2) = 1/2",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "r_i + r_g = 1"
+     "lean": "EEMT.Radiation.skyView_add_groundView",
+     "statement": "r_i + r_g = 1",
+     "status": "proved"
     }
    ],
    "source": {
@@ -21572,6 +24151,46 @@
     "math-code:topo.Si"
    ],
    "latex": "R_{ratio} = \\frac{I_{slope}}{I_{flat}}",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.slopeFlatRatio_real'",
+     "EEMT.Radiation.slopeFlatRatio_real"
+    ],
+    "kernel": "EEMT.Radiation.slopeFlatRatio",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "I_flat": [
+       1.0,
+       20000.0
+      ],
+      "I_slope": [
+       0.0,
+       20000.0
+      ]
+     },
+     "inputs": [
+      "I_slope",
+      "I_flat"
+     ],
+     "outputs": [
+      "ratio"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.slopeFlatRatio_self",
+     "EEMT.Radiation.slopeFlatRatio_wd"
+    ],
+    "unit_bridges": [
+     "EEMT.Radiation.slopeFlatRatio_units"
+    ]
+   },
    "lean_existing": [
     {
      "kind": "def",
@@ -21606,18 +24225,25 @@
     "SDR-NEW-radiation-5": "SDR-009"
    },
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "unit-bridge",
-     "statement": "[M T-2]/[M T-2] is dimensionless"
+     "lean": "EEMT.Radiation.slopeFlatRatio_units",
+     "statement": "[M T-2]/[M T-2] is dimensionless",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
-     "statement": "I_slope = I_flat > 0 gives 1"
+     "lean": "EEMT.Radiation.slopeFlatRatio_self",
+     "statement": "I_slope = I_flat > 0 gives 1",
+     "status": "proved"
     },
     {
      "kind": "well-definedness",
-     "statement": "Float-vs-Real: x/0 is 0 in Lean and inf/NaN in IEEE; require I_flat > 0"
+     "lean": "EEMT.Radiation.slopeFlatRatio_wd",
+     "reason": "The real clause is the theorem (I_flat > 0 gives a true quotient); the Float clause is the vector domain I_flat in [1, 20000].",
+     "statement": "Float-vs-Real: x/0 is 0 in Lean and inf/NaN in IEEE; require I_flat > 0",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -21696,6 +24322,45 @@
     "math-rust:radiation.diffuse_tilted"
    ],
    "latex": "A^*_{LN} = A_0 - A_N;\\quad A_{LN} = A^*_{LN}\\ (|A^*_{LN}| \\le \\pi),\\ A^*_{LN} - 2\\pi\\ (A^*_{LN} > \\pi),\\ A^*_{LN} + 2\\pi\\ (A^*_{LN} < -\\pi)",
+   "lean": {
+    "bridges": [
+     "EEMT.Radiation.sunSurfaceAzimuthDiff_real'",
+     "EEMT.Radiation.sunSurfaceAzimuthDiff_real"
+    ],
+    "kernel": "EEMT.Radiation.sunSurfaceAzimuthDiff",
+    "module": "EEMTVerify.Radiation.Tilted",
+    "refvec": {
+     "domain": {
+      "A0_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "AN_rad": [
+       0.0,
+       6.283185307179586
+      ]
+     },
+     "inputs": [
+      "A0_rad",
+      "AN_rad"
+     ],
+     "outputs": [
+      "A_LN_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (design tolerance table: rel 1e-12); abs 1e-12 covers outputs that are exactly or nearly zero. Fixed a priori from libm rounding (a few ulp per transcendental call, outputs of order 1), not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Radiation.sunSurfaceAzimuthDiff_bounds",
+     "EEMT.Radiation.cos_sunSurfaceAzimuthDiff",
+     "EEMT.Radiation.cos_sunSurfaceAzimuthDiff_frame"
+    ],
+    "unit_bridges": []
+   },
    "legacy": [
     "rsun/rsun-core/src/radiation.rs:127-132",
     "rsun/rsun-gpu/src/shaders/radiation.wgsl:112-114",
@@ -21704,18 +24369,24 @@
    "name": "Azimuth difference between the sun and the surface normal, wrapped to [-pi, pi]",
    "notes": "Only cos(A_LN) is used, so the wrap is mathematically redundant. rsun as coded passes a solar azimuth in the frame pi - compass and an aspect produced by the 90-/450- rule from a compass aspect: the two are not in one frame (SDR-021).",
    "origin": "radiation.final.registry.toml",
-   "planned_property": [
+   "property": [
     {
      "kind": "bounds",
-     "statement": "for A_0, A_N in [0, 2 pi]: A_LN in [-pi, pi]"
+     "lean": "EEMT.Radiation.sunSurfaceAzimuthDiff_bounds",
+     "statement": "for A_0, A_N in [0, 2 pi]: A_LN in [-pi, pi]",
+     "status": "proved"
     },
     {
      "kind": "doc-impl-equivalence",
-     "statement": "cos(A_LN) = cos(A_0 - A_N) (the wrap changes the angle by a multiple of 2 pi)"
+     "lean": "EEMT.Radiation.cos_sunSurfaceAzimuthDiff",
+     "statement": "cos(A_LN) = cos(A_0 - A_N) (the wrap changes the angle by a multiple of 2 pi)",
+     "status": "proved"
     },
     {
      "kind": "cross-impl-equivalence",
-     "statement": "frame invariance: cos((pi - a) - (pi - b)) = cos(a - b), so the rsun frame and the GRASS frame give the same low-sun term when both angles are converted consistently"
+     "lean": "EEMT.Radiation.cos_sunSurfaceAzimuthDiff_frame",
+     "statement": "frame invariance: cos((pi - a) - (pi - b)) = cos(a - b), so the rsun frame and the GRASS frame give the same low-sun term when both angles are converted consistently",
+     "status": "proved"
     }
    ],
    "source": {

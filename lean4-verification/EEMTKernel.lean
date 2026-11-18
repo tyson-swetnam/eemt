@@ -6,6 +6,11 @@ import EEMTKernel.Solar.Conventions
 import EEMTKernel.Solar.Geometry
 import EEMTKernel.Solar.Legacy
 import EEMTKernel.NppEemt
+import EEMTKernel.Radiation
+import EEMTKernel.RadiationDaily
+import EEMTKernel.RadiationLegacy
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
 import EEMTKernel.Cases.Solar
+import EEMTKernel.Cases.Radiation
+import EEMTKernel.Cases.RadiationLegacy
