@@ -316,7 +316,15 @@ def shadowLOSSpec : Spec where
     { name := "just_above_line", cls := "guard", inputs := #[0.0, 0.1, 100.0, 10.04, 200.0, 0.0, 300.0, 0.0] },
     { name := "just_below_line", cls := "guard", inputs := #[0.0, 0.1, 100.0, 10.02, 200.0, 0.0, 300.0, 0.0] },
     { name := "far_ridge_curvature", cls := "regression", inputs := #[0.0, 0.001, 10000.0, 5.0, 30000.0, 100.0, 50000.0, 250.0] },
-    { name := "sun_below_horizon", cls := "boundary", inputs := #[100.0, -0.1, 10.0, 99.5, 20.0, 50.0, 30.0, 50.0] }
+    { name := "sun_below_horizon", cls := "boundary", inputs := #[100.0, -0.1, 10.0, 99.5, 20.0, 50.0, 30.0, 50.0] },
+    -- domain ends: L = 0.01 m with z1 about 1e-4 m above / below the line of sight
+    { name := "min_L_above_line", cls := "guard", inputs := #[100.0, 0.1, 0.01, 100.0011, 200.0, 0.0, 300.0, 0.0] },
+    { name := "min_L_below_line", cls := "guard", inputs := #[100.0, 0.1, 0.01, 100.0009, 200.0, 0.0, 300.0, 0.0] },
+    -- h = ±1.5707963267948966 (binary64 tan h = ±1.633e16), L = 0.01 and 500000 m, z = -500 and 9000 m
+    { name := "sun_at_zenith_limit", cls := "boundary", inputs := #[0.0, 1.5707963267948966, 0.01, 9000.0, 1.0, 9000.0, 500000.0, 9000.0] },
+    { name := "sun_at_nadir_limit", cls := "boundary", inputs := #[9000.0, -1.5707963267948966, 0.01, -500.0, 1.0, -500.0, 500000.0, -500.0] },
+    { name := "z_top_pixel_lit", cls := "boundary", inputs := #[9000.0, 0.01, 0.01, -500.0, 250000.0, -500.0, 500000.0, 9000.0] },
+    { name := "z_bottom_pixel_shadowed", cls := "boundary", inputs := #[-500.0, 0.01, 0.01, -500.0, 1000.0, 9000.0, 500000.0, -500.0] }
   ]
 
 /-- `horizon.shadow_test`. -/

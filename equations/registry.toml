@@ -6744,7 +6744,7 @@ inputs = ['z0_m', 'h_rad', 'L1_m', 'z1_m', 'L2_m', 'z2_m', 'L3_m', 'z3_m']
 outputs = ['shadow']
 domain = { z0_m = [-500.0, 9000.0], h_rad = [-1.5707963267948966, 1.5707963267948966], L1_m = [0.01, 500000.0], z1_m = [-500.0, 9000.0], L2_m = [0.01, 500000.0], z2_m = [-500.0, 9000.0], L3_m = [0.01, 500000.0], z3_m = [-500.0, 9000.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
-tolerance_note = 'Output is 0 or 1 (exact). Cases keep every sample at least 1e-6 m away from the line of sight z0 + kappa(L) + L tan h, so libm differences in tan and cos cannot flip the result.'
+tolerance_note = 'Output is 0 or 1 (exact). Cases keep every sample at least 1e-6 m away from the line of sight z0 + kappa(L) + L tan h, so libm differences in tan and cos cannot flip the result. Boundary and guard cases cover the domain ends: L = 0.01 m with z1 about 1e-4 m above and below the line (min_L_above_line, min_L_below_line), h = +-1.5707963267948966 where binary64 tan h = +-1.633e16 (sun_at_zenith_limit, sun_at_nadir_limit), z = -500 and 9000 m with L = 500000 m (z_top_pixel_lit, z_bottom_pixel_shadowed).'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
 rust = { status = 'n/a', reason = 'not-implemented' }
