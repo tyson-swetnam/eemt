@@ -3,8 +3,9 @@
 """``eqreg check``: schema and cross-reference checks of the registry and decisions.
 
 Also checks, when the generated files exist, that every Lean name a ported row
-cites is in the Lean audit with the right kind and that the reference-vector
-index agrees with the registry.
+cites, and every Lean name of a proved or restated property on any row, is in
+the Lean audit with the right kind, and that the reference-vector index agrees
+with the registry.
 """
 
 from __future__ import annotations
@@ -245,6 +246,26 @@ def property_counts(reg: dict[str, Any]) -> tuple[Counter[str], Counter[str]]:
     return own, merged
 
 
+PROPERTY_KINDS = frozenset({"theorem", "divergence", "unit-bridge"})
+
+
+def _property_lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
+    """(name, acceptable audit kinds) for the Lean names of proved or restated properties
+    (the row's own and its merged-row records').
+
+    These are checked on every row, ported or not: a row without a Lean kernel can still
+    claim proved theorems (for example a specification lemma about an image filter).
+    """
+    names: list[tuple[str, frozenset[str]]] = []
+    for _, p in all_properties(row):
+        if p.get("status") not in ("proved", "restated"):
+            continue
+        if _is_text(p.get("lean")):
+            names.append((p["lean"], PROPERTY_KINDS))
+        names += [(x, PROPERTY_KINDS) for x in p.get("lean_also", [])]
+    return names
+
+
 def _lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
     """(name, acceptable audit kinds) for every Lean name a ported row cites."""
     lean = row["lean"]
@@ -254,19 +275,7 @@ def _lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
         (t, frozenset({"theorem", "divergence"})) for t in lean.get("theorems", [])
     ]
     names += [(u, frozenset({"unit-bridge"})) for u in lean.get("unit_bridges", [])]
-    props = [p for _, p in all_properties(row)]
-    names += [
-        (p["lean"], frozenset({"theorem", "divergence", "unit-bridge"}))
-        for p in props
-        if p.get("status") in ("proved", "restated") and _is_text(p.get("lean"))
-    ]
-    names += [
-        (x, frozenset({"theorem", "divergence", "unit-bridge"}))
-        for p in props
-        if p.get("status") in ("proved", "restated")
-        for x in p.get("lean_also", [])
-    ]
-    return names
+    return names + _property_lean_names(row)
 
 
 def _check_lean(
@@ -435,8 +444,9 @@ def check_generated(
     if paths.audit.exists():
         audit = model.load_json(paths.audit)
         kinds = {d["name"]: d for d in audit.get("declarations", [])}
-        for rid, row in ported.items():
-            for name, ok in _lean_names(row):
+        for rid, row in rows.items():
+            cited = _lean_names(row) if rid in ported else _property_lean_names(row)
+            for name, ok in cited:
                 d = kinds.get(name)
                 rep.require(
                     d is not None, f"{rid}: Lean name {name} not in {paths.audit.name}"
@@ -451,9 +461,10 @@ def check_generated(
                         d.get("status") == "ok",
                         f"{rid}: {name} audit status {d.get('status')}",
                     )
-    elif ported:
+    elif ported or any(_property_lean_names(r) for r in rows.values()):
         rep.warnings.append(
-            f"{paths.audit} missing: Lean names of ported rows not checked"
+            f"{paths.audit} missing: Lean names of ported rows and proved properties"
+            " not checked"
         )
     if paths.refvec_index.exists():
         idx = model.load_json(paths.refvec_index)

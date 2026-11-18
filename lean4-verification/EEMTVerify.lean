@@ -69,3 +69,10 @@ import EEMTVerify.NppEemt.EPpt
 import EEMTVerify.NppEemt.Eemt
 import EEMTVerify.NppEemt.FBio
 import EEMTVerify.NppEemt.Energy
+import EEMTVerify.BiomassSupport.Common
+import EEMTVerify.BiomassSupport.Allometry
+import EEMTVerify.BiomassSupport.Energy
+import EEMTVerify.BiomassSupport.Process
+import EEMTVerify.BiomassSupport.Thermo
+import EEMTVerify.BiomassSupport.Stats
+import EEMTVerify.BiomassSupport.TreeTops

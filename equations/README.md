@@ -37,8 +37,9 @@ duplicate row or decision ids; decision numbers that are not contiguous from `SD
 naming an equation that is not a row; a row naming a decision (`decision`, `related_decisions`)
 that does not exist; an approved decision without `approved_option`, `approved_by = "human:..."`,
 `approved_on` (`YYYY-MM-DD`) and `approval_note`; `approved_*` set on a decision that is not
-approved; and, once the generated files exist, a Lean name of a ported row that is missing from
-the audit or has the wrong kind, or a reference-vector index entry whose tolerance, inputs or
+approved; and, once the generated files exist, a Lean name of a ported row, or of a `proved` or
+`restated` property on any row (ported or not), that is missing from the audit or has the wrong
+kind, or a reference-vector index entry whose tolerance, inputs or
 kernel differ from the row. It warns (without failing) on free-text `n/a` reasons and free-text
 `related` entries kept from the family files.
 
@@ -119,12 +120,13 @@ dimension = 'Theta (affine)'
 - **Merged-row properties.** The planned properties of a cross-family duplicate folded into a row
   stay in its `[[equation.merged_row]]` record, where the families wrote them: `property`,
   `lean_planned.property` or `lean.planned`. `check` validates them with the same status rules
-  (and, on a ported row, checks their Lean names against the audit), and `check` prints the
-  status counts of row properties and merged-row properties separately. A merged-row property
-  proved by a theorem the canonical row already cites says so in its `note`; it is the same
-  theorem, not a second one.
-- **Lean, ported rows**: every name must be in `audit/lean-audit.json` with the stated kind and
-  status `ok` (no `sorryAx`, only `propext`, `Classical.choice`, `Quot.sound`). Bridges are not
+  and prints the status counts of row properties and merged-row properties separately. A
+  merged-row property proved by a theorem the canonical row already cites says so in its `note`;
+  it is the same theorem, not a second one.
+- **Lean names**: every name a ported row cites, and the `lean` and `lean_also` names of every
+  `proved` or `restated` property (own or merged-row) on any row (also rows without a kernel),
+  must be in `audit/lean-audit.json` with the stated kind and status `ok` (no `sorryAx`, only
+  `propext`, `Classical.choice`, `Quot.sound`). Bridges are not
   counted as theorems. `refvec` is the single source of the reference-vector tolerance, input
   names and input domain; `lake exe refvec` reads them from `generated/registry.json`.
 - **Legacy oracles** (`lean.legacy_refvec`): one entry per `Legacy.*` kernel that transcribes a

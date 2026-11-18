@@ -156,6 +156,34 @@ def test_lean_also_names_are_audited(tree: Path) -> None:
     assert any("EEMT.nppTemp_gone not in" in e for e in errors(tree))
 
 
+def _prove_on_unported_row(tree: Path, lean: str) -> None:
+    """Give the non-ported fixture row 'time.wh_to_j' a proved property citing ``lean``."""
+    replace_in(
+        tree / "equations" / "registry.toml",
+        "domain = 'any real'\n",
+        "domain = 'any real'\nproperty = [\n  { kind = 'X', statement = 's',"
+        f" status = 'proved', lean = '{lean}' }},\n]\n",
+    )
+
+
+def test_unported_row_property_names_pass_when_audited(tree: Path) -> None:
+    _prove_on_unported_row(tree, "EEMT.nppTemp_lt")
+    assert errors(tree) == []
+
+
+def test_unported_row_property_names_are_audited(tree: Path) -> None:
+    _prove_on_unported_row(tree, "EEMT.renamed_away")
+    assert any(
+        e.startswith("time.wh_to_j:") and "EEMT.renamed_away not in" in e
+        for e in errors(tree)
+    )
+
+
+def test_unported_row_property_kind_is_checked(tree: Path) -> None:
+    _prove_on_unported_row(tree, "EEMT.nppTemp")
+    assert any("EEMT.nppTemp has audit kind def" in e for e in errors(tree))
+
+
 def test_refvec_tolerance_must_match_registry(tree: Path) -> None:
     idx = tree / "equations" / "refvec" / "index.json"
     data = json.loads(idx.read_text())

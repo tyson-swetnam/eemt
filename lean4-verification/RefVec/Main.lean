@@ -32,7 +32,7 @@ def hex64 (x : Float) : String :=
 def numJson (x : Float) : Json :=
   Json.mkObj [("bits", Json.str (hex64 x)), ("repr", Json.str (toString x))]
 
-def families : Array Family := #[nppEemtFamily, solarFamily, solarLegacyFamily, radiationFamily, radiationLegacyFamily, terrainHorizonFamily, terrainHorizonLegacyFamily, timeFamily, timeLegacyFamily, climateFamily, climateLegacyFamily, petFamily, petLegacyFamily, waterFamily, waterLegacyFamily, nppEemtLegacyFamily]
+def families : Array Family := #[nppEemtFamily, solarFamily, solarLegacyFamily, radiationFamily, radiationLegacyFamily, terrainHorizonFamily, terrainHorizonLegacyFamily, timeFamily, timeLegacyFamily, climateFamily, climateLegacyFamily, petFamily, petLegacyFamily, waterFamily, waterLegacyFamily, nppEemtLegacyFamily, biomassSupportFamily, biomassSupportLegacyFamily]
 
 def getObjVal (j : Json) (k : String) : Except String Json := j.getObjVal? k
 

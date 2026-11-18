@@ -33,3 +33,6 @@ import EEMTKernel.WaterLegacy
 import EEMTKernel.Cases.Water
 import EEMTKernel.NppEemtLegacy
 import EEMTKernel.Cases.NppEemtLegacy
+import EEMTKernel.BiomassSupport
+import EEMTKernel.BiomassSupportLegacy
+import EEMTKernel.Cases.BiomassSupport

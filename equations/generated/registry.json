@@ -1426,6 +1426,42 @@
     "math-docs:biomass.jucker"
    ],
    "latex": "CF = \\exp(\\sigma^2/2),\\qquad \\sigma = 0.204\\ \\Rightarrow\\ CF = 1.02103",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.backtransformCF_real'",
+     "EEMT.Biomass.backtransformCF_real"
+    ],
+    "kernel": "EEMT.Biomass.backtransformCF",
+    "module": "EEMTVerify.BiomassSupport.Allometry",
+    "refvec": {
+     "domain": {
+      "sigma": [
+       0.0,
+       2.0
+      ]
+     },
+     "inputs": [
+      "sigma"
+     ],
+     "outputs": [
+      "cf"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One exp of sigma^2/2: rel 1e-12. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.backtransformCF_0204",
+     "EEMT.Biomass.backtransformCF_0204_bounds",
+     "EEMT.Biomass.backtransformCF_zero",
+     "EEMT.Biomass.backtransformCF_gt_one",
+     "EEMT.Biomass.backtransformCF_strictMonoOn",
+     "EEMT.Biomass.backtransformCF_lognormal_mean"
+    ]
+   },
    "lean_existing": {
     "comment": "A literal 1.02 with the wrong attribution; canonical is exp(0.204^2/2).",
     "exists": true,
@@ -1457,6 +1493,31 @@
    ],
    "name": "Back-transformation bias correction for a log-log regression (Baskerville 1972)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.backtransformCF_0204_bounds",
+     "lean_also": [
+      "EEMT.Biomass.backtransformCF_zero",
+      "EEMT.Biomass.backtransformCF_gt_one",
+      "EEMT.Biomass.backtransformCF_0204"
+     ],
+     "statement": "1.02102 <= exp(0.204^2/2) <= 1.0213; in particular CF > 1 for sigma != 0 and CF = 1 at sigma = 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Biomass.backtransformCF_strictMonoOn",
+     "statement": "CF is strictly increasing in sigma on [0, inf).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.backtransformCF_lognormal_mean",
+     "statement": "Lognormal mean identity (statement only, proof optional because it needs the Gaussian integral): if eps ~ N(0, sigma^2) then E[exp eps] = exp(sigma^2/2). Recommend citing it, not proving it.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "Jucker2017",
     "locator": "doi:10.1111/gcb.13388 (Jucker et al. 2017, Glob. Change Biol. 23:177-190), read as PMC6849852 full text, Methods text before Eq. 4: 'the mean of exp(eps) can be approximated by exp(sigma^2/2) ... (Baskerville, 1972)' and Eq. 7 'exp[0.204^2/2]'. Baskerville (1972) Can. J. For. Res. 2:49-53 itself was not read. Snowdon (1991), cited by the docs, does not appear in the paper.",
@@ -1548,6 +1609,26 @@
    "legacy": [],
    "name": "Chemical denudation rate as a linear function of EEMT (docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "M",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "Strictly increasing (slope 0.15 > 0): a property of the documented line only.",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "L",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "D(0) = 5; D(70) = 15.5.",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "none",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "Recommend no further theorems until coefficients are sourced; keep under an Illustrative namespace.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "Rasmussen2011",
     "locator": "doi:10.1007/s10533-010-9476-8 (Rasmussen et al. 2011, Biogeochemistry 102:15-29; repo file pdfs/rasmussen_etal_2015.pdf), p. 24 and Fig. 3: watershed Si-efflux [mol ha-1 yr-1] is 'highly and linearly correlated with EEMT (R2 = 0.80; P < 0.001)' for F_BIO < 0.5; no slope or intercept is printed. Fig. 4c (p. 25) shows regolith-based chemical denudation [ton km-2 yr-1] DECREASING with EEMT for F_BIO < 0.5 (r2 = 0.31). The coefficients 0.15 and 5 appear nowhere in the paper.",
@@ -1615,6 +1696,40 @@
     "math-code:nb.energetics"
    ],
    "latex": "CD = 1.2\\,H^{0.6}",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.crownDiameterFromHeight_real'",
+     "EEMT.Biomass.crownDiameterFromHeight_real"
+    ],
+    "kernel": "EEMT.Biomass.crownDiameterFromHeight",
+    "module": "EEMTVerify.BiomassSupport.Allometry",
+    "refvec": {
+     "domain": {
+      "H_m": [
+       0.0,
+       40.0
+      ]
+     },
+     "inputs": [
+      "H_m"
+     ],
+     "outputs": [
+      "CD_m"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One pow and one product: rel 1e-12. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.crownDiameter_wellDefined",
+     "EEMT.Biomass.jucker_with_modelled_crown",
+     "EEMT.Biomass.jucker_with_modelled_crown_coef",
+     "EEMT.Biomass.crownDiameter_32"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -1641,6 +1756,29 @@
    "name": "Crown diameter estimated from tree height (notebook allometry)",
    "notes": "The published tree statistics are consistent with this allometry, not with measured crowns: 1.2 * 8.6^0.6 = 4.36 m against the reported mean CD 4.3 m.",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Biomass.crownDiameter_wellDefined",
+     "statement": "For H >= 0, CD = 1.2 * H^0.6 is defined, >= 0, and strictly increasing in H.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Biomass.jucker_with_modelled_crown",
+     "lean_also": [
+      "EEMT.Biomass.jucker_with_modelled_crown_coef"
+     ],
+     "statement": "With CD := 1.2 * H^0.6 and H > 0: 0.109 * (H*CD)^1.79 * c = (0.109 * c * 1.2^1.79) * H^2.864, i.e. the implemented biomass is a function of height alone with exponent 1.6 * 1.79 = 2.864 (for c = 1.02 the coefficient lies in (0.15408, 0.15409)).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.crownDiameter_32",
+     "statement": "Check value: H = 32 m gives CD = 9.6 m (1.2 * 32^0.6 = 1.2 * 8).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "No source found. Not in Jucker et al. (2017) (whose crown diameters are measured), not cited in docs or notebook; the notebook comment says only 'allometric: CD ~ 1.2 * H^0.6'.",
@@ -1719,6 +1857,14 @@
    "legacy": [],
    "name": "Diameter at breast height 'derived from allometric relationships with tree height' (no formula anywhere)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "SDR-058 approved A: no formula, coefficients or source exist anywhere (only the sentence at docs/energetics.md:59); the sentence is removed or given a formula and a source. No kernel.",
+     "statement": "Nothing to formalise; the docs line should be removed or given a formula and a source.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "docs/energetics.md:59 states that DBH (cm) is derived from height by allometry; no formula, coefficients or citation are given, and no .py, .ipynb or .lean file computes DBH (grep 'dbh', 'breast height': only docs/energetics.md:59). The census CSV has no DBH column.",
@@ -1771,6 +1917,45 @@
     "review:biomass-support.review.json missing_equations[6]"
    ],
    "latex": "n_{100}(g) = \\#\\{i : (x_i, y_i)\\in g\\},\\qquad e_{ha}(g) = \\frac{\\sum_{i\\in g} E_i}{|g|/10^4}\\ \\ [\\mathrm{MJ\\,ha^{-1}}],\\quad |g| = 100\\ \\mathrm{m^2}",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.cellEnergyDensityHa_real'",
+     "EEMT.Biomass.cellEnergyDensityHa_real"
+    ],
+    "kernel": "EEMT.Biomass.cellEnergyDensityHa",
+    "module": "EEMTVerify.BiomassSupport.Energy",
+    "refvec": {
+     "domain": {
+      "cell_area_m2": [
+       1.0,
+       1000000.0
+      ],
+      "sumE_mj": [
+       0.0,
+       10000000.0
+      ]
+     },
+     "inputs": [
+      "sumE_mj",
+      "cell_area_m2"
+     ],
+     "outputs": [
+      "e_mj_per_ha"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Two correctly rounded divisions (exact = true). abs 1e-9 MJ ha-1. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.cellEnergyDensityHa_conservation"
+    ],
+    "unit_bridges": [
+     "EEMT.Biomass.cellEnergyDensityHa_units"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -1792,6 +1977,20 @@
    ],
    "name": "Gridded tree density and energy density on a 10 m grid",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "E",
+     "lean": "EEMT.Biomass.cellEnergyDensityHa_conservation",
+     "statement": "Mass conservation: if every tree lies in exactly one cell, sum_g e_ha(g) * |g|/1e4 = sum_i E_i (checked numerically on the published raster: 5.822634e8 MJ both ways).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Biomass.cellEnergyDensityHa_units",
+     "statement": "With sumE in MJ and the cell area A in m2, the kernel equals (sumE MJ / A m2) read in MJ/ha (requires the /1e4: 1 ha = 1e4 m2). 1 MJ ha-1 = 100 J m-2 (the kernel value read in J/m2 is 100 times it), and for A != 0 the density in MJ/ha times the area in m2 is sumE in MJ (1e-2 MJ per MJ/ha on a 100 m2 cell).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Definition. The rasterisation code is NOT in the committed notebook: notebooks/energetics.ipynb cell 22 is a markdown cell only ('Rasterize per-tree energy values ... (J m-2)') and cell 23 plots a scatter. The published raster gordongulch_energy_density_10m_cog.tif (CyVerse) stores MJ ha-1: sum of values x 0.01 ha = 5.822634e8 MJ, the census total (biomass-support.final.effects.py C6; GDAL 3.11.5 cross-check gives the same sum).",
@@ -1890,6 +2089,32 @@
    "legacy": [],
    "name": "Logistic 'biomass accumulation' as a function of EEMT (docs only)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "0 < B(E) < 50 for all real E.",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "M",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "B is strictly increasing on the reals.",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "L",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "B(70) = 25 and B(70+d) + B(70-d) = 50 for all d (point symmetry about the inflection).",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "X",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "At EEMT = 25 the two documented biomass relations differ by a factor > 20: logistic 4.77 kg m-2 = 47.7 Mg ha-1 versus power law 1015 Mg ha-1.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "No source found. The docs give no citation; the Lean file labels it 'Logistic growth model'. It contradicts biomass.eemt_power_law, the only biomass-EEMT relation in the cited literature.",
@@ -1962,6 +2187,43 @@
     "math-docs:eemt.biomass_powerlaw"
    ],
    "latex": "B = m\\,EEMT_{TOPO}^{\\,b},\\qquad m = 0.032\\pm0.0075,\\quad b = 3.22\\pm0.071",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.biomassPowerLaw_real'",
+     "EEMT.Biomass.biomassPowerLaw_real"
+    ],
+    "kernel": "EEMT.Biomass.biomassPowerLaw",
+    "module": "EEMTVerify.BiomassSupport.Allometry",
+    "refvec": {
+     "domain": {
+      "eemt_topo_mj_m2_yr": [
+       0.0,
+       41.0
+      ]
+     },
+     "inputs": [
+      "eemt_topo_mj_m2_yr"
+     ],
+     "outputs": [
+      "biomass_mg_ha"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One pow and one product; domain is the fitted range (about 4-41 MJ m-2 yr-1, Fig. 7). rel 1e-12, abs 1e-9 Mg ha-1. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.biomassPowerLaw_wellDefined",
+     "EEMT.Biomass.biomassPowerLaw_strictMonoOn",
+     "EEMT.Biomass.biomassPowerLaw_15",
+     "EEMT.Biomass.biomassPowerLaw_25",
+     "EEMT.Biomass.biomassPowerLaw_35",
+     "EEMT.Biomass.biomassPowerLaw_double",
+     "EEMT.Biomass.biomassPowerLaw_unbounded"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -1997,6 +2259,43 @@
    "name": "Upper-bound aboveground biomass as a power law of topographic EEMT",
    "notes": "Docs reproduce the paper's coefficients and its unit string faithfully. With B in kg ha-1 (as the printed unit of m suggests) the curve would be 1000 times below Fig. 7; the notebook (cell 20 line 8) labels alpha a third way, 'kg/m2/yr per (MJ/m2/yr)^beta', and plots kg m-2. VZJ Supplemental Material read pp. 2-8 (Rasmussen et al. 2015, VZJ doi:10.2136/vzj2014.07.0102, Supplemental Material, p.7-8): it holds no biomass equation and no canopy-height-to-biomass conversion; Table S1 (p.7) gives r(canopy height, EEMT_TOPO) = 0.51 and r(canopy height, EEMT_TOPO-VEG) = 0.93, Table S2 (p.8) is a regression of EEMT on elevation, northness, MCWI and canopy height. The biomass data behind Fig. 7 remain unavailable.",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Biomass.biomassPowerLaw_wellDefined",
+     "statement": "For EEMT >= 0 the rpow base is non-negative; B(0) = 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Biomass.biomassPowerLaw_strictMonoOn",
+     "statement": "B is strictly increasing on [0, inf) (m > 0, b > 0).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.biomassPowerLaw_15",
+     "lean_also": [
+      "EEMT.Biomass.biomassPowerLaw_25",
+      "EEMT.Biomass.biomassPowerLaw_35",
+      "EEMT.Biomass.biomassPowerLaw_double"
+     ],
+     "statement": "Check values: 195 < B(15) < 197, 1015 < B(25) < 1016, 2999 < B(35) < 3000 Mg ha-1; doubling EEMT multiplies B by 2^3.22 (between 9.3 and 9.4).",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.biomassPowerLaw_unbounded",
+     "statement": "No global upper bound exists (B is unbounded); the documented validity range must be enforced by the caller. Do NOT plan a 'biomass <= carrying capacity' theorem for this form.",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "reason": "As planned: the exponent 3.22 is not an integer, so no closed-dimension Qty statement exists, and the printed unit of m is inconsistent with Fig. 7. Convention recorded in the terms: EEMT_TOPO in MJ m-2 yr-1 in, B in Mg ha-1 out.",
+     "statement": "None possible: exponent 3.22 is not a closed literal dimension and the printed unit of m is inconsistent with Fig. 7. Record the convention (EEMT in MJ m-2 yr-1 in, Mg ha-1 out).",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "Rasmussen2015VZJ",
     "locator": "doi:10.2136/vzj2014.07.0102 (Rasmussen et al. 2015, Vadose Zone J.; repo file pdfs/rasmussen_etal_2014.pdf), p. 13 (section 'Biomass Relationship to Effective Energy and Mass Transfer': m = 0.032 +/- 0.0075 kg m2 yr ha-1 MJ-1, b = 3.22 +/- 0.071, r2 = 0.98, P < 0.0001, RMSE 69.7 Mg ha-1) and Fig. 7 caption p. 14",
@@ -2064,6 +2363,48 @@
     "math-docs:biomass.energy"
    ],
    "latex": "e = E_{total}/A",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.energyDensity_real'",
+     "EEMT.Biomass.energyDensity_real"
+    ],
+    "kernel": "EEMT.Biomass.energyDensity",
+    "module": "EEMTVerify.BiomassSupport.Energy",
+    "refvec": {
+     "domain": {
+      "A": [
+       1e-06,
+       100000000.0
+      ],
+      "E_total": [
+       0.0,
+       1e+16
+      ]
+     },
+     "inputs": [
+      "E_total",
+      "A"
+     ],
+     "outputs": [
+      "e"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One correctly rounded division (exact = true). Units are the caller's (E and A in any consistent units). A = 0 is outside the domain (Float gives inf or NaN, the reals give 0). Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.energyDensity_wellDefined",
+     "EEMT.Biomass.energyDensity_mono",
+     "EEMT.Biomass.energyDensity_docs",
+     "EEMT.Biomass.energyDensity_census_extent"
+    ],
+    "unit_bridges": [
+     "EEMT.Biomass.energyDensity_units"
+    ]
+   },
    "lean_existing": {
     "comment": "Definition matches. The closing comment is wrong by a factor of 10: 5.82e8 MJ / 260 ha = 2.24e6 MJ/ha = 2.24e2 MJ/m2. energyDensity_double_area carries an unused hypothesis and is true even at A = 0 only because Real division by zero is 0 (Float gives inf/NaN).",
     "exists": true,
@@ -2108,6 +2449,39 @@
    ],
    "name": "Landscape energy density per unit area",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Biomass.energyDensity_wellDefined",
+     "statement": "A > 0 required; record the Real-vs-Float difference at A = 0 and keep A = 0 out of the vectors.",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Biomass.energyDensity_units",
+     "statement": "The kernel is an energy divided by an area: for all units uE (energy) and uA (area), energyDensity E A = (E uE / A uA) read in uE/uA (E in J and A in km2 give J/km2). 1 km2 = 100 ha = 1e6 m2 and 1 MJ = 1e6 J: the same density is energyDensity / 100 in J/ha and energyDensity / 1e12 in MJ/m2; a kernel value of 2.24e14 (J, km2) is 2.24e12 J/ha = 2.24e6 MJ/ha = 224 MJ/m2.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Biomass.energyDensity_mono",
+     "statement": "For E >= 0, e is antitone in A on (0, inf); for A > 0, monotone in E.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.energyDensity_docs",
+     "statement": "Arithmetic of the docs only: 5.82e14 J / 2.6 km2 lies in (2.238e14, 2.239e14) J/km2 (matches the documented 2.24e14). This does not validate A.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.energyDensity_census_extent",
+     "reason": "The detection-interior area is (8680 - 8) x (5920 - 8) x 0.25 m2 = 12.817216 km2 (proved); over it the published total gives e in (4.542e13, 4.543e13) J/km2 and the documented 2.24e14 is between 4.93 and 4.94 times larger, as stated. The catchment value 8.1228e13 J / 1.78844 km2 = 4.5418e13 J/km2 lies just below 4.542e13, so 'e = 4.542e13 as well' is proved as 4.5415e13 < e < 4.5425e13 (equal to 4.542e13 at four significant digits).",
+     "statement": "A tied to the census extent: with E_total = 5.822634e14 J (published census) and A = the detection interior of the 0.5 m CHM, (8680 - 8) x (5920 - 8) x 0.25 m2 = 12.8172 km2, e lies in (4.542e13, 4.543e13) J/km2; the documented 2.24e14 is 4.93 times larger. Over the NHDPlus catchment (25,310 trees, 8.1228e7 MJ, AREASQKM 1.78844) e = 4.542e13 J/km2 as well.",
+     "status": "restated"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Definition; docs/energetics.md:120.",
@@ -2174,6 +2548,82 @@
     "math-code:nb.energetics"
    ],
    "latex": "\\Delta H_R = \\frac{1}{n}\\sum_{k=1}^{n} HHV_k = 20.25\\ \\mathrm{MJ\\,kg^{-1}}\\quad(n=9)",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.listMean_real'",
+     "EEMT.Support.listMean_real"
+    ],
+    "kernel": "EEMT.Support.listMean",
+    "module": "EEMTVerify.BiomassSupport.Energy",
+    "refvec": {
+     "domain": {
+      "hhv_1": [
+       10.0,
+       30.0
+      ],
+      "hhv_2": [
+       10.0,
+       30.0
+      ],
+      "hhv_3": [
+       10.0,
+       30.0
+      ],
+      "hhv_4": [
+       10.0,
+       30.0
+      ],
+      "hhv_5": [
+       10.0,
+       30.0
+      ],
+      "hhv_6": [
+       10.0,
+       30.0
+      ],
+      "hhv_7": [
+       10.0,
+       30.0
+      ],
+      "hhv_8": [
+       10.0,
+       30.0
+      ],
+      "hhv_9": [
+       10.0,
+       30.0
+      ]
+     },
+     "inputs": [
+      "hhv_1",
+      "hhv_2",
+      "hhv_3",
+      "hhv_4",
+      "hhv_5",
+      "hhv_6",
+      "hhv_7",
+      "hhv_8",
+      "hhv_9"
+     ],
+     "outputs": [
+      "hhv_mean_mj_per_kg"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Left-fold sum of 9 values then one division (the kernel is generic in the list length; 9 is the length of both HHV tables). Pairwise or other summation orders differ by a few ulp, far inside rel 1e-12. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.listMean_mem_Icc",
+     "EEMT.Biomass.hhvDocsTable_bounds",
+     "EEMT.Biomass.hhvDocsTable_mean"
+    ],
+    "unit_bridges": [
+     "EEMT.Biomass.hhv_units"
+    ]
+   },
    "lean_existing": {
     "comment": "Literal 20.25; no link to the nine-value table.",
     "exists": true,
@@ -2211,6 +2661,29 @@
    "name": "Mean higher heating value of Pinus wood",
    "notes": "This is a different quantity from h_BIO = 22e6 J/kg used for E_BIO (seed SDR-004). The published census (CyVerse CSV) used exactly 20.25; the committed notebook overwrites HHV_MEAN with 20.2533 before use, so it does not reproduce the published file (difference 0.011 percent).",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.listMean_mem_Icc",
+     "lean_also": [
+      "EEMT.Biomass.hhvDocsTable_bounds"
+     ],
+     "statement": "min_k HHV_k <= mean <= max_k HHV_k for a non-empty list (so 19.38 <= mean <= 21.05 for the docs table).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.hhvDocsTable_mean",
+     "statement": "The mean of the docs table [20.02, 20.42, 20.89, 21.05, 19.95, 20.08, 20.17, 20.30, 19.38] equals 182.26/9 and rounds to 20.25 at two decimals (exact rational check).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Biomass.hhv_units",
+     "statement": "The kernel is the mean of quantities of dimension L2 T-2: for every unit u of specific energy, listMean of the values read in u equals the Qty mean (1/n) * sum read back in u. In MJ/kg that mean is 1e6 * listMean in J/kg, and AGB[kg] * mean[MJ/kg] is an energy whose number in MJ is AGB * listMean (1 MJ/kg = 1e6 J/kg; hhv has dimension L2 T-2).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "The nine values are attributed in docs/energetics.md:92-102 to Ragland et al. (1991), Jenkins et al. (1998), Howard (1973), Telmo & Lousada (2011), Shafizadeh (1981); none of these is in pdfs/ and none was read, so the individual values are unverified. The arithmetic was re-computed this session: docs table mean 20.2511 (sample SD 0.502); notebook table mean 20.2533 (sample SD 0.235).",
@@ -2276,6 +2749,80 @@
     "math-code:nb.energetics"
    ],
    "latex": "AGB = (0.016+\\alpha_G)\\,(H\\cdot CD)^{2.013+\\beta_G}\\,\\exp(0.204^2/2),\\quad \\alpha_G=0.093,\\ \\beta_G=-0.223\\ \\Rightarrow\\ AGB = 0.109\\,(H\\cdot CD)^{1.790}\\cdot 1.0210",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.juckerAgb_real'",
+     "EEMT.Biomass.juckerAgb_real"
+    ],
+    "kernel": "EEMT.Biomass.juckerAgb",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "CD_m": [
+        0.0,
+        15.0
+       ],
+       "H_m": [
+        0.0,
+        40.0
+       ]
+      },
+      "inputs": [
+       "H_m",
+       "CD_m"
+      ],
+      "kernel": "EEMT.Legacy.Biomass.juckerAgb",
+      "outputs": [
+       "agb_kg"
+      ],
+      "source": "notebooks/energetics.ipynb cell 13 line 24 with bias_correction = 1.02 (SDR-057)",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.BiomassSupport.Allometry",
+    "refvec": {
+     "domain": {
+      "CD_m": [
+       0.0,
+       15.0
+      ],
+      "H_m": [
+       0.0,
+       40.0
+      ]
+     },
+     "inputs": [
+      "H_m",
+      "CD_m"
+     ],
+     "outputs": [
+      "agb_kg"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary chain (one pow, one exp of a constant, three products): rel 1e-12 (design tolerance table). abs 1e-9 kg matters only at H*CD = 0. Not fitted to any result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.juckerAgb_nonneg",
+     "EEMT.Biomass.juckerAgb_pos",
+     "EEMT.Biomass.juckerAgb_eq_zero",
+     "EEMT.Biomass.juckerAgb_bounds",
+     "EEMT.Biomass.juckerAgb_strictMonoOn_height",
+     "EEMT.Biomass.juckerAgb_strictMonoOn_crown",
+     "EEMT.Biomass.juckerAgb_comm",
+     "EEMT.Biomass.juckerAgb_scale",
+     "EEMT.Biomass.juckerAgb_log",
+     "EEMT.Biomass.juckerAgb_eq_logAllometry",
+     "EEMT.Biomass.juckerAgb_legacy_ratio",
+     "EEMT.Biomass.juckerAgb_gt_legacy"
+    ]
+   },
    "lean_existing": {
     "comment": "Matches the documented form exactly (0.109, 1.79, 1.02) but not the source: the source factor is exp(0.204^2/2) = 1.02103, not 1.02, and the constant is named snowdonBias although the source cites Baskerville (1972). Difference 0.10 percent. See SDR-NEW-biomass-1.",
     "exists": true,
@@ -2336,6 +2883,68 @@
     "SDR-NEW-biomass-1": "SDR-057"
    },
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Biomass.juckerAgb_nonneg",
+     "reason": "Proved over the reals as: H >= 0 and CD >= 0 imply 0 <= juckerAgb H CD, with the rpow base H*CD >= 0 (where Real.rpow is the ordinary power, as Float pow is). Agreement with Float pow and finiteness are not Lean theorems: lake exe refvec checks every emitted point of the domain for a finite output.",
+     "statement": "For H >= 0 and CD >= 0 the base H*CD is >= 0, so Real.rpow agrees with the Float pow of the kernel (no negative base); agb is finite.",
+     "status": "restated"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.juckerAgb_bounds",
+     "lean_also": [
+      "EEMT.Biomass.juckerAgb_pos",
+      "EEMT.Biomass.juckerAgb_eq_zero"
+     ],
+     "statement": "H > 0 and CD > 0 imply agb H CD > 0; H*CD = 0 implies agb = 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Biomass.juckerAgb_strictMonoOn_height",
+     "lean_also": [
+      "EEMT.Biomass.juckerAgb_strictMonoOn_crown"
+     ],
+     "statement": "For fixed CD > 0, agb is strictly increasing in H on [0, inf); for fixed H > 0, strictly increasing in CD on [0, inf).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.juckerAgb_scale",
+     "lean_also": [
+      "EEMT.Biomass.juckerAgb_comm"
+     ],
+     "reason": "agb H CD = agb CD H is proved for all reals. The scaling identity agb (k*H) CD = k^1.79 * agb H CD is proved for k >= 0 with H >= 0 and CD >= 0 added (the row's domain): Real.mul_rpow needs non-negative factors.",
+     "statement": "agb H CD = agb CD H (depends only on the product); for k >= 0, agb (k*H) CD = k^1.79 * agb H CD.",
+     "status": "restated"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Biomass.juckerAgb_log",
+     "lean_also": [
+      "EEMT.Biomass.juckerAgb_eq_logAllometry"
+     ],
+     "statement": "For H*CD > 0: log(agb H CD) = log 0.109 + 1.79 * log(H*CD) + 0.204^2/2 (power form equals the back-transformed log-log form of Eq. 5/Eq. 4).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Biomass.juckerAgb_legacy_ratio",
+     "lean_also": [
+      "EEMT.Biomass.juckerAgb_gt_legacy"
+     ],
+     "statement": "Legacy factor 1.02 vs canonical exp(0.204^2/2): agb_canonical = agb_legacy * exp(0.020808)/1.02 and 1.00100 < exp(0.020808)/1.02 < 1.00123 (provable from 1+x+x^2/2 <= exp x <= 1/(1-x) at x = 0.020808).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "reason": "As planned: the coefficient 0.109 carries a non-integer length power (L^-3.58), which the closed-dimension Qty layer (integer exponents) cannot express. Convention recorded in the terms: H, CD in m; AGB in kg.",
+     "statement": "None: the coefficient carries a non-integer length power (L^-3.58), which the closed-dimension Qty layer cannot express. Record the unit convention (H, CD in m; AGB in kg) in the row instead of a theorem.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "Jucker2017",
     "locator": "doi:10.1111/gcb.13388 (Jucker et al. 2017, Glob. Change Biol. 23:177-190), read as PMC6849852 full text, Eq. 7 and the sentence after it (alpha_G = 0.093, beta_G = -0.223; sigma_v = 0.69); Results text 'alpha = 0.109 vs. 0.016 ... beta = 1.790 vs. 2.013'",
@@ -2414,6 +3023,48 @@
     "math-docs:biomass.jucker"
    ],
    "latex": "\\ln AGB = \\alpha + \\beta\\,\\ln(H\\cdot CD) + \\varepsilon,\\qquad \\varepsilon\\sim N(0,\\sigma^2)",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.logAllometry_real'",
+     "EEMT.Biomass.logAllometry_real"
+    ],
+    "kernel": "EEMT.Biomass.logAllometry",
+    "module": "EEMTVerify.BiomassSupport.Allometry",
+    "refvec": {
+     "domain": {
+      "alpha": [
+       -5.0,
+       5.0
+      ],
+      "beta": [
+       0.0,
+       3.0
+      ],
+      "x_m2": [
+       0.001,
+       10000.0
+      ]
+     },
+     "inputs": [
+      "alpha",
+      "beta",
+      "x_m2"
+     ],
+     "outputs": [
+      "agb_kg_uncorrected"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "exp(alpha + beta*log x): one log, one exp; the exp argument stays below 33 in the domain, so libm differences stay far below rel 1e-12. abs 1e-9 kg. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.logAllometry_eq_power",
+     "EEMT.Biomass.log_0_109_bounds"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -2434,6 +3085,23 @@
    "name": "Log-log allometric model for aboveground biomass (regression form)",
    "notes": "The paper itself calls 0.109 the 'scaling constant alpha' in its Results, so the docs repeat the paper's loose usage; the labelling is only wrong relative to the log-form equation printed two lines above it in docs/energetics.md.",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "E",
+     "lean": "EEMT.Biomass.logAllometry_eq_power",
+     "lean_also": [
+      "EEMT.Biomass.juckerAgb_eq_logAllometry"
+     ],
+     "statement": "For x = H*CD > 0 and real alpha, beta: exp(alpha + beta * log x) = exp(alpha) * x^beta. With exp(alpha) = 0.109 this is the kernel of biomass.jucker_agb without the correction factor.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.log_0_109_bounds",
+     "statement": "alpha = log 0.109 satisfies -2.217 < alpha < -2.216 (so the documented 'alpha = 0.109 (intercept)' is the back-transformed scaling constant, not the log-space intercept).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "Jucker2017",
     "locator": "doi:10.1111/gcb.13388 (Jucker et al. 2017, Glob. Change Biol. 23:177-190), read as PMC6849852 full text, Eq. 5 (same form as Eq. 3 for stem diameter); gymnosperm scaling constant 0.109 = exp(alpha), so alpha = ln 0.109 = -2.2164",
@@ -2516,6 +3184,54 @@
     "math-code:nb.energetics"
    ],
    "latex": "E_{total} = \\sum_{i=1}^{n} E_i = \\Delta H_R\\sum_{i=1}^{n} AGB_i",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.listSum_real'",
+     "EEMT.Support.listSum_real"
+    ],
+    "kernel": "EEMT.Support.listSum",
+    "module": "EEMTVerify.BiomassSupport.Energy",
+    "refvec": {
+     "domain": {
+      "E_1": [
+       0.0,
+       1000000.0
+      ],
+      "E_2": [
+       0.0,
+       1000000.0
+      ],
+      "E_3": [
+       0.0,
+       1000000.0
+      ],
+      "E_4": [
+       0.0,
+       1000000.0
+      ]
+     },
+     "inputs": [
+      "E_1",
+      "E_2",
+      "E_3",
+      "E_4"
+     ],
+     "outputs": [
+      "E_total_mj"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Left-fold sum of 4 non-negative values (the kernel is generic in the list length). Any summation order of 4 non-negative values agrees within a few ulp: rel 1e-12, abs 1e-9 MJ. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.landscapeSum_bounds",
+     "EEMT.Biomass.landscapeSum_eq_treeEnergy_total",
+     "EEMT.Biomass.landscapeSum_published"
+    ]
+   },
    "lean_existing": {
     "comment": "List.sum over reals; sound but generic. The list-sum order differs from a NumPy pairwise sum, which matters only for Float vectors (tolerance needed).",
     "exists": true,
@@ -2559,6 +3275,32 @@
    "name": "Landscape aboveground energy as a sum over segmented trees",
    "notes": "n and the sum are detection-dependent (see biomass.treetop_local_maxima). In the published census 120,217 of 253,476 detections (47.4 percent) lie in 591 8-connected blobs of identical height that a tie-aware local-maximum rule would return once; keeping one detection per blob leaves 133,850 trees (133,849 if adjacency alone is used), 21,445 Mg AGB and 4.343e8 MJ. The published AGB and energy are therefore 1.341 times the de-duplicated values (the de-duplicated values are 25.4 percent lower) and the tree count 1.894 times. The largest blob (17,842 detections at H = 3.092 m over 122.5 m x 66.5 m) is probably not trees at all, so the de-duplicated figure is itself an upper bound. Computed by biomass-support.final.effects.py section C3.",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.landscapeSum_bounds",
+     "statement": "All E_i >= 0 implies E_total >= 0 and E_total >= E_j for every j.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Biomass.landscapeSum_eq_treeEnergy_total",
+     "statement": "sum_i (AGB_i * h) = h * sum_i AGB_i (linearity), so total energy = HHV * total biomass.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.landscapeSum_published",
+     "statement": "Published-number consistency (exact arithmetic on the rounded figures): 28754e3 kg * 20.25 MJ/kg = 5.822685e8 MJ, which rounds to 5.82e8 MJ; 5.82e8 MJ / 253476 trees is between 2296 and 2297 MJ.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "reason": "A floating-point error bound (left fold against NumPy's pairwise sum) is outside the Lean scope (design section 4: no floating-point error-bound proofs). The refvec entry states the tolerance instead (rel 1e-12 for the 4-value cases; exact = false, so no bit equality is claimed).",
+     "statement": "Float vectors: left-fold sum vs NumPy pairwise sum agree within n * eps * sum|E_i|; state the tolerance in the refvec entry, do not claim bit equality.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Definition; docs/energetics.md:118. No citation needed or given.",
@@ -2920,6 +3662,26 @@
    "legacy": [],
    "name": "Physical erosion rate as a two-branch power law of EEMT (docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "Domain EEMT > 0 only; state the Float/Real difference at 0.",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "M",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "Strictly decreasing on (0, inf) across both branches (left limit at 70 is 11.95 > value 0.668 at 70).",
+     "status": "not-applicable"
+    },
+    {
+     "kind": "X",
+     "reason": "SDR-024 approved A (part bio_process): the formula is unsourced documentation and is removed (or kept only as illustrative, not implemented); no kernel exists, so no theorem is stated.",
+     "statement": "NOT continuous at 70: lim_{E->70-} = 100 * 70^-0.5 (between 11.95 and 11.96) while the value at 70 is 20 * 70^-0.8 (between 0.668 and 0.669): a downward jump by a factor of about 17.9. Do not plan a continuity theorem.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "No source found. Rasmussen et al. (2011) Fig. 4a (p. 25) shows physical denudation [ton km-2 yr-1] decreasing LINEARLY with EEMT for F_BIO < 0.5 (r2 = 0.52); no power law and none of the constants 100, 0.5, 20, 0.8 appear.",
@@ -2968,6 +3730,47 @@
     "review:biomass-support.review.json missing_equations[5]"
    ],
    "latex": "x = c + (col + \\tfrac12)\\,a,\\qquad y = f + (row + \\tfrac12)\\,e",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.pixelCentre_real'",
+     "EEMT.Biomass.pixelCentre_real"
+    ],
+    "kernel": "EEMT.Biomass.pixelCentre",
+    "module": "EEMTVerify.BiomassSupport.Energy",
+    "refvec": {
+     "domain": {
+      "idx": [
+       0.0,
+       100000.0
+      ],
+      "origin_m": [
+       -10000000.0,
+       10000000.0
+      ],
+      "size_m": [
+       -1000.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "origin_m",
+      "size_m",
+      "idx"
+     ],
+     "outputs": [
+      "centre_m"
+     ],
+     "tolerance": {
+      "abs": 1e-06,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Two additions and one product (exact = true). Projected coordinates up to 1e7 m: abs 1e-6 m. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.pixelCentre_inverse"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -2985,6 +3788,14 @@
    ],
    "name": "Pixel-centre georeferencing of a detected tree top (affine geotransform)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "L",
+     "lean": "EEMT.Biomass.pixelCentre_inverse",
+     "statement": "Inverse: col = (x - c)/a - 1/2 is an integer exactly at centres; floor((x - c)/a) = col for every x inside the pixel [c + col a, c + (col + 1) a).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "definition",
     "locator": "GDAL affine geotransform convention (recalled). Checked on the published census: the first tree (col 4, row 4 after the edge mask) is at (457360.375, 4431074.75) = (457358.125 + 4.5 x 0.5, 4431077.0 - 4.5 x 0.5), the origin of the CyVerse 10 m energy-density raster, and the last column centre 461695.875 = 457358.125 + 8675.5 x 0.5.",
@@ -3049,6 +3860,53 @@
     "math-docs:eemt.soil_depth"
    ],
    "latex": "H_S = H_0\\,\\ln(P_0/U)",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.regolithDepthSteady_real'",
+     "EEMT.Biomass.regolithDepthSteady_real"
+    ],
+    "kernel": "EEMT.Biomass.regolithDepthSteady",
+    "module": "EEMTVerify.BiomassSupport.Process",
+    "refvec": {
+     "domain": {
+      "H0_m": [
+       0.01,
+       10.0
+      ],
+      "P0": [
+       1e-06,
+       10.0
+      ],
+      "U": [
+       1e-06,
+       10.0
+      ]
+     },
+     "inputs": [
+      "H0_m",
+      "P0",
+      "U"
+     ],
+     "outputs": [
+      "H_S_m"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One division, one log, one product. Near P0 = U the result is close to 0 and the rounding of P0/U dominates: abs 1e-12 m covers it (log(P0) - log(U) differs from log(P0/U) by about 1e-16 there). Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.regolithDepthSteady_wellDefined",
+     "EEMT.Biomass.regolithDepthSteady_bounds",
+     "EEMT.Biomass.regolithDepthSteady_mono",
+     "EEMT.Biomass.regolithDepth_of_soilProduction"
+    ],
+    "unit_bridges": [
+     "EEMT.Biomass.regolithDepthSteady_units"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -3080,6 +3938,38 @@
    "legacy": [],
    "name": "Steady-state regolith depth from maximum soil production and uplift",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Biomass.regolithDepthSteady_wellDefined",
+     "statement": "Requires P0 > 0 and U > 0 (log of a positive ratio); record Float log of a non-positive argument as a guarded case.",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.regolithDepthSteady_bounds",
+     "statement": "H_S >= 0 iff P0 >= U; H_S = 0 iff P0 = U.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Biomass.regolithDepthSteady_mono",
+     "statement": "Strictly increasing in P0 and strictly decreasing in U (H_0 > 0).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Biomass.regolithDepth_of_soilProduction",
+     "statement": "Composition with P0 = a * exp(b * EEMT): H_S = H_0 * (log a + b * EEMT - log U), which is affine (linear) in EEMT, not exponential; H_S >= 0 iff EEMT >= log(U/a)/b (the 'EEMT threshold' of the paper).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Biomass.regolithDepthSteady_units",
+     "statement": "P0/U is dimensionless; H_S has the dimension of H_0 (L).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "PelletierRasmussen2009",
     "locator": "Restated in doi:10.1007/s10533-010-9476-8 (Rasmussen et al. 2011, Biogeochemistry 102:15-29; repo file pdfs/rasmussen_etal_2015.pdf), p. 25: 'H_S = H_0 ln(P_0/U), where H_S is regolith depth, H_0 a reference depth, P_0 is maximum bedrock lowering rate ... and U is uplift rate'; Fig. 6 (p. 26) shows the modelled depth surface.",
@@ -3163,6 +4053,14 @@
    "name": "Soil depth as an exponential function of EEMT (docs, no parameters)",
    "notes": "The 'r2 = 0.77' quoted next to it belongs to a LINEAR regression of weathering-front depth on climatic EEMT for F_BIO < 0.5 sites (Rasmussen et al. 2011, Fig. 5, p. 26), not to topographic EEMT. For EEMT_TOPO the VZJ paper reports r = 0.385 (pits, n = 24, P = 0.063) and r = 0.569 (modelled depth, n = 319), i.e. r2 = 0.15 and 0.32 (Table 4, p. 14).",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "SDR-024 approved A (part bio_threshold): the relation has no parameters, no units and no traced source (recalled); it is replaced by H_S = H_0 ln(P0/U) with P0 = a e^(b EEMT) or marked schematic. No kernel, so no theorem.",
+     "statement": "No theorem: the relation has no parameters or source. If kept as a schematic, the only true generic facts are positivity for gamma > 0 and monotonicity with the sign of delta.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "RasmussenTabor2007",
     "locator": "Not traced to a printed equation. Rasmussen et al. (2011) p. 25 says only that depth to the weathering front 'is a nonlinear function of EEMT for sites where F_BIO > 0.5 (Fig. 5 inset), similar in form and shape to functions derived by Rasmussen and Tabor (2007)'; the exponential form is recalled from Rasmussen & Tabor (2007, Soil Sci. Soc. Am. J. 71; citation details recalled), which is not in pdfs/. The VZJ paper reports correlations only (Table 4).",
@@ -3230,6 +4128,77 @@
     "math-code:lean.report_examples"
    ],
    "latex": "P_0 = a\\,e^{\\,b\\cdot EEMT}\\qquad(a,\\ b\\ \\text{fitting parameters that vary with lithology})",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.soilProductionMax_real'",
+     "EEMT.Biomass.soilProductionMax_real"
+    ],
+    "kernel": "EEMT.Biomass.soilProductionMax",
+    "legacy_bridges": [
+     "EEMT.Biomass.soilProductionDocs_real"
+    ],
+    "legacy_refvec": [
+     {
+      "domain": {
+       "eemt_mj_m2_yr": [
+        0.0,
+        200.0
+       ]
+      },
+      "inputs": [
+       "eemt_mj_m2_yr"
+      ],
+      "kernel": "EEMT.Legacy.Biomass.soilProductionDocs",
+      "outputs": [
+       "P0"
+      ],
+      "source": "docs/algorithms/eemt-calculations.md:430-434 (P0 = 0.05, k = 0.02, P0 * np.exp(-k * eemt); SDR-024)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.BiomassSupport.Process",
+    "refvec": {
+     "domain": {
+      "a": [
+       0.001,
+       10.0
+      ],
+      "b": [
+       0.0,
+       0.5
+      ],
+      "eemt_mj_m2_yr": [
+       0.0,
+       200.0
+      ]
+     },
+     "inputs": [
+      "a",
+      "b",
+      "eemt_mj_m2_yr"
+     ],
+     "outputs": [
+      "P0"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One exp and two products; the exp argument is at most 100 in the domain, where libm exp is within 1 ulp: rel 1e-12. The parameters a, b are placeholders (Pelletier & Rasmussen 2009 not read). Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.soilProductionMax_bounds",
+     "EEMT.Biomass.soilProductionMax_strictMono",
+     "EEMT.Biomass.soilProduction_docs_divergence"
+    ],
+    "unit_bridges": [
+     "EEMT.Biomass.soilProductionMax_units"
+    ]
+   },
    "lean_existing": {
     "comment": "Formalises the documented form 0.05 * exp(-0.02 * EEMT), whose sign of b is opposite to the cited source as restated in Rasmussen et al. (2011) p. 25. soilProduction_antitone therefore proves a property the source contradicts; move to Findings as Legacy.",
     "exists": true,
@@ -3268,6 +4237,32 @@
    "name": "Maximum soil production (bedrock lowering) rate as a function of EEMT",
    "notes": "Pelletier & Rasmussen (2009) also contains the depth-dependent exponential production function P = P0 exp(-h/h0) (recalled, not read); the docs appear to have conflated the depth decay with the EEMT dependence.",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.soilProductionMax_bounds",
+     "statement": "a > 0 implies P0 > 0 for all EEMT; P0(0) = a.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Biomass.soilProductionMax_strictMono",
+     "statement": "For a > 0 and b > 0, P0 is strictly increasing in EEMT.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Biomass.soilProduction_docs_divergence",
+     "statement": "Legacy.soilProduction E = 0.05 * exp(-0.02 * E) is strictly decreasing; for no a > 0, b > 0 does a * exp(b * E) agree with it at two distinct E (equality at two points forces b = -0.02).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Biomass.soilProductionMax_units",
+     "statement": "b * EEMT is dimensionless (M-1 T3 times M T-3); P0 carries the unit of a.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "PelletierRasmussen2009",
     "locator": "Restated in doi:10.1007/s10533-010-9476-8 (Rasmussen et al. 2011, Biogeochemistry 102:15-29; repo file pdfs/rasmussen_etal_2015.pdf), p. 25: 'A nonlinear function between EEMT and P0 based on empirical field data was used to estimate bedrock lowering rates: P0 = a e^(b EEMT), where a and b are fitting parameters that vary with lithology' (re-read 2026-11-15). b > 0 is NOT printed: it is inferred from p. 25-26 ('once a certain EEMT threshold is exceeded, the rate of soil production exceeds uplift with resultant increase in regolith depth (Fig. 6a)') and Fig. 6a p. 26 (modelled regolith depth increasing with EEMT at fixed uplift). Primary: Pelletier & Rasmussen (2009) Water Resour. Res. 45, W09417 (not available; DOI not verified).",
@@ -3335,6 +4330,46 @@
     "math-code:nb.energetics"
    ],
    "latex": "E_i = AGB_i\\cdot\\Delta H_R",
+   "lean": {
+    "bridges": [
+     "EEMT.Biomass.treeEnergy_real'",
+     "EEMT.Biomass.treeEnergy_real"
+    ],
+    "kernel": "EEMT.Biomass.treeEnergy",
+    "module": "EEMTVerify.BiomassSupport.Energy",
+    "refvec": {
+     "domain": {
+      "agb_kg": [
+       0.0,
+       100000.0
+      ],
+      "hhv_mj_per_kg": [
+       10.0,
+       30.0
+      ]
+     },
+     "inputs": [
+      "agb_kg",
+      "hhv_mj_per_kg"
+     ],
+     "outputs": [
+      "energy_mj"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One correctly rounded product (exact = true: no libm). rel 1e-12, abs 1e-9 MJ. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Biomass.treeEnergy_bounds",
+     "EEMT.Biomass.treeEnergy_strictMono"
+    ],
+    "unit_bridges": [
+     "EEMT.Biomass.treeEnergy_units"
+    ]
+   },
    "lean_existing": {
     "comment": "Composes agb with hhvPinus; inherits the 1.02 factor issue.",
     "exists": true,
@@ -3371,6 +4406,26 @@
    ],
    "name": "Energy content of one tree",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Biomass.treeEnergy_bounds",
+     "statement": "AGB >= 0 and hhv > 0 imply E >= 0; E = 0 iff AGB = 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Biomass.treeEnergy_strictMono",
+     "statement": "Strictly increasing in AGB for hhv > 0 (linear).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Biomass.treeEnergy_units",
+     "statement": "Qty M times Qty (L2 T-2) is Qty (M L2 T-2); 1 MJ = 1e6 J.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Definition (mass times specific energy); stated in docs/energetics.md:112 without citation.",
@@ -3454,6 +4509,24 @@
    ],
    "name": "Tree-top detection: variable-window local maxima of the smoothed CHM (plateau ties not handled)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "X",
+     "lean": "EEMT.Biomass.treeTops_plateau_block",
+     "lean_also": [
+      "EEMT.Biomass.treeTops_isolated_plateau",
+      "EEMT.Biomass.plateauWitness_two_tops"
+     ],
+     "statement": "Plateau ties: if C~ is constant on a connected set P of k >= 2 pixels that is a maximum of every window centred in P, all k pixels are detected (counterexample to 'one detection per tree'). Prove on a finite grid: a constant k-pixel block surrounded by lower values within the window yields k tops.",
+     "status": "proved"
+    },
+    {
+     "kind": "none",
+     "reason": "As planned: no EEMTKernel kernel and no reference vectors for the image filter. The plateau theorems (EEMTVerify.BiomassSupport.TreeTops) model the notebook rule concretely on an nr x nc grid: the five height classes [3,6)..[20,35) m with windows 6..22 px, the scipy maximum_filter window (offsets -floor(w/2) .. w-1-floor(w/2), boundary mode reflect; checked against scipy 1.15.3 on random 7x7, 25x25 and 30x30 grids for all five sizes) and the 4-pixel border mask. Not modelled: the Gaussian smoothing (the smoothed CHM is the input), the -9999 -> 0 fill, Float equality, and reading heights from the raw CHM. Fixture tests (constant plateau, single peak, peak on the 4-pixel border) belong to Area C.",
+     "statement": "No kernel in Lean: image filtering belongs to tests on fixtures (a constant plateau, a single peak, a peak on the 4-px border).",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "SwetnamFalk2014",
     "locator": "No equation source read. The notebook cites Swetnam & Falk (2014, For. Ecol. Manage. 323:158-167; notebooks/energetics.ipynb cell 24 line 6) for variable-window local maxima; that paper was not read, so the window table and the 3 m floor are unverified. Behaviour verified on the published census: 120,217 of 253,476 detections lie in 591 constant-height 8-connected blobs (biomass-support.final.effects.py C3; the checker and Area C report 592 / 120,219 and 133,849 components with adjacency alone).",
@@ -36340,6 +37413,45 @@
     "review:biomass-support.review.json missing_equations[12]"
    ],
    "latex": "\\mathrm{north} \\iff a \\ge 315 \\vee a \\le 45,\\qquad \\mathrm{south} \\iff 135 \\le a \\le 225\\quad[\\deg,\\ 0 = N,\\ clockwise]",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.northSector_real'",
+     "EEMT.Support.northSector_real"
+    ],
+    "companion_bridges": [
+     "EEMT.Support.southSector_real'",
+     "EEMT.Support.southSector_real"
+    ],
+    "kernel": "EEMT.Support.northSector",
+    "kernels_also": [
+     "EEMT.Support.southSector"
+    ],
+    "module": "EEMTVerify.BiomassSupport.Stats",
+    "refvec": {
+     "domain": {
+      "aspect_deg": [
+       0.0,
+       360.0
+      ]
+     },
+     "inputs": [
+      "aspect_deg"
+     ],
+     "outputs": [
+      "north",
+      "south"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Outputs are 0 or 1 from comparisons (exact = true); guard cases sit on both sides of 45, 135, 225 and 315 degrees: rel 0, abs 0. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.aspectSectors_wellDefined"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -36355,6 +37467,14 @@
    "legacy": [],
    "name": "North- and south-facing aspect sectors (docs example)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Support.aspectSectors_wellDefined",
+     "statement": "On a in [0, 360) the two sectors are disjoint and each spans 90 degrees (north inclusive at 315 and 45, a closed 90-degree arc through 0).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Convention of the example; no citation.",
@@ -36408,6 +37528,51 @@
     "math-docs:thermo.cz_storage"
    ],
    "latex": "\\Delta\\Phi_{CZ} = \\Lambda - T\\sigma\\quad[\\mathrm{W\\,m^{-2}}]",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.czExergyBalance_real'",
+     "EEMT.Support.czExergyBalance_real"
+    ],
+    "kernel": "EEMT.Support.czExergyBalance",
+    "module": "EEMTVerify.BiomassSupport.Thermo",
+    "refvec": {
+     "domain": {
+      "T_K": [
+       150.0,
+       400.0
+      ],
+      "lambda_w_m2": [
+       -1000.0,
+       1000.0
+      ],
+      "sigma_w_m2_K": [
+       0.0,
+       10.0
+      ]
+     },
+     "inputs": [
+      "lambda_w_m2",
+      "T_K",
+      "sigma_w_m2_K"
+     ],
+     "outputs": [
+      "dphi_w_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One product and one subtraction (exact = true). abs 1e-9 W m-2 for results near 0 (steady state). Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.czExergyBalance_steady",
+     "EEMT.Support.czExergyBalance_le"
+    ],
+    "unit_bridges": [
+     "EEMT.Support.czExergyBalance_units"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -36432,6 +37597,26 @@
    "name": "Critical-zone restatement of the exergy balance (chi_FLOW = Lambda, chi_DESTROYED = T sigma)",
    "notes": "Two substitutions turn the generic Eq. 7 (row support.exergy_balance_eq7) into this row: chi_FLOW = Lambda and chi_DESTROYED = T sigma ('for non-equilibrium systems exergy destruction is equivalent to T sigma', p. 21). Docs divergence: the docs write the left side as dU_CZ/dt, the internal-energy symbol, where the source's quantity is the change of stored exergy, Delta Phi_CZ. The word 'storage' is the source's own loose usage (p. 21 calls Phi_CZ 'energy stored per unit area' [J m-2] in the Jenny restatement); the U symbol and the internal-energy reading are the docs'.",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "U",
+     "lean": "EEMT.Support.czExergyBalance_units",
+     "statement": "T[K] * sigma[W m-2 K-1] has dimension M T-3, the same as Lambda; d/dt of a stock in J m-2 is W m-2.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Support.czExergyBalance_steady",
+     "statement": "Steady state: Delta Phi_CZ = 0 iff Lambda = T sigma (flow exergy fully destroyed).",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Support.czExergyBalance_le",
+     "statement": "sigma >= 0 and T > 0 imply Delta Phi_CZ <= Lambda.",
+     "status": "proved"
+    }
+   ],
    "see_also": [
     "support.exergy_balance_eq7"
    ],
@@ -36817,6 +38002,92 @@
     "review:biomass-support.review.json missing_equations[16]"
    ],
    "latex": "\\bar x_m = \\frac{1}{D_m}\\sum_{d\\in m} x_d\\quad\\text{for}\\ x\\in\\{tmin, tmax, prcp, vp, \\dots\\}",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.monthlyTotal_real'",
+     "EEMT.Support.monthlyTotal_real"
+    ],
+    "kernel": "EEMT.Support.monthlyTotal",
+    "legacy_bridges": [
+     "EEMT.Support.cdoMonmean_real"
+    ],
+    "legacy_refvec": [
+     {
+      "domain": {
+       "prcp_d1": [
+        0.0,
+        500.0
+       ],
+       "prcp_d2": [
+        0.0,
+        500.0
+       ],
+       "prcp_d3": [
+        0.0,
+        500.0
+       ],
+       "prcp_d4": [
+        0.0,
+        500.0
+       ]
+      },
+      "inputs": [
+       "prcp_d1",
+       "prcp_d2",
+       "prcp_d3",
+       "prcp_d4"
+      ],
+      "kernel": "EEMT.Legacy.Support.cdoMonmean",
+      "outputs": [
+       "prcp_monmean_mm_per_day"
+      ],
+      "source": "docs/data-sources/index.md:560-569 (cdo -monmean applied to every variable, including prcp; SDR-065)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.BiomassSupport.Stats",
+    "refvec": {
+     "domain": {
+      "prcp_d1": [
+       0.0,
+       500.0
+      ],
+      "prcp_d2": [
+       0.0,
+       500.0
+      ],
+      "prcp_d3": [
+       0.0,
+       500.0
+      ],
+      "prcp_d4": [
+       0.0,
+       500.0
+      ]
+     },
+     "inputs": [
+      "prcp_d1",
+      "prcp_d2",
+      "prcp_d3",
+      "prcp_d4"
+     ],
+     "outputs": [
+      "prcp_total_mm"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Left-fold sum of 4 daily values standing in for a month (the kernel is generic in the list length). rel 1e-12, abs 1e-12 mm. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.monthlyTotal_vs_monmean"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -36832,6 +38103,14 @@
    "legacy": [],
    "name": "Monthly aggregation of Daymet with 'cdo -monmean' for every variable, including precipitation (docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "X",
+     "lean": "EEMT.Support.monthlyTotal_vs_monmean",
+     "statement": "For prcp, monthly sum = D_m * monthly mean (D_m >= 28), so mean and sum differ unless prcp is zero all month.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "cdo -monmean computes a monthly arithmetic mean (recalled); the docs give no rationale. The command is printed but the subprocess call is commented out (:569).",
@@ -37092,6 +38371,20 @@
    "legacy": [],
    "name": "PET expression in the multi-decade example, labelled 'simplified Hamon'",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "X",
+     "lean": "EEMT.Support.examplesEemt_identically_zero",
+     "statement": "As written, with Daymet inputs in degC (T < 273.15): T - 273.15 < 0, so PET = 0, the Lieth branch is not taken (NPP = 0), max(0, T - 273.15) = 0, and the example's EEMT is identically 0 for every year.",
+     "status": "proved"
+    },
+    {
+     "kind": "none",
+     "reason": "SDR-065 approved A: the example is rewritten to call the canonical PET, NPP and E_PPT kernels (pet and npp_eemt families); the expression gets no kernel. Only its legacy form is in Lean (EEMT.Legacy.Support.examplesEemt), for the divergence theorem; no reference vectors, because the refvec generator emits legacy vectors only for rows with a ported canonical kernel.",
+     "statement": "Recommend deleting the expression and calling the canonical kernels; no kernel.",
+     "status": "not-applicable"
+    }
+   ],
    "see_also": [
     "pet.hargreaves_samani"
    ],
@@ -37153,6 +38446,42 @@
     "review:biomass-support.review.json row_issues[15] (split from support.cz_exergy_balance)"
    ],
    "latex": "\\Delta\\chi_{STORED} = \\chi_{FLOW} - \\chi_{DESTROYED}\\quad[\\mathrm{W\\,m^{-2}}]",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.exergyStoredRate_real'",
+     "EEMT.Support.exergyStoredRate_real"
+    ],
+    "kernel": "EEMT.Support.exergyStoredRate",
+    "module": "EEMTVerify.BiomassSupport.Thermo",
+    "refvec": {
+     "domain": {
+      "chi_destroyed_w_m2": [
+       0.0,
+       1000.0
+      ],
+      "chi_flow_w_m2": [
+       -1000.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "chi_flow_w_m2",
+      "chi_destroyed_w_m2"
+     ],
+     "outputs": [
+      "dchi_stored_w_m2"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One subtraction (exact = true). abs 1e-9 W m-2 at steady state. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.exergyStoredRate_bounds"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -37168,6 +38497,14 @@
    "legacy": [],
    "name": "Exergy balance of an open system (Rasmussen et al. 2011 Eq. 7)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Support.exergyStoredRate_bounds",
+     "statement": "chi_DESTROYED >= 0 implies Delta chi_STORED <= chi_FLOW; steady state Delta chi_STORED = 0 iff chi_FLOW = chi_DESTROYED.",
+     "status": "proved"
+    }
+   ],
    "see_also": [
     "support.cz_exergy_balance"
    ],
@@ -37230,6 +38567,75 @@
     "math-docs:thermo.laws"
    ],
    "latex": "X = (U-U_0) + p_0\\,(V-V_0) - T_0\\,(S-S_0)",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.exergy_real'",
+     "EEMT.Support.exergy_real"
+    ],
+    "kernel": "EEMT.Support.exergy",
+    "module": "EEMTVerify.BiomassSupport.Thermo",
+    "refvec": {
+     "domain": {
+      "S0_J_K": [
+       -10000000.0,
+       10000000.0
+      ],
+      "S_J_K": [
+       -10000000.0,
+       10000000.0
+      ],
+      "T0_K": [
+       1.0,
+       400.0
+      ],
+      "U0_J": [
+       -1000000000.0,
+       1000000000.0
+      ],
+      "U_J": [
+       -1000000000.0,
+       1000000000.0
+      ],
+      "V0_m3": [
+       0.0,
+       1000.0
+      ],
+      "V_m3": [
+       0.0,
+       1000.0
+      ],
+      "p0_Pa": [
+       0.0,
+       200000.0
+      ]
+     },
+     "inputs": [
+      "U_J",
+      "V_m3",
+      "S_J_K",
+      "U0_J",
+      "V0_m3",
+      "S0_J_K",
+      "p0_Pa",
+      "T0_K"
+     ],
+     "outputs": [
+      "X_J"
+     ],
+     "tolerance": {
+      "abs": 1e-06,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Straight-line rational kernel (exact = true); terms up to about 1e9 J cancel at the dead state, so abs 1e-6 J. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.exergy_dead_state"
+    ],
+    "unit_bridges": [
+     "EEMT.Support.exergy_units"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -37253,6 +38659,26 @@
    "legacy": [],
    "name": "Exergy of a closed system relative to an environment",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "U",
+     "lean": "EEMT.Support.exergy_units",
+     "statement": "Each of the three terms has dimension M L2 T-2.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Support.exergy_dead_state",
+     "statement": "At the dead state (U, V, S) = (U_0, V_0, S_0), X = 0; the docs' short form 'Energy - T0 * Entropy' equals X only up to the constant U_0 + p_0 V_0 - T_0 S_0 and at constant volume.",
+     "status": "proved"
+    },
+    {
+     "kind": "none",
+     "reason": "As planned: non-negativity of X needs the convexity of U(S, V), which is not part of this kernel; not formalised.",
+     "statement": "Non-negativity of X needs the convexity of U(S, V); not worth formalising for this project.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "textbook",
     "locator": "Standard non-flow exergy (e.g. engineering thermodynamics texts); recalled, not read. Rasmussen et al. (2011) p. 21 defines exergy only in words ('a measure of the change in free energy for a system that can exchange pressure-volume work with its external environment') and gives the balance of support.cz_exergy_balance.",
@@ -37329,6 +38755,43 @@
     "math-docs:thermo.laws"
    ],
    "latex": "\\frac{dU}{dt} = \\dot Q - \\dot W",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.firstLawRate_real'",
+     "EEMT.Support.firstLawRate_real"
+    ],
+    "kernel": "EEMT.Support.firstLawRate",
+    "module": "EEMTVerify.BiomassSupport.Thermo",
+    "refvec": {
+     "domain": {
+      "qdot_W": [
+       -1000000.0,
+       1000000.0
+      ],
+      "wdot_W": [
+       -1000000.0,
+       1000000.0
+      ]
+     },
+     "inputs": [
+      "qdot_W",
+      "wdot_W"
+     ],
+     "outputs": [
+      "dUdt_W"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One subtraction (exact = true). abs 1e-9 W. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [],
+    "unit_bridges": [
+     "EEMT.Support.firstLawRate_units"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -37348,6 +38811,20 @@
    "legacy": [],
    "name": "First law of thermodynamics (rate form, as written in the docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "U",
+     "lean": "EEMT.Support.firstLawRate_units",
+     "statement": "dU/dt has dimension M L2 T-3 only if Q and W are rates; with Q, W as energies (as the docs' legend says) the equation is dimensionally inconsistent.",
+     "status": "proved"
+    },
+    {
+     "kind": "none",
+     "reason": "As planned: a statement of a physical law, not a computed kernel; no further theorem. SDR-061 A (rate form) is what the kernel and the unit bridge state.",
+     "statement": "No further theorem: a statement of a physical law, not a computed kernel.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "textbook",
     "locator": "Standard closed-system energy balance; no citation in the docs. Rasmussen et al. (2011) p. 21 states it in words only and defers the derivation to Supplemental Documents (not in the repository).",
@@ -37420,6 +38897,14 @@
    "legacy": [],
    "name": "GridMET lon/lat bounding-box subset with ascending slices (docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "As planned: documentation example (xarray label slicing on a descending axis); settled by a fixture test, not a theorem. No kernel.",
+     "statement": "Doc-only; fix with slice(N, S) for a descending axis or by sorting. A test against a 3-row descending fixture settles the recalled behaviour.",
+     "status": "not-applicable"
+    }
+   ],
    "see_also": [
     "support.daymet_bbox_window"
    ],
@@ -37716,6 +39201,14 @@
    "legacy": [],
    "name": "MODIS LAI from stored integers: fill masking then scale factor (docs example)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "As planned: documentation example (mask the full reserved range before scaling). No kernel, no theorem.",
+     "statement": "Doc-only; mask the full reserved range (or use the valid_range attribute) before scaling. No theorem.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Standard HDF scale-factor convention; the MODIS LAI user guide was not read, so the reserved-code statement is recalled.",
@@ -37789,6 +39282,14 @@
    "legacy": [],
    "name": "Monte Carlo input perturbation and summary statistics (docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "As planned: documentation example with illustrative distributions and no source; finding: two of the four perturbations are drawn but never used. No kernel, no theorem.",
+     "statement": "Doc-only; finding: two perturbations unused. No theorem.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Illustrative distributions with no citation. As written, k_NPP (:488) and k_ET (:491) are drawn but never used: climate_perturbed (:494-498) carries only temperature, precipitation and radiation, so two of the four perturbations have no effect. std is NumPy population SD (ddof = 0).",
@@ -37839,6 +39340,75 @@
    "id": "support.ndvi",
    "inventory": [],
    "latex": "NDVI = \\frac{\\rho_{NIR}-\\rho_{red}}{\\rho_{NIR}+\\rho_{red}}",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.ndvi_real'",
+     "EEMT.Support.ndvi_real"
+    ],
+    "kernel": "EEMT.Support.ndvi",
+    "legacy_bridges": [
+     "EEMT.Support.ndviUint16_real"
+    ],
+    "legacy_refvec": [
+     {
+      "domain": {
+       "nir_dn": [
+        0.0,
+        65535.0
+       ],
+       "red_dn": [
+        0.0,
+        65535.0
+       ]
+      },
+      "inputs": [
+       "nir_dn",
+       "red_dn"
+      ],
+      "kernel": "EEMT.Legacy.Support.ndviUint16",
+      "outputs": [
+       "ndvi"
+      ],
+      "source": "docs/data-sources/index.md:469-473 on the unsigned 16-bit integers rioxarray returns (recalled, not executed; SDR-065)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.BiomassSupport.Stats",
+    "refvec": {
+     "domain": {
+      "nir": [
+       0.0,
+       1.0
+      ],
+      "red": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "nir",
+      "red"
+     ],
+     "outputs": [
+      "ndvi"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Two subtractions/additions and one division (exact = true). (0, 0) lies in the box domain but is never emitted (Float NaN; the reals give 0). Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.ndvi_wellDefined",
+     "EEMT.Support.ndvi_bounds",
+     "EEMT.Support.ndvi_scale_offset",
+     "EEMT.Support.ndvi_uint16_divergence"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -37866,6 +39436,33 @@
    "legacy": [],
    "name": "Normalised difference vegetation index",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Support.ndvi_bounds",
+     "statement": "On the domain, -1 <= NDVI <= 1.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Support.ndvi_scale_offset",
+     "reason": "Scale invariance is proved for a > 0 and rho_NIR + rho_red != 0. The offset statement is proved with rho_NIR != rho_red and both denominators non-zero added: at equal bands both forms are 0 for every offset, so the unrestricted 'differs when b != 0' is false there.",
+     "statement": "NDVI is invariant under a common positive scaling of both bands but NOT under a common offset: (a n + b - a r - b)/(a n + a r + 2 b) differs from (n - r)/(n + r) when b != 0, which is why the Collection 2 offset must be applied first.",
+     "status": "restated"
+    },
+    {
+     "kind": "W",
+     "lean": "EEMT.Support.ndvi_wellDefined",
+     "statement": "Denominator zero excluded.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Support.ndvi_uint16_divergence",
+     "statement": "Unsigned 16-bit arithmetic of the documented example: for integers 0 <= n < r with n + r <= 65535 the wrapped numerator is 65536 + n - r, and the result exceeds 1 iff r < 32768. Witness: n = 8000, r = 9000 gives 64536/17000 = 3.796, outside [-1, 1], where signed arithmetic gives -0.0588.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "Rouse1974",
     "locator": "Rouse et al. (1974); recalled, no citation in the docs. The example applies the formula to raw Landsat Collection 2 Level-2 digital numbers without the scale factor and offset.",
@@ -37922,6 +39519,40 @@
     "review:biomass-support.review.json missing_equations[8]"
    ],
    "latex": "NPP = GPP - PR\\quad[\\mathrm{kg\\,m^{-2}\\,s^{-1}}]",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.nppDefinition_real'",
+     "EEMT.Support.nppDefinition_real"
+    ],
+    "kernel": "EEMT.Support.nppDefinition",
+    "module": "EEMTVerify.BiomassSupport.Thermo",
+    "refvec": {
+     "domain": {
+      "gpp_kg_m2_s": [
+       0.0,
+       1e-06
+      ],
+      "pr_kg_m2_s": [
+       0.0,
+       1e-06
+      ]
+     },
+     "inputs": [
+      "gpp_kg_m2_s",
+      "pr_kg_m2_s"
+     ],
+     "outputs": [
+      "npp_kg_m2_s"
+     ],
+     "tolerance": {
+      "abs": 1e-21,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One subtraction (exact = true); values are of order 1e-8 kg m-2 s-1, hence abs 1e-21. Not fitted."
+    },
+    "status": "ported",
+    "theorems": []
+   },
    "lean_existing": {
     "exists": false
    },
@@ -37937,6 +39568,14 @@
    "legacy": [],
    "name": "Net primary production as gross primary production minus plant respiration",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "As planned: a definition only, never computed by a pipeline (NPP comes from Lieth or topography); the kernel and its two bridges state it, and the kg vs kg C unit point is a docs finding, not a theorem.",
+     "statement": "Definition only; the pipelines compute NPP from climate (Lieth) or topography, never from GPP. Record the kg-vs-kg C unit point as a docs finding (factor of about 2 if carbon mass were multiplied by h_BIO).",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "Rasmussen2011",
     "locator": "doi:10.1007/s10533-010-9476-8 (Rasmussen et al. 2011, Biogeochemistry 102:15-29; repo file pdfs/rasmussen_etal_2015.pdf), Eq. 4, p. 19 (read 2026-11-15): 'NPP = GPP - PR [kg m-2 s-1]'; the same page notes that on the order of 50 percent of GPP is respired (Farrar 1985).",
@@ -38090,6 +39729,50 @@
     "review:biomass-support.review.json missing_equations[11]"
    ],
    "latex": "\\mathrm{outlier}(p) \\iff |x_p - \\bar x| > 3\\,\\sigma_{pop}",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.outlierFlag_real'",
+     "EEMT.Support.outlierFlag_real"
+    ],
+    "kernel": "EEMT.Support.outlierFlag",
+    "module": "EEMTVerify.BiomassSupport.Stats",
+    "refvec": {
+     "domain": {
+      "mean": [
+       -1000.0,
+       1000.0
+      ],
+      "sd": [
+       0.0,
+       1000.0
+      ],
+      "x": [
+       -1000.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "x",
+      "mean",
+      "sd"
+     ],
+     "outputs": [
+      "flag"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Output is 0 or 1 from one comparison of correctly rounded values (exact = true); the guard cases sit at and next to |x - mean| = 3 sd, so any tolerance would hide a wrong comparison: rel 0, abs 0. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.outlier_chebyshev",
+     "EEMT.Support.samuelson",
+     "EEMT.Support.samuelson_abs",
+     "EEMT.Support.outlier_none_small_sample"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -38105,6 +39788,19 @@
    "legacy": [],
    "name": "Three-sigma outlier flag (docs quality control)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Support.outlier_chebyshev",
+     "lean_also": [
+      "EEMT.Support.samuelson",
+      "EEMT.Support.samuelson_abs",
+      "EEMT.Support.outlier_none_small_sample"
+     ],
+     "statement": "Chebyshev: at most 1/9 of the samples can be flagged (population SD). Samuelson: |z| <= sqrt(N - 1), so with N <= 10 samples no value can satisfy the strict |z| > 3.",
+     "status": "proved"
+    }
+   ],
    "see_also": [
     "npp_eemt.eemt_qc_range"
    ],
@@ -38267,6 +39963,14 @@
    "legacy": [],
    "name": "Delta-change climate scenarios and percentage change from baseline (docs example)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "As planned: documentation example (scenario values without source; percentage change is a definition). No kernel, no theorem.",
+     "statement": "Doc-only; no theorem.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "none",
     "locator": "Scenario values have no citation. Percentage change is a definition.",
@@ -38391,6 +40095,48 @@
     "math-docs:thermo.laws"
    ],
    "latex": "\\frac{dS}{dt} = \\frac{\\dot Q}{T} + \\sigma,\\qquad \\sigma \\ge 0",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.entropyRate_real'",
+     "EEMT.Support.entropyRate_real"
+    ],
+    "kernel": "EEMT.Support.entropyRate",
+    "module": "EEMTVerify.BiomassSupport.Thermo",
+    "refvec": {
+     "domain": {
+      "T_K": [
+       1.0,
+       1000.0
+      ],
+      "qdot_W": [
+       -1000000.0,
+       1000000.0
+      ],
+      "sigma_W_K": [
+       0.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "qdot_W",
+      "T_K",
+      "sigma_W_K"
+     ],
+     "outputs": [
+      "dSdt_W_K"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One division and one addition (exact = true). Not fitted."
+    },
+    "status": "ported",
+    "theorems": [],
+    "unit_bridges": [
+     "EEMT.Support.entropyRate_units"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -38410,6 +40156,20 @@
    "legacy": [],
    "name": "Entropy balance with irreversible production (as written in the docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "U",
+     "lean": "EEMT.Support.entropyRate_units",
+     "statement": "Q-dot/T and sigma both have dimension M L2 T-3 Theta-1. Note that sigma here is W K-1 while sigma at docs/background/index.md:36 is W m-2 K-1 (per unit area): same symbol, two dimensions.",
+     "status": "proved"
+    },
+    {
+     "kind": "none",
+     "reason": "As planned: no further theorem (a statement of a physical law). SDR-061 A (rate form with sigma >= 0) is what the kernel and the unit bridge state.",
+     "statement": "No further theorem.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "textbook",
     "locator": "Standard entropy balance; no citation in the docs. The inequality sigma >= 0 is the second law itself and is omitted from the docs equation.",
@@ -38472,6 +40232,63 @@
     "review:biomass-support.review.json missing_equations[9]"
    ],
    "latex": "S_p = \\frac{(EEMT_{high} - EEMT_{low})/EEMT_{base}}{(p_{high} - p_{low})/p_{base}}",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.sensitivityIndex_real'",
+     "EEMT.Support.sensitivityIndex_real"
+    ],
+    "kernel": "EEMT.Support.sensitivityIndex",
+    "module": "EEMTVerify.BiomassSupport.Stats",
+    "refvec": {
+     "domain": {
+      "E_base": [
+       1.0,
+       1000.0
+      ],
+      "E_high": [
+       0.0,
+       1000.0
+      ],
+      "E_low": [
+       0.0,
+       1000.0
+      ],
+      "p_base": [
+       0.1,
+       1000.0
+      ],
+      "p_high": [
+       -1000.0,
+       1000.0
+      ],
+      "p_low": [
+       -1000.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "E_high",
+      "E_low",
+      "E_base",
+      "p_high",
+      "p_low",
+      "p_base"
+     ],
+     "outputs": [
+      "S_p"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Two subtractions and three divisions (exact = true); cases keep p_high != p_low. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.sensitivityIndex_linear",
+     "EEMT.Support.sensitivityIndex_power_tendsto"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -38491,6 +40308,24 @@
    "legacy": [],
    "name": "One-at-a-time sensitivity index (docs)",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "L",
+     "lean": "EEMT.Support.sensitivityIndex_power_tendsto",
+     "lean_also": [
+      "EEMT.Support.sensitivityIndex_linear"
+     ],
+     "reason": "The linear case (S_p = 1 for EEMT = k p, k != 0, p_base != 0, p_high != p_low) is proved as stated. The power-law limit is proved with p_low = p_base held fixed and p_high = p_base + h, h -> 0 (h != 0), for k != 0 and p_base > 0; the limit with both endpoints moving towards p_base is not proved.",
+     "statement": "If EEMT = k p with EEMT_base = k p_base, then S_p = 1 exactly for any p_low != p_high; if EEMT = k p^m, S_p tends to m (the elasticity) as p_low and p_high tend to p_base.",
+     "status": "restated"
+    },
+    {
+     "kind": "none",
+     "reason": "A recommendation, not a property (formalise only if implemented); the kernel was formalised anyway.",
+     "statement": "Doc-only example code; formalise only if implemented.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "textbook",
     "locator": "Normalised finite-difference sensitivity (elasticity); no citation in the docs. Recalled.",
@@ -38731,6 +40566,14 @@
     "SDR-NEW-support-5": "SDR-065"
    },
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "none",
+     "reason": "SDR-065 approved A (and SDR-024): unsourced lookup tables in a documentation example, rewritten to call the canonical kernels. No kernel, no theorem.",
+     "statement": "Doc-only; no theorem. As written the urban and natural EEMT both get E_PPT = 0 (temperature - 273.15 < 0 for any Daymet value).",
+     "status": "not-applicable"
+    }
+   ],
    "related_decisions": [
     "SDR-024"
    ],
@@ -38873,6 +40716,79 @@
     "math-docs:qc.limits"
    ],
    "latex": "RMSE = \\sqrt{\\tfrac1n\\sum_i (o_i-c_i)^2},\\quad MAE = \\tfrac1n\\sum_i |o_i-c_i|,\\quad bias = \\tfrac1n\\sum_i (c_i-o_i),\\quad rRMSE = RMSE/\\bar o,\\quad rbias = bias/\\bar o",
+   "lean": {
+    "bridges": [
+     "EEMT.Support.errRmse_real'",
+     "EEMT.Support.errRmse_real"
+    ],
+    "companion_bridges": [
+     "EEMT.Support.errMae_real",
+     "EEMT.Support.errBias_real"
+    ],
+    "kernel": "EEMT.Support.errRmse",
+    "kernels_also": [
+     "EEMT.Support.errMae",
+     "EEMT.Support.errBias",
+     "EEMT.Support.errMse",
+     "EEMT.Support.errRelRmse",
+     "EEMT.Support.errRelBias"
+    ],
+    "module": "EEMTVerify.BiomassSupport.Stats",
+    "refvec": {
+     "domain": {
+      "c_1": [
+       0.0,
+       500.0
+      ],
+      "c_2": [
+       0.0,
+       500.0
+      ],
+      "c_3": [
+       0.0,
+       500.0
+      ],
+      "o_1": [
+       0.1,
+       500.0
+      ],
+      "o_2": [
+       0.1,
+       500.0
+      ],
+      "o_3": [
+       0.1,
+       500.0
+      ]
+     },
+     "inputs": [
+      "o_1",
+      "o_2",
+      "o_3",
+      "c_1",
+      "c_2",
+      "c_3"
+     ],
+     "outputs": [
+      "rmse",
+      "mae",
+      "bias",
+      "rrmse",
+      "rbias"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Three observed/calculated pairs (the kernels are generic in the list length); left-fold sums, one sqrt. rel 1e-12, abs 1e-12 for the zero-error case. Not fitted."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Support.errMetrics_bounds",
+     "EEMT.Support.errRmse_eq_zero_iff",
+     "EEMT.Support.errDiffs_eq_map_zip"
+    ]
+   },
    "lean_existing": {
     "exists": false
    },
@@ -38897,6 +40813,29 @@
    "name": "Validation error metrics for calculated vs observed EEMT (docs, one function)",
    "notes": "Kept as one row because the five metrics are computed together in one dict (:619-630); split into atomic rows if Area C implements them. Moved out on the checker's advice: CV (:509) to support.monte_carlo_uncertainty, the sensitivity index (:547-551) to support.sensitivity_index, the 3-sigma flag (:581-584) to support.outlier_3sigma; r2 and correlation (:622, :624) are support.pearson_r2.",
    "origin": "biomass-support.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Support.errMetrics_bounds",
+     "statement": "|bias| <= MAE <= RMSE for every finite sample (triangle inequality and power-mean inequality).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Support.errRmse_eq_zero_iff",
+     "lean_also": [
+      "EEMT.Support.errDiffs_eq_map_zip"
+     ],
+     "statement": "RMSE = 0 iff c_i = o_i for all i.",
+     "status": "proved"
+    },
+    {
+     "kind": "none",
+     "reason": "A recommendation, not a property (formalise only if Area C implements a validation module). The five metrics were formalised anyway: kernel errRmse with companions errMae, errBias, errRelRmse, errRelBias.",
+     "statement": "Doc-only example code; formalise only if Area C implements a validation module.",
+     "status": "not-applicable"
+    }
+   ],
    "source": {
     "key": "textbook",
     "locator": "Standard definitions; shown as example code with no citation.",
