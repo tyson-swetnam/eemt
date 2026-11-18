@@ -214,15 +214,39 @@ the Python form is 1, whereas northness is 0. -/
   refine ⟨?_, by rw [northness_real]; simp⟩
   show Real.cos 0 * Real.cos 0 = 1; simp
 
+/-- `sinDeg (2π) = sin(π²/90) ∈ (0.109442, 0.109444)`, i.e. `0.10944` to five decimals (Mathlib
+`Real.sin_ge_sub_cube` below, `Real.sin_bound` with remainder `|x|⁵/100` above, and
+`3.141592 < π < 3.141593`). -/
+@[eemt_helper] theorem sinDeg_two_pi_bounds :
+    (0.109442 : ℝ) < sinDeg (2 * π) ∧ sinDeg (2 * π) < 0.109444 := by
+  rw [sinDeg_real]
+  have h1 := Real.pi_gt_d6
+  have h2 := Real.pi_lt_d6
+  set x := 2 * π * (π / 180) with hx
+  have hxlo : 0.1096622 < x := by rw [hx]; nlinarith
+  have hxhi : x < 0.1096623 := by rw [hx]; nlinarith
+  have hx0 : 0 < x := by linarith
+  have hb := Real.sin_bound (x := x) (by rw [abs_of_pos hx0]; linarith)
+  rw [abs_of_pos hx0, abs_le] at hb
+  have hlo := Real.sin_ge_sub_cube hx0.le
+  have hx3lo : (0.1096622 : ℝ) ^ 3 < x ^ 3 := pow_lt_pow_left₀ hxlo (by norm_num) (by norm_num)
+  have hx3hi : x ^ 3 < (0.1096623 : ℝ) ^ 3 := pow_lt_pow_left₀ hxhi hx0.le (by norm_num)
+  have hx5hi : x ^ 5 < (0.1096623 : ℝ) ^ 5 := pow_lt_pow_left₀ hxhi hx0.le (by norm_num)
+  norm_num at hx3lo hx3hi hx5hi
+  constructor
+  · linarith
+  · linarith [hb.2]
+
 /-- X (SDR-012 C, divergence): reemt.sh's `cos(slope_rad) * sin(aspect_rad)` under r.mapcalc's
-degree trig lies in `(0, sinDeg 2π]` for `β ∈ [0, π/2)`, `c ∈ (0, 2π]` (radian rasters), and
-`sinDeg 2π < 0.1097`; it is positive for south-facing slopes, whereas northness there is
-negative (witness `β = π/6`, `c = π`: canonical `-1/2`). The registry's 5-digit value 0.10944 is
-restated as the bound `< 0.1097`. -/
+degree trig lies in `(0, sinDeg 2π]` for `β ∈ [0, π/2)`, `c ∈ (0, 2π]` (radian rasters), with
+`0.109442 < sinDeg 2π < 0.109444` (the registry's `0.10944` to five decimals); it is positive for
+south-facing slopes, whereas northness there is negative (witness `β = π/6`, `c = π`: canonical
+`-1/2`). -/
 @[eemt_divergence] theorem northnessReemt_range {β c : ℝ} (hb0 : 0 ≤ β) (hb1 : β < π / 2)
     (hc0 : 0 < c) (hc1 : c ≤ 2 * π) :
     0 < Legacy.Terrain.northnessReemt β c ∧
-      Legacy.Terrain.northnessReemt β c ≤ sinDeg (2 * π) ∧ sinDeg (2 * π) < 0.1097 := by
+      Legacy.Terrain.northnessReemt β c ≤ sinDeg (2 * π) ∧
+      (0.109442 : ℝ) < sinDeg (2 * π) ∧ sinDeg (2 * π) < 0.109444 := by
   have hpi := Real.pi_pos
   have hpi4 := Real.pi_lt_d4
   -- the cosine argument lies in [0, π/2)
@@ -240,14 +264,15 @@ restated as the bound `< 0.1097`. -/
   have hsinle : Real.sin (c * (π / 180)) ≤ Real.sin (2 * π * (π / 180)) :=
     Real.strictMonoOn_sin.monotoneOn ⟨by linarith, by linarith⟩ ⟨by nlinarith, h2pi⟩ hsarg1
   have hs2 : 0 ≤ Real.sin (2 * π * (π / 180)) := by linarith
-  show 0 < cosDeg β * sinDeg c ∧ cosDeg β * sinDeg c ≤ sinDeg (2 * π) ∧ sinDeg (2 * π) < 0.1097
-  rw [cosDeg_real, sinDeg_real, sinDeg_real]
-  refine ⟨mul_pos hcos0 hsin0, ?_, ?_⟩
-  · calc Real.cos (β * (π / 180)) * Real.sin (c * (π / 180))
-        ≤ 1 * Real.sin (c * (π / 180)) := mul_le_mul_of_nonneg_right hcos1 hsin0.le
-      _ ≤ Real.sin (2 * π * (π / 180)) := by linarith
-  · have := Real.sin_le (by positivity : (0 : ℝ) ≤ 2 * π * (π / 180))
-    nlinarith
+  have hB := sinDeg_two_pi_bounds
+  show 0 < cosDeg β * sinDeg c ∧ cosDeg β * sinDeg c ≤ sinDeg (2 * π) ∧
+    (0.109442 : ℝ) < sinDeg (2 * π) ∧ sinDeg (2 * π) < 0.109444
+  refine ⟨?_, ?_, hB⟩
+  · rw [cosDeg_real, sinDeg_real]; exact mul_pos hcos0 hsin0
+  · rw [cosDeg_real, sinDeg_real, sinDeg_real]
+    calc Real.cos (β * (π / 180)) * Real.sin (c * (π / 180))
+          ≤ 1 * Real.sin (c * (π / 180)) := mul_le_mul_of_nonneg_right hcos1 hsin0.le
+        _ ≤ Real.sin (2 * π * (π / 180)) := by linarith
 
 /-- X (SDR-012 C): the witness `β = 30°`, `c = 180°` (radians): reemt.sh gives a positive value,
 northness is `-1/2`. -/

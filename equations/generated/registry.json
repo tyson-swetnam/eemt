@@ -31025,7 +31025,7 @@
      "lean_also": [
       "EEMT.Terrain.northnessReemt_south_witness"
      ],
-     "note": "Divergence theorems for SDR-012 option C. The upper end is stated as sinDeg(2 pi) with sinDeg(2 pi) < 0.1097 (not the decimal 0.10944), and the witness as 'positive where n = -1/2'; the value 0.0548 is in the legacy vector south_30deg_sdr012.",
+     "note": "Divergence theorems for SDR-012 option C. The upper end is sinDeg(2 pi) with 0.109442 < sinDeg(2 pi) < 0.109444 (helper sinDeg_two_pi_bounds, used inside northnessReemt_range), i.e. 0.10944 to five decimals; the witness as 'positive where n = -1/2'; the value 0.0548 is in the legacy vector south_30deg_sdr012.",
      "statement": "Legacy reemt.sh form with r.mapcalc degree-trig on radian inputs: cosDeg(beta_rad) * sinDeg(c_rad) lies in (0, sinDeg(2 pi)] = (0, 0.10944] for beta_rad in [0, pi/2), c_rad in (0, 2 pi]; in particular it is positive for south-facing slopes (witness: beta = 30 deg, c = 180 deg gives 0.0548 vs n = -0.5).",
      "status": "proved"
     },
