@@ -2551,7 +2551,9 @@
    "lean": {
     "bridges": [
      "EEMT.Support.listMean_real'",
-     "EEMT.Support.listMean_real"
+     "EEMT.Support.listMean_real",
+     "EEMT.Support.listCount_real",
+     "EEMT.Support.listCount_real'"
     ],
     "kernel": "EEMT.Support.listMean",
     "module": "EEMTVerify.BiomassSupport.Energy",
@@ -3098,7 +3100,7 @@
     {
      "kind": "L",
      "lean": "EEMT.Biomass.log_0_109_bounds",
-     "statement": "alpha = log 0.109 satisfies -2.217 < alpha < -2.216 (so the documented 'alpha = 0.109 (intercept)' is the back-transformed scaling constant, not the log-space intercept).",
+     "statement": "alpha = log 0.109 satisfies -2.217 < alpha < -2.216 and logAllometry(alpha, beta, x) = 0.109 * x^beta for x > 0 (so the documented 'alpha = 0.109 (intercept)' is the back-transformed scaling constant, not the log-space intercept). The kernel conjunct was added 2026-11-18 in B4 so the theorem states logAllometry.",
      "status": "proved"
     }
    ],

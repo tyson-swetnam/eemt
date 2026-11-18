@@ -24005,7 +24005,7 @@ lean_planned = { kernel = '', property = [
 origin = 'biomass-support.final.registry.toml'
 property = [
   { kind = 'E', statement = 'For x = H*CD > 0 and real alpha, beta: exp(alpha + beta * log x) = exp(alpha) * x^beta. With exp(alpha) = 0.109 this is the kernel of biomass.jucker_agb without the correction factor.', status = 'proved', lean = 'EEMT.Biomass.logAllometry_eq_power', lean_also = ['EEMT.Biomass.juckerAgb_eq_logAllometry'] },
-  { kind = 'L', statement = "alpha = log 0.109 satisfies -2.217 < alpha < -2.216 (so the documented 'alpha = 0.109 (intercept)' is the back-transformed scaling constant, not the log-space intercept).", status = 'proved', lean = 'EEMT.Biomass.log_0_109_bounds' },
+  { kind = 'L', statement = "alpha = log 0.109 satisfies -2.217 < alpha < -2.216 and logAllometry(alpha, beta, x) = 0.109 * x^beta for x > 0 (so the documented 'alpha = 0.109 (intercept)' is the back-transformed scaling constant, not the log-space intercept). The kernel conjunct was added 2026-11-18 in B4 so the theorem states logAllometry.", status = 'proved', lean = 'EEMT.Biomass.log_0_109_bounds' },
 ]
 [equation.source]
 key = 'Jucker2017'
@@ -24302,6 +24302,8 @@ kernel = 'EEMT.Support.listMean'
 bridges = [
   "EEMT.Support.listMean_real'",
   'EEMT.Support.listMean_real',
+  'EEMT.Support.listCount_real',
+  "EEMT.Support.listCount_real'",
 ]
 theorems = [
   'EEMT.Biomass.listMean_mem_Icc',

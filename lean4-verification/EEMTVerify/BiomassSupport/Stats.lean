@@ -481,12 +481,13 @@ month is dry. -/
 
 /-! ## Legacy form of `support.examples_pseudo_hargreaves_pet` (docs/examples/index.md:400-424) -/
 
-/-- Bridge for the legacy `np.maximum(0, x)`. -/
-@[eemt_bridge] theorem examplesMax0_real (x : ℝ) :
+/-- Unfolding of the legacy `np.maximum(0, x)` (helper: the row support.examples_pseudo_hargreaves_pet
+has no ported kernel, so this is not a counted bridge). -/
+@[eemt_helper] theorem examplesMax0_real (x : ℝ) :
     Legacy.Support.max0 x = if (0.0 : ℝ) < x then x else 0.0 := rfl
 
-/-- Bridge for the legacy Lieth line (docs/examples/index.md:413-415). -/
-@[eemt_bridge] theorem examplesNpp_real (T : ℝ) :
+/-- Unfolding of the legacy Lieth line (docs/examples/index.md:413-415); helper, as above. -/
+@[eemt_helper] theorem examplesNpp_real (T : ℝ) :
     Legacy.Support.examplesNpp T =
       if (0.0 : ℝ) < T - 273.15 then
         3000.0 * (1.0 / (1.0 - Real.exp (1.315 - 0.119 * (T - 273.15)))) else 0.0 := rfl

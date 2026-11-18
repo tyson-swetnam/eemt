@@ -193,7 +193,7 @@ theorem logAllometry_eq_power {x : ℝ} (hx : 0 < x) (a b : ℝ) :
 
 /-- L: `α = log 0.109` lies in (−2.217, −2.216): the documented "α = 0.109 (intercept)" is the
 back-transformed scaling constant `exp α`, not the log-space intercept. -/
-theorem log_0_109_bounds : -2.217 < Real.log 0.109 ∧ Real.log 0.109 < -2.216 := by
+@[eemt_helper] theorem log_0_109_bounds_aux : -2.217 < Real.log 0.109 ∧ Real.log 0.109 < -2.216 := by
   constructor
   · rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have h := exp_2_217_gt
@@ -205,6 +205,15 @@ theorem log_0_109_bounds : -2.217 < Real.log 0.109 ∧ Real.log 0.109 < -2.216 :
     have e : Real.exp (-2.216) = (Real.exp 2.216)⁻¹ := Real.exp_neg _
     rw [e, lt_inv_comm₀ (by norm_num) (Real.exp_pos _)]
     linarith
+
+/-- L (through the kernel): with `α = log 0.109`, `logAllometry α β x = 0.109 · x^β` for `x > 0`,
+and `α` lies in (−2.217, −2.216): the documented "α = 0.109 (intercept)" is the back-transformed
+scaling constant `exp α`, not the log-space intercept. -/
+theorem log_0_109_bounds :
+    (∀ b x : ℝ, 0 < x → logAllometry (Real.log 0.109) b x = 0.109 * x ^ b) ∧
+      -2.217 < Real.log 0.109 ∧ Real.log 0.109 < -2.216 :=
+  ⟨fun b x hx => by rw [logAllometry_eq_power hx, Real.exp_log (by norm_num)],
+    log_0_109_bounds_aux⟩
 
 /-! ## `biomass.crown_diameter_from_height` -/
 
@@ -242,7 +251,7 @@ theorem jucker_with_modelled_crown {H : ℝ} (hH : 0 < H) (c : ℝ) :
 
 /-- E (numeric): for the legacy factor `c = 1.02` the height-only coefficient lies in
 (0.15408, 0.15409). -/
-theorem jucker_with_modelled_crown_coef :
+@[eemt_helper] theorem jucker_with_modelled_crown_coef_aux :
     0.15408 < 0.109 * 1.02 * (1.2 : ℝ) ^ (1.79 : ℝ) ∧
       0.109 * 1.02 * (1.2 : ℝ) ^ (1.79 : ℝ) < 0.15409 := by
   have e : (1.79 : ℝ) = ((179 : ℕ) : ℝ) / ((100 : ℕ) : ℝ) := by norm_num
@@ -256,6 +265,18 @@ theorem jucker_with_modelled_crown_coef :
       (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     rw [lt_div_iff₀ (by norm_num)] at this
     linarith
+
+/-- E (numeric, through the kernels): with the modelled crown `crownDiameterFromHeight`, the legacy
+biomass (`c = 1.02`) is `k · H^2.864` with `k = 0.109 · 1.02 · 1.2^1.79` in (0.15408, 0.15409). -/
+theorem jucker_with_modelled_crown_coef :
+    (∀ H : ℝ, 0 < H → Legacy.Biomass.juckerAgb H (crownDiameterFromHeight H) =
+        (0.109 * 1.02 * (1.2 : ℝ) ^ (1.79 : ℝ)) * H ^ (2.864 : ℝ)) ∧
+      0.15408 < 0.109 * 1.02 * (1.2 : ℝ) ^ (1.79 : ℝ) ∧
+        0.109 * 1.02 * (1.2 : ℝ) ^ (1.79 : ℝ) < 0.15409 :=
+  ⟨fun H hH => by
+    show 0.109 * (H * crownDiameterFromHeight H) ^ (1.79 : ℝ) * 1.02 = _
+    exact jucker_with_modelled_crown hH 1.02,
+    jucker_with_modelled_crown_coef_aux⟩
 
 /-- L: `H = 32 m` gives `CD = 9.6 m` (`32^0.6 = 8`). -/
 theorem crownDiameter_32 : crownDiameterFromHeight (32 : ℝ) = 9.6 := by
