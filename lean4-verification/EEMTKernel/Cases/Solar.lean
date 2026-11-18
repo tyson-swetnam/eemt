@@ -4,6 +4,7 @@ import EEMTKernel.FloatInst
 import EEMTKernel.Solar.Geometry
 import EEMTKernel.Solar.Legacy
 import EEMTKernel.RefVec
+import EEMTKernel.Cases.GrassFixture
 /-!
 # Reference-vector cases for the `solar` family
 
@@ -173,7 +174,7 @@ def altitudeSpec : Spec where
   outputs := #["altitude_rad"]
   exact := false
   eval := fun xs => #[solarAltitude xs[0]! xs[1]! xs[2]!]
-  cases := positionCases
+  cases := positionCases ++ GrassFixture.noonAltitudeCases
 
 def sunVectorSpec : Spec where
   id := "solar.sun_vector_horizontal"

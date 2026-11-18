@@ -11,6 +11,7 @@ import EEMTKernel.RadiationDaily
 import EEMTKernel.RadiationLegacy
 import EEMTKernel.RefVec
 import EEMTKernel.Cases.NppEemt
+import EEMTKernel.Cases.GrassFixture
 import EEMTKernel.Cases.Solar
 import EEMTKernel.Cases.Radiation
 import EEMTKernel.Cases.RadiationLegacy

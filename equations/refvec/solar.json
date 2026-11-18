@@ -76,7 +76,31 @@
      {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
       "hour_angle_rad": {"repr": "-3.141593", "bits": "0xc00921fb54442d18"},
       "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
-     "class": "boundary"}]},
+     "class": "boundary"},
+    {"out":
+     {"altitude_rad": {"repr": "1.007621", "bits": "0x3ff01f36d2b220c8"}},
+     "name": "grass_noon_d80",
+     "in":
+     {"lat_rad": {"repr": "0.567411", "bits": "0x3fe2283acc5807b5"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "class": "regression"},
+    {"out":
+     {"altitude_rad": {"repr": "1.412500", "bits": "0x3ff699999a5d35aa"}},
+     "name": "grass_noon_d172",
+     "in":
+     {"lat_rad": {"repr": "0.567411", "bits": "0x3fe2283acc5807b5"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "regression"},
+    {"out":
+     {"altitude_rad": {"repr": "0.594307", "bits": "0x3fe304902d0036f5"}},
+     "name": "grass_noon_d355",
+     "in":
+     {"lat_rad": {"repr": "0.567411", "bits": "0x3fe2283acc5807b5"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "regression"}]},
   {"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
    "outputs": ["azimuth_rad"],
    "lean_decl": "EEMT.Solar.azimuthFromVector",

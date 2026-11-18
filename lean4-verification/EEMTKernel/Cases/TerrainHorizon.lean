@@ -274,6 +274,13 @@ def horizonTanSpec : Spec where
     { name := "wall_north_10m", cls := "interior", inputs := #[1000.0, 10.0, 1010.0, 20.0, 1010.0, 30.0, 1005.0] },
     { name := "ridge_far_5km", cls := "interior", inputs := #[1500.0, 1000.0, 1450.0, 3000.0, 1600.0, 5000.0, 1900.0] },
     { name := "curvature_matters_50km", cls := "regression", inputs := #[0.0, 10000.0, 5.0, 30000.0, 60.0, 50000.0, 200.0] },
+    -- tests/fixtures/grass wall probe: plain 1000 m, wall top 1150 m; the nearest wall cell
+    -- spans 65 m to 75 m from the probe (Cases/GrassFixture.lean), so tan H lies between these.
+    { name := "grass_wall_band_far", cls := "regression", inputs := #[1000.0, 75.0, 1150.0, 85.0, 1150.0, 95.0, 1150.0] },
+    { name := "grass_wall_band_near", cls := "regression", inputs := #[1000.0, 65.0, 1150.0, 75.0, 1150.0, 85.0, 1150.0] },
+    -- the same wall seen from the centre row (wall cells from 965 m): the nearest obstacle of
+    -- every other probe, in any direction r.sun marches at noon
+    { name := "grass_wall_from_centre", cls := "regression", inputs := #[1000.0, 965.0, 1150.0, 975.0, 1150.0, 985.0, 1150.0] },
     { name := "sample_at_pixel_level", cls := "guard", inputs := #[100.0, 10.0, 100.0, 20.0, 99.0, 30.0, 98.0] },
     { name := "one_sample_above", cls := "guard", inputs := #[100.0, 10.0, 99.0, 20.0, 100.5, 30.0, 98.0] },
     { name := "steep_cliff", cls := "interior", inputs := #[500.0, 1.0, 600.0, 2.0, 700.0, 3.0, 800.0] },

@@ -4,6 +4,7 @@ import EEMTKernel.FloatInst
 import EEMTKernel.Radiation
 import EEMTKernel.RadiationDaily
 import EEMTKernel.RefVec
+import EEMTKernel.Cases.GrassFixture
 /-!
 # Reference-vector cases for the `radiation` family
 
@@ -438,7 +439,7 @@ def cosIncidenceSpec : Spec where
   outputs := #["s0"]
   exact := false
   eval := fun xs => #[cosIncidence xs[0]! xs[1]! xs[2]! xs[3]! xs[4]!]
-  cases := incidenceCases
+  cases := incidenceCases ++ GrassFixture.cosIncidenceCases
 
 def cosIncidenceJencoSpec : Spec where
   id := "radiation.cos_incidence_jenco"
@@ -468,7 +469,7 @@ def incidenceAngleSpec : Spec where
   exact := false
   eval := fun xs => #[incidenceAngleDeg xs[0]!]
   cases := #[c "tiny" "boundary" #[0.000001], c "sin_34deg" "interior" #[0.559939],
-    c "half" "anchor" #[0.5], c "one" "boundary" #[1.0]]
+    c "half" "anchor" #[0.5], c "one" "boundary" #[1.0]] ++ GrassFixture.incidenceAngleCases
 
 def flatSlopeSpec : Spec where
   id := "radiation.horizontal_branch_predicate"
