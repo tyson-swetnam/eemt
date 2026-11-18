@@ -42,3 +42,11 @@ import EEMTVerify.Climate.Temperature
 import EEMTVerify.Climate.Vapour
 import EEMTVerify.Climate.Humidity
 import EEMTVerify.Climate.Atmosphere
+import EEMTVerify.Pet.Bridges
+import EEMTVerify.Pet.Hamon
+import EEMTVerify.Pet.Aero
+import EEMTVerify.Pet.Radiation
+import EEMTVerify.Pet.Penman
+import EEMTVerify.Pet.Docs
+import EEMTVerify.Pet.Legacy
+import EEMTVerify.Pet.Units

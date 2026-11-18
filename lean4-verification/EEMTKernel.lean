@@ -25,3 +25,6 @@ import EEMTKernel.Climate
 import EEMTKernel.ClimateLegacy
 import EEMTKernel.Cases.Climate
 import EEMTKernel.Cases.ClimateLegacy
+import EEMTKernel.Pet
+import EEMTKernel.PetLegacy
+import EEMTKernel.Cases.Pet

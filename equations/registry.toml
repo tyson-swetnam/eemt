@@ -16090,18 +16090,44 @@ inventory = [
 ]
 legacy = []
 notes = 'Reference form for the equivalence theorem with pet.hamon_daily. With K_PEC = 1 and e_s in kPa the coefficient is 0.1651*216.7/12*10 = 29.8143. Not the form the paper used (VZJ2015Supp Eq. 8 is the quadratic form, pet.hamon_1961_haith_shoemaker).'
-lean = { existing = [], kernel = 'EEMT.Kernel.hamon1963', planned = [
-  { kind = 'W', statement = 'total on the stated domain (no division, composed with satVapourDensity for T > -273.3)' },
-  { kind = 'B', statement = '0 <= D, 0 <= rho_sat, 0 <= K imply 0 <= hamon1963 D rho_sat K' },
-  { kind = 'M', statement = 'linear, hence monotone, in each of D, rho_sat and K when the other two are non-negative' },
-  { kind = 'L', statement = 'hamon1963 0 rho K = 0; hamon1963 12 rho 1 = 0.1651 * rho' },
-  { kind = 'E', statement = 'see pet.hamon_daily: with K = 1 and e_mb = 10 e_kPa the two forms differ by a factor in (0.99952, 0.99989] for T >= 0' },
-] }
+property = [
+  { kind = 'W', statement = 'total on the stated domain (no division, composed with satVapourDensity for T > -273.3)', status = 'restated', lean = 'EEMT.hamon1963_eq_monomial', lean_also = ['EEMT.satVapourDensity_mul_denom'], reason = 'Proved as two identities over the reals: hamon1963 D r K = 0.1651/12 * D * r * K (no division by a variable) and, for T > -273.3, satVapourDensity e T * (T + 273.3) = 216.7 * e (a true division). Float finiteness is checked by refvec, not proved.' },
+  { kind = 'B', statement = '0 <= D, 0 <= rho_sat, 0 <= K imply 0 <= hamon1963 D rho_sat K', status = 'proved', lean = 'EEMT.hamon1963_nonneg' },
+  { kind = 'M', statement = 'linear, hence monotone, in each of D, rho_sat and K when the other two are non-negative', status = 'proved', lean = 'EEMT.hamon1963_mono', lean_also = ['EEMT.hamon1963_eq_monomial'] },
+  { kind = 'L', statement = 'hamon1963 0 rho K = 0; hamon1963 12 rho 1 = 0.1651 * rho', status = 'proved', lean = 'EEMT.hamon1963_zero_daylight', lean_also = ['EEMT.hamon1963_twelve'] },
+  { kind = 'E', statement = 'see pet.hamon_daily: with K = 1 and e_mb = 10 e_kPa the two forms differ by a factor in (0.99952, 0.99989] for T >= 0', status = 'proved', lean = 'EEMT.hamonDaily_eq_hamon1963', lean_also = ['EEMT.hamonDaily_hamon1963_factor_bounds'] },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'Lu2005'
 locator = "doi:10.1111/j.1752-1688.2005.tb03759.x Appendix A p.631: 'Hamon (1963) Method (PET = 0 when T < 0)  PET = 0.1651 x Ld x RHOSAT x KPEC', Ld in multiples of 12 h (sunrise to sunset), ESAT = 6.108 EXP(17.26939 T/(T+237.3)) mb, KPEC = 1.2 'in this study'"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Hamon'
+kernel = 'EEMT.hamon1963'
+bridges = [
+  "EEMT.hamon1963_real'",
+  'EEMT.hamon1963_real',
+]
+theorems = [
+  'EEMT.hamon1963_eq_monomial',
+  'EEMT.satVapourDensity_mul_denom',
+  'EEMT.hamon1963_nonneg',
+  'EEMT.hamon1963_mono',
+  'EEMT.hamon1963_zero_daylight',
+  'EEMT.hamon1963_twelve',
+  'EEMT.hamonDaily_eq_hamon1963',
+  'EEMT.hamonDaily_hamon1963_factor_bounds',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['D_h', 'rho_sat_g_m3', 'K_PEC']
+outputs = ['pet_mm_day']
+domain = { D_h = [0.0, 24.0], rho_sat_g_m3 = [0.0, 150.0], K_PEC = [0.0, 2.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16167,21 +16193,61 @@ legacy = [
   'pinaleno/scripts/eemt_pinaleno_year.py:203-204',
 ]
 notes = "All five copies are the same expression. D is fed from r.sun insol_time (beam on the tilted, shaded cell; GRASS850 raster/r.sun/main.c:1411-1414), not the astronomical day length the supplement prescribes ('H is daylight hours for a given month and latitude', VZJ2015Supp p.2); see SDR-NEW-pet-3. e_s is fed from pet.mean_sat_vapour_pressure with per-term frozen guards; see SDR-NEW-pet-4. The branch at e_s = 0 jumps: the limit from T_mean -> 0+ is 29.8*D*0.6108/273.2 = 0.0666*D mm/day, not 0. Ratio to the published quadratic form is 29.8/(2.1 D): equal at D = 14.19 h, linear form 18 % higher at 12 h."
-lean = { existing = [], kernel = 'EEMT.Kernel.hamonDaily', planned = [
-  { kind = 'W', statement = 'for T > -273.2 the denominator is positive; on the active branch (T > 0) no totalised operation is hit' },
-  { kind = 'B', statement = '0 <= D, 0 <= e_s, T > -273.2 imply 0 <= hamonDaily D e_s T; and for T >= 0, D <= 24: hamonDaily D e_s T <= 29.8*24*e_s/273.2' },
-  { kind = 'M', statement = 'strictly increasing in D (e_s > 0) and in e_s (D > 0); for fixed e_s > 0 and D > 0 strictly decreasing in T; composed with Tetens e_s = 0.6108 exp(17.27 T/(T+237.3)) it is strictly increasing in T on [0, 60]' },
-  { kind = 'L', statement = 'hamonDaily 0 e_s T = 0 and hamonDaily D 0 T = 0' },
-  { kind = 'U', statement = 'Qty bridge: (hamonDaily D e T) [mm day-1] equals the quantity-level product coefficient[mm day-1 K kPa-1 h-1] * D[h] * e[kPa] / T[K, offset 273.2]' },
-  { kind = 'E', statement = 'for T >= 0 and e_mb = 10 * e_kPa: hamonDaily D e_kPa T = c(T) * hamon1963 D (satVapourDensity e_mb T) 1 with c(T) = (29.8*12/(0.1651*216.7*10)) * (T+273.3)/(T+273.2), and 0.99952 < c(T) <= 0.999886' },
-  { kind = 'X', statement = 'Legacy.Reemt.petTrad, Legacy.Smoke.petTrad, Legacy.Seaz.petTrad and Legacy.Pinaleno.petTrad are the same function of (hours_sun, e_s, tmean) as the guarded kernel (rfl)' },
-  { kind = 'X', statement = 'branch jump witness: the guarded form is not continuous at T_mean = 0 when D > 0 (right limit 29.8*D*0.6108/273.2 > 0, value 0). No continuity theorem is planned' },
-] }
+property = [
+  { kind = 'W', statement = 'for T > -273.2 the denominator is positive; on the active branch (T > 0) no totalised operation is hit', status = 'restated', lean = 'EEMT.hamonDaily_mul_denom', reason = 'Proved as the identity hamonDaily D e T * (T + 273.2) = 29.8 D e for e_s > 0 and T > -273.2 (a true division on the active branch); the inactive branch is the constant 0. Float finiteness is checked by refvec.' },
+  { kind = 'B', statement = '0 <= D, 0 <= e_s, T > -273.2 imply 0 <= hamonDaily D e_s T; and for T >= 0, D <= 24: hamonDaily D e_s T <= 29.8*24*e_s/273.2', status = 'proved', lean = 'EEMT.hamonDaily_nonneg', lean_also = ['EEMT.hamonDaily_le'] },
+  { kind = 'M', statement = 'strictly increasing in D (e_s > 0) and in e_s (D > 0); for fixed e_s > 0 and D > 0 strictly decreasing in T; composed with Tetens e_s = 0.6108 exp(17.27 T/(T+237.3)) it is strictly increasing in T on [0, 60]', status = 'proved', lean = 'EEMT.hamonDaily_strictMono_D', lean_also = ['EEMT.hamonDaily_strictMonoOn_es', 'EEMT.hamonDaily_strictAntiOn_T', 'EEMT.hamonDaily_svp_strictMonoOn'] },
+  { kind = 'L', statement = 'hamonDaily 0 e_s T = 0 and hamonDaily D 0 T = 0', status = 'proved', lean = 'EEMT.hamonDaily_zero_D', lean_also = ['EEMT.hamonDaily_zero_es'] },
+  { kind = 'U', statement = 'Qty bridge: (hamonDaily D e T) [mm day-1] equals the quantity-level product coefficient[mm day-1 K kPa-1 h-1] * D[h] * e[kPa] / T[K, offset 273.2]', status = 'restated', lean = 'EEMT.Pet.U.hamonDaily_units', reason = 'Proved on the active branch e_s > 0 only: for e_s <= 0 the guard returns 0 and the quantity-level product does not apply. T enters as the kelvin value T + 273.2 (the coded offset, not 273.15).' },
+  { kind = 'E', statement = 'for T >= 0 and e_mb = 10 * e_kPa: hamonDaily D e_kPa T = c(T) * hamon1963 D (satVapourDensity e_mb T) 1 with c(T) = (29.8*12/(0.1651*216.7*10)) * (T+273.3)/(T+273.2), and 0.99952 < c(T) <= 0.999886', status = 'proved', lean = 'EEMT.hamonDaily_eq_hamon1963', lean_also = ['EEMT.hamonDaily_hamon1963_factor_bounds'] },
+  { kind = 'X', statement = 'Legacy.Reemt.petTrad, Legacy.Smoke.petTrad, Legacy.Seaz.petTrad and Legacy.Pinaleno.petTrad are the same function of (hours_sun, e_s, tmean) as the guarded kernel (rfl)', status = 'not-applicable', reason = 'Definitional copy, not a property (B3b review): the Legacy.* transcriptions were typed as the body of hamonDaily, so EEMT.legacy_petTrad_eq_hamonDaily is rfl and is kept as a bridge (lean.bridges, @[eemt_bridge]). The linkage to the real code is the characterisation test tests/refvec/test_legacy_pet.py: the reemt.sh PET_Trad line (GRASS 8.3.2, eemt:legacy-e7637f45c202) and the PET_Trad statements of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband return the Legacy.Reemt.petTrad vector bits at all 5 cases.' },
+  { kind = 'X', statement = 'branch jump witness: the guarded form is not continuous at T_mean = 0 when D > 0 (right limit 29.8*D*0.6108/273.2 > 0, value 0). No continuity theorem is planned', status = 'proved', lean = 'EEMT.legacy_hamon_chain_jump' },
+  { kind = 'X', statement = 'SDR-044 A divergence: the legacy per-term guards of reemt.sh:150-152 (es_t = 0 for t <= 0, e_s = 0 for tmean <= 0) equal the FAO-56 mean (e°(T_max) + e°(T_min))/2 when both temperatures are above 0 degC and are strictly smaller whenever T_min <= 0 degC.', status = 'proved', lean = 'EEMT.legacy_esGuarded_vs_svpMean' },
+  { kind = 'X', statement = 'SDR-068 A against the legacy guard: for D > 0 the legacy chain (reemt.sh:149-153) is 0 exactly when the mean temperature (T_max + T_min)/2 is at or below 0 degC, the set on which SDR-068 A sets PET to 0.', status = 'proved', lean = 'EEMT.legacy_hamon_chain_zero_iff' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'Saecanet556'
 locator = "page cited at eemt/eemt/reemt.sh:146; formula image latex/556.gif: 'E_p = 29.8 N es(t)/(t + 273.2)', 'es(t) = 0.6108 exp(17.27 t/(237.3 + t))', 'N = 2 acos(-tan phi tan delta) 12/pi'; graph axis labelled 'Ep(cm/month(30days))'"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Hamon'
+kernel = 'EEMT.hamonDaily'
+bridges = [
+  "EEMT.hamonDaily_real'",
+  'EEMT.hamonDaily_real',
+  'EEMT.legacy_petTrad_eq_hamonDaily',
+]
+theorems = [
+  'EEMT.hamonDaily_mul_denom',
+  'EEMT.hamonDaily_nonneg',
+  'EEMT.hamonDaily_le',
+  'EEMT.hamonDaily_strictMono_D',
+  'EEMT.hamonDaily_strictMonoOn_es',
+  'EEMT.hamonDaily_strictAntiOn_T',
+  'EEMT.hamonDaily_svp_strictMonoOn',
+  'EEMT.hamonDaily_zero_D',
+  'EEMT.hamonDaily_zero_es',
+  'EEMT.hamonDaily_eq_hamon1963',
+  'EEMT.hamonDaily_hamon1963_factor_bounds',
+  'EEMT.legacy_hamon_chain_jump',
+  'EEMT.legacy_esGuarded_vs_svpMean',
+  'EEMT.legacy_hamon_chain_zero_iff',
+]
+unit_bridges = [
+  'EEMT.Pet.U.hamonDaily_units',
+]
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Reemt.petTradChain', inputs = ['hours_sun_h', 'T_min_degC', 'T_max_degC'], outputs = ['pet_mm_day'], domain = { hours_sun_h = [0.0, 24.0], T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'reemt.sh:149-153 chain (per-term guards, linear kernel); exp in the Tetens terms, hence the libm tolerance.', code_mapping = "grass: reemt.sh lines tmin_loc, tmax_loc, tmean_loc, es_tmin_loc, es_tmax_loc, e_s, PET_Trad with tmin = T_min_degC, tmax = T_max_degC, hours_sun = hours_sun_h, dem_10m = dem_1km = 0. python: the statements tmin_loc, tmax_loc, tmean_loc, es_tmin, es_tmax, e_s, PET_Trad of each of the three functions with dem = dem_1km = 0." },
+]
+[equation.lean.refvec]
+inputs = ['D_h', 'e_s_kPa', 'T_degC']
+outputs = ['pet_mm_day']
+domain = { D_h = [0.0, 24.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
 python = { symbol = 'eemt_core.equations:hamon_daily', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16260,19 +16326,48 @@ legacy = [
   'pinaleno/scripts/eemt_pinaleno_year.py:222-223',
 ]
 notes = "Legacy multiplies the daily kernel by 10 in every copy (comment at reemt.sh:197: 'PET_Trad in cm/month converted to mm'). Wiring evidence (not computations of the scaling): eemt/eemt/run-workflow:132 passes the monthly MEAN of daily insolation hours (hours_sun_<month>_average.tif) to reemt.sh, scripts/eemt_smoke_test.py:1131-1132 loads the monthly SUM (hours_sun_<month>_sum.tif), and the daily paths feed one day's hours; the same x10 therefore means 10/n_days, 10 and 10 times the correct amount respectively. The Lean docstring lean4-verification/EEMTVerify/EEMT/EPpt.lean:118 quotes the legacy line with PET_Trad*10."
-lean = { existing = [], kernel = 'EEMT.Kernel.hamonPeriod', planned = [
-  { kind = 'U', statement = 'Qty bridge: (mm day-1) * day = mm' },
-  { kind = 'L', statement = 'hamonPeriod 1 x = x' },
-  { kind = 'E', statement = 'linear kernel: for fixed e_s and T, hamonDaily (sum of D_i) e_s T = sum of hamonDaily D_i e_s T, so n * hamonDaily (mean D) = sum of hamonDaily D_i' },
-  { kind = 'B', statement = 'quadratic kernel (Cauchy-Schwarz): for fixed e_s >= 0 and T > -273.2, n * hamonHaithShoemaker (mean H) e_s T <= sum of hamonHaithShoemaker H_i e_s T (the monthly-input approximation never exceeds the daily sum)' },
-  { kind = 'X', statement = 'Legacy.Reemt: 10 * x < n * x for x > 0 and n in {28, 29, 30, 31} (legacy/canonical = 10/n)' },
-  { kind = 'X', statement = 'Legacy.SmokeMonthly (D summed over the month, then x10) = 10 * hamonPeriod n (hamonDaily (mean D) e_s T)' },
-] }
+property = [
+  { kind = 'U', statement = 'Qty bridge: (mm day-1) * day = mm', status = 'proved', lean = 'EEMT.Pet.U.hamonPeriod_units' },
+  { kind = 'L', statement = 'hamonPeriod 1 x = x', status = 'proved', lean = 'EEMT.hamonPeriod_one' },
+  { kind = 'E', statement = 'linear kernel: for fixed e_s and T, hamonDaily (sum of D_i) e_s T = sum of hamonDaily D_i e_s T, so n * hamonDaily (mean D) = sum of hamonDaily D_i', status = 'proved', lean = 'EEMT.hamonDaily_period_eq_sum' },
+  { kind = 'B', statement = 'quadratic kernel (Cauchy-Schwarz): for fixed e_s >= 0 and T > -273.2, n * hamonHaithShoemaker (mean H) e_s T <= sum of hamonHaithShoemaker H_i e_s T (the monthly-input approximation never exceeds the daily sum)', status = 'proved', lean = 'EEMT.hamonHaithShoemaker_period_le_sum' },
+  { kind = 'X', statement = 'Legacy.Reemt: 10 * x < n * x for x > 0 and n in {28, 29, 30, 31} (legacy/canonical = 10/n)', status = 'proved', lean = 'EEMT.legacy_reemt_period_divergence' },
+  { kind = 'X', statement = 'Legacy.SmokeMonthly (D summed over the month, then x10) = 10 * hamonPeriod n (hamonDaily (mean D) e_s T)', status = 'proved', lean = 'EEMT.legacy_smoke_monthly_divergence' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'LOICZ'
 locator = "page cited at eemt/eemt/reemt.sh:147, Hamon section: 'Daily values of E are then summed over the period of interest to obtain the monthly or annual estimate'"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Hamon'
+kernel = 'EEMT.hamonPeriod'
+bridges = [
+  "EEMT.hamonPeriod_real'",
+  'EEMT.hamonPeriod_real',
+]
+theorems = [
+  'EEMT.hamonPeriod_one',
+  'EEMT.hamonDaily_period_eq_sum',
+  'EEMT.hamonHaithShoemaker_period_le_sum',
+  'EEMT.legacy_reemt_period_divergence',
+  'EEMT.legacy_smoke_monthly_divergence',
+]
+unit_bridges = [
+  'EEMT.Pet.U.hamonPeriod_units',
+]
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Reemt.petPeriod', inputs = ['pet_mm_day'], outputs = ['pet_mm_period'], domain = { pet_mm_day = [0.0, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'reemt.sh:197 PET_Trad*10 (one product).', code_mapping = "grass: reemt.sh line 'E_ppt_trad = ...' with PET_Trad = pet_mm_day, prcp = 2048, tmean_loc = 1; pet_mm_period = prcp - E_ppt_trad / 4185.5." },
+  { kernel = 'EEMT.Legacy.Smoke.petTradMonthly', inputs = ['hours_sun_sum_h', 'e_s_kPa', 'T_degC'], outputs = ['pet_mm_period'], domain = { hours_sun_sum_h = [0.0, 744.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'scripts/eemt_smoke_test.py:641-642 with the monthly sum of daily hours (:1131-1132); rational-only.', code_mapping = "python: compute_eemt_month statements PET_Trad and E_ppt_trad with hours_sun = hours_sun_sum_h, e_s = e_s_kPa, tmean_loc = T_degC, prcp = 2048; pet_mm_period = prcp - E_ppt_trad / (C_WATER * tmean_loc) (T_degC > 0 in every case)." },
+]
+[equation.lean.refvec]
+inputs = ['n_days', 'pet_mm_day']
+outputs = ['pet_mm_period']
+domain = { n_days = [1.0, 366.0], pet_mm_day = [0.0, 30.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
 python = { symbol = 'eemt_core.equations:hamon_period', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16326,20 +16421,56 @@ inventory = [
   'math-docs:pet.hamon',
 ]
 legacy = []
-notes = "Recommended canonical Hamon kernel (SDR-007 option B, pending owner approval). The supplement labels the result '(m s-1)'; that label cannot fit (the main text labels W, AET and F with the same '(m s-1)', VZJ2015 p.7), and the 2.1 coefficient is the mm day-1 coefficient of Haith and Shoemaker as printed by LOICZ, so the row uses mm day-1 (SDR-NEW-pet-9). The supplement prints the exponent of e_s as 12.27; the row's e_s is the FAO-56 Tetens function with 17.27 (SDR-NEW-pet-7). The docs' formula 0.55*(D/12)*(es/(T+273.15))*25.4 is a damaged copy of the 1961 form (square and vapour-density factor lost): 0.111 mm/day at T = 20 degC, D = 12 h against 2.412."
-lean = { existing = [], kernel = 'EEMT.Kernel.hamonHaithShoemaker', planned = [
-  { kind = 'W', statement = 'for T > -273.2 the denominator is positive' },
-  { kind = 'B', statement = '0 <= e_s and T > -273.2 imply 0 <= hamonHaithShoemaker H e_s T' },
-  { kind = 'M', statement = 'strictly increasing in H on H >= 0 when e_s > 0 and T > -273.2' },
-  { kind = 'U', statement = 'Qty bridge: (hamonHaithShoemaker H e T) [mm day-1] equals coefficient[mm day-1 K kPa-1 h-2] * H[h]^2 * e[kPa] / T[K, offset 273.2]' },
-  { kind = 'X', statement = 'for H > 0, e_s > 0, T > -273.2: hamonHaithShoemaker H e_s T <= hamonDaily H e_s T iff H <= 29.8/2.1 (= 14.19 h); the ratio is exactly 2.1*H/29.8' },
-] }
+notes = "Canonical Hamon kernel (SDR-007 option B, approved by the owner 2026-11-15). The supplement labels the result '(m s-1)'; that label cannot fit (the main text labels W, AET and F with the same '(m s-1)', VZJ2015 p.7), and the 2.1 coefficient is the mm day-1 coefficient of Haith and Shoemaker as printed by LOICZ, so the row uses mm day-1 (SDR-042, approved). The supplement prints the exponent of e_s as 12.27; the row's e_s is the FAO-56 Tetens function with 17.27 (SDR-047, approved: the 12.27 is treated as a typo in the supplement). The docs' formula 0.55*(D/12)*(es/(T+273.15))*25.4 is a damaged copy of the 1961 form (square and vapour-density factor lost): 0.111 mm/day at T = 20 degC, D = 12 h against 2.412."
+property = [
+  { kind = 'W', statement = 'for T > -273.2 the denominator is positive', status = 'restated', lean = 'EEMT.hamonHaithShoemaker_mul_denom', reason = 'Proved as the identity hamonHaithShoemaker H e T * (T + 273.2) = 2.1 H^2 e for T > -273.2 (a true division). Float finiteness is checked by refvec.' },
+  { kind = 'B', statement = '0 <= e_s and T > -273.2 imply 0 <= hamonHaithShoemaker H e_s T', status = 'proved', lean = 'EEMT.hamonHaithShoemaker_nonneg' },
+  { kind = 'M', statement = 'strictly increasing in H on H >= 0 when e_s > 0 and T > -273.2', status = 'proved', lean = 'EEMT.hamonHaithShoemaker_strictMonoOn_H' },
+  { kind = 'U', statement = 'Qty bridge: (hamonHaithShoemaker H e T) [mm day-1] equals coefficient[mm day-1 K kPa-1 h-2] * H[h]^2 * e[kPa] / T[K, offset 273.2]', status = 'proved', lean = 'EEMT.Pet.U.hamonHaithShoemaker_units' },
+  { kind = 'X', statement = 'for H > 0, e_s > 0, T > -273.2: hamonHaithShoemaker H e_s T <= hamonDaily H e_s T iff H <= 29.8/2.1 (= 14.19 h); the ratio is exactly 2.1*H/29.8', status = 'proved', lean = 'EEMT.hamonHaithShoemaker_vs_hamonDaily' },
+  { kind = 'L', statement = 'SDR-068 A (freezing rule): petHamon H e T = 0 for T <= 0 degC and = hamonHaithShoemaker H e T for T > 0 degC.', status = 'proved', lean = 'EEMT.petHamon_of_nonpos', lean_also = ['EEMT.petHamon_of_pos'] },
+  { kind = 'B', statement = 'SDR-068 A: with the freezing rule, petHamon H e T >= 0 for every real T and H when e_s >= 0.', status = 'proved', lean = 'EEMT.petHamon_nonneg' },
+  { kind = 'M', statement = 'Monotone in e_s for T > -273.2; with SDR-068 A petHamon is monotone in e_s at every T; composed with Tetens e_s = 0.6108 exp(17.27 T/(T + 237.3)) (SDR-047 A) the kernel is strictly increasing in T on [0, 60] degC for H > 0.', status = 'proved', lean = 'EEMT.hamonHaithShoemaker_mono_es', lean_also = ['EEMT.petHamon_mono_es', 'EEMT.hamonHaithShoemaker_svp_strictMonoOn'] },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'VZJ2015Supp'
 locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.8: 'PET_H = 2.1 H^2 e_s/(T_i + 273.2), (m s-1)', 'H is daylight hours for a given month and latitude, T_i is the mean locally modified temperature, and e_s [kPa] is saturated vapor pressure calculated as the mean of the local minimum and maximum saturated vapor pressure (Allen et al., 1998)'"
 verification = 'primary-read'
 note = "Owner decision 2026-11-15 (SDR-047, approved: 'go with 17.27 for saturation vapor pressure'): the canonical kernel is e_s = 0.6108 exp(17.27 T/(T + 237.3)) kPa (Allen et al. 1998, FAO-56 Eq. 11). Rasmussen et al. 2015, VZJ doi:10.2136/vzj2014.07.0102, Supplemental Material, p.2 prints 12.27; this is treated as a typo in the supplement."
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Hamon'
+kernel = 'EEMT.hamonHaithShoemaker'
+bridges = [
+  "EEMT.hamonHaithShoemaker_real'",
+  'EEMT.hamonHaithShoemaker_real',
+]
+theorems = [
+  'EEMT.hamonHaithShoemaker_mul_denom',
+  'EEMT.hamonHaithShoemaker_nonneg',
+  'EEMT.hamonHaithShoemaker_strictMonoOn_H',
+  'EEMT.hamonHaithShoemaker_vs_hamonDaily',
+  'EEMT.petHamon_of_nonpos',
+  'EEMT.petHamon_of_pos',
+  'EEMT.petHamon_nonneg',
+  'EEMT.hamonHaithShoemaker_mono_es',
+  'EEMT.petHamon_mono_es',
+  'EEMT.hamonHaithShoemaker_svp_strictMonoOn',
+]
+unit_bridges = [
+  'EEMT.Pet.U.hamonHaithShoemaker_units',
+]
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Reemt.petTrad', inputs = ['H_h', 'e_s_kPa', 'T_degC'], outputs = ['pet_mm_day'], domain = { H_h = [0.0, 24.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'reemt.sh:153 linear kernel with hours_sun = H (SDR-007); rational-only.', code_mapping = "grass: reemt.sh line 'PET_Trad = ...' with hours_sun = H_h, e_s = e_s_kPa, tmean_loc = T_degC. python: the PET_Trad statement of each of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband with the same names." },
+]
+[equation.lean.refvec]
+inputs = ['H_h', 'e_s_kPa', 'T_degC']
+outputs = ['pet_mm_day', 'pet_sdr068_mm_day']
+domain = { H_h = [0.0, 24.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result. Second output: petHamon (SDR-068 A)."
 [equation.code]
 python = { symbol = 'eemt_core.equations:hamon_haith_shoemaker', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16410,19 +16541,51 @@ legacy = [
   'pinaleno/scripts/eemt_pinaleno_year.py:111',
 ]
 notes = "reemt.sh multiplies the logarithm by 2 instead of squaring it (18.69 s m-1; confirmed by GRASS execution by the checker); all Python copies square it (68.09 s m-1), as the supplement prints. z_m = 2 m and z_0 = 0.00137 m are now primary-read in the supplement. U_z = 5 m s-1 lies inside the range of the paper's three RAWS stations (Supp. Fig. S1); the paper used monthly elevation regressions, whose coefficients are not printed. Consistency check: rho c_p 86400/(4.72 ln^2(2/0.00137)) with rho = 1.2 is 0.4192 MJ m-2 d-1 kPa-1 against 6.43 gamma = 0.4330 (gamma at 101.3 kPa) or 0.4276 (gamma = 0.0665): the resistance form is the resistance version of the Penman/Shuttleworth wind function to 2-3 %."
-lean = { existing = [], kernel = 'EEMT.Kernel.aeroResistanceOpenWater', planned = [
-  { kind = 'W', statement = 'for z_m > 0, z_0 > 0 the log argument is positive; for U_z >= 0 the denominator is >= 1' },
-  { kind = 'B', statement = 'for z_m > z_0 > 0 and U_z >= 0: 0 < r_a <= 4.72 * (log (z_m/z_0))^2' },
-  { kind = 'M', statement = 'strictly decreasing in U_z on U_z >= 0 when z_m > z_0 > 0; strictly increasing in z_m on z_m > z_0' },
-  { kind = 'L', statement = 'r_a at U_z = 0 equals 4.72 * (log (z_m/z_0))^2' },
-  { kind = 'X', statement = 'Legacy.Reemt.ra = 4.72 * (log (z_m/z_0) * 2)/(1 + 0.536 U) and, for z_m > z_0 > 0, aeroResistanceOpenWater = (log (z_m/z_0) / 2) * Legacy.Reemt.ra (exact; the factor is 3.643 at the coded parameters)' },
-  { kind = 'X', statement = 'Legacy.Smoke.ra, Legacy.Seaz.ra and Legacy.Pinaleno.ra equal the kernel at (2, 0.00137, 5) (rfl)' },
-] }
+property = [
+  { kind = 'W', statement = 'for z_m > 0, z_0 > 0 the log argument is positive; for U_z >= 0 the denominator is >= 1, and aeroResistanceOpenWater z_m z_0 U_z * (1 + 0.536 U_z) = 4.72 * (log (z_m/z_0))^2 (a true division)', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_wd' },
+  { kind = 'B', statement = 'for z_m > z_0 > 0 and U_z >= 0: 0 < r_a <= 4.72 * (log (z_m/z_0))^2', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_bounds' },
+  { kind = 'M', statement = 'strictly decreasing in U_z on U_z >= 0 when z_m > z_0 > 0; strictly increasing in z_m on z_m > z_0', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_strictAntiOn_U', lean_also = ['EEMT.aeroResistanceOpenWater_strictMonoOn_zm'] },
+  { kind = 'L', statement = 'r_a at U_z = 0 equals 4.72 * (log (z_m/z_0))^2', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_calm' },
+  { kind = 'U', statement = 'Qty bridge: 4.72 [s m-1] (ln(z_m/z_0))^2 / (1 + 0.536 [s m-1] U_z [m s-1]) read in s m-1 is the kernel, with z_m, z_0 in any one length unit (the log takes their dimensionless ratio)', status = 'proved', lean = 'EEMT.Pet.U.aeroResistanceOpenWater_units' },
+  { kind = 'X', statement = 'Legacy.Reemt.ra = 4.72 * (log (z_m/z_0) * 2)/(1 + 0.536 U) and, for z_m > z_0 > 0, aeroResistanceOpenWater = (log (z_m/z_0) / 2) * Legacy.Reemt.ra (exact; the factor is 3.643 at the coded parameters)', status = 'proved', lean = 'EEMT.legacy_reemt_ra_divergence', lean_also = ['EEMT.aeroResistance_published_values'] },
+  { kind = 'X', statement = 'Legacy.Smoke.ra, Legacy.Seaz.ra and Legacy.Pinaleno.ra equal the kernel at (2, 0.00137, 5) (rfl)', status = 'not-applicable', reason = 'Definitional copy, not a property (B3b review): the Legacy.{Smoke,Seaz,Pinaleno}.ra transcriptions were typed as the kernel body at (2, 0.00137, 5), so EEMT.legacy_python_ra_eq is rfl and is kept as a bridge (lean.bridges, @[eemt_bridge]). The linkage to the real code is the characterisation test tests/refvec/test_legacy_pet.py: the ra statements of the three Python functions return the canonical EEMT.aeroResistanceOpenWater vector bits at (2, 0.00137, 5).' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'VZJ2015Supp'
 locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.3 Eq.3: 'r_a = 4.72[ln(z_m/z_0)]^2/(1 + 0.536 U_z), (s m-1)', 'z_m [m] is the height of meteorological measurements at 2 m, z_o [m] is the aerodynamic roughness of an open water surface set equal to 0.00137 m following Thom and Oliver (1977), and U_z [m s-1] is wind speed'; attributed to Shuttleworth (1993)"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Aero'
+kernel = 'EEMT.aeroResistanceOpenWater'
+bridges = [
+  "EEMT.aeroResistanceOpenWater_real'",
+  'EEMT.aeroResistanceOpenWater_real',
+  'EEMT.legacy_python_ra_eq',
+]
+theorems = [
+  'EEMT.aeroResistanceOpenWater_wd',
+  'EEMT.aeroResistanceOpenWater_bounds',
+  'EEMT.aeroResistanceOpenWater_strictAntiOn_U',
+  'EEMT.aeroResistanceOpenWater_strictMonoOn_zm',
+  'EEMT.aeroResistanceOpenWater_calm',
+  'EEMT.legacy_reemt_ra_divergence',
+  'EEMT.aeroResistance_published_values',
+]
+unit_bridges = [
+  'EEMT.Pet.U.aeroResistanceOpenWater_units',
+]
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Reemt.ra', inputs = ['z_m_m', 'z_0_m', 'U_z_m_s'], outputs = ['r_a_s_m'], domain = { z_m_m = [1.0, 20.0], z_0_m = [0.0001, 0.5], U_z_m_s = [0.0, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'reemt.sh:169, logarithm doubled (SDR-008b); one log.', code_mapping = "grass: reemt.sh line 'ra = ...', which hard-codes z_m = 2, z_0 = 0.00137, U = 5: only cases with exactly those inputs are run. python: the ra statements of the three functions (squared logarithm) are compared with the canonical EEMT.aeroResistanceOpenWater vector at (2, 0.00137, 5) instead." },
+]
+[equation.lean.refvec]
+inputs = ['z_m_m', 'z_0_m', 'U_z_m_s']
+outputs = ['r_a_s_m']
+domain = { z_m_m = [1.0, 20.0], z_0_m = [0.0001, 0.5], U_z_m_s = [0.0, 30.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Short elementary kernel with libm calls (log, exp or sqrt): rel 1e-12 (design tolerance table), abs 1e-9 in the output unit. Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.equations:aero_resistance_open_water', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16545,16 +16708,41 @@ legacy = [
   'scripts/seaz_eemt_streaming.py:380',
 ]
 notes = "Legacy is the special case alpha = 0. The paper's albedo is a MODIS MCD43A3 raster; no albedo input exists in the pipeline. The legacy S_topo is also wrong upstream (step=15 r.sun, SDR-017)."
-lean = { existing = [], kernel = 'EEMT.Kernel.netShortwave', planned = [
-  { kind = 'B', statement = '0 <= alpha <= 1 and 0 <= S imply 0 <= netShortwave S alpha <= S' },
-  { kind = 'M', statement = 'decreasing in alpha (S >= 0); increasing in S (alpha <= 1)' },
-  { kind = 'L', statement = 'netShortwave S 0 = S (the legacy proxy)' },
-] }
+property = [
+  { kind = 'B', statement = '0 <= alpha <= 1 and 0 <= S imply 0 <= netShortwave S alpha <= S', status = 'proved', lean = 'EEMT.netShortwave_bounds' },
+  { kind = 'M', statement = 'decreasing in alpha (S >= 0); increasing in S (alpha <= 1)', status = 'proved', lean = 'EEMT.netShortwave_antitone_albedo', lean_also = ['EEMT.netShortwave_monotone_S'] },
+  { kind = 'L', statement = 'netShortwave S 0 = S (the legacy proxy)', status = 'proved', lean = 'EEMT.netShortwave_zero_albedo' },
+  { kind = 'U', statement = 'Qty bridge: (1 - alpha) S on S : Qty(M T-2) read in any one unit of energy per area (MJ m-2 per period in the pipeline) is the kernel', status = 'proved', lean = 'EEMT.Pet.U.netShortwave_units' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'VZJ2015Supp'
 locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 (text under Eq.2): 'R_n = S_topo(1 - alpha) + L_n, where total shortwave radiation (S) [MJ m-2 month-1] was calculated from the DEM as described above, albedo, alpha, over the study area was extracted from the MODIS MCD43A3 data product'"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Radiation'
+kernel = 'EEMT.netShortwave'
+bridges = [
+  "EEMT.netShortwave_real'",
+  'EEMT.netShortwave_real',
+]
+theorems = [
+  'EEMT.netShortwave_bounds',
+  'EEMT.netShortwave_antitone_albedo',
+  'EEMT.netShortwave_monotone_S',
+  'EEMT.netShortwave_zero_albedo',
+]
+unit_bridges = [
+  'EEMT.Pet.U.netShortwave_units',
+]
+existing = []
+[equation.lean.refvec]
+inputs = ['S_MJ_m2', 'albedo']
+outputs = ['R_ns_MJ_m2']
+domain = { S_MJ_m2 = [0.0, 1000.0], albedo = [0.0, 1.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
 python = { symbol = 'eemt_core.equations:net_shortwave_radiation', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16585,7 +16773,7 @@ tier = 1
 claim = 'empirical'
 name = 'Net outgoing longwave radiation (FAO-56 Eq. 39)'
 latex = 'R_{nl} = \sigma \left[ \frac{T_{max,K}^{4} + T_{min,K}^{4}}{2} \right] \left( 0.34 - 0.14 \sqrt{e_a} \right) \left( 1.35 \frac{R_s}{R_{so}} - 0.35 \right)'
-domain = 'T in K = degC + 273.16; e_a in [0, 6] kPa; R_s/R_so in [0.25, 1] (limited to <= 1.0); sigma = 4.903e-9 MJ K-4 m-2 day-1; R_nl in MJ m-2 day-1. With a clear-sky r.sun input R_s = R_so, so the last factor is 1'
+domain = 'T in K = degC + 273.16; e_a in [0, 6] kPa; R_s/R_so >= 0.25, limited to <= 1.0 inside the kernel (FAO-56 ch. 3: the Rs/Rso term in Equation 39 must be limited so that Rs/Rso <= 1.0); sigma = 4.903e-9 MJ K-4 m-2 day-1; R_nl in MJ m-2 day-1 (a daily rate: a period total is R_nl times the days in the period). With a clear-sky r.sun input R_s = R_so, so the last factor is 1'
 decision = 'SDR-008h'
 sources_additional = [
   { key = 'VZJ2015Supp', locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2-3: 'net longwave radiation was calculated based on air temperature following Allen et al. (1998)' - the method is named, the formula and its humidity/cloud inputs are not printed", verification = 'primary-read' },
@@ -16593,18 +16781,44 @@ sources_additional = [
 ]
 inventory = []
 legacy = []
-notes = "Missing equation listed by the checker; added. Not computed by any pipeline. The supplement's L_n is the signed net longwave (L_n = -R_nl). At the scenario points with e_a from Fig. S1 humidity and R_s/R_so = 1: 6.76, 7.34, 8.42 MJ m-2 d-1 (pet.final.effects.py M3)."
-lean = { existing = [], kernel = 'EEMT.Kernel.netLongwaveFao', planned = [
-  { kind = 'W', statement = '0 <= e_a makes sqrt e_a well defined (no negative-argument sqrt)' },
-  { kind = 'B', statement = '0 <= e_a < (0.34/0.14)^2 and 0.35/1.35 < R_s/R_so <= 1 and T > 0 K imply R_nl > 0' },
-  { kind = 'M', statement = 'strictly decreasing in e_a on [0, (0.34/0.14)^2) and strictly increasing in R_s/R_so, for fixed positive temperatures' },
-  { kind = 'L', statement = 'R_s/R_so = 1 gives the factor 1.35 - 0.35 = 1' },
-] }
+notes = "Missing equation listed by the checker; added. Not computed by any pipeline. The kernel applies the FAO-56 limit min(R_s/R_so, 1) itself (fao.org x0490e07, read 2026-11-15: 'the Rs/Rso term in Equation 39 must be limited so that Rs/Rso <= 1.0'), so callers need not clamp; vectors ratio_1_25_limited and ratio_1_5_limited equal clear_sky_P1. Below R_s/R_so = 0.35/1.35 (= 0.2593) the cloud factor is negative and so is R_nl (vector overcast_0_25: factor -0.0125); with FAO-56's own R_s (Angstrom, a_s = 0.25) and R_so = (0.75 + 2e-5 z) R_a the ratio stays above that, so a negative R_nl only arises from inputs outside FAO-56's construction. The supplement's L_n is the signed net longwave (L_n = -R_nl). At the scenario points with e_a from Fig. S1 humidity and R_s/R_so = 1: 6.76, 7.34, 8.42 MJ m-2 d-1 (pet.final.effects.py M3)."
+property = [
+  { kind = 'W', statement = '0 <= e_a makes sqrt e_a well defined (no negative-argument sqrt)', status = 'restated', lean = 'EEMT.netLongwave_sqrt_wd', reason = "Real.sqrt is total on the reals (0 for negative arguments), so 'well defined' is proved on the kernel: for e_a >= 0, netLongwaveFao T_max T_min e_a r equals the FAO-56 Eq. 39 product with a number s >= 0, s * s = e_a, in the humidity factor (the true root). The Float NaN for e_a < 0 is kept out by the refvec domain." },
+  { kind = 'B', statement = '0 <= e_a < (0.34/0.14)^2 and 0.35/1.35 < R_s/R_so <= 1 and T > 0 K imply R_nl > 0', status = 'proved', lean = 'EEMT.netLongwaveFao_pos' },
+  { kind = 'M', statement = 'strictly decreasing in e_a on [0, (0.34/0.14)^2) and strictly increasing in R_s/R_so, for fixed positive temperatures', status = 'restated', lean = 'EEMT.netLongwaveFao_strictAntiOn_ea', lean_also = ['EEMT.netLongwaveFao_strictMono_ratio'], reason = 'The e_a clause needs a positive cloud factor, R_s/R_so > 0.35/1.35 (= 0.2593), which the row domain (R_s/R_so >= 0.25) does not guarantee: below 0.2593 R_nl is negative and increasing in e_a. The R_s/R_so clause holds only up to the FAO-56 limit 1, above which the kernel is constant. Proved: strictly decreasing in e_a on all of e_a >= 0 when R_s/R_so > 0.35/1.35; strictly increasing in R_s/R_so on R_s/R_so <= 1 and non-decreasing everywhere when e_a < (0.34/0.14)^2 (temperatures positive).' },
+  { kind = 'L', statement = 'R_s/R_so = 1 gives the factor 1.35 - 0.35 = 1, and so does every R_s/R_so >= 1 (the FAO-56 limit)', status = 'proved', lean = 'EEMT.netLongwaveFao_clear_sky' },
+  { kind = 'U', statement = 'Qty bridge: sigma [MJ m-2 day-1 K-4] (T_max^4 + T_min^4)/2 [K4] times the dimensionless humidity (e_a read in kPa) and cloud factors, read in MJ m-2 day-1, is the kernel; times n days it is n * R_nl in MJ m-2 (a period total)', status = 'proved', lean = 'EEMT.Pet.U.netLongwaveFao_units' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'FAO56'
 locator = "ch. 3, Eq. 39 (image x0490e18.gif, read 2026-11-15) and legend: 'sigma Stefan-Boltzmann constant [4.903 10-9 MJ K-4 m-2 day-1]', 'K = degC + 273.16', 'Rs/Rso relative shortwave radiation (limited to <= 1.0)'"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Radiation'
+kernel = 'EEMT.netLongwaveFao'
+bridges = [
+  "EEMT.netLongwaveFao_real'",
+  'EEMT.netLongwaveFao_real',
+]
+theorems = [
+  'EEMT.netLongwave_sqrt_wd',
+  'EEMT.netLongwaveFao_pos',
+  'EEMT.netLongwaveFao_strictAntiOn_ea',
+  'EEMT.netLongwaveFao_strictMono_ratio',
+  'EEMT.netLongwaveFao_clear_sky',
+]
+unit_bridges = [
+  'EEMT.Pet.U.netLongwaveFao_units',
+]
+existing = []
+[equation.lean.refvec]
+inputs = ['T_max_K', 'T_min_K', 'e_a_kPa', 'Rs_Rso']
+outputs = ['R_nl_MJ_m2_day']
+domain = { T_max_K = [233.15, 333.15], T_min_K = [233.15, 333.15], e_a_kPa = [0.0, 6.0], Rs_Rso = [0.25, 1.5] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Short elementary kernel with libm calls (log, exp or sqrt): rel 1e-12 (design tolerance table), abs 1e-9 in the output unit. Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.equations:net_longwave_fao56', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16670,17 +16884,46 @@ legacy = [
   'scripts/seaz_eemt_streaming.py:380',
 ]
 notes = 'Legacy uses the full r.sun global total as R_n (alpha = 0, L_n = 0, no clamp). The legacy total is itself wrong (step=15 r.sun, 0.21-0.84 of the correct monthly total; SDR-017). The clamp at zero is part of the published method.'
-lean = { existing = [], kernel = 'EEMT.Kernel.netRadiation', planned = [
-  { kind = 'B', statement = '0 <= netRadiation S alpha L for all inputs; and netRadiation S alpha L <= S when 0 <= alpha <= 1, L <= 0, 0 <= S' },
-  { kind = 'M', statement = 'monotone non-decreasing in S (alpha <= 1) and in L; non-increasing in alpha (S >= 0)' },
-  { kind = 'L', statement = 'netRadiation S 0 0 = S for S >= 0 (the legacy proxy)' },
-  { kind = 'X', statement = 'clamp witness: S = 1, alpha = 0.2, L = -2 gives 0, while the unclamped FAO-56 Eq. 40 value is -1.2' },
-] }
+property = [
+  { kind = 'B', statement = '0 <= netRadiation S alpha L for all inputs; and netRadiation S alpha L <= S when 0 <= alpha <= 1, L <= 0, 0 <= S', status = 'proved', lean = 'EEMT.netRadiation_nonneg', lean_also = ['EEMT.netRadiation_le'] },
+  { kind = 'M', statement = 'monotone non-decreasing in S (alpha <= 1) and in L; non-increasing in alpha (S >= 0)', status = 'proved', lean = 'EEMT.netRadiation_mono', lean_also = ['EEMT.netRadiation_antitone_albedo'] },
+  { kind = 'L', statement = 'netRadiation S 0 0 = S for S >= 0 (the legacy proxy)', status = 'proved', lean = 'EEMT.netRadiation_legacy_proxy' },
+  { kind = 'U', statement = 'Qty bridge: max(0, (1 - alpha) S + L_n) with S, L_n : Qty(M T-2) (totals per area of one period, MJ m-2 per period in the pipeline) read in the same unit is the kernel, for any unit of energy per area; a daily R_nl must first be multiplied by the days (pet.pet_topo_period)', status = 'proved', lean = 'EEMT.Pet.U.netRadiation_units' },
+  { kind = 'X', statement = 'clamp witness: S = 1, alpha = 0.2, L = -2 gives 0, while the unclamped FAO-56 Eq. 40 value is -1.2', status = 'proved', lean = 'EEMT.netRadiation_clamp_witness' },
+  { kind = 'X', statement = 'SDR-008h S divergence: the legacy R_n = S_topo (reemt.sh:180-181 and the Python copies) is strictly larger than the approved R_n whenever S > 0, alpha >= 0, L_n <= 0 and alpha > 0 or L_n < 0.', status = 'proved', lean = 'EEMT.netRadiation_lt_legacy_proxy' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'VZJ2015Supp'
 locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2-3: 'Net radiation was calculated as: R_n = S_topo(1 - alpha) + L_n'; 'ground heat flux was assumed negligible and set equal to zero. The R_n was set equal to zero for any portions of the landscape with negative values prior to calculating PET_pm, i.e., north-facing slopes where outgoing longwave radiation exceeded incoming shortwave in winter months'"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Radiation'
+kernel = 'EEMT.netRadiation'
+bridges = [
+  "EEMT.netRadiation_real'",
+  'EEMT.netRadiation_real',
+]
+theorems = [
+  'EEMT.netRadiation_nonneg',
+  'EEMT.netRadiation_le',
+  'EEMT.netRadiation_mono',
+  'EEMT.netRadiation_antitone_albedo',
+  'EEMT.netRadiation_legacy_proxy',
+  'EEMT.netRadiation_clamp_witness',
+  'EEMT.netRadiation_lt_legacy_proxy',
+]
+unit_bridges = [
+  'EEMT.Pet.U.netRadiation_units',
+]
+existing = []
+[equation.lean.refvec]
+inputs = ['S_MJ_m2', 'albedo', 'L_n_MJ_m2']
+outputs = ['R_n_MJ_m2']
+domain = { S_MJ_m2 = [0.0, 1000.0], albedo = [0.0, 1.0], L_n_MJ_m2 = [-500.0, 0.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
 python = { symbol = 'eemt_core.equations:net_radiation', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16726,15 +16969,35 @@ sources_additional = [
 inventory = []
 legacy = []
 notes = 'Missing equation listed by the checker; added. Every pipeline and the supplement set G = 0. Illustrative size: a spring month with neighbouring means 12 and 22 degC gives G = 0.70 MJ m-2 d-1, about 7 % of the P3 net radiation.'
-lean = { existing = [], kernel = 'EEMT.Kernel.soilHeatFluxMonthly', planned = [
-  { kind = 'M', statement = 'linear and increasing in the forward temperature difference; G = 0 when the difference is 0' },
-  { kind = 'E', statement = 'Eq. 44 is Eq. 43 with T_{i+1} - T_{i-1} replaced by 2 (T_i - T_{i-1}) (0.14 = 2 * 0.07, rational)' },
-] }
+property = [
+  { kind = 'M', statement = 'linear and increasing in the forward temperature difference; G = 0 when the difference is 0', status = 'proved', lean = 'EEMT.soilHeatFluxMonthly_linear' },
+  { kind = 'E', statement = 'Eq. 44 is Eq. 43 with T_{i+1} - T_{i-1} replaced by 2 (T_i - T_{i-1}) (0.14 = 2 * 0.07, rational)', status = 'proved', lean = 'EEMT.soilHeatFluxMonthlyBackward_eq' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'FAO56'
 locator = "ch. 3, Eq. 43 and Eq. 44 (text, read 2026-11-15): 'G month, i = 0.07 (T month, i+1 - T month, i-1)', 'or, if T month, i+1 is unknown: G month, i = 0.14 (T month, i - T month, i-1)'; Eq. 42 'G day ~ 0'"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Radiation'
+kernel = 'EEMT.soilHeatFluxMonthly'
+bridges = [
+  "EEMT.soilHeatFluxMonthly_real'",
+  'EEMT.soilHeatFluxMonthly_real',
+]
+theorems = [
+  'EEMT.soilHeatFluxMonthly_linear',
+  'EEMT.soilHeatFluxMonthlyBackward_eq',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['T_next_degC', 'T_i_degC', 'T_prev_degC']
+outputs = ['G_eq43_MJ_m2_day', 'G_eq44_MJ_m2_day']
+domain = { T_next_degC = [-60.0, 60.0], T_i_degC = [-60.0, 60.0], T_prev_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result. Second output: FAO-56 Eq. 44 (soilHeatFluxMonthlyBackward)."
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16793,17 +17056,42 @@ legacy = [
   'scripts/seaz_eemt_streaming.py:381-385',
 ]
 notes = 'Priestley-Taylor is alpha times this term (pet.priestley_taylor). G = 0 in the paper and in every pipeline.'
-lean = { existing = [], kernel = 'EEMT.Kernel.equilibriumEvaporation', planned = [
-  { kind = 'W', statement = 'lambda > 0 and Delta + gamma > 0 make the denominator positive' },
-  { kind = 'B', statement = 'Delta >= 0, gamma > 0, R_n - G >= 0 imply 0 <= E_eq <= (R_n - G) / lambda' },
-  { kind = 'M', statement = 'for R_n - G > 0, gamma > 0: strictly increasing in Delta and strictly decreasing in gamma; linear in R_n - G' },
-  { kind = 'U', statement = 'Qty bridge: (kPa K-1)(J m-2)/((J kg-1)(kPa K-1)) = kg m-2, and 1 kg m-2 of water = 1 mm' },
-] }
+property = [
+  { kind = 'W', statement = 'lambda > 0 and Delta + gamma > 0 make the denominator positive', status = 'restated', lean = 'EEMT.equilibriumEvaporation_mul_denom', reason = 'Proved as an identity over the reals (the kernel times its denominator is the numerator), i.e. the division is a true division; the statement about positivity of the denominator follows from the hypotheses. Float finiteness is not a theorem: lake exe refvec checks every emitted case for a finite output.' },
+  { kind = 'B', statement = 'Delta >= 0, gamma > 0, R_n - G >= 0 imply 0 <= E_eq <= (R_n - G) / lambda', status = 'proved', lean = 'EEMT.equilibriumEvaporation_bounds' },
+  { kind = 'M', statement = 'for R_n - G > 0, gamma > 0: strictly increasing in Delta and strictly decreasing in gamma; linear in R_n - G', status = 'proved', lean = 'EEMT.equilibriumEvaporation_strictMonoOn_Delta', lean_also = ['EEMT.equilibriumEvaporation_strictAntiOn_gamma', 'EEMT.equilibriumEvaporation_linear'] },
+  { kind = 'U', statement = 'Qty bridge: (kPa K-1)(J m-2)/((J kg-1)(kPa K-1)) = kg m-2, and 1 kg m-2 of water = 1 mm', status = 'proved', lean = 'EEMT.Pet.U.equilibriumEvaporation_units' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'FinchHall2001'
 locator = "Eq. 16 p.19 first term 'Delta Rn'/(Delta + gamma)' with Rn' in mm day-1, and the text 'The first term represents the lower limit of evaporation and is referred to as the equilibrium rate'"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Penman'
+kernel = 'EEMT.equilibriumEvaporation'
+bridges = [
+  "EEMT.equilibriumEvaporation_real'",
+  'EEMT.equilibriumEvaporation_real',
+]
+theorems = [
+  'EEMT.equilibriumEvaporation_mul_denom',
+  'EEMT.equilibriumEvaporation_bounds',
+  'EEMT.equilibriumEvaporation_strictMonoOn_Delta',
+  'EEMT.equilibriumEvaporation_strictAntiOn_gamma',
+  'EEMT.equilibriumEvaporation_linear',
+]
+unit_bridges = [
+  'EEMT.Pet.U.equilibriumEvaporation_units',
+]
+existing = []
+[equation.lean.refvec]
+inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'RnG_J_m2']
+outputs = ['E_eq_kg_m2']
+domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], RnG_J_m2 = [0.0, 2000000000.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
 python = { symbol = 'eemt_core.equations:equilibrium_evaporation', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16866,19 +17154,49 @@ legacy = [
   'scripts/seaz_eemt_streaming.py:384',
 ]
 notes = "Legacy adds rho_a*1013*(vp_s - vp_loc)/ra (a power per area times hPa per K) to m_vp*total_sun_joules (an energy per area per month or per day times kPa per K). The time factor tau is missing - as it is in the supplement's printed Eq. 2 - and the deficit is in hPa."
-lean = { existing = [], kernel = 'EEMT.Kernel.penmanAerodynamicTerm', planned = [
-  { kind = 'W', statement = 'r_a > 0, lambda > 0, Delta + gamma > 0 make the denominator positive' },
-  { kind = 'B', statement = 'rho_a >= 0, e_s - e_a >= 0, tau >= 0 imply E_a >= 0' },
-  { kind = 'M', statement = 'linear in tau, rho_a and (e_s - e_a); strictly decreasing in r_a when the numerator is positive' },
-  { kind = 'L', statement = 'E_a = 0 when e_s = e_a' },
-  { kind = 'U', statement = 'Qty bridge: (kg m-3)(J kg-1 K-1)(kPa)(s)/((s m-1)(J kg-1)(kPa K-1)) = kg m-2' },
-  { kind = 'X', statement = 'with the same rho_a, r_a, Delta, gamma and deficit: Legacy.aeroTerm = (10 / tau) * penmanAerodynamicTerm (hPa instead of kPa, no time factor)' },
-] }
+property = [
+  { kind = 'W', statement = 'r_a > 0, lambda > 0, Delta + gamma > 0 make the denominator positive', status = 'restated', lean = 'EEMT.penmanAerodynamicTerm_mul_denom', reason = 'Proved as an identity over the reals (the kernel times its denominator is the numerator), i.e. the division is a true division; the statement about positivity of the denominator follows from the hypotheses. Float finiteness is not a theorem: lake exe refvec checks every emitted case for a finite output.' },
+  { kind = 'B', statement = 'rho_a >= 0, e_s - e_a >= 0, tau >= 0 imply E_a >= 0', status = 'proved', lean = 'EEMT.penmanAerodynamicTerm_nonneg' },
+  { kind = 'M', statement = 'linear in tau, rho_a and (e_s - e_a); strictly decreasing in r_a when the numerator is positive', status = 'proved', lean = 'EEMT.penmanAerodynamicTerm_linear', lean_also = ['EEMT.penmanAerodynamicTerm_mono_vpd', 'EEMT.penmanAerodynamicTerm_strictAntiOn_ra'] },
+  { kind = 'L', statement = 'E_a = 0 when e_s = e_a', status = 'proved', lean = 'EEMT.penmanAerodynamicTerm_vpd_zero' },
+  { kind = 'U', statement = 'Qty bridge: (kg m-3)(J kg-1 K-1)(kPa)(s)/((s m-1)(J kg-1)(kPa K-1)) = kg m-2', status = 'proved', lean = 'EEMT.Pet.U.penmanAerodynamicTerm_units' },
+  { kind = 'X', statement = 'with the same rho_a, r_a, Delta, gamma and deficit: Legacy.aeroTerm = (10 / tau) * penmanAerodynamicTerm (hPa instead of kPa, no time factor)', status = 'proved', lean = 'EEMT.legacy_reemt_aero_divergence' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'WikiPenman'
 locator = 'E_mass = (m R_n + rho_a c_p (delta e) g_a)/(lambda_v (m + gamma)) with SI units giving kg m-2 s-1; second term, g_a = 1/r_a'
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Penman'
+kernel = 'EEMT.penmanAerodynamicTerm'
+bridges = [
+  "EEMT.penmanAerodynamicTerm_real'",
+  'EEMT.penmanAerodynamicTerm_real',
+]
+theorems = [
+  'EEMT.penmanAerodynamicTerm_mul_denom',
+  'EEMT.penmanAerodynamicTerm_nonneg',
+  'EEMT.penmanAerodynamicTerm_linear',
+  'EEMT.penmanAerodynamicTerm_mono_vpd',
+  'EEMT.penmanAerodynamicTerm_strictAntiOn_ra',
+  'EEMT.penmanAerodynamicTerm_vpd_zero',
+  'EEMT.legacy_reemt_aero_divergence',
+]
+unit_bridges = [
+  'EEMT.Pet.U.penmanAerodynamicTerm_units',
+]
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Reemt.petTopoLine', inputs = ['rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'Delta_kPa_K', 'gamma_kPa_K'], outputs = ['E_a_kg_m2'], domain = { rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08] }, tolerance = { rel = 1e-09, abs = 1e-12 }, note = 'Ventilation part of reemt.sh:181 (radiation 0) on the canonical inputs: deficit read in hPa (10 x the kPa input), no time factor, so tau_s is not used.', code_mapping = "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = 1, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = 0, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used." },
+]
+[equation.lean.refvec]
+inputs = ['rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'Delta_kPa_K', 'gamma_kPa_K']
+outputs = ['E_a_kg_m2']
+domain = { rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
 python = { symbol = 'eemt_core.equations:penman_aerodynamic_term', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -16966,19 +17284,64 @@ legacy = [
   'pinaleno/scripts/eemt_pinaleno_year.py:215',
 ]
 notes = "The legacy line follows the supplement's Eq. 2 term by term (same Delta fit, same r_a, c_p 1013, lambda 2.45e6, no tau) with the defects of SDR-008a-i added. Legacy Python copies evaluate to about 1e-4 to 8e-4 mm per month because g_psy is 1.5e6 times too large. reemt.sh as written (hypothetical: the script stops at g.mremove, line 98, on GRASS 8 per S1) stays small and positive (2.5e-4 to 2.6e-4 mm) up to T_min = 1.0 degC at the P1 inputs, turns negative between 1.2 and 1.3 degC (-159 mm at 2.0, -5.4e121 at 18); then the Budyko line is NULL (negative base, lib/calc/xpow.c:78-79). The Pinaleno script does not compute it and uses 1 mm/day."
-lean = { existing = [], kernel = 'EEMT.Kernel.penmanCombination', planned = [
-  { kind = 'E', statement = 'sum-of-terms form equals the single-fraction form (Delta (R_n - G) + rho c_p VPD tau / r_a)/(lambda (Delta + gamma)) when r_a, lambda, Delta + gamma are non-zero' },
-  { kind = 'B', statement = 'R_n - G >= 0, VPD >= 0, rho_a >= 0, tau >= 0, Delta >= 0, gamma > 0, r_a > 0 imply penmanCombination >= 0' },
-  { kind = 'L', statement = 'VPD = 0 gives equilibriumEvaporation; and penmanMonteith with r_s = 0 equals this form (per unit time)' },
-  { kind = 'M', statement = 'homogeneity in the period: scaling R_n - G and tau by k scales the result by k (a month of identical days is n times one day)' },
-  { kind = 'U', statement = 'Qty bridge (positive form): with R_n - G : Qty(M T-2) and tau : Qty(T), both numerator terms Delta (R_n - G) and rho_a c_p VPD tau / r_a have type Qty(M T-2 * M L-1 T-2 Th-1) and penmanCombination has type Qty(M L-2). The legacy mixed-unit numerator is recorded as a #guard_msgs elaboration-failure test, not as a theorem' },
-  { kind = 'X', statement = 'Legacy smallness (stretch): for z <= 4000 m, 0 < T <= 40 degC and R_J <= 1e9 J m-2 the radiation part of Legacy.Python.petTopo is below 0.004 mm (g_psy >= 1013*101.3*(267/293)^6)' },
-] }
+property = [
+  { kind = 'W', statement = 'Delta + gamma != 0: penmanCombination * (lambda (Delta + gamma)) = Delta (R_n - G) + rho_a c_p VPD tau / r_a (the outer division is a true division; r_a > 0 on the row domain)', status = 'proved', lean = 'EEMT.penmanCombination_mul_denom' },
+  { kind = 'U', statement = 'MJ to J and day to s into this kernel: R_n in MJ m-2 per period enters as 1e6 R_n J m-2 and tau = 86400 n s; proved as the unit bridge of the composed row pet.pet_topo_period (no conversion literal in its quantity-level form)', status = 'proved', lean = 'EEMT.Pet.U.petTopoPeriod_units' },
+  { kind = 'E', statement = 'sum-of-terms form equals the single-fraction form (Delta (R_n - G) + rho c_p VPD tau / r_a)/(lambda (Delta + gamma)) when r_a, lambda, Delta + gamma are non-zero', status = 'proved', lean = 'EEMT.penmanCombination_eq_oneFraction' },
+  { kind = 'B', statement = 'R_n - G >= 0, VPD >= 0, rho_a >= 0, tau >= 0, Delta >= 0, gamma > 0, r_a > 0 imply penmanCombination >= 0', status = 'proved', lean = 'EEMT.penmanCombination_nonneg', lean_also = ['EEMT.petPenman_nonneg'] },
+  { kind = 'L', statement = 'VPD = 0 gives equilibriumEvaporation; and penmanMonteith with r_s = 0 equals this form (per unit time)', status = 'proved', lean = 'EEMT.penmanCombination_vpd_zero', lean_also = ['EEMT.penmanCombination_eq_penmanMonteith_rs0'] },
+  { kind = 'M', statement = 'homogeneity in the period: scaling R_n - G and tau by k scales the result by k (a month of identical days is n times one day)', status = 'proved', lean = 'EEMT.penmanCombination_homogeneous' },
+  { kind = 'U', statement = 'Qty bridge (positive form): with R_n - G : Qty(M T-2) and tau : Qty(T), both numerator terms Delta (R_n - G) and rho_a c_p VPD tau / r_a have type Qty(M T-2 * M L-1 T-2 Th-1) and penmanCombination has type Qty(M L-2). The legacy mixed-unit numerator is recorded as a #guard_msgs elaboration-failure test, not as a theorem', status = 'proved', lean = 'EEMT.Pet.U.penmanCombination_units', lean_also = ['EEMT.Pet.U.penman_rate_total_dims_differ'] },
+  { kind = 'X', statement = 'Legacy smallness (stretch): for z <= 4000 m, 0 < T <= 40 degC and R_J <= 1e9 J m-2 the radiation part of Legacy.Python.petTopo is below 0.004 mm (g_psy >= 1013*101.3*(267/293)^6)', status = 'proved', lean = 'EEMT.legacy_smoke_radiation_part_small' },
+  { kind = 'M', statement = 'Monotone in the net radiation R_n - G and in the vapour pressure deficit, jointly (Delta >= 0, gamma > 0, rho_a >= 0, tau >= 0, r_a > 0); strictly in R_n - G when Delta > 0 and in the deficit when rho_a > 0 and tau > 0; with SDR-068 A, petPenman is monotone in both at every temperature.', status = 'proved', lean = 'EEMT.penmanCombination_mono', lean_also = ['EEMT.penmanCombination_strictMono', 'EEMT.petPenman_mono'] },
+  { kind = 'L', statement = 'SDR-068 A (freezing rule): petPenman T ... = 0 for T <= 0 degC and = penmanCombination ... for T > 0 degC.', status = 'proved', lean = 'EEMT.petPenman_of_nonpos', lean_also = ['EEMT.petPenman_of_pos'] },
+  { kind = 'X', statement = 'SDR-049 A divergence: pinaleno/scripts/eemt_pinaleno_year.py:215 uses PET = 1 for every T > 0 whatever the radiation and humidity, while the approved PET is 0 with no net radiation and no deficit.', status = 'proved', lean = 'EEMT.legacy_pinaleno_constant' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'VZJ2015Supp'
 locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.2: 'PET_pm = [Delta(R_n - G) + rho_a c_p ((e_s - e_a)/r_a)]/(lambda(Delta + gamma)), (m s-1)', Eq. 1 'modified for calculating potential evapotranspiration from a pan surface such that the surface resistance term (r_s) in the denominator is assumed equal to zero' (Shuttleworth, 1993). As printed there is no time factor tau (SDR-008f) and the unit label is '(m s-1)' (SDR-NEW-pet-9)"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Penman'
+kernel = 'EEMT.penmanCombination'
+bridges = [
+  "EEMT.penmanCombination_real'",
+  'EEMT.penmanCombination_real',
+]
+theorems = [
+  'EEMT.penmanCombination_eq_oneFraction',
+  'EEMT.penmanCombination_mul_denom',
+  'EEMT.penmanCombination_nonneg',
+  'EEMT.petPenman_nonneg',
+  'EEMT.penmanCombination_vpd_zero',
+  'EEMT.penmanCombination_eq_penmanMonteith_rs0',
+  'EEMT.penmanCombination_homogeneous',
+  'EEMT.Pet.U.penman_rate_total_dims_differ',
+  'EEMT.legacy_smoke_radiation_part_small',
+  'EEMT.penmanCombination_mono',
+  'EEMT.penmanCombination_strictMono',
+  'EEMT.petPenman_mono',
+  'EEMT.petPenman_of_nonpos',
+  'EEMT.petPenman_of_pos',
+  'EEMT.legacy_pinaleno_constant',
+]
+unit_bridges = [
+  'EEMT.Pet.U.penmanCombination_units',
+]
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Reemt.petTopo', inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'RnG_J_m2', 'rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'T_mean_degC'], outputs = ['pet_kg_m2'], domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], RnG_J_m2 = [0.0, 2000000000.0], rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-09, abs = 1e-12 }, note = 'reemt.sh:181 with its tmean_topo > 0 guard on the canonical inputs: radiation in J m-2, deficit read in hPa (10 x the kPa input), no time factor, so tau_s is not used.', code_mapping = "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = T_mean_degC, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = RnG_J_m2, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used." },
+  { kernel = 'EEMT.Legacy.Smoke.petTopoRad', inputs = ['z_m', 'T_mean_degC', 'R_J_m2'], outputs = ['pet_rad_kg_m2'], domain = { z_m = [-500.0, 4000.0], T_mean_degC = [-60.0, 40.0], R_J_m2 = [0.0, 1000000000.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'Radiation part of scripts/eemt_smoke_test.py:618-620 with the legacy g_psy (pow) and slope fit (exp).', code_mapping = "python: compute_eemt_month statements eps, g_psy, m_vp, ra, denom_pm (both), PET_topo with dem = z_m, tmean_topo = T_mean_degC, total_sun_joules = R_J_m2, p_a = 1, vp_s_topo = vp_loc = 0." },
+  { kernel = 'EEMT.Legacy.Pinaleno.petTopo', inputs = ['T_mean_degC'], outputs = ['pet_mm'], domain = { T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'pinaleno/scripts/eemt_pinaleno_year.py:215, constant 1 for T > 0.', code_mapping = "python: compute_eemt_multiband statements eps, prcp_safe, pet_ratio with prcp = 1, tmean_topo = T_mean_degC (pet_ratio = PET / 1)." },
+]
+[equation.lean.refvec]
+inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'RnG_J_m2', 'rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'T_mean_degC']
+outputs = ['pet_kg_m2', 'pet_sdr068_kg_m2']
+domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], RnG_J_m2 = [0.0, 2000000000.0], rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], T_mean_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result. Second output: petPenman (SDR-068 A) with T_mean_degC."
 [equation.code]
 python = { symbol = 'eemt_core.equations:penman_combination', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17007,6 +17370,120 @@ unit = 'kg m-2 per period (= mm)'
 dimension = 'M L-2'
 
 [[equation]]
+id = 'pet.pet_topo_period'
+family = 'pet'
+tier = 1
+claim = 'model'
+name = 'PET_topo over one period, composed from the net radiation and Penman rows (SDR-008h to SDR-008 handoff)'
+latex = 'PET_{topo} = \mathrm{petPenman}\Big(T,\ \Delta,\ \gamma,\ 10^{6}\,\max\big(0,\ (1-\alpha) S_{topo} - n\, R_{nl}\big),\ \rho_a,\ e_s - e_a,\ 86400\, n,\ r_a\Big)'
+domain = 'n days in the period [1, 31]; S_topo in MJ m-2 per period (r.sun monthly sum); alpha in [0, 1]; R_nl from pet.net_longwave_fao56 in MJ m-2 day-1 (T in K, e_a in kPa, R_s/R_so limited to <= 1 inside Eq. 39); T the period mean in degC (SDR-068 freezing rule); Delta, gamma in kPa K-1; rho_a in kg m-3; e_s - e_a in kPa; r_a in s m-1; G = 0 (SDR-051 S); result kg m-2 (= mm) per period'
+decision = 'SDR-008'
+related_decisions = [
+  'SDR-008h',
+  'SDR-008f',
+  'SDR-051',
+  'SDR-068',
+]
+inventory = []
+legacy = [
+  'eemt/eemt/reemt.sh:180-181',
+]
+notes = "Added in review B3b (item 4): the handoff from pet.net_radiation (MJ m-2 per period, with the daily FAO-56 Eq. 39 rate times n days) to pet.penman_combination (R_n - G in J m-2, tau in s) is where a missing x n (rate used as a total) or x 1e6 (MJ used as J) would go unnoticed between two separately correct rows. The kernel writes both conversions once; its unit bridge EEMT.Pet.U.petTopoPeriod_units states that, read in days, MJ m-2, K, kPa, kPa K-1, kg m-3 and s m-1, the quantity-level form (which has no conversion literal at all: Qty.of _ mjPerM2 meets J m-2, tau is the same n days) is the kernel, and a #guard_msgs test shows a per-day longwave rate does not elaborate as a total. Legacy reemt.sh:180-181 uses R_n = S_topo (Wh m-2 x 3600, no albedo, no longwave, no clamp): see pet.net_radiation X."
+property = [
+  { kind = 'U', statement = 'Qty bridge: petTopoPeriodQ on n : Qty(T) days, S : Qty(M T-2) in MJ m-2, R_nl : Qty(M T-3) per day (FAO-56 Eq. 39), multiplied by n to a total, with tau = n, read in kg m-2 equals petTopoPeriod; so the literals 1e6 (MJ to J) and 86400 (day to s) and the n * R_nl term are the unit conversions. A per-day rate in place of the total is rejected at elaboration (#guard_msgs) and by the dimension lemma', status = 'proved', lean = 'EEMT.Pet.U.petTopoPeriod_units', lean_also = ['EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ'] },
+  { kind = 'B', statement = 'n >= 0, rho_a >= 0, VPD >= 0, Delta >= 0, gamma > 0, r_a > 0 imply petTopoPeriod >= 0 for every temperature and radiation input (the R_n clamp keeps the radiation term non-negative)', status = 'proved', lean = 'EEMT.Pet.U.petTopoPeriod_nonneg' },
+]
+origin = 'pet: review B3b item 4 (2026-11-15)'
+[equation.source]
+key = 'VZJ2015Supp'
+locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eqs. 1-2: R_n = S_topo (1 - alpha) + L_n with S [MJ m-2 month-1] from r.sun, L_n from air temperature following Allen et al. (1998), G = 0, R_n set to 0 where negative; Eq. 2 Penman form with r_s = 0 (unit handling per SDR-008, SDR-008f)"
+verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Units'
+kernel = 'EEMT.petTopoPeriod'
+bridges = [
+  "EEMT.petTopoPeriod_real'",
+  'EEMT.petTopoPeriod_real',
+]
+theorems = [
+  'EEMT.Pet.U.petTopoPeriod_nonneg',
+  'EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ',
+]
+unit_bridges = [
+  'EEMT.Pet.U.petTopoPeriod_units',
+]
+existing = []
+[equation.lean.refvec]
+inputs = ['n_days', 'S_MJ_m2', 'albedo', 'T_max_K', 'T_min_K', 'e_a_kPa', 'Rs_Rso', 'T_mean_degC', 'Delta_kPa_K', 'gamma_kPa_K', 'rho_a_kg_m3', 'vpd_kPa', 'r_a_s_m']
+outputs = ['pet_kg_m2']
+domain = { n_days = [1.0, 31.0], S_MJ_m2 = [0.0, 1500.0], albedo = [0.0, 1.0], T_max_K = [233.15, 333.15], T_min_K = [233.15, 333.15], e_a_kPa = [0.0, 6.0], Rs_Rso = [0.25, 1.5], T_mean_degC = [-60.0, 60.0], Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], r_a_s_m = [1.0, 1000.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain with one sqrt (Eq. 39): rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'), abs 1e-12 in the output unit. Not fitted to any observed result."
+[equation.code]
+python = { symbol = 'eemt_core.equations:pet_topo_period', status = 'pending' }
+rust = { status = 'n/a', reason = 'not-in-rsun' }
+grass = { status = 'n/a', reason = 'replaced-by-python-core' }
+[equation.docs]
+status = 'pending'
+locations = []
+[[equation.term]]
+symbol = 'n'
+role = 'input'
+unit = 'day'
+dimension = 'T'
+[[equation.term]]
+symbol = 'S_topo'
+role = 'input'
+unit = 'MJ m-2 per period'
+dimension = 'M T-2'
+[[equation.term]]
+symbol = 'alpha'
+role = 'input'
+unit = '1'
+dimension = '1'
+[[equation.term]]
+symbol = 'R_nl'
+role = 'input'
+unit = 'MJ m-2 day-1'
+dimension = 'M T-3'
+[[equation.term]]
+symbol = 'T'
+role = 'input'
+unit = 'degC'
+dimension = 'Th (affine)'
+[[equation.term]]
+symbol = 'Delta'
+role = 'input'
+unit = 'kPa K-1'
+dimension = 'M L-1 T-2 Th-1'
+[[equation.term]]
+symbol = 'gamma'
+role = 'input'
+unit = 'kPa K-1'
+dimension = 'M L-1 T-2 Th-1'
+[[equation.term]]
+symbol = 'rho_a'
+role = 'input'
+unit = 'kg m-3'
+dimension = 'M L-3'
+[[equation.term]]
+symbol = 'e_s - e_a'
+role = 'input'
+unit = 'kPa'
+dimension = 'M L-1 T-2'
+[[equation.term]]
+symbol = 'r_a'
+role = 'input'
+unit = 's m-1'
+dimension = 'L-1 T'
+[[equation.term]]
+symbol = 'PET_topo'
+role = 'output'
+unit = 'kg m-2 per period (= mm)'
+dimension = 'M L-2'
+
+[[equation]]
 id = 'pet.penman_open_water_shuttleworth'
 family = 'pet'
 tier = 2
@@ -17025,17 +17502,39 @@ inventory = [
 ]
 legacy = []
 notes = "Missing equation listed by the checker; added. SDR-008 option B. Not implemented. A_h is LOICZ's advected-energy term (0 in most uses); FinchHall's N is heat storage. The resistance form 4.72 ln^2(z_m/z_0)/(1 + 0.536 U) used by the code is the resistance version of this wind function to 2-3 % (pet.aero_resistance_open_water notes)."
-lean = { existing = [], kernel = 'EEMT.Kernel.penmanOpenWater', planned = [
-  { kind = 'W', statement = 'Delta + gamma > 0 and lambda > 0' },
-  { kind = 'B', statement = 'non-negative inputs give E_p >= 0' },
-  { kind = 'L', statement = 'D = 0 gives the equilibrium term; U_2 = 0 leaves the wind function 6.43' },
-  { kind = 'E', statement = 'coefficient consistency (rational arithmetic): |1.2 * 1.013e-3 * 86400 / (4.72 * L^2) / (6.43 * 0.0665) - 1| < 0.03 where L is a rational enclosure of log(2/0.00137) in [7.2860, 7.2862]' },
-] }
+property = [
+  { kind = 'W', statement = 'Delta + gamma > 0 and lambda > 0', status = 'restated', lean = 'EEMT.penmanOpenWater_mul_denom', reason = 'Proved as an identity over the reals (the kernel times its denominator is the numerator), i.e. the division is a true division; the statement about positivity of the denominator follows from the hypotheses. Float finiteness is not a theorem: lake exe refvec checks every emitted case for a finite output. lambda = 2.45 is a positive constant.' },
+  { kind = 'B', statement = 'non-negative inputs give E_p >= 0', status = 'proved', lean = 'EEMT.penmanOpenWater_nonneg' },
+  { kind = 'L', statement = 'D = 0 gives the equilibrium term; U_2 = 0 leaves the wind function 6.43', status = 'proved', lean = 'EEMT.penmanOpenWater_limits' },
+  { kind = 'E', statement = 'penmanOpenWater Delta gamma R U_2 D = penmanMonteith Delta gamma (2.45 R) rho D (aeroResistanceOpenWater 2 0.00137 U_2) 0 / 2.45 with rho * 1013 = gamma * 6.43 * 4.72 * (log (2/0.00137))^2 (exact, for U_2 >= 0): the Shuttleworth wind function is the approved r_a with that rho_a c_p; the arithmetic helper EEMT.penmanOpenWater_coefficient_consistency shows the implied rho_a c_p is within 3 % of 1.2 * 1.013e-3 * 86400 at gamma = 0.0665', status = 'proved', lean = 'EEMT.penmanOpenWater_eq_penmanMonteith' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'LOICZ'
 locator = "page cited at eemt/eemt/reemt.sh:147, image Image1.gif (http://nest.su.se/mnode/Methods/Image1.gif, live; read by the checker and by the reconciler 2026-11-15): 'E_p = Delta/(Delta + gamma)(R_n + A_h) + gamma/(Delta + gamma) 6.43(1 + 0.536 U_2) D/lambda'"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Penman'
+kernel = 'EEMT.penmanOpenWater'
+bridges = [
+  "EEMT.penmanOpenWater_real'",
+  'EEMT.penmanOpenWater_real',
+]
+theorems = [
+  'EEMT.penmanOpenWater_mul_denom',
+  'EEMT.penmanOpenWater_nonneg',
+  'EEMT.penmanOpenWater_limits',
+  'EEMT.penmanOpenWater_eq_penmanMonteith',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'R_mm_day', 'U_2_m_s', 'D_kPa']
+outputs = ['E_p_mm_day']
+domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], R_mm_day = [0.0, 30.0], U_2_m_s = [0.0, 30.0], D_kPa = [0.0, 10.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17096,23 +17595,46 @@ decision = 'SDR-024'
 sources_additional = [
   { key = 'FinchHall2001', locator = "Eq. 17 p.20 (page footer '20'): E = alpha Delta A/(Delta + gamma), 'the average value of alpha was 1.26'", verification = 'secondary-read' },
   { key = 'PriestleyTaylor1972', locator = 'Mon. Weather Rev. 100:81-92 (original; not obtained)', verification = 'unsourced' },
+  { key = 'FAO56', locator = "ch. 3, 'Latent heat of vaporization' (fao.org x0490e07, read 2026-11-15): 'a single value of 2.45 MJ kg-1 is taken' - the constant lambda the kernel uses", verification = 'primary-read' },
 ]
 inventory = [
   'math-docs:pet.priestley_taylor',
 ]
 legacy = []
-notes = 'Docs print it with gamma = 0.665 kPa/degC (ten times the sea-level value): 1.379 instead of 5.264 mm/day at 20 degC and 15 MJ m-2 day-1, with G = 0 in both, so the whole difference is gamma. Separately, the docs form has no G term at all (a form difference, no numeric effect when G = 0). Not implemented in any pipeline; not used by the paper.'
-lean = { existing = [], kernel = 'EEMT.Kernel.priestleyTaylor', planned = [
-  { kind = 'W', statement = 'lambda > 0 and Delta + gamma > 0' },
-  { kind = 'E', statement = 'priestleyTaylor alpha Delta gamma A = alpha * equilibriumEvaporation Delta gamma A (same lambda)' },
-  { kind = 'B', statement = 'alpha >= 0, Delta >= 0, gamma > 0, A >= 0 imply 0 <= PET <= alpha * A / lambda' },
-  { kind = 'M', statement = "strictly decreasing in gamma for alpha, Delta, A > 0; hence the docs' gamma = 0.665 gives a strictly smaller value than gamma = 0.0665" },
-] }
+notes = 'Docs print it with gamma = 0.665 kPa/degC (ten times the sea-level value): 1.379 instead of 5.264 mm/day at 20 degC and 15 MJ m-2 day-1, with G = 0 in both, so the whole difference is gamma. Separately, the docs form has no G term at all (a form difference, no numeric effect when G = 0). Not implemented in any pipeline; not used by the paper. lambda: the kernel uses the FAO-56 constant lambda = 2.45 MJ kg-1 (sources_additional FAO56), not the temperature-dependent lambda = 2.501 - 0.002361 T of the primary source locator (Lu et al. 2005 App. A): 2.501 at 0 degC, 2.4538 at 20 degC, 2.4302 at 30 degC, so the kernel is 2.1 % higher than Lu 2005 at 0 degC, 0.15 % at 20 degC and 0.8 % lower at 30 degC. Kept constant to match the docs and the other pet rows (lambda = 2.45 MJ kg-1 / 2.45e6 J kg-1); a lambda(T) variant would be a new decision.'
+property = [
+  { kind = 'W', statement = 'lambda > 0 and Delta + gamma > 0', status = 'restated', lean = 'EEMT.priestleyTaylor_mul_denom', reason = 'Proved as an identity over the reals (the kernel times its denominator is the numerator), i.e. the division is a true division; the statement about positivity of the denominator follows from the hypotheses. Float finiteness is not a theorem: lake exe refvec checks every emitted case for a finite output. lambda = 2.45 is a positive constant.' },
+  { kind = 'E', statement = 'priestleyTaylor alpha Delta gamma A = alpha * equilibriumEvaporation Delta gamma A (same lambda)', status = 'restated', lean = 'EEMT.priestleyTaylor_eq_alpha_equilibrium', reason = 'Proved with an explicit unit conversion: equilibriumEvaporation takes R_n - G in J m-2 and lambda = 2.45e6 J kg-1, Priestley-Taylor takes A in MJ m-2 day-1 and 2.45 MJ kg-1, so the identity is priestleyTaylor a D g A = a * equilibriumEvaporation D g (1e6 * A).' },
+  { kind = 'B', statement = 'alpha >= 0, Delta >= 0, gamma > 0, A >= 0 imply 0 <= PET <= alpha * A / lambda', status = 'proved', lean = 'EEMT.priestleyTaylor_bounds' },
+  { kind = 'M', statement = "strictly decreasing in gamma for alpha, Delta, A > 0; hence the docs' gamma = 0.665 gives a strictly smaller value than gamma = 0.0665", status = 'proved', lean = 'EEMT.priestleyTaylor_strictAntiOn_gamma' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'Lu2005'
 locator = "Appendix A p.632 (re-read rendered 2026-11-15): 'Priestley-Taylor (1972) Method  lambda PET = alpha Delta/(Delta + gamma) (Rn - G)', alpha = 1.26, lambda = 2.501 - 0.002361 T, gamma = c_p p/(0.622 lambda)"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Penman'
+kernel = 'EEMT.priestleyTaylor'
+bridges = [
+  "EEMT.priestleyTaylor_real'",
+  'EEMT.priestleyTaylor_real',
+]
+theorems = [
+  'EEMT.priestleyTaylor_mul_denom',
+  'EEMT.priestleyTaylor_eq_alpha_equilibrium',
+  'EEMT.priestleyTaylor_bounds',
+  'EEMT.priestleyTaylor_strictAntiOn_gamma',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['alpha_PT', 'Delta_kPa_K', 'gamma_kPa_K', 'A_MJ_m2_day']
+outputs = ['pet_mm_day']
+domain = { alpha_PT = [0.0, 2.0], Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.7], A_MJ_m2_day = [0.0, 40.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17177,17 +17699,39 @@ inventory = [
 ]
 legacy = []
 notes = "Docs (workflows/index.md:636-640) print a hybrid: numerator Delta*Rn + gamma*900*VPD/(T+273)/r_a, which is the FAO-56 Eq. 6 wind term with u_2 replaced by 1/r_a and the 0.408 factor dropped; the result is labelled mm/day but has no consistent unit. EEMT_TOPO-VEG is not implemented in any pipeline. The supplement's Eq. 1 has lambda in the denominator as a factor of the whole bracket (it yields ET, not lambda ET); the latex here keeps the FAO arrangement, which is the same equation multiplied by lambda."
-lean = { existing = [], kernel = 'EEMT.Kernel.penmanMonteith', planned = [
-  { kind = 'W', statement = 'r_a > 0, r_s >= 0, Delta > 0, gamma > 0 make both r_a and the denominator positive' },
-  { kind = 'B', statement = 'with R_n - G >= 0, VPD >= 0, rho_a >= 0: lambda ET >= 0' },
-  { kind = 'M', statement = 'for a positive numerator, strictly decreasing in r_s' },
-  { kind = 'L', statement = 'r_s = 0 gives the Penman combination form (Delta A + rho c_p VPD / r_a)/(Delta + gamma)' },
-] }
+property = [
+  { kind = 'W', statement = 'r_a > 0, r_s >= 0, Delta > 0, gamma > 0 make both r_a and the denominator positive, and penmanMonteith * (Delta + gamma (1 + r_s/r_a)) = Delta A + rho_a c_p VPD / r_a (a true division)', status = 'proved', lean = 'EEMT.penmanMonteith_denom_pos' },
+  { kind = 'B', statement = 'with R_n - G >= 0, VPD >= 0, rho_a >= 0: lambda ET >= 0', status = 'proved', lean = 'EEMT.penmanMonteith_nonneg' },
+  { kind = 'M', statement = 'for a positive numerator, strictly decreasing in r_s', status = 'proved', lean = 'EEMT.penmanMonteith_strictAntiOn_rs' },
+  { kind = 'L', statement = 'r_s = 0 gives the Penman combination form (Delta A + rho c_p VPD / r_a)/(Delta + gamma)', status = 'proved', lean = 'EEMT.penmanMonteith_rs_zero' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'VZJ2015Supp'
 locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.1: 'ET = [Delta(R_n - G) + rho_a c_p ((e_s - e_a)/r_a)]/(lambda(Delta + gamma(1 + r_s/r_a))), (m s-1)' (Shuttleworth, 1993); p.3-4: EEMT_TOPO-VEG 'employed the Penman-Montieth approach presented in Eq. 1 that includes the surface resistance term in the denominator and a canopy derived estimate of aerodynamic resistance' (AET_pm)"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Penman'
+kernel = 'EEMT.penmanMonteith'
+bridges = [
+  "EEMT.penmanMonteith_real'",
+  'EEMT.penmanMonteith_real',
+]
+theorems = [
+  'EEMT.penmanMonteith_denom_pos',
+  'EEMT.penmanMonteith_nonneg',
+  'EEMT.penmanMonteith_strictAntiOn_rs',
+  'EEMT.penmanMonteith_rs_zero',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'A_W_m2', 'rho_a_kg_m3', 'vpd_kPa', 'r_a_s_m', 'r_s_s_m']
+outputs = ['lambda_ET_W_m2']
+domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], A_W_m2 = [0.0, 1000.0], rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], r_a_s_m = [1.0, 1000.0], r_s_s_m = [0.0, 5000.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17250,16 +17794,37 @@ inventory = [
 ]
 legacy = []
 notes = 'The 900 and 0.34 are rounded: 0.622*86400/(1.01*0.287*208) = 891.3 and 70/208 = 0.3365, so Eq. 6 is not exactly Eq. 3 with the reference resistances (5.310 against 5.301 mm/day at one test point). The docs take the 900/(T+273) factor from here and combine it with explicit resistances. Not used by the paper.'
-lean = { existing = [], kernel = 'EEMT.Kernel.fao56ReferenceEt0', planned = [
-  { kind = 'W', statement = 'T > -273, u_2 >= 0, Delta > 0, gamma > 0 make both denominators positive' },
-  { kind = 'B', statement = 'with R_n - G >= 0 and e_s - e_a >= 0 the result is >= 0' },
-  { kind = 'E', statement = 'coefficient provenance (rational arithmetic only): |0.622*86400/(1.01*0.287*208) - 900| < 9, |70/208 - 0.34| < 0.0035, |1/2.45 - 0.408| < 2e-4. No exact equality with penmanMonteith is claimed' },
-] }
+property = [
+  { kind = 'W', statement = 'T > -273, u_2 >= 0, Delta > 0, gamma > 0 make both denominators positive, and fao56ReferenceEt0 * (Delta + gamma (1 + 0.34 u_2)) = 0.408 Delta (R_n - G) + gamma (900/(T + 273)) u_2 (e_s - e_a) (true divisions)', status = 'proved', lean = 'EEMT.fao56ReferenceEt0_denoms_pos' },
+  { kind = 'B', statement = 'with R_n - G >= 0 and e_s - e_a >= 0 the result is >= 0', status = 'proved', lean = 'EEMT.fao56ReferenceEt0_nonneg' },
+  { kind = 'E', statement = 'for u_2 > 0, T > -273: fao56ReferenceEt0 = 0.408 * penmanMonteith Delta gamma (R_n - G) rho (e_s - e_a) (208/u_2) (0.34 * 208) with rho = gamma * 900 * 208 / (0.408 * 1013 * (T + 273)) (exact): Eq. 6 is Eq. 3 with r_a = 208/u_2 and r_s = 70.72 s m-1 (the 0.34 rounds 70/208 = 0.3365, so FAO-56 r_s = 70 is not exact); the arithmetic helper EEMT.fao56ReferenceEt0_coefficients bounds the rounding of 900, 0.34 and 0.408', status = 'proved', lean = 'EEMT.fao56ReferenceEt0_eq_penmanMonteith' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'FAO56'
 locator = 'ch. 2, Eq. 6 (image x0490e05.gif) and Box 6 derivation (r_a = 208/u_2, r_s = 70 s m-1)'
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Penman'
+kernel = 'EEMT.fao56ReferenceEt0'
+bridges = [
+  "EEMT.fao56ReferenceEt0_real'",
+  'EEMT.fao56ReferenceEt0_real',
+]
+theorems = [
+  'EEMT.fao56ReferenceEt0_denoms_pos',
+  'EEMT.fao56ReferenceEt0_nonneg',
+  'EEMT.fao56ReferenceEt0_eq_penmanMonteith',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['Delta_kPa_C', 'gamma_kPa_C', 'RnG_MJ_m2_day', 'T_degC', 'u_2_m_s', 'vpd_kPa']
+outputs = ['ET_o_mm_day']
+domain = { Delta_kPa_C = [0.0, 1.0], gamma_kPa_C = [0.03, 0.08], RnG_MJ_m2_day = [0.0, 40.0], T_degC = [-40.0, 60.0], u_2_m_s = [0.0, 30.0], vpd_kPa = [0.0, 10.0] }
+tolerance = { rel = 1e-09, abs = 1e-12 }
+tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17325,18 +17890,46 @@ inventory = [
 ]
 legacy = []
 notes = "Docs use r_aero = 208/u * ln(2/(0.1*h)) with h = 2*LAI (workflows/index.md:621-623), which matches neither the supplement nor Eq. 4 / Box 4, is zero at h = 20 m and negative above it (then clipped to 10 s/m). The supplement's z_oh = z_om differs from FAO-56's z_oh = 0.1 z_om (r_a 32 % lower at the grass reference height, up to 65 % lower at h = 20 m with z_m = h + 2). As printed (z_m = 2 m above the surface) the formula is undefined for the conifer canopies of the study area (LAI up to 9.5, LiDAR heights of metres to tens of metres)."
-lean = { existing = [], kernel = 'EEMT.Kernel.aeroResistanceLogLaw', planned = [
-  { kind = 'W', statement = 'on the stated domain both log arguments exceed 1 and kappa^2 U_z > 0' },
-  { kind = 'B', statement = 'on the stated domain r_a > 0' },
-  { kind = 'M', statement = 'strictly decreasing in U_z' },
-  { kind = 'X', statement = 'printed-parameter witness: with z_m = z_h = 2, d = 2h/3, z_om = z_oh = 0.123 h the first log argument (2 - 2h/3)/(0.123 h) is <= 1 for h >= 2/(2/3 + 0.123) (= 2.5327 m) and <= 0 for h >= 3, so the printed parameterisation gives no positive resistance for those heights' },
-  { kind = 'X', statement = "docs form 208/u * log(2/(0.1 h)) is 0 at h = 20 and negative for h > 20, u > 0 (witness h = 25); under the docs' own h = 2 LAI that is LAI > 10" },
-] }
+property = [
+  { kind = 'W', statement = 'on the stated domain both log arguments exceed 1 and kappa^2 U_z > 0, and aeroResistanceLogLaw * (kappa^2 U_z) = ln((z_m - d)/z_om) ln((z_h - d)/z_oh) (a true division)', status = 'proved', lean = 'EEMT.aeroResistanceLogLaw_wd' },
+  { kind = 'B', statement = 'on the stated domain r_a > 0', status = 'proved', lean = 'EEMT.aeroResistanceLogLaw_pos' },
+  { kind = 'M', statement = 'strictly decreasing in U_z', status = 'proved', lean = 'EEMT.aeroResistanceLogLaw_strictAntiOn_U' },
+  { kind = 'X', statement = 'printed-parameter witness on the kernel: with z_m = z_h = 2, d = 2h/3, z_om = z_oh = 0.123 h the domain condition z_om < z_m - d fails for every h >= h0 = 2/(2/3 + 0.123) (= 2.5327 m); since z_oh = z_om the two logs are equal, so aeroResistanceLogLaw is a square over kappa^2 U_z: it is 0 at h = h0 and > 0 again for h0 < h < 3, i.e. not decreasing in canopy height (the earlier wording, no positive resistance for h >= 2.5327, was wrong about the kernel)', status = 'proved', lean = 'EEMT.aeroResistanceLogLaw_printed_witness' },
+  { kind = 'X', statement = "docs form 208/u * log(2/(0.1 h)) is 0 at h = 20 and negative for h > 20, u > 0 (witness h = 25); under the docs' own h = 2 LAI that is LAI > 10", status = 'proved', lean = 'EEMT.legacy_docs_ra_sign' },
+  { kind = 'X', statement = 'SDR-050 A (experimental): with the measurement heights 2 m above the canopy, z_m = z_h = h + 2, d = 2h/3, z_om = z_oh = 0.123 h, the resistance aeroResistanceVeg h U is defined and positive for every canopy height h > 0 and U_z > 0.', status = 'proved', lean = 'EEMT.aeroResistanceVeg_pos' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'VZJ2015Supp'
 locator = "Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.4 Eq.3 (second Eq. 3): 'r_a = ln((z_m - d)/z_om) ln((z_h - d)/z_oh)/(kappa^2 U_z), (s m-1)', 'z_m [m] is the height of the wind measurement at 2 m above the surface, d [m] is the zero-plane displacement equal to 2/3h, where h [m] is canopy height derived from the LiDAR data, z_om ... equal to 0.123h, z_h is the height of humidity measurement and set equal to z_m, z_oh [m] ... set equal to z_om, U_z [m s-1] is wind speed, and kappa is von Karman's constant [0.41]' (Shuttleworth, 1993)"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Aero'
+kernel = 'EEMT.aeroResistanceLogLaw'
+bridges = [
+  "EEMT.aeroResistanceLogLaw_real'",
+  'EEMT.aeroResistanceLogLaw_real',
+]
+theorems = [
+  'EEMT.aeroResistanceLogLaw_wd',
+  'EEMT.aeroResistanceLogLaw_pos',
+  'EEMT.aeroResistanceLogLaw_strictAntiOn_U',
+  'EEMT.aeroResistanceLogLaw_printed_witness',
+  'EEMT.legacy_docs_ra_sign',
+  'EEMT.aeroResistanceVeg_pos',
+]
+unit_bridges = []
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Docs.raDocs', inputs = ['h_m', 'u_m_s'], outputs = ['r_a_s_m'], domain = { h_m = [0.01, 50.0], u_m_s = [0.1, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'docs/workflows/index.md:622 without its clip and wind floor; one log.', code_mapping = "not run: documentation code (docs/workflows/index.md:622); transcription only." },
+]
+[equation.lean.refvec]
+inputs = ['z_m_m', 'z_h_m', 'd_m', 'z_om_m', 'z_oh_m', 'U_z_m_s']
+outputs = ['r_a_s_m']
+domain = { z_m_m = [0.5, 50.0], z_h_m = [0.5, 50.0], d_m = [0.0, 30.0], z_om_m = [0.001, 5.0], z_oh_m = [0.0001, 5.0], U_z_m_s = [0.1, 30.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Short elementary kernel with libm calls (log, exp or sqrt): rel 1e-12 (design tolerance table), abs 1e-9 in the output unit. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17406,15 +17999,36 @@ inventory = [
 ]
 legacy = []
 notes = "The docs form cannot reproduce the paper's range: 1/(0.008 (1 - exp(-0.5 LAI))) is always above 125 s m-1, so the lower clip of 38 is never reached and 38-55 s m-1 is unattainable. The paper's polynomial is unpublished; reproducing EEMT_TOPO-VEG needs it from the authors."
-lean = { existing = [], kernel = 'EEMT.Legacy.Docs.surfaceResistanceLai', planned = [
-  { kind = 'B', statement = 'for every LAI > 0 the unclipped value is > 125 (= 1/0.008); hence the clipped value is never in [38, 55]' },
-  { kind = 'M', statement = 'unclipped value strictly decreasing in LAI on LAI > 0' },
-] }
+property = [
+  { kind = 'B', statement = 'for every LAI > 0 the unclipped value is > 125 (= 1/0.008); hence the clipped value is never in [38, 55]', status = 'proved', lean = 'EEMT.surfaceResistanceLaiUnclipped_gt', lean_also = ['EEMT.surfaceResistanceLai_gt'] },
+  { kind = 'M', statement = 'unclipped value strictly decreasing in LAI on LAI > 0', status = 'proved', lean = 'EEMT.surfaceResistanceLaiUnclipped_strictAntiOn' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'none'
 locator = "no source for this functional form. VZJ2015 p.8 says only: 'we fit a polynomial function relating bulk surface conductance to LAI assuming a maximum leaf stomatal conductance of 0.008 m s-1 ... Surface resistance was taken as the inverse of the bulk surface conductance, with values ranging from 38 to 55 s m-1' (Schulze et al. 1994; Kelliher et al. 1995). The Supplemental Material (all 8 pages read 2026-11-15) does NOT print the polynomial either"
 verification = 'unsourced'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Docs'
+kernel = 'EEMT.Legacy.Docs.surfaceResistanceLai'
+bridges = [
+  "EEMT.Legacy.Docs.surfaceResistanceLai_real'",
+  'EEMT.Legacy.Docs.surfaceResistanceLai_real',
+]
+theorems = [
+  'EEMT.surfaceResistanceLaiUnclipped_gt',
+  'EEMT.surfaceResistanceLai_gt',
+  'EEMT.surfaceResistanceLaiUnclipped_strictAntiOn',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['LAI']
+outputs = ['r_s_s_m']
+domain = { LAI = [0.0, 12.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Short elementary kernel with libm calls (log, exp or sqrt): rel 1e-12 (design tolerance table), abs 1e-9 in the output unit. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'unsourced' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17457,14 +18071,33 @@ inventory = [
 ]
 legacy = []
 notes = 'Missing equation listed by the checker; added with corrected line numbers (the checker cited eemt-calculations.md:345; the line is 348, and workflows/index.md:561 has a second 2.5 copy). The docs use c = 2.0 for the aerodynamic resistance and c = 2.5 for vegetation NPP, so the same LAI gives two different heights in one workflow.'
-lean = { existing = [], kernel = 'EEMT.Legacy.Docs.canopyHeightFromLai', planned = [
-  { kind = 'X', statement = 'inconsistency witness: for LAI > 0, 2.0 * LAI < 2.5 * LAI (the two docs copies disagree)' },
-] }
+property = [
+  { kind = 'X', statement = 'inconsistency witness: for LAI > 0, 2.0 * LAI < 2.5 * LAI (the two docs copies disagree)', status = 'proved', lean = 'EEMT.canopyHeightFromLai_docs_disagree' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'none'
 locator = "no source; docs comments 'Rough estimate' (c = 2.0) and 'Simple approximation' / 'Rough approximation' (c = 2.5)"
 verification = 'unsourced'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Docs'
+kernel = 'EEMT.Legacy.Docs.canopyHeightFromLai'
+bridges = [
+  "EEMT.Legacy.Docs.canopyHeightFromLai_real'",
+  'EEMT.Legacy.Docs.canopyHeightFromLai_real',
+]
+theorems = [
+  'EEMT.canopyHeightFromLai_docs_disagree',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['c_m', 'LAI']
+outputs = ['h_m']
+domain = { c_m = [2.0, 2.5], LAI = [0.0, 12.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
 python = { status = 'n/a', reason = 'unsourced' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -17510,16 +18143,42 @@ inventory = [
 ]
 legacy = []
 notes = "docs/examples/index.md:405-407 computes 'PET (simplified Hamon)' as 0.0023*(T+17.8)*sqrt(max(0,T))*58.93: the Hargreaves shape with the mean temperature in place of the diurnal range and an unexplained constant 58.93 in place of R_a. It is neither Hamon nor Hargreaves. In addition, docs/examples/index.md:406 subtracts 273.15 from Daymet temperatures that are already in degC (Daymet tmin/tmax are degC; S1 single-pixel check), so sqrt(max(0, temp_celsius)) is 0 and that PET is identically 0 for any real climate (T = 20 degC gives temp_celsius = -253.15, pet = 0)."
-lean = { existing = [], kernel = 'EEMT.Kernel.hargreavesSamani', planned = [
-  { kind = 'W', statement = 'T_max >= T_min keeps the square-root argument non-negative' },
-  { kind = 'B', statement = 'T_mean >= -17.8, T_max >= T_min, R_a >= 0 imply ET_o >= 0' },
-  { kind = 'L', statement = 'ET_o = 0 when T_max = T_min' },
-] }
+property = [
+  { kind = 'W', statement = 'T_max >= T_min keeps the square-root argument non-negative', status = 'restated', lean = 'EEMT.hargreavesSamani_sqrt_wd', reason = "Real.sqrt is total on the reals, so 'well defined' is proved on the kernel: for T_max >= T_min, hargreavesSamani equals FAO-56 Eq. 52 with a number s >= 0, s * s = T_max - T_min (the true root). The Float NaN for T_max < T_min is kept out of the vectors." },
+  { kind = 'B', statement = 'T_mean >= -17.8, T_max >= T_min, R_a >= 0 imply ET_o >= 0', status = 'proved', lean = 'EEMT.hargreavesSamani_nonneg' },
+  { kind = 'L', statement = 'ET_o = 0 when T_max = T_min', status = 'proved', lean = 'EEMT.hargreavesSamani_no_range' },
+  { kind = 'X', statement = "SDR-024 A, docs/examples/index.md:406-407 'PET (simplified Hamon)': with Daymet temperatures already in degC, temp_celsius = T - 273.15 makes the formula 0 for every T <= 273.15 degC, i.e. for any real climate.", status = 'proved', lean = 'EEMT.legacy_docs_simplified_hamon_zero' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'FAO56'
 locator = "ch. 3, Eq. 52 (text): 'ETo = 0.0023(Tmean + 17.8)(Tmax - Tmin)^0.5 Ra', 'Units for both ETo and Ra in Equation 52 are mm day-1'; FAO-56 restates Hargreaves and Samani (1985)"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Docs'
+kernel = 'EEMT.hargreavesSamani'
+bridges = [
+  "EEMT.hargreavesSamani_real'",
+  'EEMT.hargreavesSamani_real',
+]
+theorems = [
+  'EEMT.hargreavesSamani_sqrt_wd',
+  'EEMT.hargreavesSamani_nonneg',
+  'EEMT.hargreavesSamani_no_range',
+  'EEMT.legacy_docs_simplified_hamon_zero',
+]
+unit_bridges = []
+existing = []
+legacy_refvec = [
+  { kernel = 'EEMT.Legacy.Docs.petSimplifiedHamon', inputs = ['T_mean_degC'], outputs = ['pet_mm_day'], domain = { T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'docs/examples/index.md:406-407; one sqrt.', code_mapping = "not run: documentation code (docs/examples/index.md:406-407); transcription only." },
+]
+[equation.lean.refvec]
+inputs = ['T_mean_degC', 'T_max_degC', 'T_min_degC', 'R_a_mm_day']
+outputs = ['ET_o_mm_day']
+domain = { T_mean_degC = [-17.8, 60.0], T_max_degC = [-60.0, 60.0], T_min_degC = [-60.0, 60.0], R_a_mm_day = [0.0, 30.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Short elementary kernel with libm calls (log, exp or sqrt): rel 1e-12 (design tolerance table), abs 1e-9 in the output unit. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }

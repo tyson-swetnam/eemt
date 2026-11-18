@@ -20,6 +20,8 @@ specs keep the canonical row id; the row's `lean.legacy_refvec` list must have a
 `kernel` is the spec's `leanDecl`, and that entry (not `lean.refvec`) supplies inputs, outputs,
 domain and tolerance. Legacy specs are written to `<family>.json` but not to `index.json`, which
 lists canonical kernels only.
+domain and tolerance, and its optional `code_mapping` text is copied into the vector entry. Legacy
+specs are written to `<family>.json` but not to `index.json`, which lists canonical kernels only.
 -/
 open Lean EEMT.RefVec
 
@@ -30,7 +32,7 @@ def hex64 (x : Float) : String :=
 def numJson (x : Float) : Json :=
   Json.mkObj [("bits", Json.str (hex64 x)), ("repr", Json.str (toString x))]
 
-def families : Array Family := #[nppEemtFamily, solarFamily, solarLegacyFamily, radiationFamily, radiationLegacyFamily, terrainHorizonFamily, terrainHorizonLegacyFamily, timeFamily, timeLegacyFamily, climateFamily, climateLegacyFamily]
+def families : Array Family := #[nppEemtFamily, solarFamily, solarLegacyFamily, radiationFamily, radiationLegacyFamily, terrainHorizonFamily, terrainHorizonLegacyFamily, timeFamily, timeLegacyFamily, climateFamily, climateLegacyFamily, petFamily, petLegacyFamily]
 
 def getObjVal (j : Json) (k : String) : Except String Json := j.getObjVal? k
 
@@ -94,11 +96,19 @@ def specJson (rows : Std.HashMap String Json) (s : Spec) (legacy : Bool := false
   let names := s.cases.map (·.name)
   unless names.toList.eraseDups.length == names.size do throw s!"{s.id}: duplicate case names"
   let cases ← s.cases.mapM (caseJson s dom)
-  let entry := Json.mkObj [
+  -- A legacy entry may say how its inputs feed the real legacy code (`code_mapping`, read by the
+  -- characterisation tests); it is copied as is. Canonical entries have none.
+  let mapping : List (String × Json) :=
+    if legacy then
+      match rv.getObjVal? "code_mapping" with
+      | .ok m => [("code_mapping", m)]
+      | .error _ => []
+    else []
+  let entry := Json.mkObj ([
     ("id", Json.str s.id), ("lean_decl", Json.str s.leanDecl),
     ("inputs", toJson s.inputs), ("outputs", toJson s.outputs),
     ("domain", domJ), ("exact", Json.bool s.exact), ("tolerance", tol),
-    ("cases", Json.arr cases)]
+    ("cases", Json.arr cases)] ++ mapping)
   let idx := Json.mkObj [
     ("id", Json.str s.id), ("lean_decl", Json.str s.leanDecl),
     ("inputs", toJson s.inputs), ("outputs", toJson s.outputs), ("exact", Json.bool s.exact),
