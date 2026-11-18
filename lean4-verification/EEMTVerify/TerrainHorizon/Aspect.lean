@@ -530,9 +530,9 @@ aspect `c ∈ (0, 2π)` (terrain.rs mirror, then the lib.rs frame swap) is `c + 
   show ((aspectRsunInternal (Legacy.Terrain.aspectRsunDeg p q) : ℝ) : Real.Angle) = _
   rw [heq, aspectSwapFrameGrass_coe hL0, hLc]; abel
 
-/-- X (SDR-021): the legacy kernel angle `c + π/2` equals the angle option B needs, `π - c`, iff
-`c ≡ π/4` or `c ≡ 5π/4` (`2c ≡ π/2`). -/
-@[eemt_divergence] theorem kernelAspectRsun_agree_iff (c : ℝ) :
+/-- Angle algebra behind `kernelAspectRsun_agree_iff`: `c + π/2 ≡ π - c` iff `c ≡ π/4` or
+`c ≡ 5π/4` (`2c ≡ π/2`). -/
+@[eemt_helper] theorem angle_add_halfPi_eq_pi_sub_iff (c : ℝ) :
     ((c : Real.Angle) + ((π / 2 : ℝ) : Real.Angle) = ((π - c : ℝ) : Real.Angle)) ↔
       (c : Real.Angle) = ((π / 4 : ℝ) : Real.Angle) ∨
         (c : Real.Angle) = ((π / 4 : ℝ) : Real.Angle) + π := by
@@ -547,6 +547,18 @@ aspect `c ∈ (0, 2π)` (terrain.rs mirror, then the lib.rs frame swap) is `c + 
       (((π / 2 : ℝ) : Real.Angle) + ((π / 2 : ℝ) : Real.Angle) - c) =
       (c : Real.Angle) + c - ((π / 2 : ℝ) : Real.Angle) := by abel
   rw [← sub_eq_zero, e, sub_eq_zero]
+
+/-- X (SDR-021): on a sloping cell with compass aspect `c = aspectCompass p q ≠ 0`, the angle the
+legacy rsun composite hands its kernels (`c + π/2`, `kernelAspectRsun_coe`) equals the angle option
+B needs, `π - c`, iff `c ≡ π/4` or `c ≡ 5π/4`. -/
+@[eemt_divergence] theorem kernelAspectRsun_agree_iff {p q : ℝ}
+    (hs : ¬ |slopeFromGradient p q| < 1.0e-10) (hc : aspectCompass p q ≠ 0) :
+    ((Legacy.Terrain.kernelAspectRsun p q : ℝ) : Real.Angle) =
+        ((π - aspectCompass p q : ℝ) : Real.Angle) ↔
+      ((aspectCompass p q : ℝ) : Real.Angle) = ((π / 4 : ℝ) : Real.Angle) ∨
+        ((aspectCompass p q : ℝ) : Real.Angle) = ((π / 4 : ℝ) : Real.Angle) + π := by
+  rw [kernelAspectRsun_coe hs hc]
+  exact angle_add_halfPi_eq_pi_sub_iff _
 
 /-- X (SDR-021): witnesses. East-facing `(-1, 0)` (c = 90°): legacy kernel aspect π (180°, needs
 90°); south-facing `(0, 1)` (c = 180°): 3π/2 (270°, needs 0°); west-facing `(1, 0)` (c = 270°):

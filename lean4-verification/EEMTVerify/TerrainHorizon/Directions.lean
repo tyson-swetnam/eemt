@@ -490,11 +490,12 @@ theorem rayDistance_pos_strictMono {s : ℝ} (hs : 0 < s) :
   simp only [rayDistance_real]
   exact mul_lt_mul_of_pos_right hab hs
 
-/-- X (ray distance vs cell-centre distance, triangle inequality): the sample point is
+/-- Helper for `ray_centre_distance` (any `L ≥ 0`, triangle inequality): the sample point is
 `p = p₀ + L (sin c, cos c)` with `p₀` the centre of the origin cell and `L = k s ≥ 0`; the centre of
 its (nearest) cell is `p + (e_x, e_y)` with `|e_x| ≤ Δx/2`, `|e_y| ≤ Δy/2`. Then the GRASS
 centre-to-centre distance differs from `L` by at most half the cell diagonal. -/
-theorem ray_centre_distance {L ex ey dx dy : ℝ} (c : ℝ) (hL : 0 ≤ L) (hex : |ex| ≤ dx / 2)
+@[eemt_helper] theorem ray_centre_distance_aux {L ex ey dx dy : ℝ} (c : ℝ) (hL : 0 ≤ L)
+    (hex : |ex| ≤ dx / 2)
     (hey : |ey| ≤ dy / 2) :
     |Real.sqrt ((L * Real.sin c + ex) ^ 2 + (L * Real.cos c + ey) ^ 2) - L| ≤
       Real.sqrt (dx ^ 2 + dy ^ 2) / 2 := by
@@ -529,6 +530,17 @@ theorem ray_centre_distance {L ex ey dx dy : ℝ} (c : ℝ) (hL : 0 ≤ L) (hex 
     have := abs_mul_abs_self ey
     nlinarith [abs_nonneg ey]
   nlinarith
+
+/-- X (ray distance vs cell-centre distance, triangle inequality) for the rsun sample distance
+`L = rayDistance k s = k s` (`k, s ≥ 0`): the sample point is `p = p₀ + L (sin c, cos c)` with `p₀`
+the centre of the origin cell; the centre of its (nearest) cell is `p + (e_x, e_y)` with
+`|e_x| ≤ Δx/2`, `|e_y| ≤ Δy/2`. The GRASS centre-to-centre distance differs from `L` by at most
+half the cell diagonal. -/
+theorem ray_centre_distance {k s ex ey dx dy : ℝ} (c : ℝ) (hk : 0 ≤ k) (hs : 0 ≤ s)
+    (hex : |ex| ≤ dx / 2) (hey : |ey| ≤ dy / 2) :
+    |Real.sqrt ((rayDistance k s * Real.sin c + ex) ^ 2 + (rayDistance k s * Real.cos c + ey) ^ 2) -
+        rayDistance k s| ≤ Real.sqrt (dx ^ 2 + dy ^ 2) / 2 :=
+  ray_centre_distance_aux c (by rw [rayDistance_real]; positivity) hex hey
 
 /-- The step length as a quantity: `dist · ½(Δx + Δy)`. -/
 noncomputable def stepLengthQ (dist : ℝ) (dx dy : Units.Qty Units.Dim.length) :

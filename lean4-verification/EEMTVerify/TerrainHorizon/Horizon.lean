@@ -822,15 +822,25 @@ theorem maxSearchLength_nonneg {z0 zmax maxdist : ℝ} (hz : z0 ≤ zmax) (hm : 
   rw [maxSearchLength_real]
   exact le_min (div_nonneg (by linarith) (by norm_num)) hm
 
-/-- B: soundness of the cut-off: a sample with `L > (z_max - z₀)/t` and `z ≤ z_max` has
+/-- Helper for `maxSearchLength_sound`: a sample with `L > (z_max - z₀)/t` and `z ≤ z_max` has
 `(z - z₀)/L < t`, `t = tan 0.5° = 0.008727`. -/
-theorem maxSearchLength_sound {z0 zmax L z : ℝ} (hz : z0 ≤ zmax) (hL : (zmax - z0) / 0.008727 < L)
+@[eemt_helper] theorem maxSearchLength_sound_aux {z0 zmax L z : ℝ} (hz : z0 ≤ zmax)
+    (hL : (zmax - z0) / 0.008727 < L)
     (hzz : z ≤ zmax) : (z - z0) / L < 0.008727 := by
   have ht : (0 : ℝ) < 0.008727 := by norm_num
   have hL0 : 0 < L := lt_of_le_of_lt (div_nonneg (by linarith) ht.le) hL
   rw [div_lt_iff₀ hL0]
   rw [div_lt_iff₀ ht] at hL
   linarith
+
+/-- B: soundness of the cut-off through the kernel. When the slope limit binds
+(`(z_max - z₀)/t ≤ maxdistance`, so `maxSearchLength = (z_max - z₀)/t`), a sample beyond
+`maxSearchLength` with `z ≤ z_max` has `(z - z₀)/L < t`, `t = tan 0.5° = 0.008727`. -/
+theorem maxSearchLength_sound {z0 zmax maxdist L z : ℝ} (hz : z0 ≤ zmax)
+    (hbind : (zmax - z0) / 0.008727 ≤ maxdist) (hL : maxSearchLength z0 zmax maxdist < L)
+    (hzz : z ≤ zmax) : (z - z0) / L < 0.008727 := by
+  rw [maxSearchLength_real, min_eq_left hbind] at hL
+  exact maxSearchLength_sound_aux hz hL hzz
 
 /-- B: consequence of the cut-off for `tan H`. When the search length is the slope limit
 (`(z_max - z₀)/t ≤ maxdistance`) and every dropped sample `ys` lies beyond `maxSearchLength`, below
@@ -849,8 +859,8 @@ theorem maxSearchLength_truncation (κ : ℝ → ℝ) {z0 zmax maxdist : ℝ} (h
   have hlt : ∀ s ∈ ys, f s < 0.008727 := by
     intro s hs
     obtain ⟨h1, h2, h3⟩ := hys s hs
+    have hsound := maxSearchLength_sound hz hbind h1 h2
     rw [maxSearchLength_real, min_eq_left hbind] at h1
-    have hsound := maxSearchLength_sound hz h1 h2
     have hL : 0 < s.1 := lt_of_le_of_lt (div_nonneg (by linarith) (by norm_num)) h1
     simp only [hf, sampleTan_real]
     have : (s.2 - z0 - κ s.1) / s.1 ≤ (s.2 - z0) / s.1 :=

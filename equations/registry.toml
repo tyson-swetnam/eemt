@@ -7408,6 +7408,8 @@ bridges = [
   "EEMT.Terrain.slopeFromGradient_real'",
   'EEMT.Terrain.slopeFromGradient_real',
   'EEMT.Terrain.slopePercent_real',
+  'EEMT.Terrain.radToDeg_real',
+  'EEMT.Terrain.degToRad_real',
 ]
 theorems = [
   'EEMT.Terrain.slopeFromGradient_sqrt_dom',
@@ -7522,6 +7524,8 @@ bridges = [
   'EEMT.Terrain.aspectCompass_real',
   "EEMT.Terrain.wrapTwoPi_real'",
   'EEMT.Terrain.wrapTwoPi_real',
+  'EEMT.Terrain.gdalAspectAzimuthOfDeg_real',
+  'EEMT.Terrain.gdalWrap360_real',
 ]
 theorems = [
   'EEMT.Terrain.aspectCompass_zero_zero',
@@ -7760,7 +7764,7 @@ notes = 'Defined by reference to g (terrain.aspect_frame_conversion) so the piec
 property = [
   { kind = 'B', statement = 'For theta in (0, 360]: 0 < a_int <= 360, so UNDEF (0) is produced only by the flat sentinel.', status = 'proved', lean = 'EEMT.Terrain.aspectRsunInternal_range' },
   { kind = 'E', statement = 'a_int = terrain.aspect_compass in degrees for sloping cells, except that north is represented as 360 instead of 0.', status = 'proved', lean = 'EEMT.Terrain.aspectRsunInternal_eq_compass' },
-  { kind = 'X', statement = 'Legacy rsun composite: for true compass aspect c in (0, 360), kernelAspectLegacy(c) is congruent to c + 90 (mod 360), whereas the kernel (astronomical signs) needs 180 - c; they agree iff c in {45, 225}.', status = 'proved', lean = 'EEMT.Terrain.kernelAspectRsun_coe', lean_also = ['EEMT.Terrain.kernelAspectRsun_agree_iff'], note = 'The legacy composite (terrain.rs then lib.rs) is EEMT.Legacy.Terrain.kernelAspectRsun; congruences in Real.Angle; agreement iff 2c = pi/2 (mod 2 pi), i.e. c in {45, 225} deg.' },
+  { kind = 'X', statement = 'Legacy rsun composite: for true compass aspect c in (0, 360), kernelAspectLegacy(c) is congruent to c + 90 (mod 360), whereas the kernel (astronomical signs) needs 180 - c; they agree iff c in {45, 225}.', status = 'proved', lean = 'EEMT.Terrain.kernelAspectRsun_coe', lean_also = ['EEMT.Terrain.kernelAspectRsun_agree_iff'], note = 'The legacy composite (terrain.rs then lib.rs) is EEMT.Legacy.Terrain.kernelAspectRsun; congruences in Real.Angle; agreement iff 2c = pi/2 (mod 2 pi), i.e. c in {45, 225} deg. kernelAspectRsun_agree_iff is stated for the legacy composite on sloping cells with c = aspectCompass p q != 0 (restated 2026-11-18 in B4; the bare angle algebra is the helper angle_add_halfPi_eq_pi_sub_iff).' },
   { kind = 'X', statement = 'Witnesses: c = 90 (east) -> legacy kernel aspect 180 (needs 90); c = 180 -> 270 (needs 0); c = 270 -> 360 (needs 270).', status = 'proved', lean = 'EEMT.Terrain.kernelAspectRsun_witnesses' },
 ]
 origin = 'terrain-horizon.final.registry.toml'
@@ -7994,7 +7998,7 @@ property = [
   { kind = 'L', statement = 'n equals the north component of terrain.surface_normal.', status = 'proved', lean = 'EEMT.Terrain.northness_eq_normalNorth' },
   { kind = 'X', statement = 'Legacy Python form: cos(beta) cos(c) = n / tan(beta) for beta > 0; it equals n iff beta = pi/4 or cos c = 0.', status = 'proved', lean = 'EEMT.Terrain.northnessPython_eq_div_tan', lean_also = ['EEMT.Terrain.northnessPython_eq_iff'], note = 'Divergence theorems for SDR-012 option B.' },
   { kind = 'X', statement = 'Legacy Python on a flat cell with the gdaldem sentinel (beta = 0, c = 0) is 1, whereas n = 0.', status = 'proved', lean = 'EEMT.Terrain.northnessPython_flat' },
-  { kind = 'X', statement = 'Legacy reemt.sh form with r.mapcalc degree-trig on radian inputs: cosDeg(beta_rad) * sinDeg(c_rad) lies in (0, sinDeg(2 pi)] = (0, 0.10944] for beta_rad in [0, pi/2), c_rad in (0, 2 pi]; in particular it is positive for south-facing slopes (witness: beta = 30 deg, c = 180 deg gives 0.0548 vs n = -0.5).', status = 'proved', lean = 'EEMT.Terrain.northnessReemt_range', lean_also = ['EEMT.Terrain.northnessReemt_south_witness'], note = "Divergence theorems for SDR-012 option C. The upper end is sinDeg(2 pi) with 0.109442 < sinDeg(2 pi) < 0.109444 (helper sinDeg_two_pi_bounds, used inside northnessReemt_range), i.e. 0.10944 to five decimals; the witness as 'positive where n = -1/2'; the value 0.0548 is in the legacy vector south_30deg_sdr012." },
+  { kind = 'X', statement = 'Legacy reemt.sh form with r.mapcalc degree-trig on radian inputs: cosDeg(beta_rad) * sinDeg(c_rad) lies in (0, sinDeg(2 pi)] = (0, 0.10944] for beta_rad in [0, pi/2), c_rad in (0, 2 pi]; in particular it is positive for south-facing slopes (witness: beta = 30 deg, c = 180 deg gives 0.0548 vs n = -0.5).', status = 'proved', lean = 'EEMT.Terrain.northnessReemt_range', lean_also = ['EEMT.Terrain.sinDeg_radToDeg', 'EEMT.Terrain.northnessReemt_south_witness'], note = "Divergence theorems for SDR-012 option C. The upper end is sinDeg(2 pi) with 0.109442 < sinDeg(2 pi) < 0.109444 (helper sinDeg_two_pi_bounds, used inside northnessReemt_range), i.e. 0.10944 to five decimals; the witness as 'positive where n = -1/2'; the value 0.0548 is in the legacy vector south_30deg_sdr012." },
   { kind = 'U', statement = 'Dimensionless; enters Eq. 11 as 346 g m-2 yr-1 per unit northness.', status = 'restated', lean = 'EEMT.Terrain.northness_unit_invariant', reason = 'The earlier unit bridge northness_units checked only the g m-2 yr-1 -> SI conversion of the Eq. 11 coefficient and holds for any real in place of n; it is now a helper. Dimensionlessness is stated through the kernel as invariance: northness of the Horn gradient of a window whose elevations and cell sizes are read in any length unit equals the value computed in metres. The Eq. 11 coefficient 346 g m-2 yr-1 belongs to npp_eemt.npp_topo and is not restated here.' },
 ]
 origin = 'terrain-horizon.final.registry.toml'
@@ -8011,6 +8015,8 @@ bridges = [
   'EEMT.Terrain.northness_real',
   "EEMT.Terrain.northnessAngles_real'",
   'EEMT.Terrain.northnessAngles_real',
+  'EEMT.Terrain.sinDeg_real',
+  'EEMT.Terrain.cosDeg_real',
 ]
 theorems = [
   'EEMT.Terrain.northness_mul_denom',
@@ -8191,7 +8197,7 @@ legacy = [
 notes = 'The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. Caller contract (SDR-037 A): the kernel horizonTan takes defined samples only; the caller writes 0 for an undefined origin, as r.horizon raster mode does (main.c:1082-1085, :1156, :1226), and either drops undefined remote samples or passes them as -9999, which leaves tan H unchanged (properties L and E citing horizonTan_undef_remote and horizonTanRaster_eq; guard vectors undef_remote_sdr037, undef_remote_all). The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.'
 property = [
   { kind = 'W', statement = 'Every L_k > 0, so each division is on-domain; an empty sample list gives 0.', status = 'proved', lean = 'EEMT.Horizon.horizon_wellDefined', note = 'Stated for any curvature drop kappa: with L_k > 0 every sample tangent times L_k is z_k - z_0 - kappa(L_k), and the kernel value is 0 (the floor) or one of these exact sample tangents. The empty ray giving 0 is the case with no sample to attain; it holds by definition and is not a separate conjunct.' },
-  { kind = 'B', statement = '0 <= H < pi/2 and tan H >= 0.', status = 'proved', lean = 'EEMT.Horizon.horizonAngle_bounds' },
+  { kind = 'B', statement = '0 <= H < pi/2 and tan H >= 0.', status = 'proved', lean = 'EEMT.Horizon.horizonAngle_bounds', lean_also = ['EEMT.Horizon.horizonTanWith_nonneg'] },
   { kind = 'M', statement = 'H is non-decreasing in each z_k and non-increasing in z_0.', status = 'proved', lean = 'EEMT.Horizon.horizonAngle_mono', lean_also = ['EEMT.Horizon.horizonTanWith_mono_z', 'EEMT.Horizon.horizonTanWith_anti_z0'], note = 'Raising samples (same distances) and lowering z_0 together; the two parts are separate theorems for any kappa.' },
   { kind = 'M', statement = 'Appending samples to the ray cannot lower H (monotone in the sample list under the prefix order).', status = 'proved', lean = 'EEMT.Horizon.horizonTanWith_append' },
   { kind = 'L', statement = 'If every z_k <= z_0 + kappa(L_k) then H = 0 (flat terrain, or the pixel is a local summit along the ray).', status = 'proved', lean = 'EEMT.Horizon.horizonTanWith_eq_zero' },
@@ -8935,7 +8941,7 @@ legacy = [
 notes = "Corrected in reconciliation: both GRASS modules measure the distance to the centre of the sampled cell, but only r.horizon skips repeated cells (new_point loops until the cell index changes, main.c:969); r.sun's line-of-sight march samples once per step and re-tests the same cell whenever the step is shorter than the cell (rsunlib.c:279-290 calls where_is_point every step). rsun uses the distance travelled along the ray (k s) and also may sample a cell more than once. All three use the nearest/containing cell (no bilinear sampling of z)."
 property = [
   { kind = 'B', statement = 's > 0 and min(dx, dy) <= s <= max(dx, dy) for dist = 1; for the rsun form L_k = k s, L_k > 0 and strictly increasing in k. (No monotonicity is claimed for the GRASS centre distance.)', status = 'proved', lean = 'EEMT.Horizon.stepLength_bounds', lean_also = ['EEMT.Horizon.rayDistance_pos_strictMono'] },
-  { kind = 'X', statement = 'Ray distance vs cell-centre distance: when the sample point is assigned to the nearest cell, |L_ray - L_centre| <= sqrt(dx^2 + dy^2)/2 (triangle inequality).', status = 'proved', lean = 'EEMT.Horizon.ray_centre_distance', note = 'Stated with the sample point p = p0 + L (sin c, cos c), p0 the origin cell centre, and the sampled cell centre p + (e_x, e_y) with |e_x| <= dx/2, |e_y| <= dy/2 (nearest cell); triangle inequality in C.' },
+  { kind = 'X', statement = 'Ray distance vs cell-centre distance: when the sample point is assigned to the nearest cell, |L_ray - L_centre| <= sqrt(dx^2 + dy^2)/2 (triangle inequality).', status = 'proved', lean = 'EEMT.Horizon.ray_centre_distance', note = 'Stated for the kernel distance L = rayDistance k s (k, s >= 0; restated 2026-11-18 in B4 so the statement mentions the kernel; the any-L form is the helper ray_centre_distance_aux) with the sample point p = p0 + L (sin c, cos c), p0 the origin cell centre, and the sampled cell centre p + (e_x, e_y) with |e_x| <= dx/2, |e_y| <= dy/2 (nearest cell); triangle inequality in C.' },
   { kind = 'U', statement = 'Metres.', status = 'proved', lean = 'EEMT.Horizon.stepLength_units' },
 ]
 origin = 'terrain-horizon.final.registry.toml'
@@ -9022,7 +9028,7 @@ legacy = [
 notes = 'Documented in GRASS, not implemented in rsun. Point mode uses only maxdistance (main.c:850).'
 property = [
   { kind = 'W', statement = 'tan(0.5 deg) is a positive literal; z_max >= z_0 gives L_max >= 0.', status = 'proved', lean = 'EEMT.Horizon.maxSearchLength_nonneg' },
-  { kind = 'B', statement = 'Soundness of the cut-off: any sample with L > (z_max - z_0)/t and z <= z_max has (z - z_0)/L < t, so truncating the search changes tan H by less than t = 0.008727 (and not at all when the true horizon is at least 0.5 deg).', status = 'proved', lean = 'EEMT.Horizon.maxSearchLength_truncation', lean_also = ['EEMT.Horizon.maxSearchLength_sound'], note = 'maxSearchLength_sound is the per-sample inequality (z - z0)/L < t. maxSearchLength_truncation is the consequence for tan H through the kernel: for kappa >= 0 and dropped samples beyond maxSearchLength (with the slope limit binding, (zmax - z0)/t <= maxdistance, so the cut-off is the one in the statement) and below zmax, tanH(xs) <= tanH(xs ++ ys) <= max(tanH(xs), t), tanH(xs ++ ys) - tanH(xs) < t, and tanH(xs ++ ys) = tanH(xs) when tanH(xs) >= t.' },
+  { kind = 'B', statement = 'Soundness of the cut-off: any sample with L > (z_max - z_0)/t and z <= z_max has (z - z_0)/L < t, so truncating the search changes tan H by less than t = 0.008727 (and not at all when the true horizon is at least 0.5 deg).', status = 'proved', lean = 'EEMT.Horizon.maxSearchLength_truncation', lean_also = ['EEMT.Horizon.maxSearchLength_sound'], note = 'maxSearchLength_sound is the per-sample inequality (z - z0)/L < t for L > maxSearchLength z0 zmax maxdist when the slope limit binds ((zmax - z0)/t <= maxdistance); restated 2026-11-18 in B4 through the kernel, the bare-literal form is the helper maxSearchLength_sound_aux. maxSearchLength_truncation is the consequence for tan H through the kernel: for kappa >= 0 and dropped samples beyond maxSearchLength (with the slope limit binding, (zmax - z0)/t <= maxdistance, so the cut-off is the one in the statement) and below zmax, tanH(xs) <= tanH(xs ++ ys) <= max(tanH(xs), t), tanH(xs ++ ys) - tanH(xs) < t, and tanH(xs ++ ys) = tanH(xs) when tanH(xs) >= t.' },
 ]
 origin = 'terrain-horizon.final.registry.toml'
 [equation.source]
