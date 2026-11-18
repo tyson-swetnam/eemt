@@ -693,6 +693,7 @@ sdr = ""
 fix_commit = ""
 reason = ""
 
+
 # --- Area B: equations and Lean -------------------------------------------
 #
 # Each entry below is a legacy defect pinned by Lean divergence theorems (audit kind
@@ -911,7 +912,7 @@ reason = ""
 [[finding]]
 id = "F-B-017"
 title = "Wetness weight alpha_i: median (code) against mean (paper); r.mapcalc median(x) is x; docs define a third quantity"
-location = ["eemt/eemt/reemt.sh:190, 192 (twi_median=median(twi); a_i = twi/twi_median)", "scripts/eemt_smoke_test.py:628-633, 691-696 (np.nanmedian over valid cells; 1.0 if the median is 0)", "scripts/seaz_eemt_streaming.py:282-287 (same)", "pinaleno/scripts/eemt_pinaleno_year.py:106-111 (same)", "eemt/eemt/reemt.sh:186,188", "scripts/eemt_smoke_test.py:625-628", "eemt/eemt/reemt.sh:197 (F = if(prcp > 0, a_i*P_eff, 0)), :219 (consumer)", "scripts/eemt_smoke_test.py:641, 804", "scripts/seaz_eemt_streaming.py:399", "pinaleno/scripts/eemt_pinaleno_year.py:225", "eemt/eemt/reemt.sh:193"]
+location = ["eemt/eemt/reemt.sh:186, 192 (twi_median=median(twi); a_i = twi/twi_median)", "scripts/eemt_smoke_test.py:623-628, 691-696 (np.nanmedian over valid cells; 1.0 if the median is 0)", "scripts/seaz_eemt_streaming.py:277-282 (same)", "pinaleno/scripts/eemt_pinaleno_year.py:101-106 (same)", "eemt/eemt/reemt.sh:186,188", "scripts/eemt_smoke_test.py:625-628", "eemt/eemt/reemt.sh:193 (F = if(prcp > 0, a_i*P_eff, 0)), :219 (consumer)", "scripts/eemt_smoke_test.py:636, 804", "scripts/seaz_eemt_streaming.py:394", "pinaleno/scripts/eemt_pinaleno_year.py:220", "eemt/eemt/reemt.sh:193"]
 severity = "high"
 status = "confirmed"
 evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.mcwi_alpha, water.redistributed_flux: EEMT.fGuarded_redundant, EEMT.mcwiMedian_sum, EEMT.mcwiMedian_witness, EEMT.mcwiReemt_one. Decision: SDR-011 approved (option A). Harness: the a_i statements of the three legacy Python functions reproduce Legacy.Python.mcwiAlphaMedian (test_legacy_characterisation.py)."
@@ -950,7 +951,7 @@ reason = ""
 [[finding]]
 id = "F-B-020"
 title = "Budyko curve: omega 2.63 (code, paper) against 2.6 (docs); a second, different formula in the docs; behaviour at PPT = 0 and PET < 0"
-location = ["eemt/eemt/reemt.sh:194 (monthly; no prcp guard; wrapped in if(tmean_topo > 0, ..., 0))", "scripts/eemt_smoke_test.py:635-639 (monthly mode), 793-797 (daily mode)", "scripts/seaz_eemt_streaming.py:393-397 (daily)", "pinaleno/scripts/eemt_pinaleno_year.py:219-223 (daily; PET replaced by the constant 1.0)", "scripts/eemt_smoke_test.py:632-634", "eemt/eemt/reemt.sh:194 (PET_topo/prcp inline, twice, no guard: NULL where prcp = 0 - executed)", "scripts/eemt_smoke_test.py:635-636, 798-799 (prcp_safe = max(prcp, 1e-10); ratio set to 0 where prcp <= 0)", "scripts/seaz_eemt_streaming.py:393-394 (same)", "pinaleno/scripts/eemt_pinaleno_year.py:219-220 (numerator is the constant 1.0 where tmean_topo > 0, not a PET: see SDR-NEW-water-2)", "scripts/eemt_smoke_test.py:630-631"]
+location = ["eemt/eemt/reemt.sh:190 (monthly; no prcp guard; wrapped in if(tmean_topo > 0, ..., 0))", "scripts/eemt_smoke_test.py:630-634 (monthly mode), 793-797 (daily mode)", "scripts/seaz_eemt_streaming.py:388-392 (daily)", "pinaleno/scripts/eemt_pinaleno_year.py:214-218 (daily; PET replaced by the constant 1.0)", "scripts/eemt_smoke_test.py:632-634", "eemt/eemt/reemt.sh:190 (PET_topo/prcp inline, twice, no guard: NULL where prcp = 0 - executed)", "scripts/eemt_smoke_test.py:630-631, 798-799 (prcp_safe = max(prcp, 1e-10); ratio set to 0 where prcp <= 0)", "scripts/seaz_eemt_streaming.py:388-389 (same)", "pinaleno/scripts/eemt_pinaleno_year.py:214-215 (numerator is the constant 1.0 where tmean_topo > 0, not a PET: see SDR-NEW-water-2)", "scripts/eemt_smoke_test.py:630-631"]
 severity = "low"
 status = "confirmed"
 evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.aet_budyko, water.aridity_index: EEMT.legacyPython_aetBudyko_agree, EEMT.legacyPython_petRatio. Decision: SDR-014 approved (option A)."
@@ -963,7 +964,7 @@ reason = ""
 [[finding]]
 id = "F-B-021"
 title = "Topographic wetness index: four legacy producers compute four different quantities, none of them the published index as specified"
-location = ["scripts/eemt_smoke_test.py:263-301 with :54 (D8 count * CELL_AREA = 100 m2: TOTAL area in m2, cell size hard-coded to 10 m at :282 and :54; the count n is water.flow_accumulation_d8_numpy)", "pinaleno/scripts/precompute_twi.sh:34-36 (r.watershed MFD count, abs(flow_acc) * 100.0: TOTAL area in m2, hard-coded)", "eemt/eemt/twi.sh:21 (SAGA ta_hydrology 1 -METHOD 2 = Deterministic Infinity; its output is then overwritten by tool 15, see water.saga_wetness_index)", "scripts/eemt_smoke_test.py:49", "scripts/eemt_smoke_test.py:294-297", "scripts/eemt_smoke_test.py:298-302 (ln(total_area_m2 / max(tan(slope_rad), 0.001)); D8)", "pinaleno/scripts/precompute_twi.sh:36 (r.mapcalc log((abs(flow_acc)*100.0)/max(tan(slope_rad),0.001)); tan() takes DEGREES, the map is in radians)", "eemt/eemt/twi.sh:24 (SAGA ta_hydrology 15: the SAGA Wetness Index, a different quantity; see water.saga_wetness_index)", "lean4-verification/generate_report.py:936, 944 (quotes an r.mapcalc line 'log(abs(flow_acc) * resolution / tan(slope * pi / 180))' that exists nowhere in the repository and would itself be wrong in r.mapcalc)", "eemt/eemt/read_meta.py:54-61, 89-92 and identical sol/sol/read_meta.py (fourth producer, input route: OpenTopography TauDEM tiles twip*.tif merged to twi.tif; see water.twi_taudem_opentopo)", "pinaleno/scripts/precompute_twi.sh:31", "scripts/eemt_smoke_test.py:299-302"]
+location = ["scripts/eemt_smoke_test.py:258-296 with :54 (D8 count * CELL_AREA = 100 m2: TOTAL area in m2, cell size hard-coded to 10 m at :282 and :54; the count n is water.flow_accumulation_d8_numpy)", "pinaleno/scripts/precompute_twi.sh:29-31 (r.watershed MFD count, abs(flow_acc) * 100.0: TOTAL area in m2, hard-coded)", "eemt/eemt/twi.sh:17 (SAGA ta_hydrology 1 -METHOD 2 = Deterministic Infinity; its output is then overwritten by tool 15, see water.saga_wetness_index)", "scripts/eemt_smoke_test.py:49", "scripts/eemt_smoke_test.py:294-297", "scripts/eemt_smoke_test.py:293-297 (ln(total_area_m2 / max(tan(slope_rad), 0.001)); D8)", "pinaleno/scripts/precompute_twi.sh:31 (r.mapcalc log((abs(flow_acc)*100.0)/max(tan(slope_rad),0.001)); tan() takes DEGREES, the map is in radians)", "eemt/eemt/twi.sh:20 (SAGA ta_hydrology 15: the SAGA Wetness Index, a different quantity; see water.saga_wetness_index)", "lean4-verification/generate_report.py:931, 944 (quotes an r.mapcalc line 'log(abs(flow_acc) * resolution / tan(slope * pi / 180))' that exists nowhere in the repository and would itself be wrong in r.mapcalc)", "eemt/eemt/read_meta.py:49-56, 89-92 and identical sol/sol/read_meta.py (fourth producer, input route: OpenTopography TauDEM tiles twip*.tif merged to twi.tif; see water.twi_taudem_opentopo)", "pinaleno/scripts/precompute_twi.sh:31", "docs/algorithms/topographic-analysis.md:57-58"]
 severity = "high"
 status = "confirmed"
 evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.flow_routing_docs, water.specific_catchment_area, water.twi, water.twi_slope_floor: EEMT.d8Docs_rotated, EEMT.legacyPrecompute_twi, EEMT.legacySmoke_area_eq, EEMT.legacySmoke_twi, EEMT.twiFloored_vs_docs. Decision: SDR-016 approved (option A)."
@@ -1236,7 +1237,7 @@ reason = ""
 [[finding]]
 id = "F-B-042"
 title = "'Effective precipitation' and 'F' are defined six ways in the docs and notebooks (including an unclamped TOPO-VEG form and a fixed 30 % fraction), and the code gates AET on temperature without a source"
-location = ["eemt/eemt/reemt.sh:194", "scripts/eemt_smoke_test.py:637-639, 800-802", "scripts/seaz_eemt_streaming.py:395-397", "pinaleno/scripts/eemt_pinaleno_year.py:221-223", "eemt/eemt/reemt.sh:190", "docs/workflows/index.md:686-687", "docs/algorithms/eemt-calculations.md:351-355"]
+location = ["eemt/eemt/reemt.sh:190", "scripts/eemt_smoke_test.py:632-634, 800-802", "scripts/seaz_eemt_streaming.py:390-392", "pinaleno/scripts/eemt_pinaleno_year.py:216-218", "docs/workflows/index.md:686-687", "docs/algorithms/eemt-calculations.md:351-355"]
 severity = "low"
 status = "confirmed"
 evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.aet_frozen_guard, water.peff_topoveg: EEMT.legacyDocs_peffTopoVeg, EEMT.legacyReemt_aetZb. Decision: SDR-052 approved (option A)."
@@ -1317,7 +1318,7 @@ title = "Solar and water legacy citations in the registry used line numbers of t
 location = ["equations/registry.toml"]
 severity = "low"
 status = "fixed"
-evidence = "eqreg check after merging fam-time: 'solar.declination: legacy rsun/rsun-core/src/solar.rs:107-109: line 109 is past the end (105 lines) at 1bc6e9d', same for rsun-wasm lib.rs:115-120 and eemt/eemt/twi.sh:17-34; the 73 solar citations were mapped HEAD -> 1bc6e9d with a difflib line map, water's legacy_refvec sources were mapped and each target line read."
+evidence = "eqreg check after merging fam-time: 'solar.declination: legacy rsun/rsun-core/src/solar.rs:107-109: line 109 is past the end (105 lines) at 1bc6e9d', same for rsun-wasm lib.rs:115-120 and eemt/eemt/twi.sh:17-34; the 73 solar citations were mapped HEAD -> 1bc6e9d with a difflib line map, water's legacy_refvec sources were mapped and each target line read; the water rows' legacy lists (45 citations, all on the stack tree's lines) were mapped from the fam-water tree in e277a1a; a scan then finds 0 of 1010 resolved citations on a blank line."
 test = "python3 -m tools.eqreg check (legacy citations resolved at meta.legacy_base)"
 changes_scientific_output = false
 sdr = ""
