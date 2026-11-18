@@ -501,10 +501,18 @@ private def dayCases : Array Case :=
     c "legacy_step15_sr_le_7_5" "regression" #[15.0, 7.0693, 16.9307],
     c "legacy_step15_sr_gt_7_5" "regression" #[15.0, 7.6, 16.4],
     c "two_samples_witness" "regression" #[1.0, 6.4, 7.6],
-    c "guard_half_step_below" "guard" #[0.5, 6.2499, 17.75], c "guard_half_step_at" "guard" #[0.5, 6.25, 17.75],
-    c "guard_half_step_above" "guard" #[0.5, 6.2501, 17.75], c "step_24" "boundary" #[24.0, 6.0, 18.0],
+    c "guard_half_step_below" "guard" #[0.5, 6.2499, 17.6], c "guard_half_step_at" "guard" #[0.5, 6.25, 17.6],
+    c "guard_half_step_above" "guard" #[0.5, 6.2501, 17.6], c "step_24" "boundary" #[24.0, 6.0, 18.0],
     c "step_0_01" "boundary" #[0.01, 6.0, 18.0]]
 
+/-- The guard cases above put sunset 0.15 h off the sample grid: the first-sample threshold is
+what they test. `sunset_on_grid_ieee` puts sunset exactly on the grid (`6.25 + 23 · 0.5 = 17.75`):
+the kernel loop in hours samples 17.75 (24 samples); GRASS 8.5.0 runs the same loop in hour angles
+(`T += Δt·π/12`, stop once `T > (t_ss - 12)·π/12`, main.c:1394-1441), and a binary64 transcription
+of that loop overshoots and stops at 17.25 (23 samples; r.sun itself was not run). Over ℝ the two
+loops agree. This case is an IEEE-only GRASS divergence (registry row
+`radiation.daily_sample_times`); a port of GRASS's angle loop is expected to fail it and no other
+case. It is a case of `daily_sample_times` only, not of the daily sums built on `dayCases`. -/
 def sampleTimesSpec : Spec where
   id := "radiation.daily_sample_times"
   leanDecl := "EEMT.Radiation.sampleTimes"
@@ -513,7 +521,7 @@ def sampleTimesSpec : Spec where
   exact := false
   eval := fun xs =>
     #[firstSampleTime xs[0]! xs[1]!, sampleCount xs[0]! xs[1]! xs[2]!, lastSampleTime xs[0]! xs[1]! xs[2]!]
-  cases := dayCases
+  cases := dayCases.push (c "sunset_on_grid_ieee" "regression" #[0.5, 6.25, 17.75])
 
 def dailyIrradiationSpec : Spec where
   id := "radiation.daily_irradiation"

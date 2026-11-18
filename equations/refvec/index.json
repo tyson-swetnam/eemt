@@ -83,7 +83,7 @@
    "exact": false},
   {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
    "outputs": ["t_first_h", "n_samples", "t_last_h"],
-   "n_cases": 12,
+   "n_cases": 13,
    "lean_decl": "EEMT.Radiation.sampleTimes",
    "inputs": ["step_h", "t_sr_h", "t_ss_h"],
    "id": "radiation.daily_sample_times",

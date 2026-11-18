@@ -14,10 +14,18 @@ sample is the GRASS half-step-centred rule (SDR-030 A):
 and the loop is a do-while: the sample at `t` is always evaluated, the next one is `t + Δt`, and the
 loop stops once `t + Δt > t_ss`.
 
-GRASS runs the loop in hour angles (`T = (t - 12) π/12`); this kernel runs it in hours. Over ℝ the
-two are the same loop (multiplication by `π/12 > 0`); in IEEE arithmetic they can differ by one
-sample when a sample lands on sunset (registry `do_not_plan`). `Elem` has no floor or ceiling, so
-this family adds the class `Rounding` (Float: `Float.floor`/`Float.ceil`; ℝ: `Int.floor`/`Int.ceil`).
+GRASS runs the loop in hour angles: `T₁ = (t₁ - 12)·π/12`, `T += Δt·π/12` (accumulated), stop once
+`T > (t_ss - 12)·π/12` (`HOURANGLE` is the macro `M_PI / 12.`, sunradstruct.h:34). This kernel runs
+it in hours. Over ℝ the two are the same loop (multiplication by `π/12 > 0`). In binary64 they are
+NOT the same when a sample lands exactly on sunset: the kernel's `t + Δt` is exact on a dyadic grid
+and keeps the sample at `t_ss`, while GRASS's accumulated angle can overshoot and drop it. Example
+(reference vector `sunset_on_grid_ieee`): `Δt = 0.5`, `t_sr = 6.25`, `t_ss = 17.75` gives 24 samples
+ending at 17.75 here and 23 ending at 17.25 in a binary64 transcription of the GRASS 8.5.0 loop
+(`eemt-validation-inputs/area-b/fam-radiation/b3b_sample_grid.py`; r.sun itself was not run). The
+extra sample is at sunset, where the solar altitude is 0 up to rounding, so its contribution to the
+daily sums is 0 up to rounding; the sample count differs by one. The other vector cases keep
+sunset off the grid (registry `do_not_plan`). `Elem` has no floor or ceiling, so this family adds
+the class `Rounding` (Float: `Float.floor`/`Float.ceil`; ℝ: `Int.floor`/`Int.ceil`).
 -/
 namespace EEMT.Radiation
 
