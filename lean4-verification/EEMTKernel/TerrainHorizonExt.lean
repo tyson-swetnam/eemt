@@ -2,7 +2,7 @@
 -- SPDX-License-Identifier: BSD-3-Clause
 import EEMTKernel.TerrainHorizon
 /-!
-# External-tool forms of the terrain kernels (cross-implementation statements)
+# External-tool forms of the terrain and horizon kernels (cross-implementation statements)
 
 Transcriptions of how GRASS r.slope.aspect (tag 8.5.0, commit 8d6ceba2) and gdaldem (GDAL tag
 v3.12.3) write the same relations, from the source locators recorded in the registry rows
@@ -10,7 +10,8 @@ v3.12.3) write the same relations, from the source locators recorded in the regi
 and `terrain.curvature_profile_tangential` (each primary-read there). They are not canonical
 kernels and have no reference vectors; `EEMTVerify.TerrainHorizon.*` proves how they relate to the
 canonical kernels. Window cells as in r.slope.aspect main.c:438-454: c1 NW, c2 N, c3 NE, c4 W,
-c5 centre, c6 E, c7 SW, c8 S, c9 SE.
+c5 centre, c6 E, c7 SW, c8 S, c9 SE. The horizon section transcribes r.horizon `main.c` and r.sun
+`rsunlib.c` of the same GRASS tag (null-cell handling re-read from the tag-8.5.0 files).
 -/
 namespace EEMT.Terrain
 variable {α : Type} [Elem α]
@@ -102,6 +103,32 @@ def horizonStep (κ : α → α) (z0 : α) (T : α) (s : α × α) : α :=
 /-- r.horizon's `tanh0`: the sequential update from `T = 0` over the samples along the ray. -/
 def horizonTanSeq (κ : α → α) (z0 : α) (samples : List (α × α)) : α :=
   samples.foldl (horizonStep κ z0) 0.0
+
+/-- r.horizon raster mode for one direction, on elevations as r.horizon stores them: a null cell
+is `UNDEFZ = -9999` (main.c:55, :670-673). An undefined origin keeps the `0` the output array is
+filled with (main.c:1156; the cell is skipped at :1226, and `horizon_height` itself returns 0 for
+it at :1082-1085); otherwise `tanh0` is the sequential update over the samples as read, null
+samples included as `-9999`. `z == UNDEFZ` is written as two order tests (`Elem` has no decidable
+equality). -/
+def horizonTanRaster (κ : α → α) (z0 : α) (samples : List (α × α)) : α :=
+  if z0 ≤ -9999.0 then (if -9999.0 ≤ z0 then 0.0 else horizonTanSeq κ z0 samples)
+  else horizonTanSeq κ z0 samples
+
+/-- r.sun's on-the-fly shadow march (rsunlib.c:269-311 `searching`, driven by the loop of
+`lumcline2` at :379-387) over samples `(L, z)` as r.sun stores them (null = `UNDEFZ = -9999`,
+rsunglobals.h:35), without the region-edge and `z_max` exits: a sample with
+`z₀ + κ(L) + L tan h < z` ends the march in shadow (`1`); after an undefined sample the next call
+returns at once (`zp == UNDEFZ`, :276-277) and the march ends lit (`0`). -/
+def rSunShadowMarch (κ : α → α) (z0 tanh : α) : List (α × α) → α
+  | [] => 0.0
+  | x :: rest =>
+    if z0 + κ x.1 + x.1 * tanh < x.2 then 1.0
+    else if x.2 ≤ -9999.0 then (if -9999.0 ≤ x.2 then 0.0 else rSunShadowMarch κ z0 tanh rest)
+    else rSunShadowMarch κ z0 tanh rest
+
+/-- r.sun's shadow test at solar altitude `h` (`tanSolarAltitude = tan h`, rsunlib.c:264). -/
+def rSunShadowLOS (κ : α → α) (z0 h : α) (samples : List (α × α)) : α :=
+  rSunShadowMarch κ z0 (Elem.tan h) samples
 
 /-- r.horizon march direction for an angle `t` counter-clockwise from east (main.c:1181-1184,
 :1213-1216 `inputAngle = angle + π/2`, :766-768 `delt_lon ∝ sin(inputAngle)`): east component

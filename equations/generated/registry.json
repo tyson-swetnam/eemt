@@ -8876,15 +8876,15 @@
        9000.0
       ],
       "z1_m": [
-       -500.0,
+       -9999.0,
        9000.0
       ],
       "z2_m": [
-       -500.0,
+       -9999.0,
        9000.0
       ],
       "z3_m": [
-       -500.0,
+       -9999.0,
        9000.0
       ]
      },
@@ -8905,7 +8905,7 @@
       "abs": 1e-12,
       "rel": 1e-12
      },
-     "tolerance_note": "A running maximum of short rational terms and one atan; three samples (L_k, z_k) per case in march order. rel 1e-12 (design tolerance table, short kernels), abs 1e-12 for zero horizons. Not fitted to any observed result."
+     "tolerance_note": "A running maximum of short rational terms and one atan; three samples (L_k, z_k) per case in march order. rel 1e-12 (design tolerance table, short kernels), abs 1e-12 for zero horizons. Not fitted to any observed result. Remote sample elevations z1..z3 reach down to -9999, r.horizon's null value UNDEFZ (main.c:55, :670-673), so that guard cases exercise SDR-037 A (undefined remote cells never obstruct); z0 stays in [-500, 9000]."
     },
     "status": "ported",
     "theorems": [
@@ -8917,6 +8917,9 @@
      "EEMT.Horizon.horizonTanWith_append",
      "EEMT.Horizon.horizonTanWith_eq_zero",
      "EEMT.Horizon.horizonTanWith_add_const",
+     "EEMT.Horizon.horizonTanWith_low_sample",
+     "EEMT.Horizon.horizonTan_undef_remote",
+     "EEMT.Horizon.horizonTanRaster_eq",
      "EEMT.Horizon.heightRsun_eq",
      "EEMT.Horizon.horizonTanSeq_eq",
      "EEMT.Horizon.horizon_early_exit",
@@ -8931,7 +8934,7 @@
     "rsun/rsun-gpu/src/shaders/horizon.wgsl:52-84 (same, f32; invalid remote cells skipped; invalid origin -> 0)"
    ],
    "name": "Horizon height in one direction by marching along a ray",
-   "notes": "The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.",
+   "notes": "The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. Caller contract (SDR-037 A): the kernel horizonTan takes defined samples only; the caller writes 0 for an undefined origin, as r.horizon raster mode does (main.c:1082-1085, :1156, :1226), and either drops undefined remote samples or passes them as -9999, which leaves tan H unchanged (properties L and E citing horizonTan_undef_remote and horizonTanRaster_eq; guard vectors undef_remote_sdr037, undef_remote_all). The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.",
    "origin": "terrain-horizon.final.registry.toml",
    "property": [
     {
@@ -8974,6 +8977,23 @@
      "kind": "L",
      "lean": "EEMT.Horizon.horizonTanWith_add_const",
      "statement": "Invariant under adding a constant to z_0 and all z_k.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonTan_undef_remote",
+     "lean_also": [
+      "EEMT.Horizon.horizonTanWith_low_sample"
+     ],
+     "note": "Generic form for any kappa: horizonTanWith_low_sample. Vector guard cases undef_remote_sdr037 and undef_remote_all.",
+     "statement": "SDR-037 A, undefined remote cells never obstruct: a sample with z_k <= z_0 + kappa(L_k) and L_k > 0 leaves tan H unchanged wherever it sits in the ray; in particular a remote sample at r.horizon's null value UNDEFZ = -9999 (main.c:55, :670-673), for every pixel with z_0 >= -9999 (the whole domain z_0 >= -500).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.horizonTanRaster_eq",
+     "note": "The raster-mode wrapper is EEMT.Horizon.Grass.horizonTanRaster (EEMTKernel/TerrainHorizonExt.lean). The kernel sees defined cells only; writing 0 at an undefined origin is the caller's contract (row notes). Masks, NaN handling and warps are SDR-070 (proposed); this property covers only the clauses SDR-037 A already approves.",
+     "statement": "SDR-037 A, undefined origin written as 0: r.horizon raster mode on elevations with nulls stored as -9999 gives 0 at an undefined origin (main.c:1082-1085, :1156, :1226) and, at a defined origin (z_0 > -9999), the kernel horizonTan over the defined samples only.",
      "status": "proved"
     },
     {
@@ -9812,7 +9832,10 @@
      "EEMT.Horizon.shadowLOSWith_iff",
      "EEMT.Horizon.shadowLOSWith_mono",
      "EEMT.Horizon.shadowLOS_early_exit",
-     "EEMT.Horizon.shadowLOS_below"
+     "EEMT.Horizon.shadowLOS_below",
+     "EEMT.Horizon.rSunShadowLOS_eq",
+     "EEMT.Horizon.rSunShadowLOS_stop",
+     "EEMT.Horizon.rSunShadowLOS_undef_witness"
     ],
     "unit_bridges": []
    },
@@ -9854,6 +9877,17 @@
      "lean": "EEMT.Horizon.shadowLOS_below",
      "note": "Stated for 0 < h < pi/2.",
      "statement": "On terrain with z_k <= z_0 for all k, never shadowed for h > 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.rSunShadowLOS_stop",
+     "lean_also": [
+      "EEMT.Horizon.rSunShadowLOS_eq",
+      "EEMT.Horizon.rSunShadowLOS_undef_witness"
+     ],
+     "note": "Model EEMT.Horizon.Grass.rSunShadowLOS (EEMTKernel/TerrainHorizonExt.lean, rsunlib.c:269-311 with the loop at :379-387), without the region-edge and zmax exits. rSunShadowLOS_stop needs tan h >= 0 and z_0 >= -9999. Witness: an undefined cell at 10 m in front of a 100 m wall at 20 m, 0 < h <= pi/4: r.sun lit, kernel shadow. This records GRASS behaviour; which rule EEMT adopts for nodata in the march is part of SDR-070 (proposed).",
+     "statement": "r.sun's march on rasters with undefined cells (UNDEFZ = -9999, rsunglobals.h:35): on a ray with no undefined sample it equals the kernel; at the first undefined sample that does not itself block the sun it ends the march lit (searching returns 0 when zp == UNDEFZ, rsunlib.c:276-277), so every later sample is ignored, whereas the kernel continues the march past the undefined cell.",
      "status": "proved"
     }
    ],

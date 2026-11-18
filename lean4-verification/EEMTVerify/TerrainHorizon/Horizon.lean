@@ -224,6 +224,31 @@ theorem horizonTanWith_add_const (κ : ℝ → ℝ) (z0 c : ℝ) (xs : List (ℝ
     intro s; simp only [sampleTan_real]; ring
   simp only [e]
 
+/-- L (SDR-037 A): a sample at or below `z₀ + κ(L)` (with `L > 0`) never raises the horizon:
+inserting it anywhere in the ray leaves `tan H` unchanged. -/
+theorem horizonTanWith_low_sample (κ : ℝ → ℝ) (z0 : ℝ) (xs ys : List (ℝ × ℝ)) {u : ℝ × ℝ}
+    (hu : 0 < u.1) (hz : u.2 ≤ z0 + κ u.1) :
+    horizonTanWith κ z0 (xs ++ u :: ys) = horizonTanWith κ z0 (xs ++ ys) := by
+  rw [horizonTanWith_real, horizonTanWith_real, List.foldl_append, List.foldl_append,
+    List.foldl_cons]
+  congr 1
+  apply max_eq_left
+  have h1 : sampleTan κ z0 u.1 u.2 ≤ 0 := by
+    rw [sampleTan_real]; exact div_nonpos_iff.mpr (Or.inr ⟨by linarith, hu.le⟩)
+  exact h1.trans (foldl_max_ge_init _ _ _)
+
+/-- L (SDR-037 A, "undefined remote cells never obstruct"): a remote sample carrying r.horizon's
+null value `UNDEFZ = -9999` (main.c:670-673) leaves the canonical `tan H` unchanged, wherever it
+sits in the ray, for every pixel with `z₀ ≥ -9999` (the whole domain `z₀ ≥ -500`). -/
+theorem horizonTan_undef_remote {z0 : ℝ} (hz0 : -9999 ≤ z0) (xs ys : List (ℝ × ℝ)) {L : ℝ}
+    (hL : 0 < L) : horizonTan z0 (xs ++ (L, -9999) :: ys) = horizonTan z0 (xs ++ ys) := by
+  rw [horizonTan_real', horizonTan_real']
+  apply horizonTanWith_low_sample _ _ _ _ hL
+  show (-9999 : ℝ) ≤ z0 + curvatureDropApprox L
+  rw [curvatureDropApprox_real]
+  have : 0 ≤ L * L / (2 * 6371000) := by positivity
+  linarith
+
 /-- `atan2(z - z₀, L) = atan(sampleTan 0 z₀ L z)` along a ray of positive distances. -/
 @[eemt_helper] theorem foldl_atan2_eq (z0 : ℝ) {xs : List (ℝ × ℝ)} (hL : ∀ s ∈ xs, 0 < s.1)
     (t : ℝ) :
@@ -269,6 +294,53 @@ theorem horizonTanSeq_eq (κ : ℝ → ℝ) (z0 : ℝ) (xs : List (ℝ × ℝ)) 
       · exact (max_eq_left (not_lt.mp (fun h' => h (hiff.mpr h')))).symm
     rw [hstep]
     exact ih (fun s hs => hL s (List.mem_cons_of_mem _ hs)) _
+
+/-- Dropping samples whose tangent is `≤ 0` does not change a running maximum started at `t ≥ 0`. -/
+@[eemt_helper] theorem foldl_max_filter_low (κ : ℝ → ℝ) (z0 : ℝ) (p : ℝ × ℝ → Bool)
+    (xs : List (ℝ × ℝ)) (hlow : ∀ s ∈ xs, p s = false → sampleTan κ z0 s.1 s.2 ≤ 0) {t : ℝ}
+    (ht : 0 ≤ t) :
+    xs.foldl (fun m s => max m (sampleTan κ z0 s.1 s.2)) t =
+      (xs.filter p).foldl (fun m s => max m (sampleTan κ z0 s.1 s.2)) t := by
+  induction xs generalizing t with
+  | nil => rfl
+  | cons x xs ih =>
+    have hrest : ∀ s ∈ xs, p s = false → sampleTan κ z0 s.1 s.2 ≤ 0 :=
+      fun s hs => hlow s (List.mem_cons_of_mem _ hs)
+    by_cases hp : p x = true
+    · rw [List.filter_cons_of_pos hp, List.foldl_cons, List.foldl_cons]
+      exact ih hrest (le_trans ht (le_max_left _ _))
+    · have hpf : p x = false := by simpa using hp
+      rw [List.filter_cons_of_neg hp, List.foldl_cons,
+        max_eq_left ((hlow x List.mem_cons_self hpf).trans ht)]
+      exact ih hrest ht
+
+/-- E (SDR-037 A, both nodata clauses): r.horizon raster mode on elevations with nulls stored as
+`UNDEFZ = -9999` (`Grass.horizonTanRaster`) is the canonical rule. An undefined origin gives `0`;
+for a defined origin (`z₀ > -9999`) it is the kernel `horizonTan` over the defined samples only,
+i.e. undefined remote cells are skipped. The kernel itself sees only defined cells: writing `0` at
+an undefined origin and dropping undefined samples is the caller's contract. -/
+theorem horizonTanRaster_eq (z0 : ℝ) (xs : List (ℝ × ℝ)) (hL : ∀ s ∈ xs, 0 < s.1) :
+    (z0 = -9999 → Grass.horizonTanRaster curvatureDropApprox z0 xs = 0) ∧
+      (-9999 < z0 → Grass.horizonTanRaster curvatureDropApprox z0 xs =
+        horizonTan z0 (xs.filter (fun s => decide (s.2 ≠ -9999)))) := by
+  have hseq : Grass.horizonTanSeq curvatureDropApprox z0 xs = horizonTan z0 xs := by
+    rw [horizonTanSeq_eq _ _ _ hL]; rfl
+  have hm : (-9999.0 : ℝ) = -9999 := by norm_num
+  constructor
+  · intro h
+    show (if z0 ≤ (-9999.0 : ℝ) then (if (-9999.0 : ℝ) ≤ z0 then (0.0 : ℝ) else _) else _) = 0
+    rw [hm, ite_eq_left h.le, ite_eq_left h.ge]; norm_num
+  · intro h
+    show (if z0 ≤ (-9999.0 : ℝ) then (if (-9999.0 : ℝ) ≤ z0 then (0.0 : ℝ) else _) else _) = _
+    rw [hm, ite_eq_right (not_le.mpr h), hseq]
+    simp only [horizonTan_real', horizonTanWith_real]
+    apply foldl_max_filter_low _ _ _ _ _ le_rfl
+    intro s hs hp
+    have hs2 : s.2 = -9999 := by simpa using hp
+    rw [sampleTan_real, curvatureDropApprox_real, hs2]
+    apply div_nonpos_iff.mpr (Or.inr ⟨?_, (hL s hs).le⟩)
+    have : 0 ≤ s.1 * s.1 / (2 * 6371000) := div_nonneg (mul_self_nonneg _) (by norm_num)
+    linarith
 
 /-- E: r.horizon's early exit is sound: once `z₀ + κ(L_k) + L_k T ≥ z_max` with `T ≥ 0`, no later
 sample (farther, with no smaller curvature drop, below `z_max`) changes the running maximum. -/
@@ -582,6 +654,102 @@ theorem shadowLOS_below (z0 : ℝ) {h : ℝ} (h0 : 0 < h) (h1 : h < π / 2) (xs 
     have := (curvatureDrop_bounds x.1).1
     have := mul_pos (hL x hx) ht
     linarith [hz x hx]
+
+/-! ### r.sun's march on rasters with undefined cells (`UNDEFZ = -9999`) -/
+
+/-- The line-of-sight fold started at 1 stays at 1. -/
+@[eemt_helper] theorem foldl_losStep_one (κ : ℝ → ℝ) (z0 t : ℝ) (xs : List (ℝ × ℝ)) :
+    xs.foldl (losStep κ z0 t) 1 = 1 := by
+  by_cases h : ∃ x ∈ xs, z0 + κ x.1 + x.1 * t < x.2
+  · exact foldl_losStep_of_some κ z0 t h 1
+  · push Not at h
+    exact foldl_losStep_of_none κ z0 t (fun x hx => not_lt.mpr (h x hx)) 1
+
+/-- Over a prefix of defined samples r.sun's march is the kernel's fold, started from the march
+over the rest. -/
+@[eemt_helper] theorem rSunShadowMarch_append (κ : ℝ → ℝ) (z0 t : ℝ) (xs rest : List (ℝ × ℝ))
+    (hdef : ∀ s ∈ xs, s.2 ≠ -9999) :
+    Grass.rSunShadowMarch κ z0 t (xs ++ rest) =
+      xs.foldl (losStep κ z0 t) (Grass.rSunShadowMarch κ z0 t rest) := by
+  have hm : (-9999.0 : ℝ) = -9999 := by norm_num
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    have hx : x.2 ≠ -9999 := hdef x List.mem_cons_self
+    rw [List.cons_append, List.foldl_cons]
+    by_cases hb : z0 + κ x.1 + x.1 * t < x.2
+    · have h1 : Grass.rSunShadowMarch κ z0 t (x :: (xs ++ rest)) = 1 := by
+        rw [Grass.rSunShadowMarch, ite_eq_left hb]; norm_num
+      have h2 : losStep κ z0 t (Grass.rSunShadowMarch κ z0 t rest) x = 1 := by
+        show (if z0 + κ x.1 + x.1 * t < x.2 then (1.0 : ℝ) else _) = 1
+        rw [ite_eq_left hb]; norm_num
+      rw [h1, h2, foldl_losStep_one]
+    · have h1 : Grass.rSunShadowMarch κ z0 t (x :: (xs ++ rest)) =
+          Grass.rSunShadowMarch κ z0 t (xs ++ rest) := by
+        rw [Grass.rSunShadowMarch, ite_eq_right hb, hm]
+        split_ifs with h3 h4
+        · exact absurd (le_antisymm h3 h4) hx
+        · rfl
+        · rfl
+      have h2 : losStep κ z0 t (Grass.rSunShadowMarch κ z0 t rest) x =
+          Grass.rSunShadowMarch κ z0 t rest := by
+        show (if z0 + κ x.1 + x.1 * t < x.2 then (1.0 : ℝ) else _) = _
+        rw [ite_eq_right hb]
+      rw [h1, h2]
+      exact ih (fun s hs => hdef s (List.mem_cons_of_mem _ hs))
+
+/-- X (r.sun vs kernel, defined cells): on a ray with no undefined sample r.sun's march
+(`Grass.rSunShadowLOS`, rsunlib.c:269-311 with the loop at :379-387) is the kernel `shadowLOS`. -/
+theorem rSunShadowLOS_eq (z0 h : ℝ) (xs : List (ℝ × ℝ)) (hdef : ∀ s ∈ xs, s.2 ≠ -9999) :
+    Grass.rSunShadowLOS curvatureDropExact z0 h xs = shadowLOS z0 h xs := by
+  rw [shadowLOS_real']
+  show Grass.rSunShadowMarch curvatureDropExact z0 (Real.tan h) xs = _
+  have := rSunShadowMarch_append curvatureDropExact z0 (Real.tan h) xs [] hdef
+  rw [List.append_nil] at this
+  rw [this]; rfl
+
+/-- X (r.sun stops at the first undefined cell, rsunlib.c:276-277): with the sun at or above the
+horizontal (`tan h ≥ 0`) and a defined pixel (`z₀ ≥ -9999`), r.sun's result on
+`xs ++ (L, -9999) :: ys` is the kernel's result on `xs` alone: every sample after the first
+undefined one is ignored and the march ends lit unless `xs` already blocks the sun. -/
+theorem rSunShadowLOS_stop {z0 h : ℝ} (hz0 : -9999 ≤ z0) (ht : 0 ≤ Real.tan h)
+    (xs ys : List (ℝ × ℝ)) (hdef : ∀ s ∈ xs, s.2 ≠ -9999) {L : ℝ} (hL : 0 ≤ L) :
+    Grass.rSunShadowLOS curvatureDropExact z0 h (xs ++ (L, -9999) :: ys) = shadowLOS z0 h xs := by
+  rw [shadowLOS_real']
+  show Grass.rSunShadowMarch curvatureDropExact z0 (Real.tan h) _ = _
+  rw [rSunShadowMarch_append _ _ _ _ _ hdef]
+  congr 1
+  have hk := (curvatureDrop_bounds L).1
+  have hLt : 0 ≤ L * Real.tan h := mul_nonneg hL ht
+  have hm : (-9999.0 : ℝ) = -9999 := by norm_num
+  have hnb : ¬ z0 + curvatureDropExact L + L * Real.tan h < (L, (-9999 : ℝ)).2 := by
+    show ¬ _ < (-9999 : ℝ); linarith
+  rw [Grass.rSunShadowMarch, ite_eq_right hnb, hm, ite_eq_left le_rfl, ite_eq_left le_rfl]
+
+/-- X (witness): an undefined cell at 10 m in front of a 100 m wall at 20 m, sun at
+`0 < h ≤ π/4`: r.sun reports lit, the kernel (for which the undefined cell never obstructs)
+reports shadow. -/
+theorem rSunShadowLOS_undef_witness {h : ℝ} (h0 : 0 < h) (h1 : h ≤ π / 4) :
+    Grass.rSunShadowLOS curvatureDropExact 0 h [((10 : ℝ), (-9999 : ℝ)), (20, 100)] = 0 ∧
+      shadowLOS 0 h [((10 : ℝ), (-9999 : ℝ)), (20, 100)] = 1 := by
+  have hpi := Real.pi_pos
+  have ht0 : 0 ≤ Real.tan h := (Real.tan_pos_of_pos_of_lt_pi_div_two h0 (by linarith)).le
+  have ht1 : Real.tan h ≤ 1 := by
+    rw [← Real.tan_pi_div_four]
+    exact Real.strictMonoOn_tan.monotoneOn ⟨by linarith, by linarith⟩
+      ⟨by linarith, by linarith⟩ h1
+  constructor
+  · have := rSunShadowLOS_stop (z0 := 0) (h := h) (by norm_num) ht0 [] [(20, 100)]
+      (by simp) (L := 10) (by norm_num)
+    rw [List.nil_append] at this
+    rw [this, shadowLOS_real']; norm_num
+  · rw [shadowLOS_real']
+    apply foldl_losStep_of_some
+    refine ⟨(20, 100), by simp, ?_⟩
+    have hk := (curvatureDrop_bounds 20).2
+    rw [curvatureDropApprox_real] at hk
+    show 0 + curvatureDropExact 20 + 20 * Real.tan h < 100
+    nlinarith
 
 /-! ## `horizon.shadow_test` -/
 

@@ -277,7 +277,10 @@ def horizonTanSpec : Spec where
     { name := "sample_at_pixel_level", cls := "guard", inputs := #[100.0, 10.0, 100.0, 20.0, 99.0, 30.0, 98.0] },
     { name := "one_sample_above", cls := "guard", inputs := #[100.0, 10.0, 99.0, 20.0, 100.5, 30.0, 98.0] },
     { name := "steep_cliff", cls := "interior", inputs := #[500.0, 1.0, 600.0, 2.0, 700.0, 3.0, 800.0] },
-    { name := "domain_ends", cls := "boundary", inputs := #[-500.0, 0.01, 9000.0, 500000.0, -500.0, 250000.0, 9000.0] }
+    { name := "domain_ends", cls := "boundary", inputs := #[-500.0, 0.01, 9000.0, 500000.0, -500.0, 250000.0, 9000.0] },
+    -- SDR-037 A: a remote sample at r.horizon's null value UNDEFZ = -9999 never obstructs
+    { name := "undef_remote_sdr037", cls := "guard", inputs := #[100.0, 10.0, -9999.0, 20.0, 101.0, 30.0, 98.0] },
+    { name := "undef_remote_all", cls := "guard", inputs := #[-500.0, 10.0, -9999.0, 20.0, -9999.0, 30.0, -9999.0] }
   ]
 
 /-- `horizon.curvature_drop`. -/

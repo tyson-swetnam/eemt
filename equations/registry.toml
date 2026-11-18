@@ -6485,7 +6485,7 @@ legacy = [
   'rsun/rsun-cuda/src/kernels/horizon.cu:40-66 (same, f32)',
   'rsun/rsun-gpu/src/shaders/horizon.wgsl:52-84 (same, f32; invalid remote cells skipped; invalid origin -> 0)',
 ]
-notes = 'The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.'
+notes = 'The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. Caller contract (SDR-037 A): the kernel horizonTan takes defined samples only; the caller writes 0 for an undefined origin, as r.horizon raster mode does (main.c:1082-1085, :1156, :1226), and either drops undefined remote samples or passes them as -9999, which leaves tan H unchanged (properties L and E citing horizonTan_undef_remote and horizonTanRaster_eq; guard vectors undef_remote_sdr037, undef_remote_all). The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.'
 property = [
   { kind = 'W', statement = 'Every L_k > 0, so each division is on-domain; an empty sample list gives 0.', status = 'proved', lean = 'EEMT.Horizon.horizon_wellDefined', note = 'Stated for any curvature drop kappa: with L_k > 0 every sample tangent times L_k is z_k - z_0 - kappa(L_k), and the empty ray gives 0.' },
   { kind = 'B', statement = '0 <= H < pi/2 and tan H >= 0.', status = 'proved', lean = 'EEMT.Horizon.horizonAngle_bounds' },
@@ -6493,6 +6493,8 @@ property = [
   { kind = 'M', statement = 'Appending samples to the ray cannot lower H (monotone in the sample list under the prefix order).', status = 'proved', lean = 'EEMT.Horizon.horizonTanWith_append' },
   { kind = 'L', statement = 'If every z_k <= z_0 + kappa(L_k) then H = 0 (flat terrain, or the pixel is a local summit along the ray).', status = 'proved', lean = 'EEMT.Horizon.horizonTanWith_eq_zero' },
   { kind = 'L', statement = 'Invariant under adding a constant to z_0 and all z_k.', status = 'proved', lean = 'EEMT.Horizon.horizonTanWith_add_const' },
+  { kind = 'L', statement = "SDR-037 A, undefined remote cells never obstruct: a sample with z_k <= z_0 + kappa(L_k) and L_k > 0 leaves tan H unchanged wherever it sits in the ray; in particular a remote sample at r.horizon's null value UNDEFZ = -9999 (main.c:55, :670-673), for every pixel with z_0 >= -9999 (the whole domain z_0 >= -500).", status = 'proved', lean = 'EEMT.Horizon.horizonTan_undef_remote', lean_also = ['EEMT.Horizon.horizonTanWith_low_sample'], note = 'Generic form for any kappa: horizonTanWith_low_sample. Vector guard cases undef_remote_sdr037 and undef_remote_all.' },
+  { kind = 'E', statement = 'SDR-037 A, undefined origin written as 0: r.horizon raster mode on elevations with nulls stored as -9999 gives 0 at an undefined origin (main.c:1082-1085, :1156, :1226) and, at a defined origin (z_0 > -9999), the kernel horizonTan over the defined samples only.', status = 'proved', lean = 'EEMT.Horizon.horizonTanRaster_eq', note = "The raster-mode wrapper is EEMT.Horizon.Grass.horizonTanRaster (EEMTKernel/TerrainHorizonExt.lean). The kernel sees defined cells only; writing 0 at an undefined origin is the caller's contract (row notes). Masks, NaN handling and warps are SDR-070 (proposed); this property covers only the clauses SDR-037 A already approves." },
   { kind = 'E', statement = 'With kappa = 0: arctan(max(0, max_k (z_k - z_0)/L_k)) = max(0, max_k atan2(z_k - z_0, L_k)) (implemented rsun form = documented/r.horizon tangent form), by monotonicity of arctan and atan2(y, x) = arctan(y/x) for x > 0.', status = 'proved', lean = 'EEMT.Horizon.heightRsun_eq', note = 'With kappa = 0 the legacy rsun form (EEMT.Legacy.Horizon.heightRsun) is arctan of the canonical tangent fold.' },
   { kind = 'E', statement = 'The r.horizon sequential update (if z_0 + kappa_k + L_k*T < z_k then T := (z_k - z_0 - kappa_k)/L_k, starting from T = 0) computes the running maximum, i.e. the fold equals the formula.', status = 'proved', lean = 'EEMT.Horizon.horizonTanSeq_eq', note = "r.horizon's update is EEMT.Horizon.Grass.horizonTanSeq (EEMTKernel/TerrainHorizonExt.lean)." },
   { kind = 'E', statement = 'The r.horizon early exit (stop once z_0 + kappa_k + L_k*T >= zmax) does not change the result when zmax >= every z_j, L and kappa are non-decreasing along the ray and T >= 0.', status = 'proved', lean = 'EEMT.Horizon.horizon_early_exit', note = 'Stated on the remaining list: once zmax <= z_0 + kappa(L_k) + L_k T with T >= 0, every later sample with L >= L_k, kappa(L) >= kappa(L_k), z <= zmax leaves the running maximum at T.' },
@@ -6524,6 +6526,9 @@ theorems = [
   'EEMT.Horizon.horizonTanWith_append',
   'EEMT.Horizon.horizonTanWith_eq_zero',
   'EEMT.Horizon.horizonTanWith_add_const',
+  'EEMT.Horizon.horizonTanWith_low_sample',
+  'EEMT.Horizon.horizonTan_undef_remote',
+  'EEMT.Horizon.horizonTanRaster_eq',
   'EEMT.Horizon.heightRsun_eq',
   'EEMT.Horizon.horizonTanSeq_eq',
   'EEMT.Horizon.horizon_early_exit',
@@ -6543,9 +6548,9 @@ legacy_refvec = [
 [equation.lean.refvec]
 inputs = ['z0_m', 'L1_m', 'z1_m', 'L2_m', 'z2_m', 'L3_m', 'z3_m']
 outputs = ['tan_H', 'H_rad']
-domain = { z0_m = [-500.0, 9000.0], L1_m = [0.01, 500000.0], z1_m = [-500.0, 9000.0], L2_m = [0.01, 500000.0], z2_m = [-500.0, 9000.0], L3_m = [0.01, 500000.0], z3_m = [-500.0, 9000.0] }
+domain = { z0_m = [-500.0, 9000.0], L1_m = [0.01, 500000.0], z1_m = [-9999.0, 9000.0], L2_m = [0.01, 500000.0], z2_m = [-9999.0, 9000.0], L3_m = [0.01, 500000.0], z3_m = [-9999.0, 9000.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
-tolerance_note = 'A running maximum of short rational terms and one atan; three samples (L_k, z_k) per case in march order. rel 1e-12 (design tolerance table, short kernels), abs 1e-12 for zero horizons. Not fitted to any observed result.'
+tolerance_note = "A running maximum of short rational terms and one atan; three samples (L_k, z_k) per case in march order. rel 1e-12 (design tolerance table, short kernels), abs 1e-12 for zero horizons. Not fitted to any observed result. Remote sample elevations z1..z3 reach down to -9999, r.horizon's null value UNDEFZ (main.c:55, :670-673), so that guard cases exercise SDR-037 A (undefined remote cells never obstruct); z0 stays in [-500, 9000]."
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { symbol = 'rsun_core::horizon::compute_horizons', status = 'divergent' }
@@ -6703,6 +6708,7 @@ property = [
   { kind = 'M', statement = "If the pixel is shadowed at altitude h it is shadowed at every lower altitude 0 < h' <= h (same samples).", status = 'proved', lean = 'EEMT.Horizon.shadowLOSWith_mono' },
   { kind = 'E', statement = 'The zmax early exit is sound: once z_0 + kappa_k + L_k tan h > zmax no later sample can satisfy the shadow inequality (needs tan h >= 0 and non-decreasing L, kappa).', status = 'proved', lean = 'EEMT.Horizon.shadowLOS_early_exit' },
   { kind = 'L', statement = 'On terrain with z_k <= z_0 for all k, never shadowed for h > 0.', status = 'proved', lean = 'EEMT.Horizon.shadowLOS_below', note = 'Stated for 0 < h < pi/2.' },
+  { kind = 'X', statement = "r.sun's march on rasters with undefined cells (UNDEFZ = -9999, rsunglobals.h:35): on a ray with no undefined sample it equals the kernel; at the first undefined sample that does not itself block the sun it ends the march lit (searching returns 0 when zp == UNDEFZ, rsunlib.c:276-277), so every later sample is ignored, whereas the kernel continues the march past the undefined cell.", status = 'proved', lean = 'EEMT.Horizon.rSunShadowLOS_stop', lean_also = ['EEMT.Horizon.rSunShadowLOS_eq', 'EEMT.Horizon.rSunShadowLOS_undef_witness'], note = "Model EEMT.Horizon.Grass.rSunShadowLOS (EEMTKernel/TerrainHorizonExt.lean, rsunlib.c:269-311 with the loop at :379-387), without the region-edge and zmax exits. rSunShadowLOS_stop needs tan h >= 0 and z_0 >= -9999. Witness: an undefined cell at 10 m in front of a 100 m wall at 20 m, 0 < h <= pi/4: r.sun lit, kernel shadow. This records GRASS behaviour; which rule EEMT adopts for nodata in the march is part of SDR-070 (proposed)." },
 ]
 origin = 'terrain-horizon.final.registry.toml'
 [equation.source]
@@ -6723,6 +6729,9 @@ theorems = [
   'EEMT.Horizon.shadowLOSWith_mono',
   'EEMT.Horizon.shadowLOS_early_exit',
   'EEMT.Horizon.shadowLOS_below',
+  'EEMT.Horizon.rSunShadowLOS_eq',
+  'EEMT.Horizon.rSunShadowLOS_stop',
+  'EEMT.Horizon.rSunShadowLOS_undef_witness',
 ]
 unit_bridges = []
 existing_module = 'none'
