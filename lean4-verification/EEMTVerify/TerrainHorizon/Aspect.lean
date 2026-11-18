@@ -10,7 +10,8 @@ Kernels `EEMT.Terrain.aspectCompass`, `aspectCcwEast`, `aspectRsunInternal`, `no
 `Real.Angle` (angles modulo 2π); `atan2R y x = Complex.arg (x + y i)` (`EEMTVerify.Atan2`).
 
 Float/ℝ differences (kept out of the vectors): at `p = q = 0` the ℝ value of `aspectCompass` is
-`0` but the Float value is `π` (`atan2(-0, -0) = -π`, wrapped); `-0.0` inputs; points where
+`0` but the Float value is `π` for `q = +0` (`atan2(-0, -0) = -π`, wrapped; also `p = -0`) and
+`±0` for `q = -0`; `-0.0` inputs; points where
 `atan2` returns `-π` in Float and `π` over ℝ (e.g. `atan2(-0, x < 0)`). `aspectCcwEast` guards the
 flat cell before `atan2`.
 -/

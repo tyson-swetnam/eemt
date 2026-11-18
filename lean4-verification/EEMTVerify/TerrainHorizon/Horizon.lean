@@ -395,7 +395,8 @@ theorem horizon_early_exit (κ : ℝ → ℝ) {z0 zmax T Lk : ℝ} (rest : List 
       div_le_div_of_nonneg_right (hL s hs).2 (by norm_num)
     linarith
 
-/-- X (SDR-037): the docs form `max_k atan((z_k - z₀)/L_k)` (no floor, no curvature) equals the
+/-- X (SDR-036, docs errors and horizon wording): the docs form `max_k atan((z_k - z₀)/L_k)`
+(docs/algorithms/solar-radiation.md:107; no floor, no curvature) equals the
 implemented `atan(max(0, max_k (z_k - z₀)/L_k))` iff some sample is at or above the pixel; it
 differs exactly when every sample is below (docs negative, implemented 0). -/
 @[eemt_divergence] theorem horizonDocs_eq_iff (z0 : ℝ) (s0 : ℝ × ℝ) (rest : List (ℝ × ℝ))
