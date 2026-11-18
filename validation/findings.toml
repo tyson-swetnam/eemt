@@ -692,3 +692,647 @@ changes_scientific_output = false
 sdr = ""
 fix_commit = ""
 reason = ""
+
+# --- Area B: equations and Lean -------------------------------------------
+#
+# Each entry below is a legacy defect pinned by Lean divergence theorems (audit kind
+# 'divergence', statement mentions the legacy form) and, where noted, by a harness that
+# runs the real legacy code. Locations are the registry's legacy citations, which refer to
+# master commit 1bc6e9d (equations/registry.toml meta.legacy_base). Lean build and audit at c64315e.
+
+[[finding]]
+id = "F-B-001"
+title = "Lieth temperature NPP is printed three different ways in the docs (and misprinted in two of the papers)"
+location = ["eemt/eemt/reemt.sh:199", "scripts/seaz_eemt_streaming.py:399-400", "pinaleno/scripts/eemt_pinaleno_year.py:226-227", "scripts/eemt_smoke_test.py:643-644", "scripts/eemt_smoke_test.py:805-806", "notebooks/gordon_gulch_eemt_report.ipynb cell 17 (NPP_theory)", "lean4-verification/generate_report.py:999,1006,1350", "docs/workflows/index.md:110 (SDR-001 B)", "docs/api/parameters.md:308 (SDR-001 C)"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.lieth_temp: EEMT.nppTempMinus_ne, EEMT.nppTempOneMinus_lt, EEMT.nppTradReemt_eq, EEMT.nppTradReemt_guard. Decision: SDR-001 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-001"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-002"
+title = "Annual Lieth NPP used as a monthly or daily amount: days-in-period share, PPT > PET wet-month mask and the unpublished T > 0 guard"
+location = ["eemt/eemt/reemt.sh:199-200 (no PPT > PET mask; guard is tmean_loc > 0; no days/365)", "scripts/seaz_eemt_streaming.py:399-401 (no PPT > PET mask; guard tmean_loc > 0; daily /365)", "pinaleno/scripts/eemt_pinaleno_year.py:226-229 (no PPT > PET mask; guard tmean_loc > 0; min with annual-P term; daily /365)", "scripts/eemt_smoke_test.py:643-646 (monthly mode: no mask, no share)", "scripts/eemt_smoke_test.py:805-807 (daily mode: no mask; daily /365)", "scripts/seaz_eemt_streaming.py:399-401", "scripts/eemt_smoke_test.py:807", "scripts/seaz_eemt_streaming.py:401", "pinaleno/scripts/eemt_pinaleno_year.py:229", "eemt/eemt/reemt.sh:200", "scripts/eemt_smoke_test.py:646", "scripts/seaz_eemt_streaming.py:401 (/365 per day)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.npp_trad_annual, time.annual_rate_to_period: EEMT.Time.leapDenominator_365, EEMT.Time.legacyMonthlyRate_twelvefold, EEMT.nppTradNoMask_eq_iff, EEMT.nppTradNoMask_ge, EEMT.nppTradNoMask_lt. Decision: SDR-002 approved (option A). Harness: the seaz daily NPP_trad/E_bio_trad statements and the Pinaleno hybrid reproduce Legacy.nppTradNoMask and Legacy.nppMiamiHybridPinaleno (test_legacy_characterisation.py)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-002"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-003"
+title = "E_BIO multiplies NPP in g m-2 by an enthalpy in J kg-1 without the factor 1/1000"
+location = ["eemt/eemt/reemt.sh:200 (NPP_trad*(22*10^6): g m-2 yr-1 times J kg-1, no /1000)", "eemt/eemt/reemt.sh:211 (NPP_topo*(22*10^6): same)", "scripts/seaz_eemt_streaming.py:49,294,401 (H_BIO = 22e6; /1000; /365 per day at 401 and 407)", "pinaleno/scripts/eemt_pinaleno_year.py:113,229 (via st.H_BIO; /1000; /365)", "scripts/eemt_smoke_test.py:54,646,654 (monthly mode: /1000, no period share)", "scripts/eemt_smoke_test.py:703,807 (daily mode: /1000 and /365)", "notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 12 (NPP in kg m-2 yr-1 -> W m-2 -> MJ m-2 yr-1; correct)", "lean4-verification/generate_report.py:567,1444", "eemt/eemt/reemt.sh:200,211", "SDR-004 B (Rasmussen et al. 2005, 22.2 kJ g-1)", "SDR-004 C (20.25 MJ kg-1 for E_BIO)", "scripts/eemt_smoke_test.py:646"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.e_bio, time.g_to_kg: EEMT.Time.eBio_units_needs_1000, EEMT.eBioReemt_eq, EEMT.eBio_hBio_variants. Decision: SDR-003 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-003"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-004"
+title = "Specific heat of water: 4185.5 in code versus 4180 in the docs, the Lean model and Rasmussen 2005 (and 4187 in Zapata-Rios 2016)"
+location = ["eemt/eemt/reemt.sh:197 (4185.5; F = prcp - PET_Trad*10, mm per month)", "eemt/eemt/reemt.sh:215 (4185.5; F = a_i * P_eff from line 193, where a_i = twi/median(twi) at lines 186-188; r.mapcalc median(x) with one argument returns x (S1), so a_i = 1 wherever twi != 0 and null where twi = 0: the legacy topographic F is P_eff with no redistribution, where prcp > 0)", "scripts/seaz_eemt_streaming.py:50,397-398,405-406 (C_WATER = 4185.5)", "pinaleno/scripts/eemt_pinaleno_year.py:222-223,232-233 (st.C_WATER)", "scripts/eemt_smoke_test.py:55,641-642,657-658,803-804,811-812 (C_WATER = 4185.5, commented 'combined rho_w x c_w constant')", "notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 14 (c_w = 4180; flux computed as (mm/1000)/s, i.e. m s-1 mislabelled kg m-2 s-1: 1000 times too small)", "lean4-verification/generate_report.py:566,1062,1443 (c_w = 4180; the quoted r.mapcalc line does not exist in reemt.sh)", "eemt/eemt/reemt.sh:197,215", "C_WATER = 4185.5", "SDR-005 C (c_w = 4187)", "docs/algorithms/eemt-calculations.md:173", "docs/workflows/index.md:159-166 (SDR-056 B)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.e_ppt: EEMT.ePpt4187_eq, EEMT.ePptNotebook_eq, EEMT.ePptReemt_eq. Decision: SDR-005 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-005"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-005"
+title = "E_PPT reference temperature and clamps: negative effective precipitation not clamped in reemt.sh; docs subtract 273.15 from a Celsius value; 273 K versus 273.15 K"
+location = ["eemt/eemt/reemt.sh:197 (if(prcp > 0 && tmean_loc > 0, ... * tmean_loc, 0))", "eemt/eemt/reemt.sh:215 (same with tmean_topo)", "scripts/seaz_eemt_streaming.py:397-398,405-406", "pinaleno/scripts/eemt_pinaleno_year.py:222-223,232-233", "scripts/eemt_smoke_test.py:641-642,657-658,803-804,811-812", "notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 14 (max(0, temperature - 0))", "eemt/eemt/reemt.sh:197", "docs/workflows/index.md:451", "SDR-006 B (T_ref = 273 K)", "eemt/eemt/reemt.sh:197 (NOT clamped: (prcp - PET_Trad*10) may be negative)", "scripts/seaz_eemt_streaming.py:397-398 (clamped with np.maximum(0, ...); daily time step)", "pinaleno/scripts/eemt_pinaleno_year.py:222-223 (clamped; daily)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.delta_t, npp_eemt.e_ppt_trad_month, time.celsius_to_kelvin, water.peff_trad: EEMT.Time.legacyDocsDeltaT_zero, EEMT.Time.legacyKelvinTimes_iff, EEMT.deltaT273_eq, EEMT.deltaTDocsK_zero, EEMT.ePptTradPublished_div, EEMT.ePptTradPython_eq, EEMT.ePptTradReemt_div, EEMT.legacyReemt_peffTrad. Decision: SDR-006 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-006"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-006"
+title = "Hamon PET: the published form (quadratic in daylight hours), the period scaling that replaces the factor 10, and the e_s input"
+location = ["eemt/eemt/reemt.sh:153", "scripts/eemt_smoke_test.py:588-589", "scripts/eemt_smoke_test.py:765-766", "scripts/seaz_eemt_streaming.py:360-361", "pinaleno/scripts/eemt_pinaleno_year.py:203-204", "eemt/eemt/reemt.sh:149-153", "eemt/eemt/reemt.sh:197", "scripts/eemt_smoke_test.py:641-642", "scripts/eemt_smoke_test.py:803-804", "scripts/seaz_eemt_streaming.py:397-398", "pinaleno/scripts/eemt_pinaleno_year.py:222-223", "scripts/eemt_smoke_test.py:1131-1132"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows pet.hamon_1961_haith_shoemaker, pet.hamon_daily, pet.hamon_period: EEMT.hamonHaithShoemaker_vs_hamonDaily, EEMT.legacy_esGuarded_vs_svpMean, EEMT.legacy_hamon_chain_jump, EEMT.legacy_reemt_period_divergence, EEMT.legacy_smoke_monthly_divergence. Decision: SDR-007 approved (option B)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-007"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-007"
+title = "Penman chain for PET_topo: adopt one unit-consistent combination equation (umbrella for 008a-008i, SDR-NEW-pet-1, -2, -5, -7, -9, -10)"
+location = ["eemt/eemt/reemt.sh:180-181", "scripts/eemt_smoke_test.py:615-620", "scripts/eemt_smoke_test.py:785-790", "scripts/seaz_eemt_streaming.py:380-385", "pinaleno/scripts/eemt_pinaleno_year.py:215", "eemt/eemt/reemt.sh:181", "scripts/eemt_smoke_test.py:618-620"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows pet.penman_combination: EEMT.legacy_pinaleno_constant, EEMT.legacy_smoke_radiation_part_small. Decision: SDR-008 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-008"
+title = "Psychrometric constant computed without the divisor epsilon * lambda"
+location = ["eemt/eemt/reemt.sh:165", "scripts/seaz_eemt_streaming.py:289", "pinaleno/scripts/eemt_pinaleno_year.py:110", "scripts/eemt_smoke_test.py:599", "scripts/eemt_smoke_test.py:698"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.psychrometric_constant: EEMT.Climate.gPsy_eq, EEMT.Climate.psychro_docs_constant. Decision: SDR-008a approved (option S)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008a"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-009"
+title = "Aerodynamic resistance: logarithm doubled in reemt.sh, squared in the Python copies"
+location = ["eemt/eemt/reemt.sh:169", "scripts/eemt_smoke_test.py:601", "scripts/eemt_smoke_test.py:699", "scripts/seaz_eemt_streaming.py:290", "pinaleno/scripts/eemt_pinaleno_year.py:111"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows pet.aero_resistance_open_water: EEMT.aeroResistance_published_values, EEMT.legacy_reemt_ra_divergence. Decision: SDR-008b approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008b"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-010"
+title = "Actual vapour pressure from the T_min proxy: misplaced parenthesis in reemt.sh; base-10 hPa form in the Python copies"
+location = ["eemt/eemt/reemt.sh:171", "scripts/seaz_eemt_streaming.py:371", "pinaleno/scripts/eemt_pinaleno_year.py:212", "scripts/eemt_smoke_test.py:602", "scripts/eemt_smoke_test.py:776"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.vapour_pressure_actual_tmin: EEMT.Climate.legacy_mixed_coefficients_deficit, EEMT.Climate.vpLoc_shell_vs_python, EEMT.Climate.vpTmin_negative_deficit. Decision: SDR-008c approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008c"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-011"
+title = "Air density divides by 287.35 * T(degC) * 273.125 instead of R * (T + 273.15)"
+location = ["eemt/eemt/reemt.sh:177", "scripts/seaz_eemt_streaming.py:377", "scripts/seaz_eemt_streaming.py:379", "scripts/eemt_smoke_test.py:611", "scripts/eemt_smoke_test.py:613", "scripts/eemt_smoke_test.py:782", "scripts/eemt_smoke_test.py:784", "scripts/eemt_smoke_test.py:612-613", "scripts/eemt_smoke_test.py:783-784", "scripts/seaz_eemt_streaming.py:378-379"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.air_density: EEMT.Climate.rhoA_diverges, EEMT.Climate.rhoA_vs_airDensity, EEMT.Climate.rhoA_vs_airDensityIdeal. Decision: SDR-008d approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008d"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-012"
+title = "Vapour pressures in hPa combined with kPa-based terms in the Penman line; four Tetens coefficient sets"
+location = ["eemt/eemt/reemt.sh:150", "eemt/eemt/reemt.sh:151", "eemt/eemt/reemt.sh:173", "eemt/eemt/reemt.sh:174", "scripts/seaz_eemt_streaming.py:355", "scripts/seaz_eemt_streaming.py:357", "scripts/seaz_eemt_streaming.py:372", "scripts/seaz_eemt_streaming.py:374", "pinaleno/scripts/eemt_pinaleno_year.py:198", "pinaleno/scripts/eemt_pinaleno_year.py:200", "scripts/eemt_smoke_test.py:583", "scripts/eemt_smoke_test.py:585"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.svp_tetens, climate.svp_tetens_base10, climate.vpd, pet.penman_aerodynamic_term: EEMT.Climate.legacy_deficit_hPa, EEMT.Climate.legacy_python_deficit_witness, EEMT.Climate.svpGuarded_diverges, EEMT.Climate.svpPrinted12_diverges, EEMT.Climate.vpLocReemt_diverges, EEMT.legacy_reemt_aero_divergence. Decision: SDR-008e approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008e"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-013"
+title = "Pressure formula: 0.00649 in the code, 0.0065 in FAO-56, 'local lapse rate eta' in the supplement"
+location = ["eemt/eemt/reemt.sh:165", "scripts/seaz_eemt_streaming.py:289", "pinaleno/scripts/eemt_pinaleno_year.py:110", "scripts/eemt_smoke_test.py:599", "scripts/eemt_smoke_test.py:698"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.pressure_fao56: EEMT.Climate.pressureFao_le_legacy, EEMT.Climate.pressureLegacy_ratio_bounds. Decision: SDR-008g approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008g"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-014"
+title = "Net radiation: legacy uses the full r.sun incoming shortwave total; the supplement subtracts albedo and net longwave and clamps at zero"
+location = ["eemt/eemt/reemt.sh:180-181", "scripts/eemt_smoke_test.py:615", "scripts/eemt_smoke_test.py:785", "scripts/seaz_eemt_streaming.py:380"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows pet.net_radiation: EEMT.netRadiation_lt_legacy_proxy. Decision: SDR-008h approved (option S)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-008h"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-015"
+title = "Solar index S_i and S_topo: denominator, components (beam + diffuse vs global), topographic shading, time basis, clip and C"
+location = ["scripts/seaz_eemt_streaming.py:315", "scripts/seaz_eemt_streaming.py:319", "scripts/seaz_eemt_streaming.py:342", "scripts/seaz_eemt_streaming.py:364", "scripts/seaz_eemt_streaming.py:365", "pinaleno/scripts/eemt_pinaleno_year.py:131", "pinaleno/scripts/eemt_pinaleno_year.py:135", "pinaleno/scripts/eemt_pinaleno_year.py:188", "pinaleno/scripts/eemt_pinaleno_year.py:206", "pinaleno/scripts/eemt_pinaleno_year.py:207", "scripts/eemt_smoke_test.py:592", "scripts/eemt_smoke_test.py:593"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.solar_index_domain_mean_proxy, climate.solar_temperature_term, climate.topo_temperature: EEMT.Climate.legacy_reported_tmean_topo, EEMT.Climate.proxy_daily_sum, EEMT.Climate.proxy_domain_mean_one, EEMT.Climate.proxy_vs_solarIndex, EEMT.Climate.solarTermWorkflowsDocs_diverges, EEMT.Climate.topo_order_not_preserved. Decision: SDR-009 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-009"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-016"
+title = "Lapse-rate sign convention in the docs; 6.49 versus 6.5 degC per km"
+location = ["eemt/eemt/reemt.sh:141", "eemt/eemt/reemt.sh:142", "scripts/seaz_eemt_streaming.py:47", "scripts/seaz_eemt_streaming.py:350", "scripts/seaz_eemt_streaming.py:351", "pinaleno/scripts/eemt_pinaleno_year.py:194", "pinaleno/scripts/eemt_pinaleno_year.py:195", "scripts/eemt_smoke_test.py:52", "scripts/eemt_smoke_test.py:578", "scripts/eemt_smoke_test.py:579", "scripts/eemt_smoke_test.py:755", "scripts/eemt_smoke_test.py:756"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.lapse_adjust: EEMT.Climate.lapseWorkflowsDocs_diverges. Decision: SDR-010 approved (option C)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-010"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-017"
+title = "Wetness weight alpha_i: median (code) against mean (paper); r.mapcalc median(x) is x; docs define a third quantity"
+location = ["eemt/eemt/reemt.sh:190, 192 (twi_median=median(twi); a_i = twi/twi_median)", "scripts/eemt_smoke_test.py:628-633, 691-696 (np.nanmedian over valid cells; 1.0 if the median is 0)", "scripts/seaz_eemt_streaming.py:282-287 (same)", "pinaleno/scripts/eemt_pinaleno_year.py:106-111 (same)", "eemt/eemt/reemt.sh:186,188", "scripts/eemt_smoke_test.py:625-628", "eemt/eemt/reemt.sh:197 (F = if(prcp > 0, a_i*P_eff, 0)), :219 (consumer)", "scripts/eemt_smoke_test.py:641, 804", "scripts/seaz_eemt_streaming.py:399", "pinaleno/scripts/eemt_pinaleno_year.py:225", "eemt/eemt/reemt.sh:193"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.mcwi_alpha, water.redistributed_flux: EEMT.fGuarded_redundant, EEMT.mcwiMedian_sum, EEMT.mcwiMedian_witness, EEMT.mcwiReemt_one. Decision: SDR-011 approved (option A). Harness: the a_i statements of the three legacy Python functions reproduce Legacy.Python.mcwiAlphaMedian (test_legacy_characterisation.py)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-011"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-018"
+title = "Northness: cos(compass aspect) * sin(slope) (VZJ p. 8) versus three legacy forms; effect on NPP_topo and E_BIO_topo"
+location = ["eemt/eemt/reemt.sh:207 (N = cos(slope_rad)*sin(aspect_rad): cos of slope, sin of aspect, and r.mapcalc degree-trig applied to radian rasters imported at reemt.sh:127,129)", "scripts/seaz_eemt_streaming.py:286 (np.cos(slope_rad) * np.cos(aspect_rad))", "pinaleno/scripts/eemt_pinaleno_year.py:109 (same)", "scripts/eemt_smoke_test.py:651 (same)", "scripts/eemt_smoke_test.py:694 (same)", "scripts/seaz_eemt_streaming.py:286", "scripts/eemt_smoke_test.py:651,694", "pinaleno/scripts/eemt_pinaleno_year.py:109", "eemt/eemt/reemt.sh:207 (r.mapcalc degree trig on radian rasters)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows terrain.northness: EEMT.Terrain.northnessPython_eq_div_tan, EEMT.Terrain.northnessPython_eq_iff, EEMT.Terrain.northnessPython_flat, EEMT.Terrain.northnessReemt_range, EEMT.Terrain.northnessReemt_south_witness. Decision: SDR-012 approved (option A). Harness: tests/refvec/test_legacy_characterisation.py runs N = cos(slope)*cos(aspect) from the four legacy Python functions and NPP_topo from three, and calls compute_eemt_month whole; all equal the Legacy vectors."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-012"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-019"
+title = "NPP_topo has no lower bound in any code copy; the source floors it at 100 g m-2 yr-1"
+location = ["eemt/eemt/reemt.sh:209 (no floor; N from line 207 is cos(slope_rad)*sin(aspect_rad) evaluated by r.mapcalc in degrees)", "scripts/seaz_eemt_streaming.py:293 (no floor; N = cos(slope)*cos(aspect), line 286)", "pinaleno/scripts/eemt_pinaleno_year.py:112 (no floor; N line 109)", "scripts/eemt_smoke_test.py:652 (no floor; N line 651)", "scripts/eemt_smoke_test.py:702 (no floor; N line 694)", "eemt/eemt/reemt.sh:209", "scripts/seaz_eemt_streaming.py:293 and copies"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.npp_topo: EEMT.eBio_nppTopo_ge, EEMT.nppTopoReemt_eq_iff, EEMT.nppTopoReemt_neg. Decision: SDR-013 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-013"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-020"
+title = "Budyko curve: omega 2.63 (code, paper) against 2.6 (docs); a second, different formula in the docs; behaviour at PPT = 0 and PET < 0"
+location = ["eemt/eemt/reemt.sh:194 (monthly; no prcp guard; wrapped in if(tmean_topo > 0, ..., 0))", "scripts/eemt_smoke_test.py:635-639 (monthly mode), 793-797 (daily mode)", "scripts/seaz_eemt_streaming.py:393-397 (daily)", "pinaleno/scripts/eemt_pinaleno_year.py:219-223 (daily; PET replaced by the constant 1.0)", "scripts/eemt_smoke_test.py:632-634", "eemt/eemt/reemt.sh:194 (PET_topo/prcp inline, twice, no guard: NULL where prcp = 0 - executed)", "scripts/eemt_smoke_test.py:635-636, 798-799 (prcp_safe = max(prcp, 1e-10); ratio set to 0 where prcp <= 0)", "scripts/seaz_eemt_streaming.py:393-394 (same)", "pinaleno/scripts/eemt_pinaleno_year.py:219-220 (numerator is the constant 1.0 where tmean_topo > 0, not a PET: see SDR-NEW-water-2)", "scripts/eemt_smoke_test.py:630-631"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.aet_budyko, water.aridity_index: EEMT.legacyPython_aetBudyko_agree, EEMT.legacyPython_petRatio. Decision: SDR-014 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-014"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-021"
+title = "Topographic wetness index: four legacy producers compute four different quantities, none of them the published index as specified"
+location = ["scripts/eemt_smoke_test.py:263-301 with :54 (D8 count * CELL_AREA = 100 m2: TOTAL area in m2, cell size hard-coded to 10 m at :282 and :54; the count n is water.flow_accumulation_d8_numpy)", "pinaleno/scripts/precompute_twi.sh:34-36 (r.watershed MFD count, abs(flow_acc) * 100.0: TOTAL area in m2, hard-coded)", "eemt/eemt/twi.sh:21 (SAGA ta_hydrology 1 -METHOD 2 = Deterministic Infinity; its output is then overwritten by tool 15, see water.saga_wetness_index)", "scripts/eemt_smoke_test.py:49", "scripts/eemt_smoke_test.py:294-297", "scripts/eemt_smoke_test.py:298-302 (ln(total_area_m2 / max(tan(slope_rad), 0.001)); D8)", "pinaleno/scripts/precompute_twi.sh:36 (r.mapcalc log((abs(flow_acc)*100.0)/max(tan(slope_rad),0.001)); tan() takes DEGREES, the map is in radians)", "eemt/eemt/twi.sh:24 (SAGA ta_hydrology 15: the SAGA Wetness Index, a different quantity; see water.saga_wetness_index)", "lean4-verification/generate_report.py:936, 944 (quotes an r.mapcalc line 'log(abs(flow_acc) * resolution / tan(slope * pi / 180))' that exists nowhere in the repository and would itself be wrong in r.mapcalc)", "eemt/eemt/read_meta.py:54-61, 89-92 and identical sol/sol/read_meta.py (fourth producer, input route: OpenTopography TauDEM tiles twip*.tif merged to twi.tif; see water.twi_taudem_opentopo)", "pinaleno/scripts/precompute_twi.sh:31", "scripts/eemt_smoke_test.py:299-302"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.flow_routing_docs, water.specific_catchment_area, water.twi, water.twi_slope_floor: EEMT.d8Docs_rotated, EEMT.legacyPrecompute_twi, EEMT.legacySmoke_area_eq, EEMT.legacySmoke_twi, EEMT.twiFloored_vs_docs. Decision: SDR-016 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-016"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-022"
+title = "r.sun 'step' is decimal hours; every pipeline entry point passes minutes"
+location = ["rsun/rsun-core/src/lib.rs:48-49", "rsun/rsun-core/src/lib.rs:93-101", "rsun/rsun-core/src/lib.rs:107", "rsun/rsun-core/src/lib.rs:149", "rsun/rsun-gpu/src/shaders/radiation.wgsl:257-258", "rsun/rsun-gpu/src/shaders/radiation.wgsl:276-286", "rsun/rsun-gpu/src/shaders/radiation.wgsl:293-296", "rsun/rsun-gpu/src/shaders/radiation.wgsl:328", "rsun/rsun-cuda/src/kernels/radiation.cu:267-278", "rsun/rsun-cuda/src/kernels/radiation.cu:288", "rsun/rsun-cuda/src/kernels/radiation.cu:327", "eemt/eemt/rsun.sh:171"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows radiation.daily_sample_times, time.step_minutes_to_hours: EEMT.Radiation.rsunFirstSampleTime_half_step, EEMT.Radiation.rsunFirstSampleTime_witness, EEMT.Time.legacyStep_factor_60. Decision: SDR-017 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-017"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-023"
+title = "Calendar: day 151 skipped by the Makeflow month table; leap years and the Daymet 365-day calendar"
+location = ["scripts/eemt_smoke_test.py:893", "scripts/eemt_multiyear_report.py:82", "pinaleno/scripts/eemt_pinaleno_year.py:158", "sol/sol/run-workflow:32,82-88", "scripts/eemt_smoke_test.py:717", "scripts/seaz_eemt_streaming.py:308", "pinaleno/scripts/eemt_pinaleno_year.py:125", "rsun/rsun-cli/src/main.rs:432", "scripts/eemt_smoke_test.py:717-719,742", "scripts/eemt_smoke_test.py:46", "scripts/seaz_eemt_streaming.py:41", "pinaleno/scripts/eemt_pinaleno_year.py:126"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows time.annual_sum, time.doy_to_month, time.month_days_nonleap, time.month_doy_range, time.monthly_mean, time.monthly_sum: EEMT.Time.doyToMonth_leap_shift, EEMT.Time.hamonQuadratic_summed_hours, EEMT.Time.legacyAnnualSum_deficit, EEMT.Time.legacyFlatProxy_may, EEMT.Time.legacyMonthRanges_lengths_sum, EEMT.Time.legacyMonthRanges_miss_151. Decision: SDR-018 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-018"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-024"
+title = "Declination and distance factor are mislabelled 'Spencer (1971)'; docs pseudo-code uses the equinox-referenced sine form (commonly attributed to Cooper 1969) with a degrees-as-radians error"
+location = ["docs/algorithms/solar-radiation.md:146"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows solar.declination_cooper: EEMT.Solar.docs_declinationCooper_divergence. Decision: SDR-020 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-020"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-025"
+title = "rsun direction conventions: solar azimuth frame, terrain aspect, kernel aspect frame, horizon lookup azimuth, WGSL horizon indexing, shadow inequality"
+location = ["rsun/rsun-core/src/horizon.rs:85-87,110-114 (compass: matches)", "rsun/rsun-cuda/src/kernels/horizon.cu:30-38 (compass: matches)", "rsun/rsun-cuda/src/lib.rs:97-99", "rsun/rsun-gpu/src/shaders/horizon.wgsl:43-50 (dx = cos(az) along +col, dy = sin(az) along +row: 0 = east, clockwise)", "rsun/rsun-cli/src/main.rs:540-564 (wraps the WGSL output in a HorizonGrid with compass azimuths)", "rsun/rsun-gpu/src/shaders/horizon.wgsl:43-50", "rsun/rsun-core/src/lib.rs:108-114 (passes A unconverted to a 0=N grid)", "rsun/rsun-cuda/src/kernels/radiation.cu:289-297 (same)", "rsun/rsun-core/src/solar.rs:73-88 (A; returns 0 instead of UNDEF near the zenith)", "rsun/rsun-core/src/lib.rs:108-114", "rsun/rsun-core/src/lib.rs:112-117 (solar_alt <= horizon_alt: non-strict)", "rsun/rsun-cuda/src/kernels/radiation.cu:293-298 (same)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows horizon.direction_vector, horizon.lookup_azimuth_frame, horizon.shadow_test, radiation.cos_incidence, radiation.horizontal_branch_predicate, solar.azimuth, solar.sun_azimuth_angle, terrain.aspect_compass, terrain.aspect_kernel_frame, terrain.aspect_rsun_grass_internal: EEMT.Horizon.isShadowedRsun_eq_iff, EEMT.Horizon.lookupRsun_eq_iff, EEMT.Horizon.lookupRsun_mirror, EEMT.Horizon.lookupRsun_noon_witness, EEMT.Horizon.wgslDir_eq_compassDir, EEMT.Horizon.wgsl_index, EEMT.Horizon.wgsl_index_needs_four_dvd, EEMT.Radiation.rsunFlat_ne_flatSlope, EEMT.Radiation.rsunPipeline_eq_rotated, EEMT.Radiation.rsunPipeline_witness, EEMT.Solar.grass_sunAzimuthAngle_divergence, EEMT.Solar.rsun_solarAzimuth_divergence, EEMT.Solar.rsun_solarAzimuth_ne, EEMT.Terrain.aspectCompass_neg_ne, EEMT.Terrain.aspectRsunDeg_coe, EEMT.Terrain.aspectRsunDeg_east, EEMT.Terrain.aspectRsunDeg_eq_iff, EEMT.Terrain.hornAspectLean_even, EEMT.Terrain.kernelAspectRsun_agree_iff, EEMT.Terrain.kernelAspectRsun_coe, EEMT.Terrain.kernelAspectRsun_witnesses, EEMT.Terrain.kernelFrame_legacy_witness. Decision: SDR-021 approved (option A). Harness: rsun/rsun-core/tests/refvec_tests.rs calls rsun on the canonical vectors: radiation.cos_incidence (compute_day's aspect chain into cos_incidence) differs in 74 of 92 cases and terrain.aspect_compass (slope_aspect on an f32 plane) in 9 of 12, both registered divergent; rsun equals the Lean transcriptions of rsun (rsunPipelineCosIncidence, aspectRsunDeg, kernelAspectRsun, Rsun.solarAzimuth) in every case, so the difference is the formula, not the call."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-021"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-026"
+title = "EEMT in W m-2 versus MJ m-2 yr-1; year and month lengths in the conversion"
+location = ["scripts/eemt_smoke_test.py:888-899", "scripts/seaz_eemt_streaming.py:562-566", "pinaleno/scripts/eemt_pinaleno_year.py:361-363", "scripts/eemt_multiyear_report.py:82-89 (sum of twelve monthly spatial means)", "scripts/eemt_multiyear_report.py:72 (len(months) >= 12)", "scripts/eemt_multiyear_report.py:82", "scripts/eemt_multiyear_report.py:83 (peak month = max)", "scripts/eemt_multiyear_report.py:85 (npp_peak = max of monthly NPP means)", "scripts/eemt_multiyear_report.py:86 (sum of e_ppt_trad_mean)", "docs/workflows/index.md:176-180 (np.mean of the monthly W m-2 fluxes, no day weights)", "eemt/eemt/reemt.sh:202 (EEMT_Trad = (E_ppt_trad + E_bio_trad)/1000000, MJ m-2 per month as written)", "eemt/eemt/reemt.sh:217 (EEMT_Topo)"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.eemt_annual, npp_eemt.eemt_sum, time.period_total_to_flux, time.seconds_per_period: EEMT.Time.averageMonth_304, EEMT.Time.monthFlux304_ratio, EEMT.eemtAnnual_unweighted_ne, EEMT.eemtTradReemt_gt. Decision: SDR-023 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-023"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-027"
+title = "Documentation-only formulas without a pipeline: correct them to a sourced form, label them illustrative, or remove them (collection of eight family parts)"
+location = ["docs/algorithms/eemt-calculations.md:430-434 (P0 = 0.05, k = 0.02, P0 * np.exp(-k * eemt)", "SDR-024)", "VZJ Eq. 12 expanded (equal over the reals)", "docs/workflows/index.md:578", "docs/workflows/index.md:622", "docs/examples/index.md:406-407"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows biomass.soil_production_eemt, climate.diurnal_temperature, npp_eemt.npp_canopy, pet.aero_resistance_log_law, pet.hargreaves_samani: EEMT.Biomass.soilProduction_docs_divergence, EEMT.Climate.diurnalTemp_jump, EEMT.aeroResistanceLogLaw_printed_witness, EEMT.legacy_docs_ra_sign, EEMT.legacy_docs_simplified_hamon_zero, EEMT.nppCanopyDocsCubic_ne. Decision: SDR-024 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-024"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-028"
+title = "Solar azimuth reference direction is unstated or inconsistent in docs, notebook and the paper's text"
+location = ["notebooks/01_background/02_solar_topography.ipynb#cell8:L7-42 (slope_radiation_factor)", "notebooks/01_background/02_solar_topography.ipynb#cell8:L44-78 (daily_radiation_on_slope: horizontal clear-sky radiation times f, 06:00-18:45 every 0.25 h)", "notebooks/01_background/02_solar_topography.ipynb#cell8:L7-42"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows radiation.nb_slope_radiation_factor: EEMT.Radiation.legacy_nbSlopeFactor_witness. Decision: SDR-026 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-026"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-029"
+title = "Sunrise/sunset outside the normal branch: GRASS leaves the times unset, rsun defines them"
+location = ["rsun/rsun-core/src/solar.rs:26-53", "rsun/rsun-gpu/src/shaders/radiation.wgsl:208-236", "rsun/rsun-cuda/src/kernels/radiation.cu:29-53", "rsun/rsun-wasm/src/lib.rs:111-115", "rsun/rsun-core/tests/lean4_validation_tests.rs:125-145 (test oracle: sunrise + sunset = 24 at 35 points)"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows solar.sunrise_sunset_times: EEMT.Solar.rsun_sunriseSunset_pole. Decision: SDR-027 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-027"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-030"
+title = "Hamon daylight hours H: astronomical day length for the month and latitude (supplement) versus r.sun insolation time (code) versus Daymet dayl"
+location = ["notebooks/01_background/02_solar_topography.ipynb#cell6:L5 (hours = np.arange(6, 19, 0.5): 26 samples)", "notebooks/01_background/02_solar_topography.ipynb#cell6:L11-16 (keeps samples with elevation > 0)", "notebooks/01_background/02_solar_topography.ipynb#cell6:L86-92 (daylight_hours = len(valid_elevations) * 0.5, printed as 'Daylight duration')"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows solar.day_length_nb_sampled: EEMT.Solar.dayLengthNbSampled_lt_dayLength. Decision: SDR-028 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-028"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-031"
+title = "'Insolation time <= day length' is claimed in docs and Lean but is false for the quantity r.sun returns"
+location = ["rsun/rsun-core/src/lib.rs:143-146", "rsun/rsun-gpu/src/shaders/radiation.wgsl:312", "rsun/rsun-cuda/src/kernels/radiation.cu:322-324", "eemt/eemt/rsun.sh:171", "eemt/eemt/rsun.sh:180", "eemt/eemt/rsun_day.sh:170", "sol/sol/rsun.sh:176", "sol/sol/rsun_day.sh:170", "scripts/run_seaz_solar.sh:63-65", "pinaleno/scripts/run_pinaleno_solar.sh:62-64", "rsun/validation/compare.sh:84-86"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows radiation.insolation_time: EEMT.Radiation.insolationTime_exceeds_day_length. Decision: SDR-033 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-033"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-032"
+title = "Horn cell-size terms fixed at 1.0 in the rsun Python and WASM bindings"
+location = ["rsun/rsun-core/src/terrain.rs:46", "rsun/rsun-py/src/lib.rs:111 (slope_aspect(&dem, 1.0, 1.0): cell size dropped)", "rsun/rsun-wasm/src/lib.rs:67 (slope_aspect(&dem, 1.0, 1.0): cell size dropped)", "rsun/rsun-cli/src/main.rs:169", "rsun/rsun-cli/src/main.rs:229", "rsun/rsun-py/src/lib.rs:193", "rsun/rsun-py/src/lib.rs:268", "scripts/eemt_smoke_test.py:205 (gdaldem slope) and :219 (deg2rad)", "eemt/eemt/twi.sh:13-14 (SAGA)", "notebooks/gordon_gulch_eemt_report.ipynb cell 3 line 7", "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 16", "notebooks/01_background/02_solar_topography.ipynb cell 14 line 28"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows terrain.slope_from_gradient: EEMT.Terrain.slopeUnitCell_eq, EEMT.Terrain.slopeUnitCell_gt. Decision: SDR-034 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-034"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-033"
+title = "Which gradient estimator defines slope and aspect: Horn everywhere, or a different estimator per pipeline"
+location = ["eemt/eemt/twi.sh:13 (SAGA ta_morphometry 0 with no -METHOD: default method, radians)", "eemt/eemt/twi.sh:14 (same, degrees)", "notebooks/gordon_gulch_eemt_report.ipynb cell 3 line 6 (np.gradient(dem, 10.0))", "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 13 (np.gradient(elevation_array, pixel_size))", "notebooks/01_background/02_solar_topography.ipynb cell 14 lines 24-25 (np.gradient with no spacing: gradient per grid index, not per metre)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows terrain.central_difference_gradient: EEMT.Terrain.horn_ne_central_witness. Decision: SDR-035 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-035"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-034"
+title = "Documentation and notebook errors on aspect frames, r.sun terrain parameters, horizon wording and curvature"
+location = ["notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 40 (no leading minus: equals -kappa_c; opposite to its own label '+ = ridges' at line 105)", "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 40", "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 lines 35-43 (second derivatives by repeated np.gradient; 'plan' = numerator_t / (g^2 + 1e-10)^1.5; 'profile' = numerator_p / (g^2 + 1e-10)^1.5)", "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 43"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows terrain.curvature_plan_contour, terrain.curvature_profile_tangential: EEMT.Terrain.planNotebook_eq, EEMT.Terrain.planNotebook_eq_iff, EEMT.Terrain.profileNotebook_eq, EEMT.Terrain.profileNotebook_eq_iff. Decision: SDR-036 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-036"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-035"
+title = "rsun horizon model versus GRASS: Earth curvature, search limit, nodata, distance measure, and which GRASS mode is the reference"
+location = ["rsun/rsun-core/src/horizon.rs:139 (no curvature term)", "rsun/rsun-cuda/src/kernels/horizon.cu:55 (none)", "rsun/rsun-gpu/src/shaders/horizon.wgsl:73 (none)", "rsun/rsun-core/src/horizon.rs:116-149 (max over samples of atan2(z_remote - z_local, distance), floor 0, no curvature, march to the grid edge, nodata as 0 m)", "rsun/rsun-cuda/src/kernels/horizon.cu:40-66 (same, f32)", "rsun/rsun-gpu/src/shaders/horizon.wgsl:52-84 (same, f32; invalid remote cells skipped; invalid origin -> 0)", "rsun/rsun-core/src/horizon.rs:116-149", "docs/algorithms/solar-radiation.md:107"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows horizon.curvature_drop, horizon.height: EEMT.Horizon.curvatureDrop_approx_sub_exact, EEMT.Horizon.horizonDocs_eq_iff, EEMT.Horizon.horizonTan_curvature_effect. Decision: SDR-037 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-037"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-036"
+title = "Water depth to mass: 1 mm = 1 kg m-2 (rho_w = 1000 kg m-3); docs and a notebook divide by 1000 without the density"
+location = ["eemt/eemt/reemt.sh:197", "scripts/eemt_smoke_test.py:55", "scripts/eemt_smoke_test.py:642", "scripts/seaz_eemt_streaming.py:398", "pinaleno/scripts/eemt_pinaleno_year.py:223", "notebooks/01_background/01_critical_zone_thermodynamics.ipynb:cell14", "docs/workflows/index.md:161", "notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 14"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows time.depth_to_areal_mass: EEMT.Time.legacyDocsDepth_factor_1000. Decision: SDR-038 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-038"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-037"
+title = "Annual mean temperature in the multi-year report is an unweighted mean of monthly means"
+location = ["scripts/eemt_multiyear_report.py:84", "scripts/eemt_multiyear_report.py:84 (np.mean of the twelve monthly means, unweighted)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows time.annual_mean_weighted: EEMT.Time.annualMean_seasonal_example, EEMT.Time.annualMean_unweighted_ne. Decision: SDR-039 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-039"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-038"
+title = "Monthly E_PPT and E_BIO components are in J in monthly mode and in MJ in daily mode; the decomposition check divides by 10^6 twice"
+location = ["eemt/eemt/reemt.sh:202", "scripts/eemt_smoke_test.py:647", "scripts/eemt_smoke_test.py:863", "scripts/eemt_smoke_test.py:962", "scripts/seaz_eemt_streaming.py:402", "pinaleno/scripts/eemt_pinaleno_year.py:230", "notebooks/gordon_gulch_eemt_report.ipynb:cell15"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows time.j_to_mj: EEMT.Time.jToMJ_not_idempotent. Decision: SDR-040 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-040"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-039"
+title = "Molar mass of air ten times too large in the isothermal pressure of the air-density line; two different pressure formulas in one chain"
+location = ["eemt/eemt/reemt.sh:177", "scripts/seaz_eemt_streaming.py:378", "scripts/eemt_smoke_test.py:612", "scripts/eemt_smoke_test.py:783"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.pressure_isothermal: EEMT.Climate.pressureIso_tenfold_molar_mass. Decision: SDR-043 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-043"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-040"
+title = "Saturation vapour pressure set to zero at or below 0 degC (per-term guards) versus the plain mean of e°(T_max) and e°(T_min); where a freezing rule belongs"
+location = ["eemt/eemt/reemt.sh:152", "eemt/eemt/reemt.sh:175", "scripts/seaz_eemt_streaming.py:359", "scripts/seaz_eemt_streaming.py:376", "pinaleno/scripts/eemt_pinaleno_year.py:202", "scripts/eemt_smoke_test.py:587", "scripts/eemt_smoke_test.py:609", "scripts/eemt_smoke_test.py:764", "scripts/eemt_smoke_test.py:781", "eemt/eemt/reemt.sh:150-152", "eemt/eemt/reemt.sh:173-175", "scripts/eemt_smoke_test.py:583-587"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.svp_mean: EEMT.Climate.esGuarded_diverges, EEMT.Climate.esGuarded_right_limit. Decision: SDR-044 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-044"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-041"
+title = "Slope of the saturation vapour pressure curve: the supplement's exponential fit 0.04145 exp(0.06088 T) versus the FAO-56 Eq. 13 derivative"
+location = ["eemt/eemt/reemt.sh:167", "scripts/seaz_eemt_streaming.py:370", "pinaleno/scripts/eemt_pinaleno_year.py:211", "scripts/eemt_smoke_test.py:600", "scripts/eemt_smoke_test.py:775"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows climate.svp_slope_exp_fit: EEMT.Climate.svpSlopeFit_vs_fao. Decision: SDR-045 approved (option S)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-045"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-042"
+title = "'Effective precipitation' and 'F' are defined six ways in the docs and notebooks (including an unclamped TOPO-VEG form and a fixed 30 % fraction), and the code gates AET on temperature without a source"
+location = ["eemt/eemt/reemt.sh:194", "scripts/eemt_smoke_test.py:637-639, 800-802", "scripts/seaz_eemt_streaming.py:395-397", "pinaleno/scripts/eemt_pinaleno_year.py:221-223", "eemt/eemt/reemt.sh:190", "docs/workflows/index.md:686-687", "docs/algorithms/eemt-calculations.md:351-355"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows water.aet_frozen_guard, water.peff_topoveg: EEMT.legacyDocs_peffTopoVeg, EEMT.legacyReemt_aetZb. Decision: SDR-052 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-052"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-043"
+title = "Mass basis of NPP in E_BIO: dry matter versus carbon; the documented MODIS conversion divides by 0.45, the EEMT paper that uses MODIS does not say so"
+location = ["docs/algorithms/eemt-calculations.md:88-95"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.npp_modis: EEMT.eBio_modis_carbon. Decision: SDR-053 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-053"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-044"
+title = "The Miami precipitation-limited term is applied in the Pinaleno pipeline only, as a day-wise hybrid, and is not part of the published EEMT method"
+location = ["pinaleno/scripts/eemt_pinaleno_year.py:228 (min of a DAILY-temperature NPP_T and an ANNUAL-precipitation NPP_P, then /365 at line 229)", "pinaleno/scripts/eemt_pinaleno_year.py:226-229 (three days, /365 each)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows npp_eemt.lieth_miami_min: EEMT.nppMiamiHybrid_ne. Decision: SDR-055 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-055"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-045"
+title = "Jucker back-transformation factor: 1.02 attributed to Snowdon (1991) vs exp(0.204^2/2) = 1.0210 (Baskerville 1972) in the source; 'alpha' labelling"
+location = ["notebooks/energetics.ipynb cell 13 line 1 (defaults alpha=0.109, beta=1.79, bias_correction=1.02)", "notebooks/energetics.ipynb cell 13 line 24 (agb_kg = alpha * (height_m * crown_diameter_m) ** beta * bias_correction)", "notebooks/energetics.ipynb cell 15 line 2 (applied to all trees)", "CyVerse public folder https://data.cyverse.org/dav-anon/iplant/home/tswetnam/projects/eemt/ gordongulch_tree_census_05m.csv (sha256 35fdfe10...aa5aa9, 253,476 rows; the published census output): agb_kg = 0.109 (H CD)^1.79 x 1.02 in every row (max relative error 5.5e-7; 1.0e-3 against exp(0.204^2/2)), with CD = 1.2 H^0.6: the published census used the legacy factor 1.02", "notebooks/energetics.ipynb cell 13 line 24 with bias_correction = 1.02 (SDR-057)"]
+severity = "high"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows biomass.jucker_agb: EEMT.Biomass.juckerAgb_gt_legacy, EEMT.Biomass.juckerAgb_legacy_ratio. Decision: SDR-057 approved (option A)."
+test = ""
+changes_scientific_output = true
+sdr = "SDR-057"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-046"
+title = "Worked examples in docs/examples/index.md and docs/data-sources/index.md contain formulas that evaluate to zero, to negative NPP, or mix units"
+location = ["docs/data-sources/index.md:560-569 (cdo -monmean applied to every variable, including prcp", "SDR-065)", "docs/data-sources/index.md:469-473 on the unsigned 16-bit integers rioxarray returns (recalled, not executed"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows support.daymet_monthly_cdo_monmean, support.ndvi: EEMT.Support.monthlyTotal_vs_monmean, EEMT.Support.ndvi_uint16_divergence. Decision: SDR-065 approved (option A)."
+test = ""
+changes_scientific_output = false
+sdr = "SDR-065"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-047"
+title = "Lean v4.16.0 stated noon_altitude_max without bounds on latitude and declination, where it is false"
+location = ["rsun/rsun-core/src/solar.rs:75", "rsun/rsun-gpu/src/shaders/radiation.wgsl:191", "rsun/rsun-cuda/src/kernels/radiation.cu:73", "notebooks/01_background/02_solar_topography.ipynb#cell4:L68-71"]
+severity = "low"
+status = "confirmed"
+evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows solar.sin_altitude: EEMT.Solar.noon_altitude_max_unrestricted_false. Decision: no decision (a defect of the removed Lean project)."
+test = ""
+changes_scientific_output = false
+sdr = ""
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-B-048"
+title = "Solar and water legacy citations in the registry used line numbers of the SPDX-headed stack tree, not of meta.legacy_base 1bc6e9d (two pointed past the end of their file)"
+location = ["equations/registry.toml"]
+severity = "low"
+status = "fixed"
+evidence = "eqreg check after merging fam-time: 'solar.declination: legacy rsun/rsun-core/src/solar.rs:107-109: line 109 is past the end (105 lines) at 1bc6e9d', same for rsun-wasm lib.rs:115-120 and eemt/eemt/twi.sh:17-34; the 73 solar citations were mapped HEAD -> 1bc6e9d with a difflib line map, water's legacy_refvec sources were mapped and each target line read."
+test = "python3 -m tools.eqreg check (legacy citations resolved at meta.legacy_base)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "9118a57"
+reason = ""
+
+[[finding]]
+id = "F-B-049"
+title = "The science sign-off gate checks only commit trailers (Science-output/SDR), not registry link changes, legacy code diffs or changed canonical vectors as the design critique required"
+location = ["tools/eqreg/signoff.py:1", ".github/workflows/science-signoff.yml:1"]
+severity = "medium"
+status = "confirmed"
+evidence = "tools/eqreg/signoff.py docstring and code: it lists commits in BASE..HEAD carrying 'Science-output: yes' whose SDR trailer is not approved; a commit that changes reemt.sh or a canonical vector without the trailer passes. python3 -m tools.eqreg signoff --base master: OK over 153 commits."
+test = ""
+changes_scientific_output = false
+sdr = ""
+fix_commit = ""
+reason = ""

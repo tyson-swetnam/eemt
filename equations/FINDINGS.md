@@ -94,7 +94,7 @@ Status counts: approved 77, pending-measurement 1, proposed 1.
 
 ## Findings
 
-Status counts: confirmed 18, deferred 2, fixed 10, suspected 2.
+Status counts: confirmed 66, deferred 2, fixed 11, suspected 2.
 
 ### Area A: Containers, locks, SBOM, licensing
 
@@ -132,3 +132,57 @@ Status counts: confirmed 18, deferred 2, fixed 10, suspected 2.
 | F-A-023 | low | confirmed | The conda-forge GCC runtime packages in the image ship only the GCC runtime-library exception, not the GPL-3.0 text it modifies |  |
 | F-A-029 | low | suspected | Compose eemt-master runs 'python scripts/start-master.py' from /app, where no scripts/ directory exists, and eemt-cleanup reads a different jobs.db than the web app writes |  |
 | F-A-032 | low | confirmed | rsun/rsun-py/pyproject.toml leaves its build backend and runtime dependency unpinned (maturin>=1.0,<2.0; numpy) |  |
+
+### Area B: Equations and Lean
+
+| Id | Severity | Status | Finding | SDR |
+|---|---|---|---|---|
+| F-B-002 | high | confirmed | Annual Lieth NPP used as a monthly or daily amount: days-in-period share, PPT > PET wet-month mask and the unpublished T > 0 guard | SDR-002 (approved) |
+| F-B-003 | high | confirmed | E_BIO multiplies NPP in g m-2 by an enthalpy in J kg-1 without the factor 1/1000 | SDR-003 (approved) |
+| F-B-004 | high | confirmed | Specific heat of water: 4185.5 in code versus 4180 in the docs, the Lean model and Rasmussen 2005 (and 4187 in Zapata-Rios 2016) | SDR-005 (approved) |
+| F-B-005 | high | confirmed | E_PPT reference temperature and clamps: negative effective precipitation not clamped in reemt.sh; docs subtract 273.15 from a Celsius value; 273 K versus 273.15 K | SDR-006 (approved) |
+| F-B-006 | high | confirmed | Hamon PET: the published form (quadratic in daylight hours), the period scaling that replaces the factor 10, and the e_s input | SDR-007 (approved) |
+| F-B-007 | high | confirmed | Penman chain for PET_topo: adopt one unit-consistent combination equation (umbrella for 008a-008i, SDR-NEW-pet-1, -2, -5, -7, -9, -10) | SDR-008 (approved) |
+| F-B-008 | high | confirmed | Psychrometric constant computed without the divisor epsilon * lambda | SDR-008a (approved) |
+| F-B-009 | high | confirmed | Aerodynamic resistance: logarithm doubled in reemt.sh, squared in the Python copies | SDR-008b (approved) |
+| F-B-010 | high | confirmed | Actual vapour pressure from the T_min proxy: misplaced parenthesis in reemt.sh; base-10 hPa form in the Python copies | SDR-008c (approved) |
+| F-B-011 | high | confirmed | Air density divides by 287.35 * T(degC) * 273.125 instead of R * (T + 273.15) | SDR-008d (approved) |
+| F-B-012 | high | confirmed | Vapour pressures in hPa combined with kPa-based terms in the Penman line; four Tetens coefficient sets | SDR-008e (approved) |
+| F-B-013 | high | confirmed | Pressure formula: 0.00649 in the code, 0.0065 in FAO-56, 'local lapse rate eta' in the supplement | SDR-008g (approved) |
+| F-B-014 | high | confirmed | Net radiation: legacy uses the full r.sun incoming shortwave total; the supplement subtracts albedo and net longwave and clamps at zero | SDR-008h (approved) |
+| F-B-015 | high | confirmed | Solar index S_i and S_topo: denominator, components (beam + diffuse vs global), topographic shading, time basis, clip and C | SDR-009 (approved) |
+| F-B-017 | high | confirmed | Wetness weight alpha_i: median (code) against mean (paper); r.mapcalc median(x) is x; docs define a third quantity | SDR-011 (approved) |
+| F-B-018 | high | confirmed | Northness: cos(compass aspect) * sin(slope) (VZJ p. 8) versus three legacy forms; effect on NPP_topo and E_BIO_topo | SDR-012 (approved) |
+| F-B-019 | high | confirmed | NPP_topo has no lower bound in any code copy; the source floors it at 100 g m-2 yr-1 | SDR-013 (approved) |
+| F-B-021 | high | confirmed | Topographic wetness index: four legacy producers compute four different quantities, none of them the published index as specified | SDR-016 (approved) |
+| F-B-022 | high | confirmed | r.sun 'step' is decimal hours; every pipeline entry point passes minutes | SDR-017 (approved) |
+| F-B-023 | high | confirmed | Calendar: day 151 skipped by the Makeflow month table; leap years and the Daymet 365-day calendar | SDR-018 (approved) |
+| F-B-025 | high | confirmed | rsun direction conventions: solar azimuth frame, terrain aspect, kernel aspect frame, horizon lookup azimuth, WGSL horizon indexing, shadow inequality | SDR-021 (approved) |
+| F-B-030 | high | confirmed | Hamon daylight hours H: astronomical day length for the month and latitude (supplement) versus r.sun insolation time (code) versus Daymet dayl | SDR-028 (approved) |
+| F-B-032 | high | confirmed | Horn cell-size terms fixed at 1.0 in the rsun Python and WASM bindings | SDR-034 (approved) |
+| F-B-033 | high | confirmed | Which gradient estimator defines slope and aspect: Horn everywhere, or a different estimator per pipeline | SDR-035 (approved) |
+| F-B-035 | high | confirmed | rsun horizon model versus GRASS: Earth curvature, search limit, nodata, distance measure, and which GRASS mode is the reference | SDR-037 (approved) |
+| F-B-037 | high | confirmed | Annual mean temperature in the multi-year report is an unweighted mean of monthly means | SDR-039 (approved) |
+| F-B-038 | high | confirmed | Monthly E_PPT and E_BIO components are in J in monthly mode and in MJ in daily mode; the decomposition check divides by 10^6 twice | SDR-040 (approved) |
+| F-B-039 | high | confirmed | Molar mass of air ten times too large in the isothermal pressure of the air-density line; two different pressure formulas in one chain | SDR-043 (approved) |
+| F-B-040 | high | confirmed | Saturation vapour pressure set to zero at or below 0 degC (per-term guards) versus the plain mean of e°(T_max) and e°(T_min); where a freezing rule belongs | SDR-044 (approved) |
+| F-B-041 | high | confirmed | Slope of the saturation vapour pressure curve: the supplement's exponential fit 0.04145 exp(0.06088 T) versus the FAO-56 Eq. 13 derivative | SDR-045 (approved) |
+| F-B-044 | high | confirmed | The Miami precipitation-limited term is applied in the Pinaleno pipeline only, as a day-wise hybrid, and is not part of the published EEMT method | SDR-055 (approved) |
+| F-B-045 | high | confirmed | Jucker back-transformation factor: 1.02 attributed to Snowdon (1991) vs exp(0.204^2/2) = 1.0210 (Baskerville 1972) in the source; 'alpha' labelling | SDR-057 (approved) |
+| F-B-049 | medium | confirmed | The science sign-off gate checks only commit trailers (Science-output/SDR), not registry link changes, legacy code diffs or changed canonical vectors as the design critique required |  |
+| F-B-001 | low | confirmed | Lieth temperature NPP is printed three different ways in the docs (and misprinted in two of the papers) | SDR-001 (approved) |
+| F-B-016 | low | confirmed | Lapse-rate sign convention in the docs; 6.49 versus 6.5 degC per km | SDR-010 (approved) |
+| F-B-020 | low | confirmed | Budyko curve: omega 2.63 (code, paper) against 2.6 (docs); a second, different formula in the docs; behaviour at PPT = 0 and PET < 0 | SDR-014 (approved) |
+| F-B-024 | low | confirmed | Declination and distance factor are mislabelled 'Spencer (1971)'; docs pseudo-code uses the equinox-referenced sine form (commonly attributed to Cooper 1969) with a degrees-as-radians error | SDR-020 (approved) |
+| F-B-026 | low | confirmed | EEMT in W m-2 versus MJ m-2 yr-1; year and month lengths in the conversion | SDR-023 (approved) |
+| F-B-027 | low | confirmed | Documentation-only formulas without a pipeline: correct them to a sourced form, label them illustrative, or remove them (collection of eight family parts) | SDR-024 (approved) |
+| F-B-028 | low | confirmed | Solar azimuth reference direction is unstated or inconsistent in docs, notebook and the paper's text | SDR-026 (approved) |
+| F-B-029 | low | confirmed | Sunrise/sunset outside the normal branch: GRASS leaves the times unset, rsun defines them | SDR-027 (approved) |
+| F-B-031 | low | confirmed | 'Insolation time <= day length' is claimed in docs and Lean but is false for the quantity r.sun returns | SDR-033 (approved) |
+| F-B-034 | low | confirmed | Documentation and notebook errors on aspect frames, r.sun terrain parameters, horizon wording and curvature | SDR-036 (approved) |
+| F-B-036 | low | confirmed | Water depth to mass: 1 mm = 1 kg m-2 (rho_w = 1000 kg m-3); docs and a notebook divide by 1000 without the density | SDR-038 (approved) |
+| F-B-042 | low | confirmed | 'Effective precipitation' and 'F' are defined six ways in the docs and notebooks (including an unclamped TOPO-VEG form and a fixed 30 % fraction), and the code gates AET on temperature without a source | SDR-052 (approved) |
+| F-B-043 | low | confirmed | Mass basis of NPP in E_BIO: dry matter versus carbon; the documented MODIS conversion divides by 0.45, the EEMT paper that uses MODIS does not say so | SDR-053 (approved) |
+| F-B-046 | low | confirmed | Worked examples in docs/examples/index.md and docs/data-sources/index.md contain formulas that evaluate to zero, to negative NPP, or mix units | SDR-065 (approved) |
+| F-B-047 | low | confirmed | Lean v4.16.0 stated noon_altitude_max without bounds on latitude and declination, where it is false |  |
+| F-B-048 | low | fixed | Solar and water legacy citations in the registry used line numbers of the SPDX-headed stack tree, not of meta.legacy_base 1bc6e9d (two pointed past the end of their file) |  |
