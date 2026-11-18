@@ -508,11 +508,15 @@ J m⁻² yr⁻¹ is `gToKg NPP · h`; the product only type-checks as `massFlux 
     gram, kilogram, joule, meter, year365, gToKg_real]
   field_simp
 
-/-- Legacy (SDR-003, eemt/eemt/reemt.sh:200): the form without `/1000` gives a different number
-(for NPP = 1 g m⁻² yr⁻¹ and h = 1 J kg⁻¹: 1/1000, not 1). -/
+/-- Legacy (SDR-003, eemt/eemt/reemt.sh:200): the form without `/1000` gives a different number.
+For NPP = 1 g m⁻² yr⁻¹ and h = 1 J kg⁻¹ the energy flux in J m⁻² yr⁻¹ is `gToKg 1 · 1` (= 1/1000),
+and that is not the legacy value `1 · 1`. -/
 @[eemt_divergence] theorem eBio_units_needs_1000 :
     (Qty.of 1 gPerM2PerYr * Qty.of 1 jPerKg : Qty (Dim.massFlux + Dim.specificEnergy)).valIn
-      (jPerM2 / year365) ≠ 1 * 1 := by
+        (jPerM2 / year365) = gToKg (1 : ℝ) * 1 ∧
+      (Qty.of 1 gPerM2PerYr * Qty.of 1 jPerKg : Qty (Dim.massFlux + Dim.specificEnergy)).valIn
+        (jPerM2 / year365) ≠ 1 * 1 := by
+  refine ⟨eBio_units 1 1, ?_⟩
   rw [eBio_units, gToKg_real]; norm_num
 
 /-! ## `time.celsius_to_kelvin` -/
