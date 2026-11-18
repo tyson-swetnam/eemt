@@ -16148,7 +16148,9 @@
    "lean": {
     "bridges": [
      "EEMT.aeroResistanceLogLaw_real'",
-     "EEMT.aeroResistanceLogLaw_real"
+     "EEMT.aeroResistanceLogLaw_real",
+     "EEMT.aeroResistanceVeg_real",
+     "EEMT.aeroResistanceVeg_real'"
     ],
     "existing": [],
     "kernel": "EEMT.aeroResistanceLogLaw",
@@ -16174,6 +16176,7 @@
       "outputs": [
        "r_a_s_m"
       ],
+      "source": "docs/workflows/index.md:622",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -16509,6 +16512,7 @@
       "outputs": [
        "r_a_s_m"
       ],
+      "source": "eemt/eemt/reemt.sh:169",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -17271,7 +17275,9 @@
    "lean": {
     "bridges": [
      "EEMT.hamonHaithShoemaker_real'",
-     "EEMT.hamonHaithShoemaker_real"
+     "EEMT.hamonHaithShoemaker_real",
+     "EEMT.petHamon_real",
+     "EEMT.petHamon_real'"
     ],
     "existing": [],
     "kernel": "EEMT.hamonHaithShoemaker",
@@ -17302,6 +17308,7 @@
       "outputs": [
        "pet_mm_day"
       ],
+      "source": "eemt/eemt/reemt.sh:153",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -17708,7 +17715,17 @@
     "bridges": [
      "EEMT.hamonDaily_real'",
      "EEMT.hamonDaily_real",
-     "EEMT.legacy_petTrad_eq_hamonDaily"
+     "EEMT.legacy_petTrad_eq_hamonDaily",
+     "EEMT.Legacy.Reemt.petTradChain_real",
+     "EEMT.Legacy.Reemt.petTradChain_real'",
+     "EEMT.Legacy.Reemt.esGuarded_real",
+     "EEMT.Legacy.Reemt.esGuarded_real'",
+     "EEMT.Pet.svpMean_real",
+     "EEMT.Pet.svpMean_real'",
+     "EEMT.Pet.svp_real",
+     "EEMT.Pet.svp_real'",
+     "EEMT.satVapourDensity_real",
+     "EEMT.satVapourDensity_real'"
     ],
     "existing": [],
     "kernel": "EEMT.hamonDaily",
@@ -17739,6 +17756,7 @@
       "outputs": [
        "pet_mm_day"
       ],
+      "source": "eemt/eemt/reemt.sh:149-153",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -18010,6 +18028,7 @@
       "outputs": [
        "pet_mm_period"
       ],
+      "source": "eemt/eemt/reemt.sh:197",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -18041,6 +18060,7 @@
       "outputs": [
        "pet_mm_period"
       ],
+      "source": "scripts/eemt_smoke_test.py:641-642; scripts/eemt_smoke_test.py:1131-1132",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -18239,6 +18259,7 @@
       "outputs": [
        "pet_mm_day"
       ],
+      "source": "docs/examples/index.md:406-407",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -18522,7 +18543,13 @@
    "lean": {
     "bridges": [
      "EEMT.netLongwaveFao_real'",
-     "EEMT.netLongwaveFao_real"
+     "EEMT.netLongwaveFao_real",
+     "EEMT.netLongwaveCloudTerm_real",
+     "EEMT.netLongwaveCloudTerm_real'",
+     "EEMT.netLongwaveHumidityTerm_real",
+     "EEMT.netLongwaveHumidityTerm_real'",
+     "EEMT.netLongwaveTempTerm_real",
+     "EEMT.netLongwaveTempTerm_real'"
     ],
     "existing": [],
     "kernel": "EEMT.netLongwaveFao",
@@ -19075,6 +19102,7 @@
       "outputs": [
        "E_a_kg_m2"
       ],
+      "source": "eemt/eemt/reemt.sh:181",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-09
@@ -19310,7 +19338,11 @@
    "lean": {
     "bridges": [
      "EEMT.penmanCombination_real'",
-     "EEMT.penmanCombination_real"
+     "EEMT.penmanCombination_real",
+     "EEMT.penmanCombinationOneFraction_real",
+     "EEMT.penmanCombinationOneFraction_real'",
+     "EEMT.petPenman_real",
+     "EEMT.petPenman_real'"
     ],
     "existing": [],
     "kernel": "EEMT.penmanCombination",
@@ -19366,6 +19398,7 @@
       "outputs": [
        "pet_kg_m2"
       ],
+      "source": "eemt/eemt/reemt.sh:181",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-09
@@ -19397,6 +19430,7 @@
       "outputs": [
        "pet_rad_kg_m2"
       ],
+      "source": "scripts/eemt_smoke_test.py:618-620",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -19418,6 +19452,7 @@
       "outputs": [
        "pet_mm"
       ],
+      "source": "pinaleno/scripts/eemt_pinaleno_year.py:215",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -20165,8 +20200,7 @@
     },
     "status": "ported",
     "theorems": [
-     "EEMT.Pet.U.petTopoPeriod_nonneg",
-     "EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ"
+     "EEMT.Pet.U.petTopoPeriod_nonneg"
     ],
     "unit_bridges": [
      "EEMT.Pet.U.petTopoPeriod_units"
@@ -20182,9 +20216,7 @@
     {
      "kind": "U",
      "lean": "EEMT.Pet.U.petTopoPeriod_units",
-     "lean_also": [
-      "EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ"
-     ],
+     "note": "The dimension lemma EEMT.Pet.U.pet_topo_longwave_rate_total_dims_differ (Dim arithmetic only) is an @[eemt_helper] since B4: it mentions no kernel and is not counted.",
      "statement": "Qty bridge: petTopoPeriodQ on n : Qty(T) days, S : Qty(M T-2) in MJ m-2, R_nl : Qty(M T-3) per day (FAO-56 Eq. 39), multiplied by n to a total, with tau = n, read in kg m-2 equals petTopoPeriod; so the literals 1e6 (MJ to J) and 86400 (day to s) and the n * R_nl term are the unit conversions. A per-day rate in place of the total is rejected at elaboration (#guard_msgs) and by the dimension lemma",
      "status": "proved"
     },
@@ -20586,7 +20618,9 @@
    "lean": {
     "bridges": [
      "EEMT.soilHeatFluxMonthly_real'",
-     "EEMT.soilHeatFluxMonthly_real"
+     "EEMT.soilHeatFluxMonthly_real",
+     "EEMT.soilHeatFluxMonthlyBackward_real",
+     "EEMT.soilHeatFluxMonthlyBackward_real'"
     ],
     "existing": [],
     "kernel": "EEMT.soilHeatFluxMonthly",
@@ -20732,7 +20766,9 @@
    "lean": {
     "bridges": [
      "EEMT.Legacy.Docs.surfaceResistanceLai_real'",
-     "EEMT.Legacy.Docs.surfaceResistanceLai_real"
+     "EEMT.Legacy.Docs.surfaceResistanceLai_real",
+     "EEMT.Legacy.Docs.surfaceResistanceLaiUnclipped_real",
+     "EEMT.Legacy.Docs.surfaceResistanceLaiUnclipped_real'"
     ],
     "existing": [],
     "kernel": "EEMT.Legacy.Docs.surfaceResistanceLai",

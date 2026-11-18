@@ -345,7 +345,7 @@ theorem petTopoPeriod_nonneg {n S a Tx Tn ea r T D g rho v ra : ℝ} (hn : 0 ≤
 
 /-- U (`pet.pet_topo_period`, rejection): a daily rate (MJ m⁻² day⁻¹) is not a total per area;
 times a duration it is. -/
-theorem pet_topo_longwave_rate_total_dims_differ :
+@[eemt_helper] theorem pet_topo_longwave_rate_total_dims_differ :
     Dim.energyPerArea - Dim.time ≠ Dim.energyPerArea ∧
       Dim.energyPerArea - Dim.time + Dim.time = Dim.energyPerArea := by
   decide
