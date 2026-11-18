@@ -12616,7 +12616,7 @@ unit_bridges = [
 ]
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.petTradChain', inputs = ['hours_sun_h', 'T_min_degC', 'T_max_degC'], outputs = ['pet_mm_day'], domain = { hours_sun_h = [0.0, 24.0], T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'reemt.sh:149-153 chain (per-term guards, linear kernel); exp in the Tetens terms, hence the libm tolerance.' },
+  { kernel = 'EEMT.Legacy.Reemt.petTradChain', inputs = ['hours_sun_h', 'T_min_degC', 'T_max_degC'], outputs = ['pet_mm_day'], domain = { hours_sun_h = [0.0, 24.0], T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'reemt.sh:149-153 chain (per-term guards, linear kernel); exp in the Tetens terms, hence the libm tolerance.', code_mapping = "grass: reemt.sh lines tmin_loc, tmax_loc, tmean_loc, es_tmin_loc, es_tmax_loc, e_s, PET_Trad with tmin = T_min_degC, tmax = T_max_degC, hours_sun = hours_sun_h, dem_10m = dem_1km = 0. python: the statements tmin_loc, tmax_loc, tmean_loc, es_tmin, es_tmax, e_s, PET_Trad of each of the three functions with dem = dem_1km = 0." },
 ]
 [equation.lean.refvec]
 inputs = ['D_h', 'e_s_kPa', 'T_degC']
@@ -12735,8 +12735,8 @@ unit_bridges = [
 ]
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.petPeriod', inputs = ['pet_mm_day'], outputs = ['pet_mm_period'], domain = { pet_mm_day = [0.0, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'reemt.sh:197 PET_Trad*10 (one product).' },
-  { kernel = 'EEMT.Legacy.Smoke.petTradMonthly', inputs = ['hours_sun_sum_h', 'e_s_kPa', 'T_degC'], outputs = ['pet_mm_period'], domain = { hours_sun_sum_h = [0.0, 744.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'scripts/eemt_smoke_test.py:641-642 with the monthly sum of daily hours (:1131-1132); rational-only.' },
+  { kernel = 'EEMT.Legacy.Reemt.petPeriod', inputs = ['pet_mm_day'], outputs = ['pet_mm_period'], domain = { pet_mm_day = [0.0, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'reemt.sh:197 PET_Trad*10 (one product).', code_mapping = "grass: reemt.sh line 'E_ppt_trad = ...' with PET_Trad = pet_mm_day, prcp = 2048, tmean_loc = 1; pet_mm_period = prcp - E_ppt_trad / 4185.5." },
+  { kernel = 'EEMT.Legacy.Smoke.petTradMonthly', inputs = ['hours_sun_sum_h', 'e_s_kPa', 'T_degC'], outputs = ['pet_mm_period'], domain = { hours_sun_sum_h = [0.0, 744.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'scripts/eemt_smoke_test.py:641-642 with the monthly sum of daily hours (:1131-1132); rational-only.', code_mapping = "python: compute_eemt_month statements PET_Trad and E_ppt_trad with hours_sun = hours_sun_sum_h, e_s = e_s_kPa, tmean_loc = T_degC, prcp = 2048; pet_mm_period = prcp - E_ppt_trad / (C_WATER * tmean_loc) (T_degC > 0 in every case)." },
 ]
 [equation.lean.refvec]
 inputs = ['n_days', 'pet_mm_day']
@@ -12839,7 +12839,7 @@ unit_bridges = [
 ]
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.petTrad', inputs = ['H_h', 'e_s_kPa', 'T_degC'], outputs = ['pet_mm_day'], domain = { H_h = [0.0, 24.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'reemt.sh:153 linear kernel with hours_sun = H (SDR-007); rational-only.' },
+  { kernel = 'EEMT.Legacy.Reemt.petTrad', inputs = ['H_h', 'e_s_kPa', 'T_degC'], outputs = ['pet_mm_day'], domain = { H_h = [0.0, 24.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'reemt.sh:153 linear kernel with hours_sun = H (SDR-007); rational-only.', code_mapping = "grass: reemt.sh line 'PET_Trad = ...' with hours_sun = H_h, e_s = e_s_kPa, tmean_loc = T_degC. python: the PET_Trad statement of each of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband with the same names." },
 ]
 [equation.lean.refvec]
 inputs = ['H_h', 'e_s_kPa', 'T_degC']
@@ -12954,7 +12954,7 @@ unit_bridges = [
 ]
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.ra', inputs = ['z_m_m', 'z_0_m', 'U_z_m_s'], outputs = ['r_a_s_m'], domain = { z_m_m = [1.0, 20.0], z_0_m = [0.0001, 0.5], U_z_m_s = [0.0, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'reemt.sh:169, logarithm doubled (SDR-008b); one log.' },
+  { kernel = 'EEMT.Legacy.Reemt.ra', inputs = ['z_m_m', 'z_0_m', 'U_z_m_s'], outputs = ['r_a_s_m'], domain = { z_m_m = [1.0, 20.0], z_0_m = [0.0001, 0.5], U_z_m_s = [0.0, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'reemt.sh:169, logarithm doubled (SDR-008b); one log.', code_mapping = "grass: reemt.sh line 'ra = ...', which hard-codes z_m = 2, z_0 = 0.00137, U = 5: only cases with exactly those inputs are run. python: the ra statements of the three functions (squared logarithm) are compared with the canonical EEMT.aeroResistanceOpenWater vector at (2, 0.00137, 5) instead." },
 ]
 [equation.lean.refvec]
 inputs = ['z_m_m', 'z_0_m', 'U_z_m_s']
@@ -13565,7 +13565,7 @@ unit_bridges = [
 ]
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.petTopoLine', inputs = ['rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'Delta_kPa_K', 'gamma_kPa_K'], outputs = ['E_a_kg_m2'], domain = { rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08] }, tolerance = { rel = 1e-09, abs = 1e-12 }, note = 'Ventilation part of reemt.sh:181 (radiation 0) on the canonical inputs: deficit read in hPa (10 x the kPa input), no time factor, so tau_s is not used.' },
+  { kernel = 'EEMT.Legacy.Reemt.petTopoLine', inputs = ['rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'Delta_kPa_K', 'gamma_kPa_K'], outputs = ['E_a_kg_m2'], domain = { rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08] }, tolerance = { rel = 1e-09, abs = 1e-12 }, note = 'Ventilation part of reemt.sh:181 (radiation 0) on the canonical inputs: deficit read in hPa (10 x the kPa input), no time factor, so tau_s is not used.', code_mapping = "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = 1, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = 0, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used." },
 ]
 [equation.lean.refvec]
 inputs = ['rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'Delta_kPa_K', 'gamma_kPa_K']
@@ -13708,9 +13708,9 @@ unit_bridges = [
 ]
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.petTopo', inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'RnG_J_m2', 'rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'T_mean_degC'], outputs = ['pet_kg_m2'], domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], RnG_J_m2 = [0.0, 2000000000.0], rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-09, abs = 1e-12 }, note = 'reemt.sh:181 with its tmean_topo > 0 guard on the canonical inputs: radiation in J m-2, deficit read in hPa (10 x the kPa input), no time factor, so tau_s is not used.' },
-  { kernel = 'EEMT.Legacy.Smoke.petTopoRad', inputs = ['z_m', 'T_mean_degC', 'R_J_m2'], outputs = ['pet_rad_kg_m2'], domain = { z_m = [-500.0, 4000.0], T_mean_degC = [-60.0, 40.0], R_J_m2 = [0.0, 1000000000.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'Radiation part of scripts/eemt_smoke_test.py:618-620 with the legacy g_psy (pow) and slope fit (exp).' },
-  { kernel = 'EEMT.Legacy.Pinaleno.petTopo', inputs = ['T_mean_degC'], outputs = ['pet_mm'], domain = { T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'pinaleno/scripts/eemt_pinaleno_year.py:215, constant 1 for T > 0.' },
+  { kernel = 'EEMT.Legacy.Reemt.petTopo', inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'RnG_J_m2', 'rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'T_mean_degC'], outputs = ['pet_kg_m2'], domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], RnG_J_m2 = [0.0, 2000000000.0], rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 2678400.0], r_a_s_m = [1.0, 1000.0], T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-09, abs = 1e-12 }, note = 'reemt.sh:181 with its tmean_topo > 0 guard on the canonical inputs: radiation in J m-2, deficit read in hPa (10 x the kPa input), no time factor, so tau_s is not used.', code_mapping = "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = T_mean_degC, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = RnG_J_m2, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used." },
+  { kernel = 'EEMT.Legacy.Smoke.petTopoRad', inputs = ['z_m', 'T_mean_degC', 'R_J_m2'], outputs = ['pet_rad_kg_m2'], domain = { z_m = [-500.0, 4000.0], T_mean_degC = [-60.0, 40.0], R_J_m2 = [0.0, 1000000000.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'Radiation part of scripts/eemt_smoke_test.py:618-620 with the legacy g_psy (pow) and slope fit (exp).', code_mapping = "python: compute_eemt_month statements eps, g_psy, m_vp, ra, denom_pm (both), PET_topo with dem = z_m, tmean_topo = T_mean_degC, total_sun_joules = R_J_m2, p_a = 1, vp_s_topo = vp_loc = 0." },
+  { kernel = 'EEMT.Legacy.Pinaleno.petTopo', inputs = ['T_mean_degC'], outputs = ['pet_mm'], domain = { T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, note = 'pinaleno/scripts/eemt_pinaleno_year.py:215, constant 1 for T > 0.', code_mapping = "python: compute_eemt_multiband statements eps, prcp_safe, pet_ratio with prcp = 1, tmean_topo = T_mean_degC (pet_ratio = PET / 1)." },
 ]
 [equation.lean.refvec]
 inputs = ['Delta_kPa_K', 'gamma_kPa_K', 'RnG_J_m2', 'rho_a_kg_m3', 'vpd_kPa', 'tau_s', 'r_a_s_m', 'T_mean_degC']
@@ -14298,7 +14298,7 @@ theorems = [
 unit_bridges = []
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Docs.raDocs', inputs = ['h_m', 'u_m_s'], outputs = ['r_a_s_m'], domain = { h_m = [0.01, 50.0], u_m_s = [0.1, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'docs/workflows/index.md:622 without its clip and wind floor; one log.' },
+  { kernel = 'EEMT.Legacy.Docs.raDocs', inputs = ['h_m', 'u_m_s'], outputs = ['r_a_s_m'], domain = { h_m = [0.01, 50.0], u_m_s = [0.1, 30.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'docs/workflows/index.md:622 without its clip and wind floor; one log.', code_mapping = "not run: documentation code (docs/workflows/index.md:622); transcription only." },
 ]
 [equation.lean.refvec]
 inputs = ['z_m_m', 'z_h_m', 'd_m', 'z_om_m', 'z_oh_m', 'U_z_m_s']
@@ -14547,7 +14547,7 @@ theorems = [
 unit_bridges = []
 existing = []
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Docs.petSimplifiedHamon', inputs = ['T_mean_degC'], outputs = ['pet_mm_day'], domain = { T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'docs/examples/index.md:406-407; one sqrt.' },
+  { kernel = 'EEMT.Legacy.Docs.petSimplifiedHamon', inputs = ['T_mean_degC'], outputs = ['pet_mm_day'], domain = { T_mean_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, note = 'docs/examples/index.md:406-407; one sqrt.', code_mapping = "not run: documentation code (docs/examples/index.md:406-407); transcription only." },
 ]
 [equation.lean.refvec]
 inputs = ['T_mean_degC', 'T_max_degC', 'T_min_degC', 'R_a_mm_day']

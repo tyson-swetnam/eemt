@@ -13143,6 +13143,7 @@
     "kernel": "EEMT.aeroResistanceLogLaw",
     "legacy_refvec": [
      {
+      "code_mapping": "not run: documentation code (docs/workflows/index.md:622); transcription only.",
       "domain": {
        "h_m": [
         0.01,
@@ -13471,6 +13472,7 @@
     "kernel": "EEMT.aeroResistanceOpenWater",
     "legacy_refvec": [
      {
+      "code_mapping": "grass: reemt.sh line 'ra = ...', which hard-codes z_m = 2, z_0 = 0.00137, U = 5: only cases with exactly those inputs are run. python: the ra statements of the three functions (squared logarithm) are compared with the canonical EEMT.aeroResistanceOpenWater vector at (2, 0.00137, 5) instead.",
       "domain": {
        "U_z_m_s": [
         0.0,
@@ -14264,6 +14266,7 @@
     "kernel": "EEMT.hamonHaithShoemaker",
     "legacy_refvec": [
      {
+      "code_mapping": "grass: reemt.sh line 'PET_Trad = ...' with hours_sun = H_h, e_s = e_s_kPa, tmean_loc = T_degC. python: the PET_Trad statement of each of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband with the same names.",
       "domain": {
        "H_h": [
         0.0,
@@ -14699,6 +14702,7 @@
     "kernel": "EEMT.hamonDaily",
     "legacy_refvec": [
      {
+      "code_mapping": "grass: reemt.sh lines tmin_loc, tmax_loc, tmean_loc, es_tmin_loc, es_tmax_loc, e_s, PET_Trad with tmin = T_min_degC, tmax = T_max_degC, hours_sun = hours_sun_h, dem_10m = dem_1km = 0. python: the statements tmin_loc, tmax_loc, tmean_loc, es_tmin, es_tmax, e_s, PET_Trad of each of the three functions with dem = dem_1km = 0.",
       "domain": {
        "T_max_degC": [
         -60.0,
@@ -14980,6 +14984,7 @@
     "kernel": "EEMT.hamonPeriod",
     "legacy_refvec": [
      {
+      "code_mapping": "grass: reemt.sh line 'E_ppt_trad = ...' with PET_Trad = pet_mm_day, prcp = 2048, tmean_loc = 1; pet_mm_period = prcp - E_ppt_trad / 4185.5.",
       "domain": {
        "pet_mm_day": [
         0.0,
@@ -15000,6 +15005,7 @@
       }
      },
      {
+      "code_mapping": "python: compute_eemt_month statements PET_Trad and E_ppt_trad with hours_sun = hours_sun_sum_h, e_s = e_s_kPa, tmean_loc = T_degC, prcp = 2048; pet_mm_period = prcp - E_ppt_trad / (C_WATER * tmean_loc) (T_degC > 0 in every case).",
       "domain": {
        "T_degC": [
         -60.0,
@@ -15207,6 +15213,7 @@
     "kernel": "EEMT.hargreavesSamani",
     "legacy_refvec": [
      {
+      "code_mapping": "not run: documentation code (docs/examples/index.md:406-407); transcription only.",
       "domain": {
        "T_mean_degC": [
         -60.0,
@@ -16017,6 +16024,7 @@
     "kernel": "EEMT.penmanAerodynamicTerm",
     "legacy_refvec": [
      {
+      "code_mapping": "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = 1, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = 0, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used.",
       "domain": {
        "Delta_kPa_K": [
         0.0,
@@ -16297,6 +16305,7 @@
     "kernel": "EEMT.penmanCombination",
     "legacy_refvec": [
      {
+      "code_mapping": "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = T_mean_degC, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = RnG_J_m2, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used.",
       "domain": {
        "Delta_kPa_K": [
         0.0,
@@ -16352,6 +16361,7 @@
       }
      },
      {
+      "code_mapping": "python: compute_eemt_month statements eps, g_psy, m_vp, ra, denom_pm (both), PET_topo with dem = z_m, tmean_topo = T_mean_degC, total_sun_joules = R_J_m2, p_a = 1, vp_s_topo = vp_loc = 0.",
       "domain": {
        "R_J_m2": [
         0.0,
@@ -16382,6 +16392,7 @@
       }
      },
      {
+      "code_mapping": "python: compute_eemt_multiband statements eps, prcp_safe, pet_ratio with prcp = 1, tmean_topo = T_mean_degC (pet_ratio = PET / 1).",
       "domain": {
        "T_mean_degC": [
         -60.0,

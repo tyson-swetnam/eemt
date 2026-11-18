@@ -9,6 +9,8 @@
    "id": "pet.aero_resistance_log_law",
    "exact": false,
    "domain": {"u_m_s": [0.1, 30], "h_m": [0.01, 50]},
+   "code_mapping":
+   "not run: documentation code (docs/workflows/index.md:622); transcription only.",
    "cases":
    [{"out": {"r_a_s_m": {"repr": "532.063564", "bits": "0x4080a0822df47132"}},
      "name": "grass_h0_12",
@@ -35,6 +37,8 @@
    "id": "pet.aero_resistance_open_water",
    "exact": false,
    "domain": {"z_m_m": [1, 20], "z_0_m": [0.0001, 0.5], "U_z_m_s": [0, 30]},
+   "code_mapping":
+   "grass: reemt.sh line 'ra = ...', which hard-codes z_m = 2, z_0 = 0.00137, U = 5: only cases with exactly those inputs are run. python: the ra statements of the three functions (squared logarithm) are compared with the canonical EEMT.aeroResistanceOpenWater vector at (2, 0.00137, 5) instead.",
    "cases":
    [{"out": {"r_a_s_m": {"repr": "18.690409", "bits": "0x4032b0bea82d2a93"}},
      "name": "published_U5_sdr008b",
@@ -64,6 +68,8 @@
    "id": "pet.hamon_1961_haith_shoemaker",
    "exact": true,
    "domain": {"e_s_kPa": [0, 20], "T_degC": [-60, 60], "H_h": [0, 24]},
+   "code_mapping":
+   "grass: reemt.sh line 'PET_Trad = ...' with hours_sun = H_h, e_s = e_s_kPa, tmean_loc = T_degC. python: the PET_Trad statement of each of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband with the same names.",
    "cases":
    [{"out": {"pet_mm_day": {"repr": "2.851897", "bits": "0x4006d0af28b6f5bb"}},
      "name": "typical_12h_20C",
@@ -108,6 +114,8 @@
    "exact": false,
    "domain":
    {"hours_sun_h": [0, 24], "T_min_degC": [-60, 60], "T_max_degC": [-60, 60]},
+   "code_mapping":
+   "grass: reemt.sh lines tmin_loc, tmax_loc, tmean_loc, es_tmin_loc, es_tmax_loc, e_s, PET_Trad with tmin = T_min_degC, tmax = T_max_degC, hours_sun = hours_sun_h, dem_10m = dem_1km = 0. python: the statements tmin_loc, tmax_loc, tmean_loc, es_tmin, es_tmax, e_s, PET_Trad of each of the three functions with dem = dem_1km = 0.",
    "cases":
    [{"out": {"pet_mm_day": {"repr": "3.336357", "bits": "0x400ab0dbb7c6df65"}},
      "name": "typical",
@@ -158,6 +166,8 @@
    "id": "pet.hamon_period",
    "exact": true,
    "domain": {"pet_mm_day": [0, 30]},
+   "code_mapping":
+   "grass: reemt.sh line 'E_ppt_trad = ...' with PET_Trad = pet_mm_day, prcp = 2048, tmean_loc = 1; pet_mm_period = prcp - E_ppt_trad / 4185.5.",
    "cases":
    [{"out":
      {"pet_mm_period": {"repr": "52.000000", "bits": "0x404a000000000000"}},
@@ -187,6 +197,8 @@
    "exact": true,
    "domain":
    {"hours_sun_sum_h": [0, 744], "e_s_kPa": [0, 20], "T_degC": [-60, 60]},
+   "code_mapping":
+   "python: compute_eemt_month statements PET_Trad and E_ppt_trad with hours_sun = hours_sun_sum_h, e_s = e_s_kPa, tmean_loc = T_degC, prcp = 2048; pet_mm_period = prcp - E_ppt_trad / (C_WATER * tmean_loc) (T_degC > 0 in every case).",
    "cases":
    [{"out":
      {"pet_mm_period": {"repr": "1374.250085", "bits": "0x4095790016272bef"}},
@@ -219,6 +231,8 @@
    "id": "pet.hargreaves_samani",
    "exact": false,
    "domain": {"T_mean_degC": [-60, 60]},
+   "code_mapping":
+   "not run: documentation code (docs/examples/index.md:406-407); transcription only.",
    "cases":
    [{"out": {"pet_mm_day": {"repr": "-0.000000", "bits": "0x8000000000000000"}},
      "name": "daymet_20C",
@@ -247,6 +261,8 @@
     "r_a_s_m": [1, 1000],
     "gamma_kPa_K": [0.03, 0.08],
     "Delta_kPa_K": [0, 1]},
+   "code_mapping":
+   "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = 1, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = 0, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used.",
    "cases":
    [{"out": {"E_a_kg_m2": {"repr": "0.000613", "bits": "0x3f4412c1a5e0e5e2"}},
      "name": "july_P1_31d",
@@ -285,6 +301,8 @@
    "id": "pet.penman_combination",
    "exact": true,
    "domain": {"T_mean_degC": [-60, 60]},
+   "code_mapping":
+   "python: compute_eemt_multiband statements eps, prcp_safe, pet_ratio with prcp = 1, tmean_topo = T_mean_degC (pet_ratio = PET / 1).",
    "cases":
    [{"out": {"pet_mm": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
      "name": "summer",
@@ -325,6 +343,8 @@
     "T_mean_degC": [-60, 60],
     "RnG_J_m2": [0, 2000000000],
     "Delta_kPa_K": [0, 1]},
+   "code_mapping":
+   "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = T_mean_degC, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = RnG_J_m2, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used.",
    "cases":
    [{"out": {"pet_kg_m2": {"repr": "138.968930", "bits": "0x40615f0179b1bac8"}},
      "name": "july_P1",
@@ -382,6 +402,8 @@
    "exact": false,
    "domain":
    {"z_m": [-500, 4000], "T_mean_degC": [-60, 40], "R_J_m2": [0, 1000000000]},
+   "code_mapping":
+   "python: compute_eemt_month statements eps, g_psy, m_vp, ra, denom_pm (both), PET_topo with dem = z_m, tmean_topo = T_mean_degC, total_sun_joules = R_J_m2, p_a = 1, vp_s_topo = vp_loc = 0.",
    "cases":
    [{"out":
      {"pet_rad_kg_m2": {"repr": "0.000392", "bits": "0x3f39aab208cc7879"}},
