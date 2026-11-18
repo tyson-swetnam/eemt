@@ -8265,37 +8265,50 @@
    ],
    "latex": "\\kappa_{exact}(L) = R\\,\\big(1 - \\cos(L/R)\\big),\\qquad \\kappa_{approx}(L) = \\frac{L^2}{2R},\\qquad R = 6\\,371\\,000\\ \\mathrm{m}",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.curvatureDropExact_real'",
+     "EEMT.Horizon.curvatureDropExact_real",
+     "EEMT.Horizon.curvatureDropApprox_real'",
+     "EEMT.Horizon.curvatureDropApprox_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "R > 0 is a literal; both forms are total."
+    "kernel": "EEMT.Horizon.curvatureDropExact",
+    "module": "EEMTVerify.TerrainHorizon.Horizon",
+    "proposed_kernel": "EEMT.Kernel.curvatureDropExact / curvatureDropApprox",
+    "refvec": {
+     "domain": {
+      "L_m": [
+       0.0,
+       20000000.0
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0 <= kappa_exact(L) <= kappa_approx(L) for all real L (from 1 - cos x <= x^2/2)."
+     "inputs": [
+      "L_m"
+     ],
+     "outputs": [
+      "kappa_exact_m",
+      "kappa_approx_m"
+     ],
+     "tolerance": {
+      "abs": 2e-09,
+      "rel": 1e-12
      },
-     {
-      "kind": "X",
-      "statement": "kappa_approx(L) - kappa_exact(L) <= L^4/(24 R^3) (from cos x <= 1 - x^2/2 + x^4/24); at L = 50 km this is below 1.1 mm."
-     },
-     {
-      "kind": "M",
-      "statement": "kappa_approx is strictly increasing on L >= 0; kappa_exact is non-decreasing on [0, pi R]."
-     },
-     {
-      "kind": "L",
-      "statement": "kappa(0) = 0 for both."
-     },
-     {
-      "kind": "U",
-      "statement": "Qty: L^2 / L = L (metres)."
-     }
+     "tolerance_note": "kappa_exact = R (1 - cos(L/R)) cancels for small L (at L = 10 m, 1 - cos is 1.2e-12): an ulp of cos near 1 is 1.1e-16, times R = 6.371e6 m gives 7e-10 m, hence abs 2e-9 m (absolute, not relative, as the module header says); rel 1e-12 for large L. kappa_approx is rational. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.curvatureDrop_total",
+     "EEMT.Horizon.curvatureDrop_bounds",
+     "EEMT.Horizon.curvatureDrop_approx_sub_exact",
+     "EEMT.Horizon.curvatureDrop_mono",
+     "EEMT.Horizon.curvatureDrop_zero"
     ],
-    "proposed_kernel": "EEMT.Kernel.curvatureDropExact / curvatureDropApprox"
+    "unit_bridges": [
+     "EEMT.Horizon.curvatureDrop_units"
+    ]
    },
    "legacy": [
     "rsun/rsun-core/src/horizon.rs:139 (no curvature term)",
@@ -8305,6 +8318,46 @@
    "name": "Earth-curvature drop of a level line of sight",
    "notes": "Computed by GRASS r.sun in every production run (default shadowing uses the exact form); absent from rsun.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Horizon.curvatureDrop_total",
+     "note": "Stated through the kernel for the approximate form: curvatureDropApprox L * 2R = L^2 for every real L. The exact form divides only by the literal R; its formula is the bridge curvatureDropExact_real, which is not counted as a theorem.",
+     "statement": "R > 0 is a literal; both forms are total.",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Horizon.curvatureDrop_bounds",
+     "statement": "0 <= kappa_exact(L) <= kappa_approx(L) for all real L (from 1 - cos x <= x^2/2).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.curvatureDrop_approx_sub_exact",
+     "statement": "kappa_approx(L) - kappa_exact(L) <= L^4/(24 R^3) (from cos x <= 1 - x^2/2 + x^4/24); at L = 50 km this is below 1.1 mm.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Horizon.curvatureDrop_mono",
+     "statement": "kappa_approx is strictly increasing on L >= 0; kappa_exact is non-decreasing on [0, pi R].",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.curvatureDrop_zero",
+     "statement": "kappa(0) = 0 for both.",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Horizon.curvatureDrop_units",
+     "note": "Unit bridge for the approximate form L^2/(2R) (the form r.horizon and SDR-037 A use).",
+     "statement": "Qty: L^2 / L = L (metres).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.sun",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.sun/rsunlib.c:296 (curvature_diff = EARTHRADIUS * (1. - cos(*length / EARTHRADIUS))) and raster/r.sun/rsunglobals.h:31 (EARTHRADIUS 6371000.)",
@@ -8373,37 +8426,101 @@
    ],
    "latex": "c_d = \\frac{2\\pi d}{N},\\qquad \\mathbf u_d = (\\sin c_d,\\ \\cos c_d)\\ \\text{(east, north)},\\qquad (\\Delta col,\\ \\Delta row) = \\Big(\\frac{s \\sin c_d}{\\Delta x},\\ -\\frac{s \\cos c_d}{\\Delta y}\\Big)",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.dirAngle_real'",
+     "EEMT.Horizon.dirAngle_real",
+     "EEMT.Horizon.compassDirEast_real",
+     "EEMT.Horizon.compassDirNorth_real",
+     "EEMT.Horizon.rasterStepCol_real",
+     "EEMT.Horizon.rasterStepRow_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists. (Corrected in reconciliation: the input listed RustWGSLConsistency.lean:82-93, but those two 'True := trivial' theorems are brad_rust_wgsl_equiv_clear_sky and drad_rust_wgsl_equiv_clear_sky, radiation statements with no horizon content; they belong to the radiation family's audit.)",
-    "planned": [
+    "kernel": "EEMT.Horizon.dirAngle",
+    "legacy_refvec": [
      {
-      "kind": "B",
-      "statement": "|u_d| = 1."
-     },
-     {
-      "kind": "E",
-      "statement": "The raster step has ground length s: sqrt((Delta col * dx)^2 + (Delta row * dy)^2) = s."
-     },
-     {
-      "kind": "X",
-      "statement": "WGSL direction for angle a is (cos a, -sin a) in (east, north) = compass direction at a + pi/2: wgslDir(a) = compassDir(a + pi/2)."
-     },
-     {
-      "kind": "X",
-      "statement": "Index relation when 4 divides N: wgsl index d corresponds to compass index (d + N/4) mod N. When 4 does not divide N there is no index bijection (resampling is needed)."
-     },
-     {
-      "kind": "X",
-      "statement": "r.horizon direction for angle t (CCW from east) = compassDir(pi/2 - t); with 4 | N, r.horizon map k corresponds to compass index (N/4 - k) mod N."
-     },
-     {
-      "kind": "L",
-      "statement": "Cardinals: d = 0 north (row decreases), N/4 east (col increases), N/2 south, 3N/4 west."
+      "domain": {
+       "a_rad": [
+        0.0,
+        6.283185307179586
+       ]
+      },
+      "inputs": [
+       "a_rad"
+      ],
+      "kernel": "EEMT.Legacy.Horizon.wgslDirEast",
+      "outputs": [
+       "u_east",
+       "u_north"
+      ],
+      "source": "rsun/rsun-gpu/src/shaders/horizon.wgsl:43-50",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.horizonDirCompass / horizonDirWgsl / horizonDirGrass"
+    "module": "EEMTVerify.TerrainHorizon.Directions",
+    "proposed_kernel": "EEMT.Kernel.horizonDirCompass / horizonDirWgsl / horizonDirGrass",
+    "refvec": {
+     "domain": {
+      "N": [
+       1.0,
+       1000000.0
+      ],
+      "d": [
+       0.0,
+       1000000.0
+      ],
+      "dx_m": [
+       0.01,
+       100000.0
+      ],
+      "dy_m": [
+       0.01,
+       100000.0
+      ],
+      "s_m": [
+       0.0,
+       1000000.0
+      ]
+     },
+     "inputs": [
+      "d",
+      "N",
+      "s_m",
+      "dx_m",
+      "dy_m"
+     ],
+     "outputs": [
+      "c_rad",
+      "u_east",
+      "u_north",
+      "dcol",
+      "drow"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "One rational angle and sin/cos: rel 1e-12 (design tolerance table); abs 1e-12 because the components at cardinal angles are rounding residues (cos(pi/2) = 6.1e-17 in binary64). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.compassDir_unit",
+     "EEMT.Horizon.rasterStep_length",
+     "EEMT.Horizon.wgslDir_eq_compassDir",
+     "EEMT.Horizon.wgsl_index",
+     "EEMT.Horizon.wgsl_index_needs_four_dvd",
+     "EEMT.Horizon.compassDir_index_periodic",
+     "EEMT.Horizon.grassDir_eq_compassDir",
+     "EEMT.Horizon.grass_index",
+     "EEMT.Horizon.compassDir_cardinals",
+     "EEMT.Horizon.dirAngle_step_pos"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/horizon.rs:85-87,110-114 (compass: matches)",
@@ -8415,6 +8532,55 @@
    "name": "Ground direction of a horizon index (compass frame) and its raster step",
    "notes": "r.horizon corrects its directions for the map projection (true north; manual r.horizon.md:15-22; formula in horizon.march_direction_projection); rsun and r.sun's own line-of-sight march use grid north. They coincide on a projection's central meridian (the S1 fixtures) and differ by the meridian convergence elsewhere; not measured.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Horizon.compassDir_unit",
+     "statement": "|u_d| = 1.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.rasterStep_length",
+     "note": "Stated for s >= 0 and non-zero cell sizes.",
+     "statement": "The raster step has ground length s: sqrt((Delta col * dx)^2 + (Delta row * dy)^2) = s.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.wgslDir_eq_compassDir",
+     "note": "Divergence theorem for SDR-021 (WGSL 0 = east, clockwise).",
+     "statement": "WGSL direction for angle a is (cos a, -sin a) in (east, north) = compass direction at a + pi/2: wgslDir(a) = compassDir(a + pi/2).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.wgsl_index",
+     "lean_also": [
+      "EEMT.Horizon.wgsl_index_needs_four_dvd",
+      "EEMT.Horizon.compassDir_index_periodic"
+     ],
+     "note": "The index relation is stated as compass index d + m for N = 4m, with periodicity in the index for the mod N; the converse proves that equal directions at integer indices force 4 | N (so no index bijection exists otherwise).",
+     "statement": "Index relation when 4 divides N: wgsl index d corresponds to compass index (d + N/4) mod N. When 4 does not divide N there is no index bijection (resampling is needed).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.grassDir_eq_compassDir",
+     "lean_also": [
+      "EEMT.Horizon.grass_index"
+     ],
+     "note": "r.horizon's direction is EEMT.Horizon.Grass.dirEast/dirNorth (main.c:766-768, :1181-1184, :1213-1216).",
+     "statement": "r.horizon direction for angle t (CCW from east) = compassDir(pi/2 - t); with 4 | N, r.horizon map k corresponds to compass index (N/4 - k) mod N.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.compassDir_cardinals",
+     "statement": "Cardinals: d = 0 north (row decreases), N/4 east (col increases), N/2 south, 3N/4 west.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "rsun-core",
     "locator": "rsun/rsun-core/src/horizon.rs:85-87 and :110-114 (this repo, master 1bc6e9d): azimuth 0 = north, clockwise; documented at :61-62",
@@ -8576,57 +8742,192 @@
    ],
    "latex": "\\tan H(\\varphi) = \\max\\!\\Big(0,\\ \\max_{k=1..K} \\frac{z_k - z_0 - \\kappa(L_k)}{L_k}\\Big),\\qquad H = \\arctan(\\tan H)",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.horizonTan_real'",
+     "EEMT.Horizon.horizonTan_real",
+     "EEMT.Horizon.horizonTanWith_real",
+     "EEMT.Horizon.sampleTan_real",
+     "EEMT.Horizon.horizonAngle_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists (docs/algorithms/rsun-rust-implementation.md:78 lists '-' for Lean).",
-    "planned": [
+    "kernel": "EEMT.Horizon.horizonTan",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "Every L_k > 0, so each division is on-domain; an empty sample list gives 0."
+      "domain": {
+       "L1_m": [
+        0.01,
+        500000.0
+       ],
+       "L2_m": [
+        0.01,
+        500000.0
+       ],
+       "L3_m": [
+        0.01,
+        500000.0
+       ],
+       "z0_m": [
+        -500.0,
+        9000.0
+       ],
+       "z1_m": [
+        -500.0,
+        9000.0
+       ],
+       "z2_m": [
+        -500.0,
+        9000.0
+       ],
+       "z3_m": [
+        -500.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z0_m",
+       "L1_m",
+       "z1_m",
+       "L2_m",
+       "z2_m",
+       "L3_m",
+       "z3_m"
+      ],
+      "kernel": "EEMT.Legacy.Horizon.heightRsun",
+      "outputs": [
+       "H_rad"
+      ],
+      "source": "rsun/rsun-core/src/horizon.rs:116-149",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      },
      {
-      "kind": "B",
-      "statement": "0 <= H < pi/2 and tan H >= 0."
-     },
-     {
-      "kind": "M",
-      "statement": "H is non-decreasing in each z_k and non-increasing in z_0."
-     },
-     {
-      "kind": "M",
-      "statement": "Appending samples to the ray cannot lower H (monotone in the sample list under the prefix order)."
-     },
-     {
-      "kind": "L",
-      "statement": "If every z_k <= z_0 + kappa(L_k) then H = 0 (flat terrain, or the pixel is a local summit along the ray)."
-     },
-     {
-      "kind": "L",
-      "statement": "Invariant under adding a constant to z_0 and all z_k."
-     },
-     {
-      "kind": "E",
-      "statement": "With kappa = 0: arctan(max(0, max_k (z_k - z_0)/L_k)) = max(0, max_k atan2(z_k - z_0, L_k)) (implemented rsun form = documented/r.horizon tangent form), by monotonicity of arctan and atan2(y, x) = arctan(y/x) for x > 0."
-     },
-     {
-      "kind": "E",
-      "statement": "The r.horizon sequential update (if z_0 + kappa_k + L_k*T < z_k then T := (z_k - z_0 - kappa_k)/L_k, starting from T = 0) computes the running maximum, i.e. the fold equals the formula."
-     },
-     {
-      "kind": "E",
-      "statement": "The r.horizon early exit (stop once z_0 + kappa_k + L_k*T >= zmax) does not change the result when zmax >= every z_j, L and kappa are non-decreasing along the ray and T >= 0."
-     },
-     {
-      "kind": "X",
-      "statement": "Curvature effect: 0 <= tanH[kappa = 0] - tanH[kappa = L^2/(2R)] <= L_K/(2R)."
-     },
-     {
-      "kind": "X",
-      "statement": "Docs form without the floor differs from the implemented form exactly when all samples are below the pixel (docs negative, implemented 0)."
+      "domain": {
+       "L1_m": [
+        0.01,
+        500000.0
+       ],
+       "L2_m": [
+        0.01,
+        500000.0
+       ],
+       "L3_m": [
+        0.01,
+        500000.0
+       ],
+       "z0_m": [
+        -500.0,
+        9000.0
+       ],
+       "z1_m": [
+        -500.0,
+        9000.0
+       ],
+       "z2_m": [
+        -500.0,
+        9000.0
+       ],
+       "z3_m": [
+        -500.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z0_m",
+       "L1_m",
+       "z1_m",
+       "L2_m",
+       "z2_m",
+       "L3_m",
+       "z3_m"
+      ],
+      "kernel": "EEMT.Legacy.Horizon.horizonAngleDocs",
+      "outputs": [
+       "H_rad"
+      ],
+      "source": "docs/algorithms/solar-radiation.md:107",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.horizonTan (fold over a list of (L_k, z_k)) and EEMT.Kernel.horizonAngle"
+    "module": "EEMTVerify.TerrainHorizon.Horizon",
+    "proposed_kernel": "EEMT.Kernel.horizonTan (fold over a list of (L_k, z_k)) and EEMT.Kernel.horizonAngle",
+    "refvec": {
+     "domain": {
+      "L1_m": [
+       0.01,
+       500000.0
+      ],
+      "L2_m": [
+       0.01,
+       500000.0
+      ],
+      "L3_m": [
+       0.01,
+       500000.0
+      ],
+      "z0_m": [
+       -500.0,
+       9000.0
+      ],
+      "z1_m": [
+       -9999.0,
+       9000.0
+      ],
+      "z2_m": [
+       -9999.0,
+       9000.0
+      ],
+      "z3_m": [
+       -9999.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "z0_m",
+      "L1_m",
+      "z1_m",
+      "L2_m",
+      "z2_m",
+      "L3_m",
+      "z3_m"
+     ],
+     "outputs": [
+      "tan_H",
+      "H_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "A running maximum of short rational terms and one atan; three samples (L_k, z_k) per case in march order. rel 1e-12 (design tolerance table, short kernels), abs 1e-12 for zero horizons. Not fitted to any observed result. Remote sample elevations z1..z3 reach down to -9999, r.horizon's null value UNDEFZ (main.c:55, :670-673), so that guard cases exercise SDR-037 A (undefined remote cells never obstruct); z0 stays in [-500, 9000]."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.horizon_wellDefined",
+     "EEMT.Horizon.horizonAngle_bounds",
+     "EEMT.Horizon.horizonAngle_mono",
+     "EEMT.Horizon.horizonTanWith_mono_z",
+     "EEMT.Horizon.horizonTanWith_anti_z0",
+     "EEMT.Horizon.horizonTanWith_append",
+     "EEMT.Horizon.horizonTanWith_eq_zero",
+     "EEMT.Horizon.horizonTanWith_add_const",
+     "EEMT.Horizon.horizonTanWith_low_sample",
+     "EEMT.Horizon.horizonTan_undef_remote",
+     "EEMT.Horizon.horizonTanRaster_eq",
+     "EEMT.Horizon.heightRsun_eq",
+     "EEMT.Horizon.horizonTanSeq_eq",
+     "EEMT.Horizon.horizon_early_exit",
+     "EEMT.Horizon.horizonTan_curvature_effect",
+     "EEMT.Horizon.horizonDocs_eq_iff"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/horizon.rs:116-149 (max over samples of atan2(z_remote - z_local, distance), floor 0, no curvature, march to the grid edge, nodata as 0 m)",
@@ -8634,8 +8935,104 @@
     "rsun/rsun-gpu/src/shaders/horizon.wgsl:52-84 (same, f32; invalid remote cells skipped; invalid origin -> 0)"
    ],
    "name": "Horizon height in one direction by marching along a ray",
-   "notes": "The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.",
+   "notes": "The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. Caller contract (SDR-037 A): the kernel horizonTan takes defined samples only; the caller writes 0 for an undefined origin, as r.horizon raster mode does (main.c:1082-1085, :1156, :1226), and either drops undefined remote samples or passes them as -9999, which leaves tan H unchanged (properties L and E citing horizonTan_undef_remote and horizonTanRaster_eq; guard vectors undef_remote_sdr037, undef_remote_all). The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Horizon.horizon_wellDefined",
+     "note": "Stated for any curvature drop kappa: with L_k > 0 every sample tangent times L_k is z_k - z_0 - kappa(L_k), and the kernel value is 0 (the floor) or one of these exact sample tangents. The empty ray giving 0 is the case with no sample to attain; it holds by definition and is not a separate conjunct.",
+     "statement": "Every L_k > 0, so each division is on-domain; an empty sample list gives 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Horizon.horizonAngle_bounds",
+     "statement": "0 <= H < pi/2 and tan H >= 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Horizon.horizonAngle_mono",
+     "lean_also": [
+      "EEMT.Horizon.horizonTanWith_mono_z",
+      "EEMT.Horizon.horizonTanWith_anti_z0"
+     ],
+     "note": "Raising samples (same distances) and lowering z_0 together; the two parts are separate theorems for any kappa.",
+     "statement": "H is non-decreasing in each z_k and non-increasing in z_0.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Horizon.horizonTanWith_append",
+     "statement": "Appending samples to the ray cannot lower H (monotone in the sample list under the prefix order).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonTanWith_eq_zero",
+     "statement": "If every z_k <= z_0 + kappa(L_k) then H = 0 (flat terrain, or the pixel is a local summit along the ray).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonTanWith_add_const",
+     "statement": "Invariant under adding a constant to z_0 and all z_k.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonTan_undef_remote",
+     "lean_also": [
+      "EEMT.Horizon.horizonTanWith_low_sample"
+     ],
+     "note": "Generic form for any kappa: horizonTanWith_low_sample. Vector guard cases undef_remote_sdr037 and undef_remote_all.",
+     "statement": "SDR-037 A, undefined remote cells never obstruct: a sample with z_k <= z_0 + kappa(L_k) and L_k > 0 leaves tan H unchanged wherever it sits in the ray; in particular a remote sample at r.horizon's null value UNDEFZ = -9999 (main.c:55, :670-673), for every pixel with z_0 >= -9999 (the whole domain z_0 >= -500).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.horizonTanRaster_eq",
+     "note": "The raster-mode wrapper is EEMT.Horizon.Grass.horizonTanRaster (EEMTKernel/TerrainHorizonExt.lean). The kernel sees defined cells only; writing 0 at an undefined origin is the caller's contract (row notes). Masks, NaN handling and warps are SDR-070 (proposed); this property covers only the clauses SDR-037 A already approves.",
+     "statement": "SDR-037 A, undefined origin written as 0: r.horizon raster mode on elevations with nulls stored as -9999 gives 0 at an undefined origin (main.c:1082-1085, :1156, :1226) and, at a defined origin (z_0 > -9999), the kernel horizonTan over the defined samples only.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.heightRsun_eq",
+     "note": "With kappa = 0 the legacy rsun form (EEMT.Legacy.Horizon.heightRsun) is arctan of the canonical tangent fold.",
+     "statement": "With kappa = 0: arctan(max(0, max_k (z_k - z_0)/L_k)) = max(0, max_k atan2(z_k - z_0, L_k)) (implemented rsun form = documented/r.horizon tangent form), by monotonicity of arctan and atan2(y, x) = arctan(y/x) for x > 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.horizonTanSeq_eq",
+     "note": "r.horizon's update is EEMT.Horizon.Grass.horizonTanSeq (EEMTKernel/TerrainHorizonExt.lean).",
+     "statement": "The r.horizon sequential update (if z_0 + kappa_k + L_k*T < z_k then T := (z_k - z_0 - kappa_k)/L_k, starting from T = 0) computes the running maximum, i.e. the fold equals the formula.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.horizon_early_exit",
+     "note": "Stated on the remaining list: once zmax <= z_0 + kappa(L_k) + L_k T with T >= 0, every later sample with L >= L_k, kappa(L) >= kappa(L_k), z <= zmax leaves the running maximum at T.",
+     "statement": "The r.horizon early exit (stop once z_0 + kappa_k + L_k*T >= zmax) does not change the result when zmax >= every z_j, L and kappa are non-decreasing along the ray and T >= 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.horizonTan_curvature_effect",
+     "note": "Divergence theorem for SDR-037 option B (flat-Earth rsun).",
+     "statement": "Curvature effect: 0 <= tanH[kappa = 0] - tanH[kappa = L^2/(2R)] <= L_K/(2R).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.horizonDocs_eq_iff",
+     "note": "Divergence theorem for SDR-036 (docs/algorithms/solar-radiation.md:107, no floor); equality iff some sample is at or above the pixel.",
+     "statement": "Docs form without the floor differs from the implemented form exactly when all samples are below the pixel (docs negative, implemented 0).",
+     "status": "proved"
+    }
+   ],
    "related_decisions": [
     "SDR-070"
    ],
@@ -8717,45 +9114,65 @@
    ],
    "latex": "H(\\varphi) = (1 - t)\\,H_{i_0} + t\\,H_{i_1},\\quad u = \\frac{\\varphi \\bmod 2\\pi}{2\\pi/N},\\quad i_0 = \\lfloor u\\rfloor \\bmod N,\\quad i_1 = (i_0 + 1) \\bmod N,\\quad t = u - \\lfloor u\\rfloor",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.lerp_real'",
+     "EEMT.Horizon.lerp_real",
+     "EEMT.Horizon.lerpGrass_real'",
+     "EEMT.Horizon.lerpGrass_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "N >= 1 gives a positive step 2 pi / N; 0 <= t < 1; i_0 and i_1 are valid indices."
+    "kernel": "EEMT.Horizon.lerp",
+    "module": "EEMTVerify.TerrainHorizon.Directions",
+    "proposed_kernel": "EEMT.Kernel.lerp (scalar kernel a0 + t*(a1 - a0)) and EEMT.Kernel.horizonIndexFrac",
+    "refvec": {
+     "domain": {
+      "H0_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "H1_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "t": [
+       0.0,
+       1.0
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "min(H_{i0}, H_{i1}) <= H(phi) <= max(H_{i0}, H_{i1}); hence 0 <= H(phi) < pi/2 when all H_i are (the design's 'stays within the neighbours' range')."
+     "inputs": [
+      "H0_rad",
+      "H1_rad",
+      "t"
+     ],
+     "outputs": [
+      "H_rad",
+      "H_grass_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-15
      },
-     {
-      "kind": "L",
-      "statement": "Exact at nodes: H(2 pi k / N) = H_k."
-     },
-     {
-      "kind": "L",
-      "statement": "Periodic: H(phi + 2 pi) = H(phi)."
-     },
-     {
-      "kind": "M",
-      "statement": "Non-decreasing in each H_i (weights 1 - t and t are non-negative)."
-     },
-     {
-      "kind": "L",
-      "statement": "As a function on the circle H is continuous, including across the wrap from index N-1 to 0 (limit t -> 1 equals H_{i1}). This is true for the real-valued model; state it for Real only."
-     },
-     {
-      "kind": "E",
-      "statement": "a0 + t*(a1 - a0) = (1 - t)*a0 + t*a1 (rsun form = GRASS form)."
-     },
-     {
-      "kind": "L",
-      "statement": "N = 1: H(phi) = H_0 for all phi."
-     }
+     "tolerance_note": "Three rational operations; the rsun form a0 + t (a1 - a0) and the GRASS form (1 - t) a0 + t a1 are equal over R (lerp_eq_lerpGrass) and differ by rounding only: rel 1e-15, abs 1e-15 rad. The index computation (floor, mod N) is specified over R only (EEMTVerify.TerrainHorizon.Directions). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.horizonInterp_wellDefined",
+     "EEMT.Horizon.horizonInterp_between",
+     "EEMT.Horizon.horizonInterp_range",
+     "EEMT.Horizon.horizonInterp_node",
+     "EEMT.Horizon.horizonInterp_periodic",
+     "EEMT.Horizon.horizonInterp_mono",
+     "EEMT.Horizon.horizonInterp_cell",
+     "EEMT.Horizon.horizonInterp_continuous",
+     "EEMT.Horizon.lerp_eq_lerpGrass",
+     "EEMT.Horizon.horizonInterp_one",
+     "EEMT.Horizon.horizonU_eq",
+     "EEMT.Horizon.lerp_mem"
     ],
-    "proposed_kernel": "EEMT.Kernel.lerp (scalar kernel a0 + t*(a1 - a0)) and EEMT.Kernel.horizonIndexFrac"
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/horizon.rs:33-50",
@@ -8764,6 +9181,64 @@
    "name": "Linear interpolation of the horizon between neighbouring directions",
    "notes": "One-dimensional linear interpolation in azimuth; docs/algorithms/rsun-rust-implementation.md:58 calls it 'bilinear'. The rsun code is the same relation as GRASS apart from the stored precision (f32 vs GRASS's 1/150 rad bytes, see horizon.grass_quantisation) and the frame of phi. Non-divisor horizon_step in GRASS (corrected in reconciliation): arrayNumInt = (int)(360/horizon_step) truncates (main.c:775, :781), the horizon interval stays horizon_step (main.c:649), so any sunAzimuthAngle >= arrayNumInt * interval gives horizPos >= arrayNumInt and lowPos = arrayNumInt (highPos = arrayNumInt + 1, wrapped only when equal to arrayNumInt) index past the pixel's horizon bytes (rsunlib.c:350-360): an out-of-range read (the next pixel's bytes, or past the array for the last pixel), not a mis-sized interval. Witness: horizon_step = 7 -> 51 maps covering 357 deg; sun azimuth angle 358 deg -> horizPos 51.143, lowPos 51 (valid 0..50). Not relevant to rsun, whose N is an integer by construction; the rsun interpolation is periodic over N.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Horizon.horizonInterp_wellDefined",
+     "note": "The index model (horizonU, horizonI0, horizonI1, horizonT, horizonInterp) is defined over R in EEMTVerify.TerrainHorizon.Directions because Elem has no floor; horizonU_eq shows u = (phi mod 2 pi)/(2 pi/N).",
+     "statement": "N >= 1 gives a positive step 2 pi / N; 0 <= t < 1; i_0 and i_1 are valid indices.",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Horizon.horizonInterp_between",
+     "lean_also": [
+      "EEMT.Horizon.horizonInterp_range"
+     ],
+     "statement": "min(H_{i0}, H_{i1}) <= H(phi) <= max(H_{i0}, H_{i1}); hence 0 <= H(phi) < pi/2 when all H_i are (the design's 'stays within the neighbours' range').",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonInterp_node",
+     "statement": "Exact at nodes: H(2 pi k / N) = H_k.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonInterp_periodic",
+     "statement": "Periodic: H(phi + 2 pi) = H(phi).",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Horizon.horizonInterp_mono",
+     "statement": "Non-decreasing in each H_i (weights 1 - t and t are non-negative).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonInterp_continuous",
+     "lean_also": [
+      "EEMT.Horizon.horizonInterp_cell"
+     ],
+     "note": "Proved over R for N >= 1 as Continuous (horizonInterp Hs N) on all of R (the interpolant is 2 pi periodic, so this is continuity on the circle, wrap included). horizonInterp_cell is the cell identity: for u = horizonU N phi in [k, k+1), k < N, H(phi) = lerp(H_k, H_{(k+1) mod N}, u - k).",
+     "statement": "As a function on the circle H is continuous, including across the wrap from index N-1 to 0 (limit t -> 1 equals H_{i1}). This is true for the real-valued model; state it for Real only.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.lerp_eq_lerpGrass",
+     "statement": "a0 + t*(a1 - a0) = (1 - t)*a0 + t*a1 (rsun form = GRASS form).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.horizonInterp_one",
+     "statement": "N = 1: H(phi) = H_0 for all phi.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.sun",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.sun/rsunlib.c:350-360 (horizPos = sunAzimuthAngle/horizonInterval; lowPos = (int)horizPos; highPos = lowPos + 1, wrapped to 0 at arrayNumInt; horizonHeight = invScale*((1 - f)*h[lowPos] + f*h[highPos]))",
@@ -8915,29 +9390,67 @@
    ],
    "latex": "\\varphi_{lookup} = A_N = (\\pi - A_S)\\bmod 2\\pi\\ \\ \\text{(solar.azimuth\\_compass\\_bridge; 0=N clockwise grid)},\\qquad \\theta_{lookup} = s(A_N)\\ \\ \\text{(solar.sun\\_azimuth\\_angle; GRASS 0=E counter-clockwise maps)};\\qquad \\varphi^{legacy}_{lookup} = A_S",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.lookupAzimuth_real'",
+     "EEMT.Horizon.lookupAzimuth_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "EEMTVerify.Solar.SolarPosition (lean4-verification/EEMTVerify/Solar/SolarPosition.lean:48-56)",
     "existing_name": "EEMTVerify.Solar (lx, ly components; no azimuth-frame statement)",
     "existing_note": "The existing module defines the sun-vector components with astronomical signs and never states which compass direction azimuth 0 is. Owned by the solar family.",
-    "planned": [
+    "kernel": "EEMT.Horizon.lookupAzimuth",
+    "legacy_refvec": [
      {
-      "kind": "E",
-      "statement": "Range and congruence facts for A_N and s are proved once in the solar family (solar.azimuth_compass_bridge, solar.sun_azimuth_angle) and cited here; no second proof. The input's B (range in [0, 2 pi)) and E (theta congruent to A - pi/2; GRASS piecewise maps [0, 2 pi) into (0, 2 pi]) are true and move there."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy lookup direction is the north-south mirror of the canonical one: compassDir(A) = (sin c_sun, -cos c_sun). Hence east-west walls shade correctly and north-south walls are swapped."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy = canonical iff cos c_sun = 0 (sun due east or due west)."
-     },
-     {
-      "kind": "L",
-      "statement": "Witness: A = 0 (solar noon, northern mid-latitudes) gives c_sun = pi (south); the legacy lookup samples north."
+      "domain": {
+       "A_S_rad": [
+        0.0,
+        6.283185307179586
+       ]
+      },
+      "inputs": [
+       "A_S_rad"
+      ],
+      "kernel": "EEMT.Legacy.Horizon.lookupAzimuthRsun",
+      "outputs": [
+       "lookup_rad"
+      ],
+      "source": "rsun/rsun-core/src/lib.rs:108-114",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "none new: uses the solar family's kernels for A_N and s (solar.azimuth_compass_bridge, solar.sun_azimuth_angle); EEMT.Kernel.horizonLookupAzimuth is a thin wrapper if Area C wants one"
+    "module": "EEMTVerify.TerrainHorizon.Directions",
+    "proposed_kernel": "none new: uses the solar family's kernels for A_N and s (solar.azimuth_compass_bridge, solar.sun_azimuth_angle); EEMT.Kernel.horizonLookupAzimuth is a thin wrapper if Area C wants one",
+    "refvec": {
+     "domain": {
+      "A_S_rad": [
+       0.0,
+       6.283185307179586
+      ]
+     },
+     "inputs": [
+      "A_S_rad"
+     ],
+     "outputs": [
+      "A_N_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.lookupAzimuth_range",
+     "EEMT.Horizon.lookupAzimuth_coe",
+     "EEMT.Horizon.lookupRsun_mirror",
+     "EEMT.Horizon.lookupRsun_eq_iff",
+     "EEMT.Horizon.lookupRsun_noon_witness"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/lib.rs:108-114 (passes A unconverted to a 0=N grid)",
@@ -8947,6 +9460,37 @@
    "name": "Horizon-grid lookup azimuth (definitions owned by the solar family: solar.azimuth_compass_bridge, solar.sun_azimuth_angle)",
    "notes": "Reconciliation (checker duplicate finding): the two conversions are defined once, in the solar family (solar.azimuth_compass_bridge: A_N = pi - A_S mod 2 pi, unsourced/derived there too; solar.sun_azimuth_angle: GRASS rsunlib.c:239-242, primary-read). This row keeps only the lookup statement and the lookup defect (legacy rsun indexes a 0 = N grid with A_S). The integrator should cite the solar ids and not re-define them. Only the second relation (theta from the compass azimuth) is printed in GRASS; the first (c_sun = pi - A for the astronomical-sign formula) is not in any source: it follows from the sign negations by the algebra recorded under sources_additional and was confirmed by the S1 execution. Overlaps the solar family's azimuth-conversion row; registered here because the defect is in the lookup. GRASS edge case seen while reading: for solarAzimuth exactly pi/2 the else-branch gives sunAzimuthAngle = 2 pi, so horizPos = arrayNumInt and lowPos indexes one element past this pixel's horizon array (rsunlib.c:350-360 has a wrap for highPos only). Measure-zero in floating point; not a repository issue (see horizon.interpolate for the non-divisor horizon_step case, which is not measure-zero).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.lookupAzimuth_range",
+     "lean_also": [
+      "EEMT.Horizon.lookupAzimuth_coe"
+     ],
+     "note": "The solar family owns the azimuth kernels (solar.azimuth_compass_bridge, solar.sun_azimuth_angle) and their own range and congruence theorems; these two state the same facts for this row's thin wrapper lookupAzimuth = wrap(pi - A_S), which the row's vectors use.",
+     "statement": "Range and congruence facts for A_N and s are proved once in the solar family (solar.azimuth_compass_bridge, solar.sun_azimuth_angle) and cited here; no second proof. The input's B (range in [0, 2 pi)) and E (theta congruent to A - pi/2; GRASS piecewise maps [0, 2 pi) into (0, 2 pi]) are true and move there.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.lookupRsun_mirror",
+     "note": "Divergence theorem for SDR-021 (rsun lib.rs:108-114 reads the 0 = N grid at A_S).",
+     "statement": "Legacy lookup direction is the north-south mirror of the canonical one: compassDir(A) = (sin c_sun, -cos c_sun). Hence east-west walls shade correctly and north-south walls are swapped.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.lookupRsun_eq_iff",
+     "statement": "Legacy = canonical iff cos c_sun = 0 (sun due east or due west).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.lookupRsun_noon_witness",
+     "statement": "Witness: A = 0 (solar noon, northern mid-latitudes) gives c_sun = pi (south); the legacy lookup samples north.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.sun",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.sun/rsunlib.c:223-242 (solarAzimuth = acos(lum_Ly/pom), 2 pi - . if lum_Lx < 0; sunAzimuthAngle = pi/2 - solarAzimuth if solarAzimuth < pi/2 else 5 pi/2 - solarAzimuth), :337-350 (horizon lookup uses sunAzimuthAngle), with main.c:1935-1936 and :2126 (negated latitude and declination, which make lum_Ly the north component and solarAzimuth a compass azimuth)",
@@ -9093,21 +9637,53 @@
    ],
    "latex": "L_{max} = \\min\\!\\Big(\\frac{z_{max} - z_0}{\\tan 0.5^\\circ},\\ \\mathrm{maxdistance}\\Big),\\qquad \\tan 0.5^\\circ \\approx 0.008727",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.maxSearchLength_real'",
+     "EEMT.Horizon.maxSearchLength_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "tan(0.5 deg) is a positive literal; z_max >= z_0 gives L_max >= 0."
+    "kernel": "EEMT.Horizon.maxSearchLength",
+    "module": "EEMTVerify.TerrainHorizon.Horizon",
+    "proposed_kernel": "none (Tier 2: W plus one bound)",
+    "refvec": {
+     "domain": {
+      "maxdist_m": [
+       0.0,
+       10000000.0
+      ],
+      "z0_m": [
+       -500.0,
+       9000.0
+      ],
+      "zmax_m": [
+       -500.0,
+       9000.0
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "Soundness of the cut-off: any sample with L > (z_max - z_0)/t and z <= z_max has (z - z_0)/L < t, so truncating the search changes tan H by less than t = 0.008727 (and not at all when the true horizon is at least 0.5 deg)."
-     }
+     "inputs": [
+      "z0_m",
+      "zmax_m",
+      "maxdist_m"
+     ],
+     "outputs": [
+      "L_max_m"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 1e-15
+     },
+     "tolerance_note": "One division and one comparison: rel 1e-15. Guard cases stay 1 m away from the branch point. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.maxSearchLength_nonneg",
+     "EEMT.Horizon.maxSearchLength_sound",
+     "EEMT.Horizon.maxSearchLength_truncation"
     ],
-    "proposed_kernel": "none (Tier 2: W plus one bound)"
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/horizon.rs:121-128 (no limit: marches to the grid edge)",
@@ -9117,6 +9693,24 @@
    "name": "r.horizon search-length limit from a minimum horizon angle of 0.5 degrees",
    "notes": "Documented in GRASS, not implemented in rsun. Point mode uses only maxdistance (main.c:850).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Horizon.maxSearchLength_nonneg",
+     "statement": "tan(0.5 deg) is a positive literal; z_max >= z_0 gives L_max >= 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Horizon.maxSearchLength_truncation",
+     "lean_also": [
+      "EEMT.Horizon.maxSearchLength_sound"
+     ],
+     "note": "maxSearchLength_sound is the per-sample inequality (z - z0)/L < t. maxSearchLength_truncation is the consequence for tan H through the kernel: for kappa >= 0 and dropped samples beyond maxSearchLength (with the slope limit binding, (zmax - z0)/t <= maxdistance, so the cut-off is the one in the statement) and below zmax, tanH(xs) <= tanH(xs ++ ys) <= max(tanH(xs), t), tanH(xs ++ ys) - tanH(xs) < t, and tanH(xs ++ ys) = tanH(xs) when tanH(xs) >= t.",
+     "statement": "Soundness of the cut-off: any sample with L > (z_max - z_0)/t and z <= z_max has (z - z_0)/L < t, so truncating the search changes tan H by less than t = 0.008727 (and not at all when the true horizon is at least 0.5 deg).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.horizon",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.horizon/main.c:61 (TANMINANGLE 0.008727, 'tan of minimum horizon angle (0.5 deg)'), :1219-1224 (maxlength), :1113-1115 (stop), :518-525 (fixedMaxLength default BIG), manual r.horizon.md:68-74",
@@ -9176,29 +9770,83 @@
    ],
    "latex": "\\text{shadow} \\iff \\exists k:\\ z_0 + \\kappa(L_k) + L_k \\tan h < z_k \\iff \\tan h < \\max_k \\frac{z_k - z_0 - \\kappa(L_k)}{L_k}",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.shadowLOS_real'",
+     "EEMT.Horizon.shadowLOS_real",
+     "EEMT.Horizon.shadowLOSWith_real'"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "X",
-      "statement": "Equivalence with the horizon formulation: for a fixed sample list and 0 < h < pi/2, (exists k, z_0 + kappa_k + L_k tan h < z_k) iff tan h < horizonTan (horizon.height) iff h < horizonAngle."
+    "kernel": "EEMT.Horizon.shadowLOS",
+    "module": "EEMTVerify.TerrainHorizon.Horizon",
+    "proposed_kernel": "EEMT.Kernel.shadowLineOfSight",
+    "refvec": {
+     "domain": {
+      "L1_m": [
+       0.01,
+       500000.0
+      ],
+      "L2_m": [
+       0.01,
+       500000.0
+      ],
+      "L3_m": [
+       0.01,
+       500000.0
+      ],
+      "h_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ],
+      "z0_m": [
+       -500.0,
+       9000.0
+      ],
+      "z1_m": [
+       -500.0,
+       9000.0
+      ],
+      "z2_m": [
+       -500.0,
+       9000.0
+      ],
+      "z3_m": [
+       -500.0,
+       9000.0
+      ]
      },
-     {
-      "kind": "M",
-      "statement": "If the pixel is shadowed at altitude h it is shadowed at every lower altitude 0 < h' <= h (same samples)."
+     "inputs": [
+      "z0_m",
+      "h_rad",
+      "L1_m",
+      "z1_m",
+      "L2_m",
+      "z2_m",
+      "L3_m",
+      "z3_m"
+     ],
+     "outputs": [
+      "shadow"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
      },
-     {
-      "kind": "E",
-      "statement": "The zmax early exit is sound: once z_0 + kappa_k + L_k tan h > zmax no later sample can satisfy the shadow inequality (needs tan h >= 0 and non-decreasing L, kappa)."
-     },
-     {
-      "kind": "L",
-      "statement": "On terrain with z_k <= z_0 for all k, never shadowed for h > 0."
-     }
+     "tolerance_note": "Output is 0 or 1 (exact). Cases keep every sample at least 1e-6 m away from the line of sight z0 + kappa(L) + L tan h, so libm differences in tan and cos cannot flip the result. Boundary and guard cases cover the domain ends: L = 0.01 m with z1 about 1e-4 m above and below the line (min_L_above_line, min_L_below_line), h = +-1.5707963267948966 where binary64 tan h = +-1.633e16 (sun_at_zenith_limit, sun_at_nadir_limit), z = -500 and 9000 m with L = 500000 m (z_top_pixel_lit, z_bottom_pixel_shadowed)."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.shadowLOSWith_iff",
+     "EEMT.Horizon.shadowLOSWith_mono",
+     "EEMT.Horizon.shadowLOS_early_exit",
+     "EEMT.Horizon.shadowLOS_below",
+     "EEMT.Horizon.rSunShadowLOS_eq",
+     "EEMT.Horizon.rSunShadowLOS_stop",
+     "EEMT.Horizon.rSunShadowLOS_undef_witness"
     ],
-    "proposed_kernel": "EEMT.Kernel.shadowLineOfSight"
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/rsun.sh:171 (r.sun default shadowing; no horizon maps passed)",
@@ -9213,6 +9861,45 @@
    "name": "r.sun on-the-fly cast-shadow test (line of sight against the terrain)",
    "notes": "This, not a horizon grid, is what the production GRASS pipelines compute. A ray that reaches an undefined cell stops and the pixel is treated as lit (rsunlib.c:276-277 with the loop at :380-387). Which DEM cells are undefined (corrected in reconciliation; re-read main.c:1050-1067 and :1163-1192): null elevation -> UNDEFZ (-9999, rsunglobals.h:35); the block at :1166-1190 runs only when an aspect map is given (aspin != NULL); inside it a null slope sets z = UNDEFZ (:1178-1179), but a null aspect does NOT: the null is first stored as -9999 (:1060) and then converted by the frame rule at :1167-1171 to 90 - (-9999) = 10089 deg (= 9 deg mod 360) before the test 'o == UNDEFZ' at :1176, which therefore never fires. So r.slope.aspect's one-cell NULL ring marks the DEM undefined through the slope map only. S1 observed lost west-wall shading in daily mode with such maps (mechanism not established). Lead only, not tested here. In a lat/lon location the sample distance is horizon.latlon_distance; the march direction is the grid direction with no projection correction (horizon.march_direction_projection).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.shadowLOSWith_iff",
+     "note": "Stated for any curvature drop kappa used on both sides (shadowLOS is shadowLOSWith with the exact drop).",
+     "statement": "Equivalence with the horizon formulation: for a fixed sample list and 0 < h < pi/2, (exists k, z_0 + kappa_k + L_k tan h < z_k) iff tan h < horizonTan (horizon.height) iff h < horizonAngle.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Horizon.shadowLOSWith_mono",
+     "statement": "If the pixel is shadowed at altitude h it is shadowed at every lower altitude 0 < h' <= h (same samples).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Horizon.shadowLOS_early_exit",
+     "statement": "The zmax early exit is sound: once z_0 + kappa_k + L_k tan h > zmax no later sample can satisfy the shadow inequality (needs tan h >= 0 and non-decreasing L, kappa).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.shadowLOS_below",
+     "note": "Stated for 0 < h < pi/2.",
+     "statement": "On terrain with z_k <= z_0 for all k, never shadowed for h > 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.rSunShadowLOS_stop",
+     "lean_also": [
+      "EEMT.Horizon.rSunShadowLOS_eq",
+      "EEMT.Horizon.rSunShadowLOS_undef_witness"
+     ],
+     "note": "Model EEMT.Horizon.Grass.rSunShadowLOS (EEMTKernel/TerrainHorizonExt.lean, rsunlib.c:269-311 with the loop at :379-387), without the region-edge and zmax exits. rSunShadowLOS_stop needs tan h >= 0 and z_0 >= -9999. Witness: an undefined cell at 10 m in front of a 100 m wall at 20 m, 0 < h <= pi/4: r.sun lit, kernel shadow. This records GRASS behaviour; which rule EEMT adopts for nodata in the march is part of SDR-070 (proposed).",
+     "statement": "r.sun's march on rasters with undefined cells (UNDEFZ = -9999, rsunglobals.h:35): on a ray with no undefined sample it equals the kernel; at the first undefined sample that does not itself block the sun it ends the march lit (searching returns 0 when zp == UNDEFZ, rsunlib.c:276-277), so every later sample is ignored, whereas the kernel continues the march past the undefined cell.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.sun",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.sun/rsunlib.c:269-311 (searching: z2 = z_orig + curvature_diff + length * tanSolarAltitude; z2 < zp -> shadow; z2 > zmax -> stop; zp == UNDEFZ -> return 0), :379-387 (loop in lumcline2), :244-264 (step vector and tanSolarAltitude), raster/r.sun/main.c:1495-1527 (where_is_point: nearest cell, centre-to-centre distance)",
@@ -9281,25 +9968,75 @@
    ],
    "latex": "\\text{shadow} \\iff H_{interp}(\\varphi_{sun}) > h_{sun}",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.isShadowed_real'",
+     "EEMT.Horizon.isShadowed_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
+    "kernel": "EEMT.Horizon.isShadowed",
+    "legacy_refvec": [
      {
-      "kind": "M",
-      "statement": "Antitone in h_sun and monotone in H: shadow(H, h) and h' <= h imply shadow(H, h'); shadow(H, h) and H <= H' imply shadow(H', h)."
-     },
-     {
-      "kind": "L",
-      "statement": "H = 0 and h > 0 is never shadow."
-     },
-     {
-      "kind": "X",
-      "statement": "The rsun predicate (h <= H) and the GRASS predicate (H > h) agree for all (H, h) with H != h, and differ exactly on H = h."
+      "domain": {
+       "H_rad": [
+        -1.5707963267948966,
+        1.5707963267948966
+       ],
+       "h_rad": [
+        -1.5707963267948966,
+        1.5707963267948966
+       ]
+      },
+      "inputs": [
+       "H_rad",
+       "h_rad"
+      ],
+      "kernel": "EEMT.Legacy.Horizon.isShadowedRsun",
+      "outputs": [
+       "shadow"
+      ],
+      "source": "rsun/rsun-core/src/lib.rs:112-117",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.isShadowed"
+    "module": "EEMTVerify.TerrainHorizon.Horizon",
+    "proposed_kernel": "EEMT.Kernel.isShadowed",
+    "refvec": {
+     "domain": {
+      "H_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ],
+      "h_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ]
+     },
+     "inputs": [
+      "H_rad",
+      "h_rad"
+     ],
+     "outputs": [
+      "shadow"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Output is 0 or 1 from one comparison (exact)."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.isShadowed_mono",
+     "EEMT.Horizon.isShadowed_flat",
+     "EEMT.Horizon.isShadowedRsun_eq_iff"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/lib.rs:112-117 (solar_alt <= horizon_alt: non-strict)",
@@ -9309,6 +10046,27 @@
    "name": "Shadow test against a precomputed horizon",
    "notes": "rsun tests only when solar_alt > 0, so the strict/non-strict difference matters only at exact equality h = H > 0. The docs inequality (solar-radiation.md:119, h_sun < H) matches GRASS.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "M",
+     "lean": "EEMT.Horizon.isShadowed_mono",
+     "statement": "Antitone in h_sun and monotone in H: shadow(H, h) and h' <= h imply shadow(H, h'); shadow(H, h) and H <= H' imply shadow(H', h).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Horizon.isShadowed_flat",
+     "statement": "H = 0 and h > 0 is never shadow.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.isShadowedRsun_eq_iff",
+     "note": "Divergence theorem for SDR-021 (rsun lib.rs:112-117 uses h <= H).",
+     "statement": "The rsun predicate (h <= H) and the GRASS predicate (H > h) agree for all (H, h) with H != h, and differ exactly on H = h.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.sun",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.sun/rsunlib.c:361 (isShadow = (horizonHeight > sunVarGeom->solarAltitude))",
@@ -9368,25 +10126,63 @@
    ],
    "latex": "s = \\mathrm{dist}\\cdot\\tfrac{1}{2}(\\Delta x + \\Delta y)\\ \\text{(rsun, r.sun, r.horizon)};\\qquad L_k = k\\,s\\ \\text{(rsun)};\\qquad L_k = \\lVert \\mathbf c(\\mathbf p_0 + k s\\,\\mathbf u) - \\mathbf c(\\mathbf p_0)\\rVert\\ \\text{(r.sun, r.horizon: centre of the sampled cell)}",
    "lean": {
+    "bridges": [
+     "EEMT.Horizon.stepLength_real'",
+     "EEMT.Horizon.stepLength_real",
+     "EEMT.Horizon.rayDistance_real'",
+     "EEMT.Horizon.rayDistance_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "B",
-      "statement": "s > 0 and min(dx, dy) <= s <= max(dx, dy) for dist = 1; for the rsun form L_k = k s, L_k > 0 and strictly increasing in k. (No monotonicity is claimed for the GRASS centre distance.)"
+    "kernel": "EEMT.Horizon.stepLength",
+    "module": "EEMTVerify.TerrainHorizon.Directions",
+    "proposed_kernel": "EEMT.Kernel.horizonStep",
+    "refvec": {
+     "domain": {
+      "dist": [
+       0.5,
+       1.5
+      ],
+      "dx_m": [
+       0.01,
+       100000.0
+      ],
+      "dy_m": [
+       0.01,
+       100000.0
+      ],
+      "k": [
+       0.0,
+       1000000.0
+      ]
      },
-     {
-      "kind": "X",
-      "statement": "Ray distance vs cell-centre distance: when the sample point is assigned to the nearest cell, |L_ray - L_centre| <= sqrt(dx^2 + dy^2)/2 (triangle inequality)."
+     "inputs": [
+      "dist",
+      "dx_m",
+      "dy_m",
+      "k"
+     ],
+     "outputs": [
+      "s_m",
+      "L_k_m"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 1e-15
      },
-     {
-      "kind": "U",
-      "statement": "Metres."
-     }
+     "tolerance_note": "Products and one sum: rel 1e-15 for a consumer that writes dist (dx + dy) / 2. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Horizon.stepLength_bounds",
+     "EEMT.Horizon.rayDistance_pos_strictMono",
+     "EEMT.Horizon.ray_centre_distance"
     ],
-    "proposed_kernel": "EEMT.Kernel.horizonStep"
+    "unit_bridges": [
+     "EEMT.Horizon.stepLength_units"
+    ]
    },
    "legacy": [
     "rsun/rsun-core/src/horizon.rs:78 and :113-123,144-146 (s; nearest cell by rounding; distance += s)",
@@ -9396,6 +10192,30 @@
    "name": "Ray-march step length and sample distance (shared step; distance differs between rsun and GRASS)",
    "notes": "Corrected in reconciliation: both GRASS modules measure the distance to the centre of the sampled cell, but only r.horizon skips repeated cells (new_point loops until the cell index changes, main.c:969); r.sun's line-of-sight march samples once per step and re-tests the same cell whenever the step is shorter than the cell (rsunlib.c:279-290 calls where_is_point every step). rsun uses the distance travelled along the ray (k s) and also may sample a cell more than once. All three use the nearest/containing cell (no bilinear sampling of z).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Horizon.stepLength_bounds",
+     "lean_also": [
+      "EEMT.Horizon.rayDistance_pos_strictMono"
+     ],
+     "statement": "s > 0 and min(dx, dy) <= s <= max(dx, dy) for dist = 1; for the rsun form L_k = k s, L_k > 0 and strictly increasing in k. (No monotonicity is claimed for the GRASS centre distance.)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Horizon.ray_centre_distance",
+     "note": "Stated with the sample point p = p0 + L (sin c, cos c), p0 the origin cell centre, and the sampled cell centre p + (e_x, e_y) with |e_x| <= dx/2, |e_y| <= dy/2 (nearest cell); triangle inequality in C.",
+     "statement": "Ray distance vs cell-centre distance: when the sample point is assigned to the nearest cell, |L_ray - L_centre| <= sqrt(dx^2 + dy^2)/2 (triangle inequality).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Horizon.stepLength_units",
+     "statement": "Metres.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.sun",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.sun/main.c:516-521 (distance_step, description '(0.5-1.5)'), :733 (read, no range check), :746 (stepxy = dist * 0.5 * (stepx + stepy)), raster/r.sun/rsunlib.c:279-290 (every step calls where_is_point), main.c:1495-1527 (where_is_point: cell containing the point; length = distance from the origin cell centre to that cell's centre, not k*s). Re-read in the reconciliation pass.",
@@ -31792,33 +32612,50 @@
    ],
    "latex": "\\theta = \\operatorname{atan2}(-q,\\,-p)\\ \\text{in degrees},\\quad \\theta \\le 0 \\Rightarrow \\theta + 360;\\qquad \\theta = 0 \\text{ on flat cells}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.aspectCcwEast_real'",
+     "EEMT.Terrain.aspectCcwEast_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "B",
-      "statement": "For (p,q) != (0,0): 0 < theta <= 360 (so the flat sentinel 0 is never produced for a sloping cell)."
+    "kernel": "EEMT.Terrain.aspectCcwEast",
+    "module": "EEMTVerify.TerrainHorizon.Aspect",
+    "proposed_kernel": "EEMT.Kernel.aspectCcwEast",
+    "refvec": {
+     "domain": {
+      "p": [
+       -1000.0,
+       1000.0
+      ],
+      "q": [
+       -1000.0,
+       1000.0
+      ]
      },
-     {
-      "kind": "L",
-      "statement": "Cardinal values: north-facing 90, west 180, south 270, east 360 (not 0)."
+     "inputs": [
+      "p",
+      "q"
+     ],
+     "outputs": [
+      "theta_deg"
+     ],
+     "tolerance": {
+      "abs": 1e-10,
+      "rel": 1e-12
      },
-     {
-      "kind": "E",
-      "statement": "theta is congruent to 90 - c_deg modulo 360, where c is terrain.aspect_compass (uses atan2(y,x) = pi/2 - atan2(x,y) mod 2 pi)."
-     },
-     {
-      "kind": "E",
-      "statement": "The dx == 0 special case in GRASS (90 if dy > 0 else 270) agrees with the atan2 branch, so the piecewise code equals the single formula."
-     },
-     {
-      "kind": "L",
-      "statement": "Honest limit: theta jumps between 360 and 0+ across the east direction; no continuity statement."
-     }
+     "tolerance_note": "Short elementary kernel (atan2, one product): rel 1e-12 (design tolerance table); abs 1e-10 deg near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.aspectCcwEast_range",
+     "EEMT.Terrain.aspectCcwEast_cardinals",
+     "EEMT.Terrain.aspectCcwEast_coe",
+     "EEMT.Terrain.grass_aspect_eq_aspectCcwEast",
+     "EEMT.Terrain.aspectCcwEast_not_continuousAt"
     ],
-    "proposed_kernel": "EEMT.Kernel.aspectCcwEast"
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/rsun.sh:167 (r.slope.aspect default aspect)",
@@ -31840,6 +32677,39 @@
    "name": "GRASS r.slope.aspect default aspect (counter-clockwise from east)",
    "notes": "This is the frame r.sun expects for aspect= and aspect_value= (r.sun main.c:284: '270 is south'; default ASPECT '270' at main.c:67). The production pipelines are consistent here. S1: bit-identical between GRASS 8.3.2 and 8.5.0 on mcn_10m. Doc error: docs/grass-gis/index.md:116 labels aspect_value=180 'south-facing' (180 is west in this frame).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Terrain.aspectCcwEast_range",
+     "statement": "For (p,q) != (0,0): 0 < theta <= 360 (so the flat sentinel 0 is never produced for a sloping cell).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.aspectCcwEast_cardinals",
+     "statement": "Cardinal values: north-facing 90, west 180, south 270, east 360 (not 0).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.aspectCcwEast_coe",
+     "note": "Stated in radians as angles: theta pi/180 = pi/2 - c in Real.Angle.",
+     "statement": "theta is congruent to 90 - c_deg modulo 360, where c is terrain.aspect_compass (uses atan2(y,x) = pi/2 - atan2(x,y) mod 2 pi).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.grass_aspect_eq_aspectCcwEast",
+     "statement": "The dx == 0 special case in GRASS (90 if dy > 0 else 270) agrees with the atan2 branch, so the piecewise code equals the single formula.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.aspectCcwEast_not_continuousAt",
+     "statement": "Honest limit: theta jumps between 360 and 0+ across the east direction; no continuity statement.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.slope.aspect",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.slope.aspect/main.c:875-890 (slp_in_perc == 0 -> 0; dx == 0 -> 90 or 270; else atan2(dy, dx)/degrees_to_radians, <= 0 -> +360) and :832-833 (min_slope); manual r.slope.aspect.md:19-21 and :40-46",
@@ -31908,49 +32778,114 @@
    ],
    "latex": "c = \\operatorname{atan2}(-p,\\,-q) \\bmod 2\\pi",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.aspectCompass_real'",
+     "EEMT.Terrain.aspectCompass_real",
+     "EEMT.Terrain.wrapTwoPi_real'",
+     "EEMT.Terrain.wrapTwoPi_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "EEMTVerify.Topographic.HornSlope (lean4-verification/EEMTVerify/Topographic/HornSlope.lean:79-80)",
     "existing_name": "EEMTVerify.Topographic.hornAspect",
     "existing_note": "hornAspect = arctan(dzdx / (-dzdy)): (1) arctan of a quotient cannot determine the quadrant (hornAspect(p,q) = hornAspect(-p,-q)); (2) it transcribes the east/west-mirrored rsun form; (3) q = 0 gives x/0 = 0 in Lean. No theorem is stated about it. Replace.",
-    "planned": [
+    "kernel": "EEMT.Terrain.aspectCompass",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "Meaningful iff (p, q) != (0, 0); the kernel is total (returns 0 at the origin in both Float and the Complex.arg model) and callers must gate on slope > 0. State the theorem set under the hypothesis p^2 + q^2 > 0."
+      "domain": {
+       "p": [
+        -1000.0,
+        1000.0
+       ],
+       "q": [
+        -1000.0,
+        1000.0
+       ]
+      },
+      "inputs": [
+       "p",
+       "q"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.aspectRsunDeg",
+      "outputs": [
+       "aspect_deg"
+      ],
+      "source": "rsun/rsun-core/src/terrain.rs:46-57",
+      "tolerance": {
+       "abs": 1e-10,
+       "rel": 1e-12
+      }
      },
      {
-      "kind": "B",
-      "statement": "Real model: 0 <= c < 2 pi (equivalently 0 <= c_deg < 360). Float kernel: the 'add 2 pi when negative' wrap can return exactly 2 pi (witness p = 1e-17, q = -1: atan2(-p, -q) = -1e-17, plus 2 pi rounds to 6.283185307179586 = 2 pi), so the Float kernel must map a result equal to 2 pi to 0, or reference vectors must exclude such points; the bound is stated for Real only."
-     },
-     {
-      "kind": "L",
-      "statement": "Cardinal values for g > 0: (p,q) = (0,-g) -> 0 (north-facing); (-g,0) -> pi/2 (east); (0,g) -> pi (south); (g,0) -> 3 pi/2 (west)."
-     },
-     {
-      "kind": "E",
-      "statement": "(sin c, cos c) = (-p, -q)/sqrt(p^2 + q^2): the unit downslope vector in (east, north) components."
-     },
-     {
-      "kind": "L",
-      "statement": "Invariant under (p,q) -> (k p, k q) for k > 0; (p,q) -> (-p,-q) adds pi modulo 2 pi."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy rsun terrain.rs: wrap(atan2(p, -q)) = (2 pi - c) mod 2 pi for (p,q) != (0,0); it equals c iff c in {0, pi}. Witness: east-facing plane gives 270 deg."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy Lean hornAspect is even: arctan(p/(-q)) is unchanged by (p,q) -> (-p,-q), so it cannot equal any aspect function (which must change by pi)."
-     },
-     {
-      "kind": "X",
-      "statement": "gdaldem: atan2(-q*dy, -p*dx) converted to azimuth equals c when dx = dy > 0."
-     },
-     {
-      "kind": "L",
-      "statement": "Honest limit: c is NOT continuous on the punctured plane (it jumps between 0 and 2 pi across the north direction). Do not state continuity of c; state continuity of (sin c, cos c) instead if needed."
+      "domain": {
+       "p": [
+        -1000.0,
+        1000.0
+       ],
+       "q": [
+        -1000.0,
+        1000.0
+       ]
+      },
+      "inputs": [
+       "p",
+       "q"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.hornAspectLean",
+      "outputs": [
+       "aspect_rad"
+      ],
+      "source": "lean4-verification/EEMTVerify/Topographic/HornSlope.lean:79-80 (removed v4.16.0 project, at 5f83196)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.aspectCompass"
+    "module": "EEMTVerify.TerrainHorizon.Aspect",
+    "proposed_kernel": "EEMT.Kernel.aspectCompass",
+    "refvec": {
+     "domain": {
+      "p": [
+       -1000.0,
+       1000.0
+      ],
+      "q": [
+       -1000.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "p",
+      "q"
+     ],
+     "outputs": [
+      "c_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result. Flat cells (p = q = 0) are excluded: the R value is 0, the Float value pi (atan2(-0, -0) = -pi); callers gate on slope > 0. The case wrap_rounds_to_2pi pins the kernel's guard: -1e-17 + 2 pi rounds to 2 pi in binary64 and the kernel returns 0 (a plain modulo returns 2 pi there)."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.aspectCompass_zero_zero",
+     "EEMT.Terrain.aspectCompass_range",
+     "EEMT.Terrain.aspectCompass_cardinals",
+     "EEMT.Terrain.aspectCompass_unit_downslope",
+     "EEMT.Terrain.sin_aspectCompass",
+     "EEMT.Terrain.cos_aspectCompass",
+     "EEMT.Terrain.aspectCompass_smul",
+     "EEMT.Terrain.aspectCompass_neg",
+     "EEMT.Terrain.aspectRsunDeg_coe",
+     "EEMT.Terrain.aspectRsunDeg_eq_iff",
+     "EEMT.Terrain.aspectRsunDeg_east",
+     "EEMT.Terrain.hornAspectLean_even",
+     "EEMT.Terrain.aspectCompass_neg_ne",
+     "EEMT.Terrain.gdal_aspect_eq_compass",
+     "EEMT.Terrain.aspectCompass_not_continuousAt"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/terrain.rs:49-57 (atan2(dz_dx, -dz_dy): east/west mirrored; flat -> 0)",
@@ -31962,8 +32897,82 @@
     "notebooks/01_background/02_solar_topography.ipynb cell 14 lines 31-32 (same double conversion; meshgrid Y increases with row, so the first step is also north-south mirrored)"
    ],
    "name": "Aspect as compass azimuth of the downslope direction (clockwise from north)",
-   "notes": "Canonical kernel is the corrected form (INTERFACES: the Lean spike's atan2(dz_dx, -dz_dy) is the defective one). Mathlib has no Real.atan2: use Complex.arg <-q, -p> (real part = north component of the downslope vector, imaginary part = east component) and add 2 pi when negative. Float vs Real: Float.atan2 0 0 = 0 while the Real model is undefined by convention (Complex.arg 0 = 0); signed zeros give atan2(-0.0, -1) = -pi and atan2(+0.0, -1) = +pi, both wrap to pi, so south-facing is safe; keep (0,0) and -0.0 inputs out of the vectors unless guarded. gdaldem uses un-normalised differences, so its aspect equals the canonical one only for square cells. Representation of north and flat differs by tool: GRASS -n north = 0, flat = -9999; gdaldem north = 0, flat = nodata or 0; SAGA north = 2 pi, flat = NoData; rsun north = 0, flat = 0; docs flat = -1.",
+   "notes": "Canonical kernel is the corrected form (INTERFACES: the Lean spike's atan2(dz_dx, -dz_dy) is the defective one). Mathlib has no Real.atan2: use Complex.arg <-q, -p> (real part = north component of the downslope vector, imaginary part = east component) and add 2 pi when negative. Float vs Real at the origin: the R model gives aspectCompass 0 0 = 0 (Complex.arg 0 = 0); the Float kernel evaluates atan2(-p, -q), so aspectCompass(+-0, +0) = pi (atan2(-0, -0) = -pi and atan2(+0, -0) = +pi, both wrap to pi), while aspectCompass(+-0, -0) is 0 (-0.0 for p = +0) (executed in eemt-work/lean:v4.35.0); signed zeros give atan2(-0.0, -1) = -pi and atan2(+0.0, -1) = +pi, both wrap to pi, so south-facing is safe; keep (0,0) and -0.0 inputs out of the vectors unless guarded. gdaldem uses un-normalised differences, so its aspect equals the canonical one only for square cells. Representation of north and flat differs by tool: GRASS -n north = 0, flat = -9999; gdaldem north = 0, flat = nodata or 0; SAGA north = 2 pi, flat = NoData; rsun north = 0, flat = 0; docs flat = -1.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.aspectCompass_zero_zero",
+     "reason": "The planned text says the kernel returns 0 at the origin 'in both Float and the Complex.arg model'. That is true over R only: in binary64 atan2(-0.0, -0.0) = -pi, which wraps to pi, so the Float kernel returns pi at p = q = +0 (and at p = -0, q = +0; with q = -0 it returns 0 or -0.0). The theorem states the R value (0); every other theorem of the row assumes p^2 + q^2 > 0, and flat cells are kept out of the vectors (tolerance_note of the row).",
+     "statement": "Meaningful iff (p, q) != (0, 0); the kernel is total (returns 0 at the origin in both Float and the Complex.arg model) and callers must gate on slope > 0. State the theorem set under the hypothesis p^2 + q^2 > 0.",
+     "status": "restated"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Terrain.aspectCompass_range",
+     "note": "Stated for R. The Float guard is in the kernel: wrapTwoPi maps a sum that rounds to exactly 2 pi to 0, and the vector case wrap_rounds_to_2pi (p = 1e-17, q = -1) pins it.",
+     "statement": "Real model: 0 <= c < 2 pi (equivalently 0 <= c_deg < 360). Float kernel: the 'add 2 pi when negative' wrap can return exactly 2 pi (witness p = 1e-17, q = -1: atan2(-p, -q) = -1e-17, plus 2 pi rounds to 6.283185307179586 = 2 pi), so the Float kernel must map a result equal to 2 pi to 0, or reference vectors must exclude such points; the bound is stated for Real only.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.aspectCompass_cardinals",
+     "statement": "Cardinal values for g > 0: (p,q) = (0,-g) -> 0 (north-facing); (-g,0) -> pi/2 (east); (0,g) -> pi (south); (g,0) -> 3 pi/2 (west).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.aspectCompass_unit_downslope",
+     "lean_also": [
+      "EEMT.Terrain.sin_aspectCompass",
+      "EEMT.Terrain.cos_aspectCompass"
+     ],
+     "statement": "(sin c, cos c) = (-p, -q)/sqrt(p^2 + q^2): the unit downslope vector in (east, north) components.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.aspectCompass_smul",
+     "lean_also": [
+      "EEMT.Terrain.aspectCompass_neg"
+     ],
+     "statement": "Invariant under (p,q) -> (k p, k q) for k > 0; (p,q) -> (-p,-q) adds pi modulo 2 pi.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.aspectRsunDeg_coe",
+     "lean_also": [
+      "EEMT.Terrain.aspectRsunDeg_eq_iff",
+      "EEMT.Terrain.aspectRsunDeg_east"
+     ],
+     "note": "Divergence theorems for SDR-021 (rsun terrain.rs east/west mirror); stated as angle congruences in Real.Angle.",
+     "statement": "Legacy rsun terrain.rs: wrap(atan2(p, -q)) = (2 pi - c) mod 2 pi for (p,q) != (0,0); it equals c iff c in {0, pi}. Witness: east-facing plane gives 270 deg.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.hornAspectLean_even",
+     "lean_also": [
+      "EEMT.Terrain.aspectCompass_neg_ne"
+     ],
+     "statement": "Legacy Lean hornAspect is even: arctan(p/(-q)) is unchanged by (p,q) -> (-p,-q), so it cannot equal any aspect function (which must change by pi).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.gdal_aspect_eq_compass",
+     "note": "Stated with gdaldem's unnormalised differences dx = 8 d p, dy = -8 d q for square cells of size d > 0 (helper gdal_aspect_window links them to the Horn window); exact equality in radians, sloping cells only.",
+     "statement": "gdaldem: atan2(-q*dy, -p*dx) converted to azimuth equals c when dx = dy > 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.aspectCompass_not_continuousAt",
+     "statement": "Honest limit: c is NOT continuous on the punctured plane (it jumps between 0 and 2 pi across the north direction). Do not state continuity of c; state continuity of (sin c, cos c) instead if needed.",
+     "status": "proved"
+    }
+   ],
    "related_decisions": [
     "SDR-070"
    ],
@@ -32150,25 +33159,64 @@
    ],
    "latex": "\\mathbf n(\\beta,\\,\\pi - c)\\cdot\\mathbf s(\\varphi,\\delta,\\omega) \\;=\\; \\mathbf n(\\beta,\\,c)\\cdot\\mathbf s(-\\varphi,-\\delta,\\omega)",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.normalDotSun_real'",
+     "EEMT.Terrain.normalDotSun_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "EEMTVerify.Solar.CosIncidence (lean4-verification/EEMTVerify/Solar/CosIncidence.lean:53-91)",
     "existing_name": "EEMTVerify.Solar.jencoSinLatEquiv / jencoQ1 / jencoLongEquiv / cosIncidence",
     "existing_note": "The existing definitions take 'aspect' with no frame and the time offset as a free parameter; no statement links them to a surface normal. Owned by the radiation family; listed here only for the frame bridge.",
-    "planned": [
-     {
-      "kind": "X",
-      "statement": "Mirror identity as in the latex field, for all real arguments (pure trigonometric identity, no branch)."
+    "kernel": "EEMT.Terrain.normalDotSun",
+    "module": "EEMTVerify.TerrainHorizon.Aspect",
+    "proposed_kernel": "EEMT.Kernel.surfaceNormal + EEMT.Kernel.sunVector (shared with solar/radiation families)",
+    "refvec": {
+     "domain": {
+      "aspect_rad": [
+       0.0,
+       6.283185307179586
+      ],
+      "beta_rad": [
+       0.0,
+       1.5707963267948966
+      ],
+      "delta_rad": [
+       -0.41,
+       0.41
+      ],
+      "omega_rad": [
+       -3.141592653589793,
+       3.141592653589793
+      ],
+      "phi_rad": [
+       -1.5707963267948966,
+       1.5707963267948966
+      ]
      },
-     {
-      "kind": "E",
-      "statement": "Equivalent latitude: n(beta, c) . (0, cos phi, sin phi) = sin beta cos c cos phi + cos beta sin phi. For every (beta, phi, a, c): (-cos(phi) sin(beta) cos(a) + sin(phi) cos(beta)) - (sin beta cos c cos phi + cos beta sin phi) = -cos(phi) sin(beta) (cos a + cos c); hence a = pi - c always gives equality, and under the hypotheses sin(beta) != 0 and cos(phi) != 0 equality holds iff cos a = -cos c. (Replaces the input's unconditional 'iff', which is false at beta = 0 or phi = +-pi/2: beta = 0, phi = 0.6, c = 1.0, a = 0.3 gives equal sides with cos a = 0.955, -cos c = -0.540.)"
+     "inputs": [
+      "beta_rad",
+      "aspect_rad",
+      "phi_rad",
+      "delta_rad",
+      "omega_rad"
+     ],
+     "outputs": [
+      "cos_incidence"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "X",
-      "statement": "Legacy witness: for an east-facing 30 deg plane the legacy kernel aspect is 180 deg where 90 deg is required, and the beam irradiance differs (regression case from S1: day 355 09:00, lat 32.51 N, GRASS 463.08 W/m2 vs rsun 0.0)."
-     }
+     "tolerance_note": "Sum of three products of sines and cosines (one cancellation step): rel 1e-12 (design tolerance table, short kernels) with abs 1e-12 for results near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.normalDotSun_mirror",
+     "EEMT.Terrain.eqLat_diff",
+     "EEMT.Terrain.eqLat_iff",
+     "EEMT.Terrain.kernelFrame_legacy_witness"
     ],
-    "proposed_kernel": "EEMT.Kernel.surfaceNormal + EEMT.Kernel.sunVector (shared with solar/radiation families)"
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/lib.rs:120",
@@ -32179,6 +33227,30 @@
    "name": "North-south mirror relation between compass aspect and the aspect argument of the Jenco kernels",
    "notes": "This is the interface statement SDR-021 needs: rsun keeps astronomical signs, so its kernels must be fed a_k = (pi - c) mod 2 pi; GRASS negates latitude and declination and feeds c. The identity is stated on the vector form because the Jenco code path has a branch (shift12hrs) whose decision at exactly cardinal aspects depends on rounding (S1: CUDA f32 diverges on cardinal planes, cause open). Proving that the branchy Jenco form equals n.s is the radiation family's stretch goal.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.normalDotSun_mirror",
+     "statement": "Mirror identity as in the latex field, for all real arguments (pure trigonometric identity, no branch).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.eqLat_diff",
+     "lean_also": [
+      "EEMT.Terrain.eqLat_iff"
+     ],
+     "statement": "Equivalent latitude: n(beta, c) . (0, cos phi, sin phi) = sin beta cos c cos phi + cos beta sin phi. For every (beta, phi, a, c): (-cos(phi) sin(beta) cos(a) + sin(phi) cos(beta)) - (sin beta cos c cos phi + cos beta sin phi) = -cos(phi) sin(beta) (cos a + cos c); hence a = pi - c always gives equality, and under the hypotheses sin(beta) != 0 and cos(phi) != 0 equality holds iff cos a = -cos c. (Replaces the input's unconditional 'iff', which is false at beta = 0 or phi = +-pi/2: beta = 0, phi = 0.6, c = 1.0, a = 0.3 gives equal sides with cos a = 0.955, -cos c = -0.540.)",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.kernelFrame_legacy_witness",
+     "reason": "The planned witness is the S1 GRASS run (day 355 09:00, latitude 32.51 N: GRASS 463.08 W m-2 vs rsun 0.0), a measured irradiance that no Lean statement can reproduce. The theorem proves the same defect at a point it can evaluate exactly: east-facing 30 deg plane, latitude 0, declination 0, omega = -pi/4, legacy aspect argument pi; the two cosines of incidence differ by sqrt(2)/4. The S1 point is in the vectors as cosines of incidence only: east_30deg_0900_day355_compass (aspect pi/2, canonical) and east_30deg_0900_day355_rsun_argument (aspect argument 0 = pi - pi, what rsun's kernels evaluate for the legacy aspect pi); in binary64 they are 0.6135 and -0.0528, the second self-shaded, which is consistent with the S1 rsun value 0.0.",
+     "statement": "Legacy witness: for an east-facing 30 deg plane the legacy kernel aspect is 180 deg where 90 deg is required, and the beam irradiance differs (regression case from S1: day 355 09:00, lat 32.51 N, GRASS 463.08 W/m2 vs rsun 0.0).",
+     "status": "restated"
+    }
+   ],
    "source": {
     "key": "derivation",
     "locator": "No source prints this identity. Derived in this session from the GRASS expressions: with (east, north, up) components s = (-cos d sin w, sin d cos phi - cos d sin phi cos w, sin phi sin d + cos phi cos d cos w) and n = (sin b sin c, sin b cos c, cos b), negating (phi, d) flips only s_north and c -> pi - c flips only n_north.",
@@ -32257,29 +33329,74 @@
    ],
    "latex": "a_{int} = g(\\theta)\\ \\ (g = \\text{aspectSwapFrameGrass of terrain.aspect\\_frame\\_conversion}),\\qquad a_{int}[\\mathrm{rad}] = \\begin{cases}\\mathrm{UNDEF} = 0 & a_{int} = 0\\\\ a_{int}\\,\\pi/180 & \\text{otherwise}\\end{cases}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.aspectRsunInternal_real'",
+     "EEMT.Terrain.aspectRsunInternal_real",
+     "EEMT.Terrain.aspectSwapFrameGrass_real'",
+     "EEMT.Terrain.aspectSwapFrameGrass_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "CosIncidence.lean takes 'aspect' as a free real with no frame statement.",
-    "planned": [
+    "kernel": "EEMT.Terrain.aspectRsunInternal",
+    "legacy_refvec": [
      {
-      "kind": "B",
-      "statement": "For theta in (0, 360]: 0 < a_int <= 360, so UNDEF (0) is produced only by the flat sentinel."
-     },
-     {
-      "kind": "E",
-      "statement": "a_int = terrain.aspect_compass in degrees for sloping cells, except that north is represented as 360 instead of 0."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy rsun composite: for true compass aspect c in (0, 360), kernelAspectLegacy(c) is congruent to c + 90 (mod 360), whereas the kernel (astronomical signs) needs 180 - c; they agree iff c in {45, 225}."
-     },
-     {
-      "kind": "X",
-      "statement": "Witnesses: c = 90 (east) -> legacy kernel aspect 180 (needs 90); c = 180 -> 270 (needs 0); c = 270 -> 360 (needs 270)."
+      "domain": {
+       "p": [
+        -1000.0,
+        1000.0
+       ],
+       "q": [
+        -1000.0,
+        1000.0
+       ]
+      },
+      "inputs": [
+       "p",
+       "q"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.kernelAspectRsun",
+      "outputs": [
+       "a_kernel_rad"
+      ],
+      "source": "rsun/rsun-core/src/terrain.rs:46-57 then rsun/rsun-core/src/lib.rs:77-86",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.aspectRsunInternal (defined as aspectSwapFrameGrass followed by the UNDEF/deg2rad step)"
+    "module": "EEMTVerify.TerrainHorizon.Aspect",
+    "proposed_kernel": "EEMT.Kernel.aspectRsunInternal (defined as aspectSwapFrameGrass followed by the UNDEF/deg2rad step)",
+    "refvec": {
+     "domain": {
+      "theta_deg": [
+       0.0,
+       360.0
+      ]
+     },
+     "inputs": [
+      "theta_deg"
+     ],
+     "outputs": [
+      "a_int_rad"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.aspectRsunInternal_range",
+     "EEMT.Terrain.aspectRsunInternal_eq_compass",
+     "EEMT.Terrain.kernelAspectRsun_coe",
+     "EEMT.Terrain.kernelAspectRsun_agree_iff",
+     "EEMT.Terrain.kernelAspectRsun_witnesses"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/lib.rs:77-86 (applies the conversion to an aspect that is already clockwise-from-north, and comments the result as '0 = east, CCW')",
@@ -32290,6 +33407,36 @@
    "name": "r.sun internal aspect (input CCW-from-east converted to clockwise-from-north, north = 360, 0 = undefined)",
    "notes": "Defined by reference to g (terrain.aspect_frame_conversion) so the piecewise map is stated once; this row carries only the UNDEF sentinel, the degree-to-radian step, the frame statement and the rsun defect (checker duplicate finding, reconciled). With the legacy rsun chain (terrain.rs mirror, then this conversion, then kernels with astronomical signs) a slope whose true compass aspect is c is treated as facing (90 - c) mod 360 for c != 0, and as facing 180 for c = 0 exactly: a reflection about the NE-SW axis. That matches the S1 measurement (rsun N-plane = GRASS S value, E = N, S = W, W = S). The result is correct only for c = 45 and c = 225.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "B",
+     "lean": "EEMT.Terrain.aspectRsunInternal_range",
+     "statement": "For theta in (0, 360]: 0 < a_int <= 360, so UNDEF (0) is produced only by the flat sentinel.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.aspectRsunInternal_eq_compass",
+     "statement": "a_int = terrain.aspect_compass in degrees for sloping cells, except that north is represented as 360 instead of 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.kernelAspectRsun_coe",
+     "lean_also": [
+      "EEMT.Terrain.kernelAspectRsun_agree_iff"
+     ],
+     "note": "The legacy composite (terrain.rs then lib.rs) is EEMT.Legacy.Terrain.kernelAspectRsun; congruences in Real.Angle; agreement iff 2c = pi/2 (mod 2 pi), i.e. c in {45, 225} deg.",
+     "statement": "Legacy rsun composite: for true compass aspect c in (0, 360), kernelAspectLegacy(c) is congruent to c + 90 (mod 360), whereas the kernel (astronomical signs) needs 180 - c; they agree iff c in {45, 225}.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.kernelAspectRsun_witnesses",
+     "statement": "Witnesses: c = 90 (east) -> legacy kernel aspect 180 (needs 90); c = 180 -> 270 (needs 0); c = 270 -> 360 (needs 270).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.sun",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.sun/main.c:1156-1172 (comment 'transformation of angles from 0 to east counterclock to 0 to north clocwise' and the conversion), :1857-1862 (0 -> UNDEF, else * deg2rad), raster/r.sun/rsunglobals.h:33 (UNDEF = 0.), main.c:1955-1957 (shouldBeBestAM = 0 < aspect <= pi)",
@@ -32356,29 +33503,54 @@
    ],
    "latex": "p_c = \\frac{z_{E} - z_{W}}{2\\,\\Delta x}, \\qquad q_c = \\frac{z_{N} - z_{S}}{2\\,\\Delta y}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.centralDiff_real'",
+     "EEMT.Terrain.centralDiff_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "Division by 2*dx with dx > 0 only."
+    "kernel": "EEMT.Terrain.centralDiff",
+    "module": "EEMTVerify.TerrainHorizon.Gradient",
+    "proposed_kernel": "EEMT.Kernel.centralDiff",
+    "refvec": {
+     "domain": {
+      "d_m": [
+       0.01,
+       100000.0
+      ],
+      "z_hi": [
+       -500.0,
+       9000.0
+      ],
+      "z_lo": [
+       -500.0,
+       9000.0
+      ]
      },
-     {
-      "kind": "L",
-      "statement": "Exact on quadratics (same statement as for Horn): for z = a + b x + c y + d x^2 + e x y + f y^2, p_c = b and q_c = c."
+     "inputs": [
+      "z_hi",
+      "z_lo",
+      "d_m"
+     ],
+     "outputs": [
+      "gradient"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
      },
-     {
-      "kind": "E",
-      "statement": "hornDzDx - p_c = (1/4) (c_N - 2 c_0 + c_S) with c_r the row central differences: the two estimators agree exactly when the cross-row second difference of the central differences vanishes (in particular on every quadratic)."
-     },
-     {
-      "kind": "X",
-      "statement": "Witness that Horn and central difference differ on a non-quadratic window: rows N->S (105,103,100),(104,101,99),(100,98,97) at 10 m give p = -0.225 (Horn) vs -0.25 (central)."
-     }
+     "tolerance_note": "Rational kernel (adds, one division). Consumers that add the stencil terms in another order (rsun terrain.rs, NumPy slicing) differ in the last bits; with elevations up to 9000 m an ulp of a stencil sum is about 2e-12 m, divided by 8 dx >= 0.08 m, hence abs 1e-9 (dimensionless gradient) for near-zero results and rel 1e-12 (design tolerance table, short kernels). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.centralDiff_mul_denom",
+     "EEMT.Terrain.centralDiff_quadratic",
+     "EEMT.Terrain.hornDzDx_sub_centralDiff",
+     "EEMT.Terrain.horn_ne_central_witness"
     ],
-    "proposed_kernel": "EEMT.Kernel.centralDiff"
+    "unit_bridges": []
    },
    "legacy": [
     "eemt/eemt/twi.sh:13 (SAGA ta_morphometry 0 with no -METHOD: default method, radians)",
@@ -32390,6 +33562,33 @@
    "name": "Central-difference gradient (Zevenbergen-Thorne first derivatives; numpy.gradient interior)",
    "notes": "This is the estimator behind the slope and aspect rasters that reemt.sh reads (slope_rad.tif, aspect_rad.tif from twi.sh), so the legacy northness and the legacy TWI slope are not Horn-based although the docs say Horn. numpy.gradient uses this stencil in the interior and one-sided differences at the array edge (recalled from the NumPy documentation; not read this session).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.centralDiff_mul_denom",
+     "statement": "Division by 2*dx with dx > 0 only.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.centralDiff_quadratic",
+     "statement": "Exact on quadratics (same statement as for Horn): for z = a + b x + c y + d x^2 + e x y + f y^2, p_c = b and q_c = c.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.hornDzDx_sub_centralDiff",
+     "statement": "hornDzDx - p_c = (1/4) (c_N - 2 c_0 + c_S) with c_r the row central differences: the two estimators agree exactly when the cross-row second difference of the central differences vanishes (in particular on every quadratic).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.horn_ne_central_witness",
+     "note": "Divergence theorem for SDR-035 option B (central difference in SAGA and the notebooks); the same window is the regression case sdr035_witness_p_10m.",
+     "statement": "Witness that Horn and central difference differ on a non-quadratic window: rows N->S (105,103,100),(104,101,99),(100,98,97) at 10 m give p = -0.225 (Horn) vs -0.25 (central).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "Horn1981",
     "locator": "doi:10.1109/PROC.1981.11918 p. 18, Sec. IX, expression for p_c ('the central difference, is unbiased')",
@@ -32539,25 +33738,106 @@
    ],
    "latex": "\\kappa_c = -\\,\\frac{z_{xx} z_y^2 - 2 z_{xy} z_x z_y + z_{yy} z_x^2}{g^{3}},\\qquad g^2 = z_x^2 + z_y^2",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.planCurvature_real'",
+     "EEMT.Terrain.planCurvature_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
+    "kernel": "EEMT.Terrain.planCurvature",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "Defined for g > 0 (denominator g^3 > 0)."
-     },
-     {
-      "kind": "E",
-      "statement": "kappa_t (terrain.curvature_profile_tangential) = kappa_c * g / sqrt(1 + g^2) for g > 0."
-     },
-     {
-      "kind": "X",
-      "statement": "Notebook form without its guard equals -kappa_c; it equals kappa_c only where the numerator is 0."
+      "domain": {
+       "zx": [
+        -100.0,
+        100.0
+       ],
+       "zxx": [
+        -10.0,
+        10.0
+       ],
+       "zxy": [
+        -10.0,
+        10.0
+       ],
+       "zy": [
+        -100.0,
+        100.0
+       ],
+       "zyy": [
+        -10.0,
+        10.0
+       ]
+      },
+      "inputs": [
+       "zx",
+       "zy",
+       "zxx",
+       "zxy",
+       "zyy"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.planCurvatureNotebook",
+      "outputs": [
+       "plan"
+      ],
+      "source": "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 40",
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-09
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.planCurvature (Tier 2)"
+    "module": "EEMTVerify.TerrainHorizon.Curvature",
+    "proposed_kernel": "EEMT.Kernel.planCurvature (Tier 2)",
+    "refvec": {
+     "domain": {
+      "zx": [
+       -100.0,
+       100.0
+      ],
+      "zxx": [
+       -10.0,
+       10.0
+      ],
+      "zxy": [
+       -10.0,
+       10.0
+      ],
+      "zy": [
+       -100.0,
+       100.0
+      ],
+      "zyy": [
+       -10.0,
+       10.0
+      ]
+     },
+     "inputs": [
+      "zx",
+      "zy",
+      "zxx",
+      "zxy",
+      "zyy"
+     ],
+     "outputs": [
+      "kappa_c"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Cancellation-prone (numerator of mixed-sign products; consumers may write (1+g^2)^{3/2} as a power): rel 1e-9 (design tolerance table, cancellation-prone chains), abs 1e-15 m-1 for zero results. g = 0 is excluded (0/0; GRASS sets the curvatures to 0 below gradmin = 0.001, a caller guard). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.planCurvature_denom_pos",
+     "EEMT.Terrain.tangential_eq_plan",
+     "EEMT.Terrain.planNotebook_eq",
+     "EEMT.Terrain.planNotebook_eq_iff"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 40 (no leading minus: equals -kappa_c; opposite to its own label '+ = ridges' at line 105)"
@@ -32565,6 +33845,31 @@
    "name": "Plan (contour) curvature, convex positive (documentation and notebook forms)",
    "notes": "Docs-and-notebook only. The docs form equals kappa_c in exact arithmetic but the function cannot run (np.diff(n=2) shapes, see terrain.curvature_profile_tangential). The notebook form is -kappa_c (for g^2 >> 1e-10): ridge witness z = -(x+5)^2/200 + 0.2 y at the origin gives notebook -0.045654, docs +0.045654 (effects section 4). Relation to GRASS: kappa_t = kappa_c * g / sqrt(1 + g^2) (algebra on the two latex forms).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.planCurvature_denom_pos",
+     "note": "Stated through the kernel: g^3 > 0 and planCurvature * g^3 = -N_c for g > 0.",
+     "statement": "Defined for g > 0 (denominator g^3 > 0).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.tangential_eq_plan",
+     "statement": "kappa_t (terrain.curvature_profile_tangential) = kappa_c * g / sqrt(1 + g^2) for g > 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.planNotebook_eq",
+     "lean_also": [
+      "EEMT.Terrain.planNotebook_eq_iff"
+     ],
+     "note": "Divergence theorems for SDR-036.",
+     "statement": "Notebook form without its guard equals -kappa_c; it equals kappa_c only where the numerator is 0.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "derivation",
     "locator": "Standard contour (plan) curvature of a graph surface, recalled (e.g. Zevenbergen & Thorne 1987 doi:10.1002/esp.3290120107; Mitasova & Hofierka 1993); no source was read in this pass. Sign chosen to match GRASS's convex-positive convention (r.slope.aspect.md:58-59) and the docs form (topographic-analysis.md:482-483, which has the leading minus). It is related to GRASS tcurv (terrain.curvature_profile_tangential) by kappa_t = kappa_c * g / sqrt(1 + g^2).",
@@ -32636,33 +33941,112 @@
    ],
    "latex": "\\kappa_p = -\\,\\frac{z_{xx} z_x^2 + 2 z_{xy} z_x z_y + z_{yy} z_y^2}{g^2\\,(1 + g^2)^{3/2}},\\qquad \\kappa_t = -\\,\\frac{z_{xx} z_y^2 - 2 z_{xy} z_x z_y + z_{yy} z_x^2}{g^2\\,(1 + g^2)^{1/2}},\\qquad g^2 = z_x^2 + z_y^2\\quad (z_x, z_y, z_{xx}, z_{xy}, z_{yy}\\ \\text{true derivatives, x east, y north})",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.profileCurvature_real'",
+     "EEMT.Terrain.profileCurvature_real",
+     "EEMT.Terrain.tangentialCurvature_real'",
+     "EEMT.Terrain.tangentialCurvature_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
+    "kernel": "EEMT.Terrain.profileCurvature",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "With the guard g > gradmin > 0 both denominators are positive."
-     },
-     {
-      "kind": "L",
-      "statement": "Both vanish when z_xx = z_xy = z_yy = 0 (planes); both change sign under z -> -z."
-     },
-     {
-      "kind": "E",
-      "statement": "GRASS form = latex: evaluating (dxx dx^2 + 2 dxy dx dy + dyy dy^2)/(g^2 (1+g^2)^{3/2}) and (dxx dy^2 - 2 dxy dx dy + dyy dx^2)/(g^2 (1+g^2)^{1/2}) at dx = -z_x, dy = -z_y, dxx = -z_xx, dxy = -z_xy, dyy = -z_yy gives kappa_p and kappa_t (g^2 is unchanged by the negation)."
-     },
-     {
-      "kind": "L",
-      "statement": "Convex positive: if z_x = 0, z_y != 0, z_xy = 0 and z_yy < 0 (convex along the flow line) then kappa_p > 0; if z_x = 0, z_y != 0, z_xy = 0 and z_xx < 0 (convex across the contour) then kappa_t > 0."
-     },
-     {
-      "kind": "X",
-      "statement": "Notebook 'profile' form without its 1e-10 guard, N_p/g^3 with N_p = z_xx z_x^2 + 2 z_xy z_x z_y + z_yy z_y^2, equals -kappa_p (1 + g^2)^{3/2} / g; it equals kappa_p only where N_p = 0 (the factor -(1+g^2)^{3/2}/g is negative, never 1). Witness (same surface z = -(y+5)^2/200 + 0.1x at the origin, g = 0.1118): GRASS pcurv +0.001963, notebook -0.017889 = -0.001963 (1+g^2)^{3/2}/g."
+      "domain": {
+       "zx": [
+        -100.0,
+        100.0
+       ],
+       "zxx": [
+        -10.0,
+        10.0
+       ],
+       "zxy": [
+        -10.0,
+        10.0
+       ],
+       "zy": [
+        -100.0,
+        100.0
+       ],
+       "zyy": [
+        -10.0,
+        10.0
+       ]
+      },
+      "inputs": [
+       "zx",
+       "zy",
+       "zxx",
+       "zxy",
+       "zyy"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.profileCurvatureNotebook",
+      "outputs": [
+       "profile"
+      ],
+      "source": "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 line 43",
+      "tolerance": {
+       "abs": 1e-15,
+       "rel": 1e-09
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.profileCurvature / tangentialCurvature (Tier 2: definition plus W and one sanity property)"
+    "module": "EEMTVerify.TerrainHorizon.Curvature",
+    "proposed_kernel": "EEMT.Kernel.profileCurvature / tangentialCurvature (Tier 2: definition plus W and one sanity property)",
+    "refvec": {
+     "domain": {
+      "zx": [
+       -100.0,
+       100.0
+      ],
+      "zxx": [
+       -10.0,
+       10.0
+      ],
+      "zxy": [
+       -10.0,
+       10.0
+      ],
+      "zy": [
+       -100.0,
+       100.0
+      ],
+      "zyy": [
+       -10.0,
+       10.0
+      ]
+     },
+     "inputs": [
+      "zx",
+      "zy",
+      "zxx",
+      "zxy",
+      "zyy"
+     ],
+     "outputs": [
+      "kappa_p",
+      "kappa_t"
+     ],
+     "tolerance": {
+      "abs": 1e-15,
+      "rel": 1e-09
+     },
+     "tolerance_note": "Cancellation-prone (numerator of mixed-sign products; consumers may write (1+g^2)^{3/2} as a power): rel 1e-9 (design tolerance table, cancellation-prone chains), abs 1e-15 m-1 for zero results. g = 0 is excluded (0/0; GRASS sets the curvatures to 0 below gradmin = 0.001, a caller guard). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.curvature_denoms_pos",
+     "EEMT.Terrain.curvatures_plane",
+     "EEMT.Terrain.curvatures_neg",
+     "EEMT.Terrain.grass_curv_eq",
+     "EEMT.Terrain.curvatures_convex_pos",
+     "EEMT.Terrain.profileNotebook_eq",
+     "EEMT.Terrain.profileNotebook_eq_iff"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "notebooks/02_data_sources/01_elevation_data.ipynb cell 12 lines 35-43 (second derivatives by repeated np.gradient; 'plan' = numerator_t / (g^2 + 1e-10)^1.5; 'profile' = numerator_p / (g^2 + 1e-10)^1.5)"
@@ -32670,6 +34054,46 @@
    "name": "Profile and tangential curvature from first and second derivatives (GRASS r.slope.aspect form; convex positive)",
    "notes": "Documented-not-implemented: no pipeline requests pcurvature/tcurvature. Sign (corrected in reconciliation; the input latex had no leading minus and so was -GRASS): GRASS's dx, dy, dxx, dyy, dxy are all negated true derivatives, so GRASS pcurv/tcurv equal the latex here. Witness z = 0.3x - 0.2y - 0.004x^2 + 0.002xy - 0.003y^2, 10 m cells: GRASS pcurv 0.0076846, tcurv 0.0044865 = latex; the input latex gave -0.0076846, -0.0044865 (terrain-horizon.final.effects.py section 4). The docs profile_curv (docs/algorithms/topographic-analysis.md:477-479) is this kappa_p in exact arithmetic (its dz_dy and d2z_dxdy are per row, i.e. -z_y and -z_xy, and the two signs cancel), but the function cannot run: np.diff(n=2) gives (R, C-2) and (R-2, C) arrays at :465-466 that do not broadcast with the (R, C) gradients. The notebook 'profile curvature' (01_elevation_data cell 12 line 43, rows south) is numerator_true / (g^2 + 1e-10)^1.5 = -kappa_p (1+g^2)^{3/2}/g for g >> 1e-5: wrong denominator AND opposite sign to its own label '+ = convex' (bump witness: -0.0179 on a convex-in-flow surface, effects section 4). Contour (plan) curvature is a separate row: terrain.curvature_plan_contour.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.curvature_denoms_pos",
+     "note": "Stated through the kernels: with g > 0.001 both denominators are positive and profileCurvature * g^2 (1 + g^2)^{3/2} = -N_p, tangentialCurvature * g^2 (1 + g^2)^{1/2} = -N_c.",
+     "statement": "With the guard g > gradmin > 0 both denominators are positive.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.curvatures_plane",
+     "lean_also": [
+      "EEMT.Terrain.curvatures_neg"
+     ],
+     "statement": "Both vanish when z_xx = z_xy = z_yy = 0 (planes); both change sign under z -> -z.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.grass_curv_eq",
+     "statement": "GRASS form = latex: evaluating (dxx dx^2 + 2 dxy dx dy + dyy dy^2)/(g^2 (1+g^2)^{3/2}) and (dxx dy^2 - 2 dxy dx dy + dyy dx^2)/(g^2 (1+g^2)^{1/2}) at dx = -z_x, dy = -z_y, dxx = -z_xx, dxy = -z_xy, dyy = -z_yy gives kappa_p and kappa_t (g^2 is unchanged by the negation).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.curvatures_convex_pos",
+     "statement": "Convex positive: if z_x = 0, z_y != 0, z_xy = 0 and z_yy < 0 (convex along the flow line) then kappa_p > 0; if z_x = 0, z_y != 0, z_xy = 0 and z_xx < 0 (convex across the contour) then kappa_t > 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.profileNotebook_eq",
+     "lean_also": [
+      "EEMT.Terrain.profileNotebook_eq_iff"
+     ],
+     "note": "Divergence theorems for SDR-036. The decimal witness is not re-derived in Lean; it is the vector case vzj_witness_surface (canonical kappa_p and the legacy notebook profile).",
+     "statement": "Notebook 'profile' form without its 1e-10 guard, N_p/g^3 with N_p = z_xx z_x^2 + 2 z_xy z_x z_y + z_yy z_y^2, equals -kappa_p (1 + g^2)^{3/2} / g; it equals kappa_p only where N_p = 0 (the factor -(1+g^2)^{3/2}/g is negative, never 1). Witness (same surface z = -(y+5)^2/200 + 0.1x at the origin, g = 0.1118): GRASS pcurv +0.001963, notebook -0.017889 = -0.001963 (1+g^2)^{3/2}/g.",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.slope.aspect",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.slope.aspect/main.c:142 (gradmin = 0.001), :811-812 (dx = -z_x, dy = -z_y), :938-945 (dxx = -z_xx, dyy = -z_yy, dxy = -z_xy: all three negated, see terrain.grass_second_derivatives), :978-992 (pcurv = (dxx dx^2 + 2 dxy dx dy + dyy dy^2)/(g^2 (1+g^2)^{3/2}), tcurv = (dxx dy^2 - 2 dxy dx dy + dyy dx^2)/(g^2 (1+g^2)^{1/2})). Substituting the negated derivatives gives the leading minus of the latex. Re-read in the reconciliation pass.",
@@ -32736,30 +34160,132 @@
    "inventory": [],
    "latex": "\\begin{aligned} s_4 &= c_1 + c_3 + c_7 + c_9 - 8 c_5,\\quad s_5 = 4 c_4 + 4 c_6 - 2 c_8 - 2 c_2,\\quad s_6 = 4 c_8 + 4 c_2 - 2 c_4 - 2 c_6,\\quad s_3 = c_7 - c_9 + c_3 - c_1\\\\ d_{xx} &= -\\frac{s_4 + s_5}{\\tfrac{3}{32} H^2} = -z_{xx},\\qquad d_{yy} = -\\frac{s_4 + s_6}{\\tfrac{3}{32} V^2} = -z_{yy},\\qquad d_{xy} = -\\frac{s_3}{\\tfrac{1}{16} H V} = -z_{xy}\\quad (H = 8\\Delta x,\\ V = 8\\Delta y,\\ \\text{zscale} = 1) \\end{aligned}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.grassDxx_real'",
+     "EEMT.Terrain.grassDxx_real",
+     "EEMT.Terrain.grassDyy_real",
+     "EEMT.Terrain.grassDxy_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists.",
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "H, V > 0 make every denominator positive."
+    "kernel": "EEMT.Terrain.grassDxx",
+    "module": "EEMTVerify.TerrainHorizon.Curvature",
+    "proposed_kernel": "EEMT.Kernel.grassSecondDerivs (Tier 2: definition, W and one exactness property)",
+    "refvec": {
+     "domain": {
+      "H_m": [
+       0.08,
+       800000.0
+      ],
+      "V_m": [
+       0.08,
+       800000.0
+      ],
+      "c1": [
+       -500.0,
+       9000.0
+      ],
+      "c2": [
+       -500.0,
+       9000.0
+      ],
+      "c3": [
+       -500.0,
+       9000.0
+      ],
+      "c4": [
+       -500.0,
+       9000.0
+      ],
+      "c5": [
+       -500.0,
+       9000.0
+      ],
+      "c6": [
+       -500.0,
+       9000.0
+      ],
+      "c7": [
+       -500.0,
+       9000.0
+      ],
+      "c8": [
+       -500.0,
+       9000.0
+      ],
+      "c9": [
+       -500.0,
+       9000.0
+      ]
      },
-     {
-      "kind": "L",
-      "statement": "Exact (negated) on quadratics: for z = a + b x + c y + d x^2 + e x y + f y^2 sampled on the stencil with spacings dx, dy (H = 8 dx, V = 8 dy): dxx = -2d, dyy = -2f, dxy = -e."
+     "inputs": [
+      "c1",
+      "c2",
+      "c3",
+      "c4",
+      "c5",
+      "c6",
+      "c7",
+      "c8",
+      "c9",
+      "H_m",
+      "V_m"
+     ],
+     "outputs": [
+      "dxx",
+      "dyy",
+      "dxy"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-09
      },
-     {
-      "kind": "L",
-      "statement": "Linear in z and invariant under z -> z + const + linear terms (all three vanish on planes)."
-     }
+     "tolerance_note": "Second differences of elevations (cancellation of nine terms): rel 1e-9 (design tolerance table, cancellation-prone), abs 1e-12 m-1 for zero results (planes). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.grassSecond_denoms_pos",
+     "EEMT.Terrain.grassSecond_quadratic",
+     "EEMT.Terrain.grassSecond_plane",
+     "EEMT.Terrain.grassDxx_linear",
+     "EEMT.Terrain.grassDyy_linear",
+     "EEMT.Terrain.grassDxy_linear"
     ],
-    "proposed_kernel": "EEMT.Kernel.grassSecondDerivs (Tier 2: definition, W and one exactness property)"
+    "unit_bridges": []
    },
    "legacy": [],
    "name": "GRASS r.slope.aspect second-derivative stencils dxx, dyy, dxy (negated sign convention)",
    "notes": "Feeds terrain.curvature_profile_tangential. All three GRASS second derivatives are negated true derivatives, matching the negated first derivatives dx = -z_x, dy = -z_y (main.c:811-812); this is why the GRASS curvature expressions, written without a minus, are convex-positive. Checked on 20000 random quadratics: max |GRASS derivative + true derivative| = 3.3e-16 (effects section 4). Not computed by any pipeline (no dxx/dyy/dxy/pcurvature/tcurvature output is requested).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.grassSecond_denoms_pos",
+     "note": "Stated through the kernels: each denominator is positive and dxx * (3/32) H^2 = -(s4 + s5), dyy * (3/32) V^2 = -(s4 + s6), dxy * (1/16) H V = -s3.",
+     "statement": "H, V > 0 make every denominator positive.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.grassSecond_quadratic",
+     "statement": "Exact (negated) on quadratics: for z = a + b x + c y + d x^2 + e x y + f y^2 sampled on the stencil with spacings dx, dy (H = 8 dx, V = 8 dy): dxx = -2d, dyy = -2f, dxy = -e.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.grassSecond_plane",
+     "lean_also": [
+      "EEMT.Terrain.grassDxx_linear",
+      "EEMT.Terrain.grassDyy_linear",
+      "EEMT.Terrain.grassDxy_linear"
+     ],
+     "note": "Linearity of each of dxx, dyy, dxy in the window (grassDxx_linear, grassDyy_linear, grassDxy_linear) together with vanishing on planes (grassSecond_plane) gives invariance under adding a plane.",
+     "statement": "Linear in z and invariant under z -> z + const + linear terms (all three vanish on planes).",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "GRASS-r.slope.aspect",
     "locator": "OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.slope.aspect/main.c:436-437 (H, V = 8 ew_res, 8 ns_res divided by zfactor in a projected CRS), :938-945 (s4, s5, s6, s3, dxx, dyy, dxy), :947-972 (written as the dxx, dyy, dxy outputs, scaled by 100000 for CELL)",
@@ -32821,45 +34347,136 @@
    ],
    "latex": "p = \\frac{(z_{NE} + 2 z_{E} + z_{SE}) - (z_{NW} + 2 z_{W} + z_{SW})}{8\\,\\Delta x}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.hornDzDx_real'",
+     "EEMT.Terrain.hornDzDx_real"
+    ],
     "existing_matches_canonical": true,
     "existing_module": "EEMTVerify.Topographic.HornSlope (lean4-verification/EEMTVerify/Topographic/HornSlope.lean:40-41)",
     "existing_name": "EEMTVerify.Topographic.hornDzDx",
     "existing_note": "z : Fin 3 -> Fin 3 -> R with first index = row (0 north, 2 south) and second = column (0 west, 2 east): ((z 2 2 + 2 z 1 2 + z 0 2) - (z 2 0 + 2 z 1 0 + z 0 0))/(8 dx) = east minus west. Same relation as canonical. Not generic over Elem (Real only) and takes a function, so it must be re-stated as a kernel over six scalars.",
-    "planned": [
+    "kernel": "EEMT.Terrain.hornDzDx",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "For dx > 0 the only partial operation is division by 8*dx, which is non-zero; no other totalisation point is reachable."
-     },
-     {
-      "kind": "L",
-      "statement": "Exact on quadratics: if z(x,y) = a + b x + c y + d x^2 + e x y + f y^2 is sampled at x in {-dx,0,dx}, y in {-dy,0,dy} then hornDzDx = b (so in particular it is exact on planes)."
-     },
-     {
-      "kind": "L",
-      "statement": "Counterexample to higher-order exactness: for z = x^3 the kernel returns dx^2 (true derivative at the centre is 0)."
-     },
-     {
-      "kind": "E",
-      "statement": "hornDzDx = (1/4) c_N + (1/2) c_0 + (1/4) c_S where c_r = (z_{r,E} - z_{r,W})/(2 dx) is the central difference in row r (Horn 1981 p. 18: 'weighted average of three such central differences')."
-     },
-     {
-      "kind": "B",
-      "statement": "|hornDzDx| <= (max - min of the six cells)/(2 dx)."
-     },
-     {
-      "kind": "L",
-      "statement": "Linear in z; invariant under z -> z + const; hornDzDx(z, k*dx) = hornDzDx(z, dx)/k for k > 0; changes sign under the east-west mirror of the window."
-     },
-     {
-      "kind": "U",
-      "statement": "Qty: (elevation : L) / (cell size : L) is dimensionless; a zscale factor multiplies p."
-     },
-     {
-      "kind": "X",
-      "statement": "GRASS r.slope.aspect dx equals -hornDzDx when H = 8*ew_res (zscale = 1, projected CRS); rsun terrain.rs dz_dx equals hornDzDx; gdaldem slope dx equals -8*hornDzDx."
+      "domain": {
+       "ew_res_m": [
+        0.01,
+        100000.0
+       ],
+       "z_E": [
+        -500.0,
+        9000.0
+       ],
+       "z_NE": [
+        -500.0,
+        9000.0
+       ],
+       "z_NW": [
+        -500.0,
+        9000.0
+       ],
+       "z_SE": [
+        -500.0,
+        9000.0
+       ],
+       "z_SW": [
+        -500.0,
+        9000.0
+       ],
+       "z_W": [
+        -500.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z_NW",
+       "z_W",
+       "z_SW",
+       "z_NE",
+       "z_E",
+       "z_SE",
+       "ew_res_m"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.rsunDzDx",
+      "outputs": [
+       "dz_dx"
+      ],
+      "source": "rsun/rsun-core/src/terrain.rs:38-40",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.hornDzDx"
+    "module": "EEMTVerify.TerrainHorizon.Gradient",
+    "proposed_kernel": "EEMT.Kernel.hornDzDx",
+    "refvec": {
+     "domain": {
+      "dx_m": [
+       0.01,
+       100000.0
+      ],
+      "z_E": [
+       -500.0,
+       9000.0
+      ],
+      "z_NE": [
+       -500.0,
+       9000.0
+      ],
+      "z_NW": [
+       -500.0,
+       9000.0
+      ],
+      "z_SE": [
+       -500.0,
+       9000.0
+      ],
+      "z_SW": [
+       -500.0,
+       9000.0
+      ],
+      "z_W": [
+       -500.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "z_NW",
+      "z_W",
+      "z_SW",
+      "z_NE",
+      "z_E",
+      "z_SE",
+      "dx_m"
+     ],
+     "outputs": [
+      "p"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational kernel (adds, one division). Consumers that add the stencil terms in another order (rsun terrain.rs, NumPy slicing) differ in the last bits; with elevations up to 9000 m an ulp of a stencil sum is about 2e-12 m, divided by 8 dx >= 0.08 m, hence abs 1e-9 (dimensionless gradient) for near-zero results and rel 1e-12 (design tolerance table, short kernels). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.hornDzDx_mul_denom",
+     "EEMT.Terrain.hornDzDx_quadratic",
+     "EEMT.Terrain.hornDzDx_cubic",
+     "EEMT.Terrain.hornDzDx_eq_weighted_central",
+     "EEMT.Terrain.hornDzDx_abs_le",
+     "EEMT.Terrain.hornDzDx_linear",
+     "EEMT.Terrain.hornDzDx_add_const",
+     "EEMT.Terrain.hornDzDx_scale_dx",
+     "EEMT.Terrain.hornDzDx_mirror_ew",
+     "EEMT.Terrain.grass_dx_eq_neg_hornDzDx",
+     "EEMT.Terrain.rsunDzDx_eq_hornDzDx",
+     "EEMT.Terrain.gdal_slopeDx_eq"
+    ],
+    "unit_bridges": [
+     "EEMT.Terrain.hornDzDx_units"
+    ]
    },
    "legacy": [
     "rsun/rsun-core/src/terrain.rs:38-40",
@@ -32875,6 +34492,68 @@
    "name": "Horn (1981) west-to-east gradient from a 3x3 window",
    "notes": "Sign conventions differ and are harmless for slope: GRASS and gdaldem-slope hold -p (west minus east); rsun and Horn hold +p. They matter for aspect (see terrain.aspect_compass). In a lat/lon CRS GRASS recomputes H per row from geodesic distances (main.c:631-640); rsun and gdaldem do not.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.hornDzDx_mul_denom",
+     "note": "Stated for dx != 0: the kernel times 8 dx is the weighted difference.",
+     "statement": "For dx > 0 the only partial operation is division by 8*dx, which is non-zero; no other totalisation point is reachable.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.hornDzDx_quadratic",
+     "statement": "Exact on quadratics: if z(x,y) = a + b x + c y + d x^2 + e x y + f y^2 is sampled at x in {-dx,0,dx}, y in {-dy,0,dy} then hornDzDx = b (so in particular it is exact on planes).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.hornDzDx_cubic",
+     "statement": "Counterexample to higher-order exactness: for z = x^3 the kernel returns dx^2 (true derivative at the centre is 0).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.hornDzDx_eq_weighted_central",
+     "statement": "hornDzDx = (1/4) c_N + (1/2) c_0 + (1/4) c_S where c_r = (z_{r,E} - z_{r,W})/(2 dx) is the central difference in row r (Horn 1981 p. 18: 'weighted average of three such central differences').",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Terrain.hornDzDx_abs_le",
+     "note": "Stated as: the six cells in [m, M] give |p| <= (M - m)/(2 dx).",
+     "statement": "|hornDzDx| <= (max - min of the six cells)/(2 dx).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.hornDzDx_linear",
+     "lean_also": [
+      "EEMT.Terrain.hornDzDx_add_const",
+      "EEMT.Terrain.hornDzDx_scale_dx",
+      "EEMT.Terrain.hornDzDx_mirror_ew"
+     ],
+     "statement": "Linear in z; invariant under z -> z + const; hornDzDx(z, k*dx) = hornDzDx(z, dx)/k for k > 0; changes sign under the east-west mirror of the window.",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Terrain.hornDzDx_units",
+     "note": "Elevations in unit u and cell size in unit v give p (u/v); the zscale factor multiplies p.",
+     "statement": "Qty: (elevation : L) / (cell size : L) is dimensionless; a zscale factor multiplies p.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.grass_dx_eq_neg_hornDzDx",
+     "lean_also": [
+      "EEMT.Terrain.rsunDzDx_eq_hornDzDx",
+      "EEMT.Terrain.gdal_slopeDx_eq"
+     ],
+     "statement": "GRASS r.slope.aspect dx equals -hornDzDx when H = 8*ew_res (zscale = 1, projected CRS); rsun terrain.rs dz_dx equals hornDzDx; gdaldem slope dx equals -8*hornDzDx.",
+     "status": "proved"
+    }
+   ],
    "related_decisions": [
     "SDR-070"
    ],
@@ -32954,41 +34633,183 @@
    ],
    "latex": "q = \\frac{(z_{NW} + 2 z_{N} + z_{NE}) - (z_{SW} + 2 z_{S} + z_{SE})}{8\\,\\Delta y}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.hornDzDy_real'",
+     "EEMT.Terrain.hornDzDy_real"
+    ],
     "existing_matches_canonical": true,
     "existing_module": "EEMTVerify.Topographic.HornSlope (lean4-verification/EEMTVerify/Topographic/HornSlope.lean:45-46)",
     "existing_name": "EEMTVerify.Topographic.hornDzDy",
     "existing_note": "((z 0 0 + 2 z 0 1 + z 0 2) - (z 2 0 + 2 z 2 1 + z 2 2))/(8 dy): north row minus south row. Same relation as canonical; Real only.",
-    "planned": [
+    "kernel": "EEMT.Terrain.hornDzDy",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "For dy > 0 the only partial operation is division by 8*dy."
+      "domain": {
+       "cell_size_m": [
+        0.01,
+        100000.0
+       ],
+       "z_N": [
+        -500.0,
+        9000.0
+       ],
+       "z_NE": [
+        -500.0,
+        9000.0
+       ],
+       "z_NW": [
+        -500.0,
+        9000.0
+       ],
+       "z_S": [
+        -500.0,
+        9000.0
+       ],
+       "z_SE": [
+        -500.0,
+        9000.0
+       ],
+       "z_SW": [
+        -500.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z_NW",
+       "z_N",
+       "z_NE",
+       "z_SW",
+       "z_S",
+       "z_SE",
+       "cell_size_m"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.docsDzDy",
+      "outputs": [
+       "dz_dy"
+      ],
+      "source": "docs/algorithms/topographic-analysis.md:395-396",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
      },
      {
-      "kind": "L",
-      "statement": "Exact on quadratics: for z = a + b x + c y + d x^2 + e x y + f y^2 on the 3x3 stencil, hornDzDy = c."
-     },
-     {
-      "kind": "E",
-      "statement": "hornDzDy = (1/4) c_W + (1/2) c_0 + (1/4) c_E with c_j = (z_{N,j} - z_{S,j})/(2 dy)."
-     },
-     {
-      "kind": "B",
-      "statement": "|hornDzDy| <= (max - min of the six cells)/(2 dy)."
-     },
-     {
-      "kind": "L",
-      "statement": "Linear in z; invariant under z -> z + const; changes sign under the north-south mirror of the window. Stencil relation (with dy := dx = d): hornDzDy(transpose z, d) = -hornDzDx(z, d), where (transpose z) i j = z j i (reflection about the NW-SE diagonal maps the north row to the west column); equivalently hornDzDy(antitranspose z, d) = hornDzDx(z, d) with (antitranspose z) i j = z (2-j) (2-i). (Replaces the input statement 'hornDzDy of the transposed window equals hornDzDx', which is false: window rows N->S (105,103,100),(104,101,99),(100,98,97), d = 10 gives +0.225 vs -0.225.)"
-     },
-     {
-      "kind": "U",
-      "statement": "Dimensionless (L / L)."
-     },
-     {
-      "kind": "X",
-      "statement": "GRASS dy = -hornDzDy when V = 8*ns_res; rsun dz_dy = hornDzDy; the docs form (topographic-analysis.md:395-396) = -hornDzDy."
+      "domain": {
+       "ns_res_m": [
+        0.01,
+        100000.0
+       ],
+       "z_N": [
+        -500.0,
+        9000.0
+       ],
+       "z_NE": [
+        -500.0,
+        9000.0
+       ],
+       "z_NW": [
+        -500.0,
+        9000.0
+       ],
+       "z_S": [
+        -500.0,
+        9000.0
+       ],
+       "z_SE": [
+        -500.0,
+        9000.0
+       ],
+       "z_SW": [
+        -500.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z_NW",
+       "z_N",
+       "z_NE",
+       "z_SW",
+       "z_S",
+       "z_SE",
+       "ns_res_m"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.rsunDzDy",
+      "outputs": [
+       "dz_dy"
+      ],
+      "source": "rsun/rsun-core/src/terrain.rs:42-44",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.hornDzDy"
+    "module": "EEMTVerify.TerrainHorizon.Gradient",
+    "proposed_kernel": "EEMT.Kernel.hornDzDy",
+    "refvec": {
+     "domain": {
+      "dy_m": [
+       0.01,
+       100000.0
+      ],
+      "z_N": [
+       -500.0,
+       9000.0
+      ],
+      "z_NE": [
+       -500.0,
+       9000.0
+      ],
+      "z_NW": [
+       -500.0,
+       9000.0
+      ],
+      "z_S": [
+       -500.0,
+       9000.0
+      ],
+      "z_SE": [
+       -500.0,
+       9000.0
+      ],
+      "z_SW": [
+       -500.0,
+       9000.0
+      ]
+     },
+     "inputs": [
+      "z_NW",
+      "z_N",
+      "z_NE",
+      "z_SW",
+      "z_S",
+      "z_SE",
+      "dy_m"
+     ],
+     "outputs": [
+      "q"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational kernel (adds, one division). Consumers that add the stencil terms in another order (rsun terrain.rs, NumPy slicing) differ in the last bits; with elevations up to 9000 m an ulp of a stencil sum is about 2e-12 m, divided by 8 dx >= 0.08 m, hence abs 1e-9 (dimensionless gradient) for near-zero results and rel 1e-12 (design tolerance table, short kernels). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.hornDzDy_mul_denom",
+     "EEMT.Terrain.hornDzDy_quadratic",
+     "EEMT.Terrain.hornDzDy_eq_weighted_central",
+     "EEMT.Terrain.hornDzDy_abs_le",
+     "EEMT.Terrain.hornDzDy_linear",
+     "EEMT.Terrain.hornDzDy_add_const",
+     "EEMT.Terrain.hornDzDy_mirror_ns",
+     "EEMT.Terrain.hornDzDy_transpose",
+     "EEMT.Terrain.hornDzDy_cross"
+    ],
+    "unit_bridges": [
+     "EEMT.Terrain.hornDzDy_units"
+    ]
    },
    "legacy": [
     "rsun/rsun-core/src/terrain.rs:42-44",
@@ -33004,6 +34825,56 @@
    "name": "Horn (1981) south-to-north gradient from a 3x3 window",
    "notes": "docs/algorithms/topographic-analysis.md:395-396 defines dz_dy as south-row minus north-row, i.e. -q. That is harmless for slope but any aspect formula built on it must use the matching sign.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.hornDzDy_mul_denom",
+     "statement": "For dy > 0 the only partial operation is division by 8*dy.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.hornDzDy_quadratic",
+     "statement": "Exact on quadratics: for z = a + b x + c y + d x^2 + e x y + f y^2 on the 3x3 stencil, hornDzDy = c.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.hornDzDy_eq_weighted_central",
+     "statement": "hornDzDy = (1/4) c_W + (1/2) c_0 + (1/4) c_E with c_j = (z_{N,j} - z_{S,j})/(2 dy).",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Terrain.hornDzDy_abs_le",
+     "statement": "|hornDzDy| <= (max - min of the six cells)/(2 dy).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.hornDzDy_linear",
+     "lean_also": [
+      "EEMT.Terrain.hornDzDy_add_const",
+      "EEMT.Terrain.hornDzDy_mirror_ns",
+      "EEMT.Terrain.hornDzDy_transpose"
+     ],
+     "statement": "Linear in z; invariant under z -> z + const; changes sign under the north-south mirror of the window. Stencil relation (with dy := dx = d): hornDzDy(transpose z, d) = -hornDzDx(z, d), where (transpose z) i j = z j i (reflection about the NW-SE diagonal maps the north row to the west column); equivalently hornDzDy(antitranspose z, d) = hornDzDx(z, d) with (antitranspose z) i j = z (2-j) (2-i). (Replaces the input statement 'hornDzDy of the transposed window equals hornDzDx', which is false: window rows N->S (105,103,100),(104,101,99),(100,98,97), d = 10 gives +0.225 vs -0.225.)",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Terrain.hornDzDy_units",
+     "statement": "Dimensionless (L / L).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.hornDzDy_cross",
+     "note": "One theorem with three conjuncts: GRASS dy = -q (V = 8 ns_res), rsun dz_dy = q, docs form = -q.",
+     "statement": "GRASS dy = -hornDzDy when V = 8*ns_res; rsun dz_dy = hornDzDy; the docs form (topographic-analysis.md:395-396) = -hornDzDy.",
+     "status": "proved"
+    }
+   ],
    "related_decisions": [
     "SDR-070"
    ],
@@ -33082,53 +34953,114 @@
    ],
    "latex": "n = \\cos(c)\\,\\sin(\\beta) = \\frac{-q}{\\sqrt{1 + p^2 + q^2}}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.northness_real'",
+     "EEMT.Terrain.northness_real",
+     "EEMT.Terrain.northnessAngles_real'",
+     "EEMT.Terrain.northnessAngles_real"
+    ],
     "existing_matches_canonical": false,
     "existing_module": "none",
     "existing_name": "none",
     "existing_note": "No Lean declaration exists (grep of lean4-verification/EEMTVerify for 'northness' is empty).",
-    "planned": [
+    "kernel": "EEMT.Terrain.northness",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "Gradient form: 1 + p^2 + q^2 > 0 always. Trig form: total."
+      "domain": {
+       "beta_rad": [
+        0.0,
+        1.5707963267948966
+       ],
+       "c_rad": [
+        0.0,
+        6.283185307179586
+       ]
+      },
+      "inputs": [
+       "beta_rad",
+       "c_rad"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.northnessPython",
+      "outputs": [
+       "N"
+      ],
+      "source": "scripts/seaz_eemt_streaming.py:286; scripts/eemt_smoke_test.py:651,694; pinaleno/scripts/eemt_pinaleno_year.py:109",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      },
      {
-      "kind": "E",
-      "statement": "Documented = implemented: for (p,q) != (0,0), cos(aspectCompass p q) * sin(slopeFromGradient p q) = -q / sqrt(1 + p^2 + q^2)."
-     },
-     {
-      "kind": "B",
-      "statement": "-1 < n < 1, and |n| <= sin(beta) (the paper's endpoints -1 and 1 are limits as beta -> pi/2, not attained)."
-     },
-     {
-      "kind": "L",
-      "statement": "n = 0 on flat cells and for due-east/due-west aspects; n = sin(beta) due north; n = -sin(beta) due south."
-     },
-     {
-      "kind": "M",
-      "statement": "For fixed p, n is strictly decreasing in q; for fixed aspect with cos c > 0, n is strictly increasing in beta."
-     },
-     {
-      "kind": "L",
-      "statement": "n equals the north component of terrain.surface_normal."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy Python form: cos(beta) cos(c) = n / tan(beta) for beta > 0; it equals n iff beta = pi/4 or cos c = 0."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy Python on a flat cell with the gdaldem sentinel (beta = 0, c = 0) is 1, whereas n = 0."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy reemt.sh form with r.mapcalc degree-trig on radian inputs: cosDeg(beta_rad) * sinDeg(c_rad) lies in (0, sinDeg(2 pi)] = (0, 0.10944] for beta_rad in [0, pi/2), c_rad in (0, 2 pi]; in particular it is positive for south-facing slopes (witness: beta = 30 deg, c = 180 deg gives 0.0548 vs n = -0.5)."
-     },
-     {
-      "kind": "U",
-      "statement": "Dimensionless; enters Eq. 11 as 346 g m-2 yr-1 per unit northness."
+      "domain": {
+       "beta_rad": [
+        0.0,
+        1.5707963267948966
+       ],
+       "c_rad": [
+        0.0,
+        6.283185307179586
+       ]
+      },
+      "inputs": [
+       "beta_rad",
+       "c_rad"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.northnessReemt",
+      "outputs": [
+       "N"
+      ],
+      "source": "eemt/eemt/reemt.sh:207 (r.mapcalc degree trig on radian rasters)",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.northness (gradient form) and EEMT.Kernel.northnessAngles (trig form)"
+    "module": "EEMTVerify.TerrainHorizon.Northness",
+    "proposed_kernel": "EEMT.Kernel.northness (gradient form) and EEMT.Kernel.northnessAngles (trig form)",
+    "refvec": {
+     "domain": {
+      "p": [
+       -1000.0,
+       1000.0
+      ],
+      "q": [
+       -1000.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "p",
+      "q"
+     ],
+     "outputs": [
+      "n",
+      "n_from_angles"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "n = -q/sqrt(1+p^2+q^2) is one sqrt and one division; n_from_angles evaluates the documented cos(c) sin(beta) through atan2, atan, sin and cos (the documented-equals-implemented theorem northnessAngles_eq_northness), so the two outputs agree to a few ulp, not bit for bit. rel 1e-12, abs 1e-12 near 0. On a flat cell n_from_angles is cos(pi) sin(0) = -0 in binary64 (aspect pi, see terrain.aspect_compass). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.northness_mul_denom",
+     "EEMT.Terrain.northnessAngles_eq_northness",
+     "EEMT.Terrain.northness_bounds",
+     "EEMT.Terrain.northness_special",
+     "EEMT.Terrain.northness_strictAnti",
+     "EEMT.Terrain.northnessAngles_strictMonoOn",
+     "EEMT.Terrain.northness_eq_normalNorth",
+     "EEMT.Terrain.northnessPython_eq_div_tan",
+     "EEMT.Terrain.northnessPython_eq_iff",
+     "EEMT.Terrain.northnessPython_flat",
+     "EEMT.Terrain.northnessReemt_range",
+     "EEMT.Terrain.northnessReemt_south_witness"
+    ],
+    "unit_bridges": [
+     "EEMT.Terrain.northness_unit_invariant"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:207 (N = cos(slope_rad)*sin(aspect_rad): cos of slope, sin of aspect, and r.mapcalc degree-trig applied to radian rasters imported at reemt.sh:127,129)",
@@ -33140,6 +35072,81 @@
    "name": "Northness (north component of the unit surface normal)",
    "notes": "The gradient form is recommended as the kernel: it needs no atan2, no aspect frame and no flat sentinel. The Python legacy form equals n / tan(beta), so it overstates |n| for every slope below 45 deg and gives exactly 1 on flat cells (gdaldem -zero_for_flat writes aspect 0). The reemt.sh legacy form lies in (0, 0.1095] for every pixel, and it is discontinuous across due north: SAGA writes aspect = pi + atan2(q, p) in (0, 2 pi] (Morphometry.cpp:541-546, :778-783), so a slope 1 deg east of north gets aspect 0.0175 rad and N = 0.0003, while exactly north (2 pi) and 1 deg west of north (6.2657 rad) give N = 0.1094 and 0.1091 (terrain-horizon.final.effects.py section 7).",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.northness_mul_denom",
+     "statement": "Gradient form: 1 + p^2 + q^2 > 0 always. Trig form: total.",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.northnessAngles_eq_northness",
+     "note": "Proved for every real p, q (also flat cells, where both sides are 0), which is stronger than the planned (p, q) != (0, 0).",
+     "statement": "Documented = implemented: for (p,q) != (0,0), cos(aspectCompass p q) * sin(slopeFromGradient p q) = -q / sqrt(1 + p^2 + q^2).",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Terrain.northness_bounds",
+     "statement": "-1 < n < 1, and |n| <= sin(beta) (the paper's endpoints -1 and 1 are limits as beta -> pi/2, not attained).",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.northness_special",
+     "statement": "n = 0 on flat cells and for due-east/due-west aspects; n = sin(beta) due north; n = -sin(beta) due south.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Terrain.northness_strictAnti",
+     "lean_also": [
+      "EEMT.Terrain.northnessAngles_strictMonoOn"
+     ],
+     "statement": "For fixed p, n is strictly decreasing in q; for fixed aspect with cos c > 0, n is strictly increasing in beta.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.northness_eq_normalNorth",
+     "statement": "n equals the north component of terrain.surface_normal.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.northnessPython_eq_div_tan",
+     "lean_also": [
+      "EEMT.Terrain.northnessPython_eq_iff"
+     ],
+     "note": "Divergence theorems for SDR-012 option B.",
+     "statement": "Legacy Python form: cos(beta) cos(c) = n / tan(beta) for beta > 0; it equals n iff beta = pi/4 or cos c = 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.northnessPython_flat",
+     "statement": "Legacy Python on a flat cell with the gdaldem sentinel (beta = 0, c = 0) is 1, whereas n = 0.",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.northnessReemt_range",
+     "lean_also": [
+      "EEMT.Terrain.northnessReemt_south_witness"
+     ],
+     "note": "Divergence theorems for SDR-012 option C. The upper end is sinDeg(2 pi) with 0.109442 < sinDeg(2 pi) < 0.109444 (helper sinDeg_two_pi_bounds, used inside northnessReemt_range), i.e. 0.10944 to five decimals; the witness as 'positive where n = -1/2'; the value 0.0548 is in the legacy vector south_30deg_sdr012.",
+     "statement": "Legacy reemt.sh form with r.mapcalc degree-trig on radian inputs: cosDeg(beta_rad) * sinDeg(c_rad) lies in (0, sinDeg(2 pi)] = (0, 0.10944] for beta_rad in [0, pi/2), c_rad in (0, 2 pi]; in particular it is positive for south-facing slopes (witness: beta = 30 deg, c = 180 deg gives 0.0548 vs n = -0.5).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Terrain.northness_unit_invariant",
+     "reason": "The earlier unit bridge northness_units checked only the g m-2 yr-1 -> SI conversion of the Eq. 11 coefficient and holds for any real in place of n; it is now a helper. Dimensionlessness is stated through the kernel as invariance: northness of the Horn gradient of a window whose elevations and cell sizes are read in any length unit equals the value computed in metres. The Eq. 11 coefficient 346 g m-2 yr-1 belongs to npp_eemt.npp_topo and is not restated here.",
+     "statement": "Dimensionless; enters Eq. 11 as 346 g m-2 yr-1 per unit northness.",
+     "status": "restated"
+    }
+   ],
    "related_decisions": [
     "SDR-070"
    ],
@@ -33315,45 +35322,117 @@
    ],
    "latex": "\\beta = \\arctan\\sqrt{p^2 + q^2}",
    "lean": {
+    "bridges": [
+     "EEMT.Terrain.slopeFromGradient_real'",
+     "EEMT.Terrain.slopeFromGradient_real",
+     "EEMT.Terrain.slopePercent_real"
+    ],
     "existing_matches_canonical": true,
     "existing_module": "EEMTVerify.Topographic.HornSlope (lean4-verification/EEMTVerify/Topographic/HornSlope.lean:50-51)",
     "existing_name": "EEMTVerify.Topographic.hornSlope",
     "existing_note": "hornSlope composes hornDzDx/hornDzDy with arctan(sqrt(.^2 + .^2)); matches. Existing theorems hornSlope_nonneg, hornSlope_lt_pi_div_two, hornSlope_flat are true and keep; horn_kernel_weight_sum (1+2+1 = 4) is vacuous and is already listed for deletion in the design.",
-    "planned": [
+    "kernel": "EEMT.Terrain.slopeFromGradient",
+    "legacy_refvec": [
      {
-      "kind": "W",
-      "statement": "p*p + q*q >= 0, so sqrt is applied on its domain for all real p, q (multiplication, not ^, per the kernel house rules)."
-     },
-     {
-      "kind": "B",
-      "statement": "0 <= beta < pi/2."
-     },
-     {
-      "kind": "M",
-      "statement": "beta is strictly increasing in g = sqrt(p^2 + q^2); hence monotone in |p| for fixed q."
-     },
-     {
-      "kind": "L",
-      "statement": "beta = 0 iff p = q = 0; tan beta = g; cos beta = 1/sqrt(1 + p^2 + q^2); sin beta = g/sqrt(1 + p^2 + q^2)."
-     },
-     {
-      "kind": "E",
-      "statement": "Percent slope 100*sqrt(p^2+q^2) = 100*tan(beta) (GRASS format=percent, gdaldem -p)."
-     },
-     {
-      "kind": "U",
-      "statement": "Radians from a dimensionless gradient; degrees = beta * 180/pi."
-     },
-     {
-      "kind": "X",
-      "statement": "Legacy cell-size defect: with square cells of size D and resolution arguments (1, 1), the computed slope is arctan(D * tan beta), which is strictly greater than beta for D > 1 and beta > 0 (rsun-py compute_day, rsun-wasm)."
-     },
-     {
-      "kind": "X",
-      "statement": "GRASS, gdaldem (Horn) and rsun compute the same real-valued function of the window when zscale = 1 and the CRS is projected."
+      "domain": {
+       "z_E": [
+        -500.0,
+        9000.0
+       ],
+       "z_N": [
+        -500.0,
+        9000.0
+       ],
+       "z_NE": [
+        -500.0,
+        9000.0
+       ],
+       "z_NW": [
+        -500.0,
+        9000.0
+       ],
+       "z_S": [
+        -500.0,
+        9000.0
+       ],
+       "z_SE": [
+        -500.0,
+        9000.0
+       ],
+       "z_SW": [
+        -500.0,
+        9000.0
+       ],
+       "z_W": [
+        -500.0,
+        9000.0
+       ]
+      },
+      "inputs": [
+       "z_NW",
+       "z_N",
+       "z_NE",
+       "z_W",
+       "z_E",
+       "z_SW",
+       "z_S",
+       "z_SE"
+      ],
+      "kernel": "EEMT.Legacy.Terrain.slopeUnitCell",
+      "outputs": [
+       "beta_rad"
+      ],
+      "source": "rsun/rsun-py/src/lib.rs:111; rsun/rsun-wasm/src/lib.rs:67 (slope_aspect(&dem, 1.0, 1.0))",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
      }
     ],
-    "proposed_kernel": "EEMT.Kernel.slopeFromGradient"
+    "module": "EEMTVerify.TerrainHorizon.Slope",
+    "proposed_kernel": "EEMT.Kernel.slopeFromGradient",
+    "refvec": {
+     "domain": {
+      "p": [
+       -1000.0,
+       1000.0
+      ],
+      "q": [
+       -1000.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "p",
+      "q"
+     ],
+     "outputs": [
+      "beta_rad",
+      "slope_percent"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Terrain.slopeFromGradient_sqrt_dom",
+     "EEMT.Terrain.slopeFromGradient_bounds",
+     "EEMT.Terrain.slopeFromGradient_lt_iff",
+     "EEMT.Terrain.slopeFromGradient_lt_of_abs_lt",
+     "EEMT.Terrain.slopeFromGradient_special",
+     "EEMT.Terrain.tan_slopeFromGradient",
+     "EEMT.Terrain.cos_slopeFromGradient",
+     "EEMT.Terrain.sin_slopeFromGradient",
+     "EEMT.Terrain.slopePercent_eq_tan",
+     "EEMT.Terrain.slopeFromGradient_deg",
+     "EEMT.Terrain.slopeUnitCell_eq",
+     "EEMT.Terrain.slopeUnitCell_gt",
+     "EEMT.Terrain.slope_cross_impl"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/terrain.rs:46",
@@ -33379,6 +35458,72 @@
    "name": "Slope angle from the gradient",
    "notes": "GRASS writes degrees (format=degrees default); r.sun reads degrees and multiplies by deg2rad (r.sun main.c:1865). min_slope: the GRASS manual (r.slope.aspect.md:44-46) says 'both slope and aspect are set to zero' below min_slope, but the code zeroes only the percent value, so with format=degrees (every pipeline here) slope is NOT floored and only aspect is set to 0; manual/code mismatch in GRASS, not a repository issue. No pipeline passes min_slope. The repository docs (api/cli.md:224, api-reference/index.md:224) label min_slope as degrees; GRASS takes percent. S1: GRASS 8.3.2 and 8.5.0 give bit-identical slope on mcn_10m. Border cells: GRASS writes NULL for the outer ring unless -e (main.c:734-789); rsun writes NaN (terrain.rs:18-19); gdaldem writes nodata unless -compute_edges.",
    "origin": "terrain-horizon.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.Terrain.slopeFromGradient_sqrt_dom",
+     "note": "Stated through the kernel: 0 <= p*p + q*q and tan(slopeFromGradient p q)^2 = p*p + q*q.",
+     "statement": "p*p + q*q >= 0, so sqrt is applied on its domain for all real p, q (multiplication, not ^, per the kernel house rules).",
+     "status": "proved"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.Terrain.slopeFromGradient_bounds",
+     "statement": "0 <= beta < pi/2.",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.Terrain.slopeFromGradient_lt_iff",
+     "lean_also": [
+      "EEMT.Terrain.slopeFromGradient_lt_of_abs_lt"
+     ],
+     "note": "Strict monotonicity is stated in g^2 = p^2 + q^2 (equivalent to g, which is non-negative).",
+     "statement": "beta is strictly increasing in g = sqrt(p^2 + q^2); hence monotone in |p| for fixed q.",
+     "status": "proved"
+    },
+    {
+     "kind": "L",
+     "lean": "EEMT.Terrain.slopeFromGradient_special",
+     "lean_also": [
+      "EEMT.Terrain.tan_slopeFromGradient",
+      "EEMT.Terrain.cos_slopeFromGradient",
+      "EEMT.Terrain.sin_slopeFromGradient"
+     ],
+     "statement": "beta = 0 iff p = q = 0; tan beta = g; cos beta = 1/sqrt(1 + p^2 + q^2); sin beta = g/sqrt(1 + p^2 + q^2).",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.Terrain.slopePercent_eq_tan",
+     "statement": "Percent slope 100*sqrt(p^2+q^2) = 100*tan(beta) (GRASS format=percent, gdaldem -p).",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.Terrain.slopeFromGradient_deg",
+     "reason": "The units layer (EEMTVerify.Units) has no angle dimension, so no Qty statement exists for radians; the theorem states the degree conversion beta * 180/pi and its range [0, 90) instead of a unit bridge.",
+     "statement": "Radians from a dimensionless gradient; degrees = beta * 180/pi.",
+     "status": "restated"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.slopeUnitCell_eq",
+     "lean_also": [
+      "EEMT.Terrain.slopeUnitCell_gt"
+     ],
+     "note": "Divergence theorems for SDR-034 (legacy rsun-py/rsun-wasm unit cell sizes).",
+     "statement": "Legacy cell-size defect: with square cells of size D and resolution arguments (1, 1), the computed slope is arctan(D * tan beta), which is strictly greater than beta for D > 1 and beta > 0 (rsun-py compute_day, rsun-wasm).",
+     "status": "proved"
+    },
+    {
+     "kind": "X",
+     "lean": "EEMT.Terrain.slope_cross_impl",
+     "note": "GRASS with H = 8 ew_res, V = 8 ns_res; gdaldem with the signed north-up geotransform entry nsres = -ns; rsun terrain.rs forms.",
+     "statement": "GRASS, gdaldem (Horn) and rsun compute the same real-valued function of the window when zscale = 1 and the CRS is projected.",
+     "status": "proved"
+    }
+   ],
    "related_decisions": [
     "SDR-070"
    ],
