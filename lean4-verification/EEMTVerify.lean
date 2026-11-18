@@ -33,3 +33,7 @@ import EEMTVerify.TerrainHorizon.Northness
 import EEMTVerify.TerrainHorizon.Curvature
 import EEMTVerify.TerrainHorizon.Horizon
 import EEMTVerify.TerrainHorizon.Directions
+import EEMTVerify.Time.Basic
+import EEMTVerify.Time.Calendar
+import EEMTVerify.Time.Aggregate
+import EEMTVerify.Time.Conversions

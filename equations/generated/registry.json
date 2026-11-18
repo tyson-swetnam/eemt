@@ -35700,14 +35700,183 @@
    ],
    "latex": "\\bar{x}_{\\mathrm{yr}} = \\frac{1}{N}\\sum_{m=1}^{12} D_m\\,\\bar{x}_m = \\frac{1}{N}\\sum_{d=1}^{N} x_d",
    "lean": {
-    "bridge": "EEMTVerify.Time.annualMeanWeighted_real",
-    "kernel": "EEMT.Kernel.annualMeanWeighted",
-    "theorems": [
-     "EEMTVerify.Time.annualMeanWeighted_eq_dailyMean",
-     "EEMTVerify.Time.annualMean_unweighted_ne",
-     "EEMTVerify.Time.annualMean_unweighted_bound"
+    "bridges": [
+     "EEMT.Time.annualMeanWeighted_real'",
+     "EEMT.Time.annualMeanWeighted_real"
     ],
-    "units_theorem": "EEMTVerify.Time.annualMeanWeighted_units"
+    "kernel": "EEMT.Time.annualMeanWeighted",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "m1": [
+        -60.0,
+        60.0
+       ],
+       "m10": [
+        -60.0,
+        60.0
+       ],
+       "m11": [
+        -60.0,
+        60.0
+       ],
+       "m12": [
+        -60.0,
+        60.0
+       ],
+       "m2": [
+        -60.0,
+        60.0
+       ],
+       "m3": [
+        -60.0,
+        60.0
+       ],
+       "m4": [
+        -60.0,
+        60.0
+       ],
+       "m5": [
+        -60.0,
+        60.0
+       ],
+       "m6": [
+        -60.0,
+        60.0
+       ],
+       "m7": [
+        -60.0,
+        60.0
+       ],
+       "m8": [
+        -60.0,
+        60.0
+       ],
+       "m9": [
+        -60.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "m1",
+       "m2",
+       "m3",
+       "m4",
+       "m5",
+       "m6",
+       "m7",
+       "m8",
+       "m9",
+       "m10",
+       "m11",
+       "m12"
+      ],
+      "kernel": "EEMT.Time.Legacy.annualMeanUnweighted",
+      "outputs": [
+       "mean"
+      ],
+      "source": "scripts/eemt_multiyear_report.py:84",
+      "tolerance": {
+       "abs": 1e-12,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Aggregate",
+    "refvec": {
+     "domain": {
+      "calendar": [
+       0.0,
+       2.0
+      ],
+      "m1": [
+       -60.0,
+       60.0
+      ],
+      "m10": [
+       -60.0,
+       60.0
+      ],
+      "m11": [
+       -60.0,
+       60.0
+      ],
+      "m12": [
+       -60.0,
+       60.0
+      ],
+      "m2": [
+       -60.0,
+       60.0
+      ],
+      "m3": [
+       -60.0,
+       60.0
+      ],
+      "m4": [
+       -60.0,
+       60.0
+      ],
+      "m5": [
+       -60.0,
+       60.0
+      ],
+      "m6": [
+       -60.0,
+       60.0
+      ],
+      "m7": [
+       -60.0,
+       60.0
+      ],
+      "m8": [
+       -60.0,
+       60.0
+      ],
+      "m9": [
+       -60.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "calendar",
+      "m1",
+      "m2",
+      "m3",
+      "m4",
+      "m5",
+      "m6",
+      "m7",
+      "m8",
+      "m9",
+      "m10",
+      "m11",
+      "m12"
+     ],
+     "outputs": [
+      "mean"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.annualMeanWeighted_eq_dailyMean",
+     "EEMT.Time.annualMeanWeighted_bounds",
+     "EEMT.Time.annualMean_unweighted_ne",
+     "EEMT.Time.annualMean_unweighted_bound",
+     "EEMT.Time.annualMean_const",
+     "EEMT.Time.annualMean_both_bounds",
+     "EEMT.Time.annualMean_seasonal_example",
+     "EEMT.Time.weightedMeanGen_days_eq_kernel",
+     "EEMT.Time.weightedMeanGen_equal_weights"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.annualMeanWeighted_units"
+    ]
    },
    "legacy": [
     "scripts/eemt_multiyear_report.py:84",
@@ -35755,15 +35924,27 @@
       "property": [
        {
         "kind": "bounds",
-        "statement": "min_m T_m <= T_year <= max_m T_m for both the weighted and unweighted forms."
+        "lean": "EEMT.Time.annualMean_both_bounds",
+        "note": "Stated for arbitrary bounds a <= T_m <= b on months 1..12 (min and max are the special case); the weighted half is annualMeanWeighted_bounds of the canonical row.",
+        "statement": "min_m T_m <= T_year <= max_m T_m for both the weighted and unweighted forms.",
+        "status": "proved"
        },
        {
         "kind": "divergence",
-        "statement": "Worked example only (no closed-form bound planned): for monthly means [-5, -4, 0, 4, 9, 14, 17, 16, 12, 6, 0, -4] degC the unweighted mean is 5.417 and the day-weighted mean 5.471, a difference of 0.055 degC."
+        "lean": "EEMT.Time.annualMean_seasonal_example",
+        "note": "Exact over the reals for the non-leap table: unweighted 65/12 = 5.4167, weighted 1997/365 = 5.4712, difference 239/4380 = 0.0546 degC.",
+        "statement": "Worked example only (no closed-form bound planned): for monthly means [-5, -4, 0, 4, 9, 14, 17, 16, 12, 6, 0, -4] degC the unweighted mean is 5.417 and the day-weighted mean 5.471, a difference of 0.055 degC.",
+        "status": "proved"
        },
        {
         "kind": "limiting_case",
-        "statement": "If all d_m are equal the two forms coincide."
+        "lean": "EEMT.Time.weightedMeanGen_equal_weights",
+        "lean_also": [
+         "EEMT.Time.weightedMeanGen_days_eq_kernel"
+        ],
+        "note": "Stated for the merged record's general form Doc.weightedMeanGen w T = sum_m w_m T_m / sum_m w_m (any non-zero constant weight gives the unweighted mean); weightedMeanGen_days_eq_kernel shows that with the calendar's d_m the same form is the kernel annualMeanWeighted.",
+        "statement": "If all d_m are equal the two forms coincide.",
+        "status": "proved"
        }
       ]
      },
@@ -35806,33 +35987,48 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.annualMeanWeighted_eq_dailyMean",
      "name": "annualMeanWeighted_eq_dailyMean",
-     "statement": "(sum over m of D m * monthlyMean x m) / N = (sum of x d over 1..N) / N for each canonical table."
+     "statement": "(sum over m of D m * monthlyMean x m) / N = (sum of x d over 1..N) / N for each canonical table.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.annualMeanWeighted_bounds",
      "name": "annualMeanWeighted_bounds",
-     "statement": "min over m of xbar m <= annualMeanWeighted xbar <= max over m of xbar m (a convex combination with weights D m / N)."
+     "note": "Stated for any [a, b] containing the twelve monthly means; a = min and b = max give the min/max form.",
+     "statement": "min over m of xbar m <= annualMeanWeighted xbar <= max over m of xbar m (a convex combination with weights D m / N).",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.annualMean_unweighted_ne",
      "name": "annualMean_unweighted_ne",
-     "statement": "There is a series for which the unweighted mean of the 12 monthly means differs from the day-weighted mean (witness: xbar = 1 in February and 0 elsewhere gives 1/12 versus 28/365)."
+     "statement": "There is a series for which the unweighted mean of the 12 monthly means differs from the day-weighted mean (witness: xbar = 1 in February and 0 elsewhere gives 1/12 versus 28/365).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.annualMean_unweighted_bound",
      "name": "annualMean_unweighted_bound",
-     "statement": "For the non-leap table, |unweighted - weighted| <= (49/4380) * (max xbar - min xbar), because the sum over m of |1/12 - D m / 365| equals 49/2190."
+     "note": "Stated with bounds a <= xbar_m <= b; with a = min and b = max this is the (max - min) form.",
+     "statement": "For the non-leap table, |unweighted - weighted| <= (49/4380) * (max xbar - min xbar), because the sum over m of |1/12 - D m / 365| equals 49/2190.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.annualMean_const",
      "name": "annualMean_const",
-     "statement": "If all 12 monthly means equal c, both the weighted and the unweighted mean equal c."
+     "statement": "If all 12 monthly means equal c, both the weighted and the unweighted mean equal c.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.annualMeanWeighted_units",
      "name": "annualMeanWeighted_units",
-     "statement": "The weights D_m / N are dimensionless (d / d), so the weighted mean has the unit [U] of the monthly means."
+     "note": "For every dimension d: the weighted quantity has type Qty (time + d - time), equal to d only propositionally; the theorem shows its value in (day * u / day) is the kernel and its SI value equals that of the kernel read in u.",
+     "statement": "The weights D_m / N are dimensionless (d / d), so the weighted mean has the unit [U] of the monthly means.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -35963,15 +36159,77 @@
    ],
    "latex": "A_p = R_{\\mathrm{yr}}\\,\\frac{n_p}{N},\\qquad \\sum_{p} n_p = N \\;\\Rightarrow\\; \\sum_p A_p = R_{\\mathrm{yr}}\\ \\text{for constant } R_{\\mathrm{yr}}",
    "lean": {
-    "bridge": "EEMTVerify.Time.annualRateToPeriod_real",
-    "kernel": "EEMT.Kernel.annualRateToPeriod",
-    "theorems": [
-     "EEMTVerify.Time.annualRateToPeriod_sum_partition",
-     "EEMTVerify.Time.annualRateToPeriod_convex",
-     "EEMTVerify.Time.legacyMonthlyRate_twelvefold",
-     "EEMTVerify.Time.dailyRate_sum_month"
+    "bridges": [
+     "EEMT.Time.annualRateToPeriod_real'",
+     "EEMT.Time.annualRateToPeriod_real"
     ],
-    "units_theorem": "EEMTVerify.Time.annualRateToPeriod_units"
+    "kernel": "EEMT.Time.annualRateToPeriod",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "R": [
+        0.0,
+        3000.0
+       ]
+      },
+      "inputs": [
+       "R"
+      ],
+      "kernel": "EEMT.Time.Legacy.monthlyRateNoWeight",
+      "outputs": [
+       "amount"
+      ],
+      "source": "eemt/eemt/reemt.sh:200",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Aggregate",
+    "refvec": {
+     "domain": {
+      "N_days": [
+       365.0,
+       366.0
+      ],
+      "R": [
+       0.0,
+       3000.0
+      ],
+      "n_days": [
+       1.0,
+       366.0
+      ]
+     },
+     "inputs": [
+      "R",
+      "n_days",
+      "N_days"
+     ],
+     "outputs": [
+      "amount"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.annualRateToPeriod_welldefined",
+     "EEMT.Time.annualRateToPeriod_nonneg",
+     "EEMT.Time.annualRateToPeriod_sum_partition",
+     "EEMT.Time.annualRateToPeriod_convex",
+     "EEMT.Time.dailyRate_sum_month",
+     "EEMT.Time.legacyMonthlyRate_twelvefold",
+     "EEMT.Time.leapDenominator_365",
+     "EEMT.Time.nppShare_annual_bounds"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.annualRateToPeriod_units"
+    ]
    },
    "legacy": [
     "scripts/eemt_smoke_test.py:807",
@@ -36041,23 +36299,41 @@
      "property": [
       {
        "kind": "U",
-       "statement": "Unit bridge: (rate in g m-2 yr-1) * (d_i d) / (365 d yr-1) is an amount in g m-2; at Qty level the result has dimension M L-2, not M L-2 T-1."
+       "lean": "EEMT.Time.annualRateToPeriod_units",
+       "note": "The canonical row's unit bridge (N = 365); not a separate theorem.",
+       "statement": "Unit bridge: (rate in g m-2 yr-1) * (d_i d) / (365 d yr-1) is an amount in g m-2; at Qty level the result has dimension M L-2, not M L-2 T-1.",
+       "status": "proved"
       },
       {
        "kind": "L",
-       "statement": "Partition: with the non-leap month lengths [31,28,31,30,31,30,31,31,30,31,30,31], sum_i d_i = 365 (decide), hence for a constant rate x: sum_i x*d_i/365 = x."
+       "lean": "EEMT.Time.annualRateToPeriod_sum_partition",
+       "note": "The canonical row's theorem, stated for all three calendars; not a separate theorem.",
+       "statement": "Partition: with the non-leap month lengths [31,28,31,30,31,30,31,31,30,31,30,31], sum_i d_i = 365 (decide), hence for a constant rate x: sum_i x*d_i/365 = x.",
+       "status": "proved"
       },
       {
        "kind": "B",
-       "statement": "For any temperatures T_1..T_12: min_i nppTemp T_i <= sum_i nppTemp T_i * d_i/365 <= max_i nppTemp T_i (a day-weighted mean), hence the annual sum lies in (0, 3000)."
+       "lean": "EEMT.Time.nppShare_annual_bounds",
+       "lean_also": [
+        "EEMT.Time.annualRateToPeriod_convex"
+       ],
+       "note": "nppShare_annual_bounds proves the annual sum strictly inside (0, 3000) through nppTemp (EEMT.nppTemp_bounds) for every T_1..T_12 and each calendar; the min/max step is annualRateToPeriod_convex (bounds a, b) of the canonical row.",
+       "statement": "For any temperatures T_1..T_12: min_i nppTemp T_i <= sum_i nppTemp T_i * d_i/365 <= max_i nppTemp T_i (a day-weighted mean), hence the annual sum lies in (0, 3000).",
+       "status": "proved"
       },
       {
        "kind": "L",
-       "statement": "Leap years: with February = 29 the shares sum to 366/365, not 1; Daymet uses a 365-day calendar so the divisor 365 is consistent with the data, not with the civil year."
+       "lean": "EEMT.Time.leapDenominator_365",
+       "note": "The canonical row's divergence theorem; not a separate theorem.",
+       "statement": "Leap years: with February = 29 the shares sum to 366/365, not 1; Daymet uses a 365-day calendar so the divisor 365 is consistent with the data, not with the civil year.",
+       "status": "proved"
       },
       {
        "kind": "X",
-       "statement": "Legacy.Reemt and Legacy.SmokeMonthly omit the share: for a constant rate x their twelve-month sum is 12*x, i.e. exactly 12 times the canonical annual value."
+       "lean": "EEMT.Time.legacyMonthlyRate_twelvefold",
+       "note": "The canonical row's divergence theorem, through EEMT.Time.Legacy.monthlyRateNoWeight (eemt/eemt/reemt.sh:200; scripts/eemt_smoke_test.py:646,654 use the same form); not a separate theorem.",
+       "statement": "Legacy.Reemt and Legacy.SmokeMonthly omit the share: for a constant rate x their twelve-month sum is 12*x, i.e. exactly 12 times the canonical annual value.",
+       "status": "proved"
       }
      ],
      "source": {
@@ -36102,43 +36378,61 @@
    "property": [
     {
      "kind": "well-definedness",
+     "lean": "EEMT.Time.annualRateToPeriod_welldefined",
      "name": "annualRateToPeriod_welldefined",
-     "statement": "N > 0 (365 or 366), so the quotient is defined; Float: no division by zero for the two admissible N."
+     "note": "Stated for any N != 0: the kernel times N is R n.",
+     "statement": "N > 0 (365 or 366), so the quotient is defined; Float: no division by zero for the two admissible N.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.annualRateToPeriod_nonneg",
      "name": "annualRateToPeriod_nonneg",
-     "statement": "0 <= R and 0 <= n imply 0 <= R * n / N; n <= N implies R * n / N <= R for R >= 0."
+     "statement": "0 <= R and 0 <= n imply 0 <= R * n / N; n <= N implies R * n / N <= R for R >= 0.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.annualRateToPeriod_sum_partition",
      "name": "annualRateToPeriod_sum_partition",
-     "statement": "For each canonical table and constant R, the sum over m of R * D m / N equals R (N = sum of D m)."
+     "statement": "For each canonical table and constant R, the sum over m of R * D m / N equals R (N = sum of D m).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.annualRateToPeriod_convex",
      "name": "annualRateToPeriod_convex",
-     "statement": "For monthly rates R m, min R <= (sum over m of R m * D m / N) <= max R."
+     "statement": "For monthly rates R m, min R <= (sum over m of R m * D m / N) <= max R.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.dailyRate_sum_month",
      "name": "dailyRate_sum_month",
-     "statement": "The sum over the days of month m of R / N equals R * D m / N (the daily /365 form and the monthly days/365 form agree for a rate that is constant within the month)."
+     "statement": "The sum over the days of month m of R / N equals R * D m / N (the daily /365 form and the monthly days/365 form agree for a rate that is constant within the month).",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyMonthlyRate_twelvefold",
      "name": "legacyMonthlyRate_twelvefold",
-     "statement": "For constant R, the Legacy monthly path (sum over 12 months of R) equals 12 * R, i.e. exactly 12 times the canonical annual amount."
+     "statement": "For constant R, the Legacy monthly path (sum over 12 months of R) equals 12 * R, i.e. exactly 12 times the canonical annual amount.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.leapDenominator_365",
      "name": "leapDenominator_365",
-     "statement": "With the 366-day leap table and denominator 365 the weights sum to 366/365, not 1; with the Daymet-leap table and denominator 365 they sum to 1."
+     "statement": "With the 366-day leap table and denominator 365 the weights sum to 366/365, not 1; with the Daymet-leap table and denominator 365 they sum to 1.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.annualRateToPeriod_units",
      "name": "annualRateToPeriod_units",
-     "statement": "[U yr-1] * [d] / [d yr-1] = [U]; n/N is dimensionless only when numerator and denominator count days of the same calendar."
+     "reason": "Proved for N = 365 only: the units layer's year is the 365-day year (Units.year365), so the n/N weight is the day-to-year unit conversion exactly when N = 365; there is no 366-day year unit, and for N = 366 the weight is not a unit conversion (the point the statement makes).",
+     "statement": "[U yr-1] * [d] / [d yr-1] = [U]; n/N is dimensionless only when numerator and denominator count days of the same calendar.",
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -36262,13 +36556,78 @@
    ],
    "latex": "X_{\\mathrm{yr}} = \\sum_{m=1}^{12} X_m = \\sum_{d=1}^{N} x_d",
    "lean": {
-    "bridge": "EEMTVerify.Time.annualSum_real",
-    "kernel": "EEMT.Kernel.annualSum",
-    "theorems": [
-     "EEMTVerify.Time.annualSum_eq_daily",
-     "EEMTVerify.Time.annualSum_nonneg"
+    "bridges": [
+     "EEMT.Time.annualSum_real'",
+     "EEMT.Time.annualSum_real"
     ],
-    "units_theorem": "EEMTVerify.Time.annualSum_units"
+    "kernel": "EEMT.Time.annualSum",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "a": [
+        -10000.0,
+        10000.0
+       ],
+       "b": [
+        -10.0,
+        10.0
+       ]
+      },
+      "inputs": [
+       "a",
+       "b"
+      ],
+      "kernel": "EEMT.Time.Legacy.annualSumSol",
+      "outputs": [
+       "sum"
+      ],
+      "source": "sol/sol/run-workflow:32,82-88",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Aggregate",
+    "refvec": {
+     "domain": {
+      "a": [
+       -10000.0,
+       10000.0
+      ],
+      "b": [
+       -10.0,
+       10.0
+      ],
+      "calendar": [
+       0.0,
+       2.0
+      ]
+     },
+     "inputs": [
+      "a",
+      "b",
+      "calendar"
+     ],
+     "outputs": [
+      "sum"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.annualSum_eq_daily",
+     "EEMT.Time.annualSum_nonneg",
+     "EEMT.Time.annualSum_mono",
+     "EEMT.Time.legacyAnnualSum_deficit"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.annualSum_units"
+    ]
    },
    "legacy": [
     "scripts/eemt_smoke_test.py:893",
@@ -36281,28 +36640,45 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.annualSum_eq_daily",
      "name": "annualSum_eq_daily",
-     "statement": "For each canonical table, the sum over the 12 months of monthlySum x m equals the sum of x d over d = 1..N."
+     "statement": "For each canonical table, the sum over the 12 months of monthlySum x m equals the sum of x d over d = 1..N.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.annualSum_nonneg",
      "name": "annualSum_nonneg",
-     "statement": "If 0 <= x d for all d then 0 <= annualSum x."
+     "statement": "If 0 <= x d for all d then 0 <= annualSum x.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.annualSum_mono",
      "name": "annualSum_mono",
-     "statement": "If x d <= y d for all d then annualSum x <= annualSum y."
+     "statement": "If x d <= y d for all d then annualSum x <= annualSum y.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyAnnualSum_deficit",
      "name": "legacyAnnualSum_deficit",
-     "statement": "With the Legacy ranges, annual sum = (sum of x d over 1..365) - x 151."
+     "statement": "With the Legacy ranges, annual sum = (sum of x d over 1..365) - x 151.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.annualSum_units",
      "name": "annualSum_units",
-     "statement": "A sum of 12 monthly amounts [U] (or of N daily amounts [U]) of one closed dimension keeps that dimension."
+     "statement": "A sum of 12 monthly amounts [U] (or of N daily amounts [U]) of one closed dimension keeps that dimension.",
+     "status": "proved"
+    },
+    {
+     "kind": "consumer-test",
+     "name": "nanPropagation_sdr041",
+     "reason": "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step.",
+     "statement": "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the annual total is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.",
+     "status": "unproved"
     }
    ],
    "related_decisions": [
@@ -36478,15 +36854,66 @@
    ],
    "latex": "T\\,[\\mathrm{K}] = t\\,[^{\\circ}\\mathrm{C}] + 273.15",
    "lean": {
-    "bridge": "EEMTVerify.Time.celsiusToKelvin_real",
-    "kernel": "EEMT.Kernel.celsiusToKelvin",
-    "theorems": [
-     "EEMTVerify.Time.celsiusToKelvin_diff",
-     "EEMTVerify.Time.deltaT_kelvin_eq_celsius",
-     "EEMTVerify.Time.legacyDocsDeltaT_zero",
-     "EEMTVerify.Time.hamonOffset_relerr"
+    "bridges": [
+     "EEMT.Time.celsiusToKelvin_real'",
+     "EEMT.Time.celsiusToKelvin_real"
     ],
-    "units_theorem": "n/a (affine scale; Qty covers only multiplicative units)"
+    "kernel": "EEMT.Time.celsiusToKelvin",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "t_degC": [
+        -60.0,
+        330.0
+       ]
+      },
+      "domain_note": "The documented form max(0, t - 273.15) is applied to Daymet temperatures in degC (-60..60), where it is always 0; the oracle's domain extends to 330 so that the vectors exercise the threshold 273.15 and the non-zero branch (review B3b: with t in {-60, 0, 25, 60} only, a consumer returning 0 everywhere passed).",
+      "inputs": [
+       "t_degC"
+      ],
+      "kernel": "EEMT.Time.Legacy.docsDeltaT",
+      "outputs": [
+       "delta_T"
+      ],
+      "source": "docs/examples/index.md:683,695",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 4.5e-16
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "t_degC": [
+       -273.15,
+       60.0
+      ]
+     },
+     "inputs": [
+      "t_degC"
+     ],
+     "outputs": [
+      "T_K"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result. abs 1e-12 K covers outputs near 0 K (t near -273.15), where a relative tolerance is meaningless."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.celsiusToKelvin_diff",
+     "EEMT.Time.deltaT_kelvin_eq_celsius",
+     "EEMT.Time.celsiusToKelvin_strictMono",
+     "EEMT.Time.celsiusToKelvin_pos",
+     "EEMT.Time.legacyDocsDeltaT_zero",
+     "EEMT.Time.hamonOffset_relerr",
+     "EEMT.Time.kelvinOffset_variants",
+     "EEMT.Time.legacyKelvinTimes_iff"
+    ],
+    "unit_bridges": []
    },
    "lean_existing": [
     {
@@ -36568,15 +36995,27 @@
      "property": [
       {
        "kind": "unit_bridge",
-       "statement": "Affine bridge: toKelvin (a) - toKelvin (b) = a - b (differences are unit-free between degC and K); toKelvin T > 0 iff T > -273.15."
+       "lean": "EEMT.Time.celsiusToKelvin_diff",
+       "lean_also": [
+        "EEMT.Time.celsiusToKelvin_pos"
+       ],
+       "note": "The canonical row's two theorems (difference, and positivity iff t > -273.15); not separate theorems.",
+       "statement": "Affine bridge: toKelvin (a) - toKelvin (b) = a - b (differences are unit-free between degC and K); toKelvin T > 0 iff T > -273.15.",
+       "status": "proved"
       },
       {
        "kind": "finding",
-       "statement": "Offset variants shift the result by a constant: (T + 273.2) - (T + 273.15) = 0.05 and (T + 273.16) - (T + 273.15) = 0.01, a relative change below 2e-4 for T > -20."
+       "lean": "EEMT.Time.kelvinOffset_variants",
+       "note": "Added in this step: both offsets and both relative changes (0.05/(t+273.15) and 0.01/(t+273.15) < 2e-4 for t > -20). 273.2 is the Hamon offset (eemt/eemt/reemt.sh:153); 273.16 occurs in no code or doc at 1bc6e9d (git grep).",
+       "statement": "Offset variants shift the result by a constant: (T + 273.2) - (T + 273.15) = 0.05 and (T + 273.16) - (T + 273.15) = 0.01, a relative change below 2e-4 for T > -20.",
+       "status": "proved"
       },
       {
        "kind": "finding",
-       "statement": "Multiplying instead of adding is not a conversion: forall T, T * 273.125 = T + 273.15 iff T = 273.15 / 272.125."
+       "lean": "EEMT.Time.legacyKelvinTimes_iff",
+       "note": "Added in this step through EEMT.Time.Legacy.kelvinTimes, the transcription of eemt/eemt/reemt.sh:177 (SDR-008d).",
+       "statement": "Multiplying instead of adding is not a conversion: forall T, T * 273.125 = T + 273.15 iff T = 273.15 / 272.125.",
+       "status": "proved"
       }
      ],
      "source": {
@@ -36608,37 +37047,53 @@
     {
      "kind": "well-definedness",
      "name": "celsiusToKelvin_real",
-     "statement": "celsiusToKelvin t = t + 273.15 over the reals (bridge from the literal 273.15)."
+     "reason": "This statement is the kernel's bridge pair (audit kind bridge, excluded from property counts); the kernel is one multiplication/division by a nonzero constant (or one addition), total on the reals and finite in binary64 on the declared domain.",
+     "statement": "celsiusToKelvin t = t + 273.15 over the reals (bridge from the literal 273.15).",
+     "status": "not-applicable"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.celsiusToKelvin_diff",
      "name": "celsiusToKelvin_diff",
-     "statement": "(t1 + 273.15) - (t2 + 273.15) = t1 - t2: temperature differences are the same number in K and in degC."
+     "statement": "(t1 + 273.15) - (t2 + 273.15) = t1 - t2: temperature differences are the same number in K and in degC.",
+     "status": "proved"
     },
     {
      "kind": "documented-vs-implemented",
+     "lean": "EEMT.Time.deltaT_kelvin_eq_celsius",
      "name": "deltaT_kelvin_eq_celsius",
-     "statement": "(t + 273.15) - 273.15 = t over the reals: the published Delta T = T_ambient - T_ref with T_ref = 273.15 K equals the Celsius temperature used by the code."
+     "note": "Also states that the kernel equals EEMT.Units.AbsTemp.ofCelsius (the units layer's definition).",
+     "statement": "(t + 273.15) - 273.15 = t over the reals: the published Delta T = T_ambient - T_ref with T_ref = 273.15 K equals the Celsius temperature used by the code.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.celsiusToKelvin_strictMono",
      "name": "celsiusToKelvin_strictMono",
-     "statement": "t < t' implies t + 273.15 < t' + 273.15; the inverse is T - 273.15."
+     "statement": "t < t' implies t + 273.15 < t' + 273.15; the inverse is T - 273.15.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.celsiusToKelvin_pos",
      "name": "celsiusToKelvin_pos",
-     "statement": "t > -273.15 iff t + 273.15 > 0."
+     "statement": "t > -273.15 iff t + 273.15 > 0.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyDocsDeltaT_zero",
      "name": "legacyDocsDeltaT_zero",
-     "statement": "For every t <= 273.15, max 0 (t - 273.15) = 0. The defect claim applies where the documented input is a Celsius temperature: docs/examples/index.md:406, :683, :695 (Daymet tmin/tmax and Daymet annual means, degC). At docs/workflows/index.md:451 the temperature unit is unspecified (placeholder loader; comment 'K above freezing')."
+     "statement": "For every t <= 273.15, max 0 (t - 273.15) = 0. The defect claim applies where the documented input is a Celsius temperature: docs/examples/index.md:406, :683, :695 (Daymet tmin/tmax and Daymet annual means, degC). At docs/workflows/index.md:451 the temperature unit is unspecified (placeholder loader; comment 'K above freezing').",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.hamonOffset_relerr",
      "name": "hamonOffset_relerr",
-     "statement": "For t >= -60 (the row's pipeline domain): |1/(t + 273.2) - 1/(t + 273.15)| * (t + 273.15) = 0.05 / (t + 273.2) <= 0.05 / 213.2 < 2.35e-4. The 273.2 printed in the published Hamon form (supplement Eq.8) changes the Hamon value by less than 0.024 percent against the SI offset (max 2.3452e-4 at t = -60, time.final.effects.py)."
+     "note": "Proved as the identity |1/(t+273.2) - 1/(t+273.15)| (t+273.15) = 0.05/(t+273.2) and the bound 0.05/(t+273.2) < 2.35e-4 for t >= -60.",
+     "statement": "For t >= -60 (the row's pipeline domain): |1/(t + 273.2) - 1/(t + 273.15)| * (t + 273.15) = 0.05 / (t + 273.2) <= 0.05 / 213.2 < 2.35e-4. The 273.2 printed in the published Hamon form (supplement Eq.8) changes the Hamon value by less than 0.024 percent against the SI offset (max 2.3452e-4 at t = -60, time.final.effects.py).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -36742,12 +37197,38 @@
    ],
    "latex": "h\\,[\\mathrm{mm}] = 10\\;h\\,[\\mathrm{cm}]",
    "lean": {
-    "bridge": "EEMTVerify.Time.cmToMm_real",
-    "kernel": "EEMT.Kernel.cmToMm",
-    "theorems": [
-     "EEMTVerify.Time.cmToMm_inverse"
+    "bridges": [
+     "EEMT.Time.cmToMm_real'",
+     "EEMT.Time.cmToMm_real"
     ],
-    "units_theorem": "EEMTVerify.Time.cmToMm_units"
+    "kernel": "EEMT.Time.cmToMm",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "h_cm": [
+       -10000.0,
+       10000.0
+      ]
+     },
+     "inputs": [
+      "h_cm"
+     ],
+     "outputs": [
+      "h_mm"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.cmToMm_inverse"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.cmToMm_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:197",
@@ -36764,18 +37245,24 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.cmToMm_inverse",
      "name": "cmToMm_inverse",
-     "statement": "(10 * h) / 10 = h over the reals."
+     "statement": "(10 * h) / 10 = h over the reals.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.cmToMm_units",
      "name": "cmToMm_units",
-     "statement": "centi = 10^-2 and milli = 10^-3 (SI Table 7), so 1 cm = 10 mm."
+     "statement": "centi = 10^-2 and milli = 10^-3 (SI Table 7), so 1 cm = 10 mm.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
      "name": "legacyHamonFactor_basis",
-     "statement": "No theorem: whether the Hamon expression yields cm per month is a provenance question. The supplement (p.2 Eq.8) shows that it does not say so - it prints '(m s-1)' - so the factor 10 has no published basis; recorded under SDR-007 and SDR-NEW-time-5."
+     "reason": "A provenance question with no theorem, as the row states: the supplement (p.2 Eq.8) prints '(m s-1)', not cm per month. SDR-007 (approved B) replaces the factor 10 by the period length in days.",
+     "statement": "No theorem: whether the Hamon expression yields cm per month is a provenance question. The supplement (p.2 Eq.8) shows that it does not say so - it prints '(m s-1)' - so the factor 10 has no published basis; recorded under SDR-007 and SDR-NEW-time-5.",
+     "status": "not-applicable"
     }
    ],
    "source": {
@@ -36854,13 +37341,39 @@
    "inventory": [],
    "latex": "H_d\\,[\\mathrm{h\\,d^{-1}}] = \\frac{\\mathrm{dayl}_d\\,[\\mathrm{s\\,d^{-1}}]}{3600},\\qquad f_d = \\frac{\\mathrm{dayl}_d}{86\\,400},\\qquad \\bar{H}_m = \\frac{1}{D_m}\\sum_{d=s_m}^{e_m} H_d",
    "lean": {
-    "bridge": "EEMTVerify.Time.daylToHours_real",
-    "kernel": "EEMT.Kernel.daylToHours",
-    "theorems": [
-     "EEMTVerify.Time.daylToHours_bounds",
-     "EEMTVerify.Time.daylHours_fraction"
+    "bridges": [
+     "EEMT.Time.daylToHours_real'",
+     "EEMT.Time.daylToHours_real"
     ],
-    "units_theorem": "EEMTVerify.Time.daylToHours_units"
+    "kernel": "EEMT.Time.daylToHours",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "dayl_s": [
+       0.0,
+       86400.0
+      ]
+     },
+     "inputs": [
+      "dayl_s"
+     ],
+     "outputs": [
+      "H_h"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.daylToHours_bounds",
+     "EEMT.Time.daylHours_fraction"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.daylToHours_units"
+    ]
    },
    "legacy": [],
    "name": "Daymet day length (s d-1) to daylight hours per day and fraction of the day; monthly mean daylight hours",
@@ -36872,28 +37385,38 @@
    "property": [
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.daylToHours_bounds",
      "name": "daylToHours_bounds",
-     "statement": "0 <= dayl <= 86400 implies 0 <= dayl / 3600 <= 24 and 0 <= dayl / 86400 <= 1."
+     "statement": "0 <= dayl <= 86400 implies 0 <= dayl / 3600 <= 24 and 0 <= dayl / 86400 <= 1.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.daylHours_fraction",
      "name": "daylHours_fraction",
-     "statement": "(dayl / 3600) / 24 = dayl / 86400 over the reals."
+     "statement": "(dayl / 3600) / 24 = dayl / 86400 over the reals.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
      "name": "monthlyMeanHours_is_monthlyMean",
-     "statement": "Hbar_m = monthlyMean (fun d => dayl d / 3600) m, so the bounds of time.monthly_mean apply: min H_d <= Hbar_m <= max H_d."
+     "reason": "No separate monthly-mean-hours definition exists: Hbar_m is by definition time.monthly_mean applied to daylToHours, so the planned equality is definitional and its bounds are time.monthly_mean's monthlyMean_bounds. The former theorem monthlyMeanHours_is_monthlyMean was that theorem re-exported (proof term monthlyMean_bounds c _ m a b h1 h2 hx) and is removed.",
+     "statement": "Hbar_m = monthlyMean (fun d => dayl d / 3600) m, so the bounds of time.monthly_mean apply: min H_d <= Hbar_m <= max H_d.",
+     "status": "not-applicable"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.daylToHours_units",
      "name": "daylToHours_units",
-     "statement": "s d-1 divided by 3600 s h-1 is h d-1 (SI Table 8)."
+     "statement": "s d-1 divided by 3600 s h-1 is h d-1 (SI Table 8).",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "daylToHours_refvec",
-     "statement": "x / 3600 and x / 86400 are single correctly rounded divisions: bit-identical in every IEEE-754 double implementation; vectors from the committed Daymet fixture."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "x / 3600 and x / 86400 are single correctly rounded divisions: bit-identical in every IEEE-754 double implementation; vectors from the committed Daymet fixture.",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -37088,13 +37611,45 @@
    ],
    "latex": "q\\,[\\mathrm{m\\,s^{-1}}] = \\frac{h\\,[\\mathrm{mm}]}{1000 \\cdot 86\\,400\\; n_p},\\qquad 1\\ \\mathrm{mm\\,d^{-1}} = 1.1574 \\times 10^{-8}\\ \\mathrm{m\\,s^{-1}}",
    "lean": {
-    "bridge": "EEMTVerify.Time.depthPerPeriodToRate_real",
-    "kernel": "EEMT.Kernel.depthPerPeriodToRate",
-    "theorems": [
-     "EEMTVerify.Time.depthRate_compose",
-     "EEMTVerify.Time.depthRate_mmPerDay"
+    "bridges": [
+     "EEMT.Time.depthPerPeriodToRate_real'",
+     "EEMT.Time.depthPerPeriodToRate_real"
     ],
-    "units_theorem": "EEMTVerify.Time.depthRate_units"
+    "kernel": "EEMT.Time.depthPerPeriodToRate",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "h_mm": [
+       -10000.0,
+       10000.0
+      ],
+      "n_days": [
+       1.0,
+       366.0
+      ]
+     },
+     "inputs": [
+      "h_mm",
+      "n_days"
+     ],
+     "outputs": [
+      "q_m_s"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.depthRate_compose",
+     "EEMT.Time.depthRate_mmPerDay",
+     "EEMT.Time.depthRate_strictMono"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.depthRate_units"
+    ]
    },
    "legacy": [
     "notebooks/01_background/01_critical_zone_thermodynamics.ipynb:cell14"
@@ -37108,23 +37663,32 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.depthRate_compose",
      "name": "depthRate_compose",
-     "statement": "For n > 0: h / (1000 * 86400 * n) = periodTotalToFlux (mmToM h) n over the reals."
+     "note": "The single-quotient form is the definition EEMT.Time.Doc.depthRateOneQuotient; it holds for every real n (both sides are 0 at n = 0).",
+     "statement": "For n > 0: h / (1000 * 86400 * n) = periodTotalToFlux (mmToM h) n over the reals.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.depthRate_mmPerDay",
      "name": "depthRate_mmPerDay",
-     "statement": "1 / (1000 * 86400) = 1 / 86400000 (1 mm d-1 = 1.1574e-8 m s-1, norm_num)."
+     "statement": "1 / (1000 * 86400) = 1 / 86400000 (1 mm d-1 = 1.1574e-8 m s-1, norm_num).",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.depthRate_strictMono",
      "name": "depthRate_strictMono",
-     "statement": "For n > 0 the map h -> h / (1000 * 86400 * n) is linear and strictly increasing."
+     "statement": "For n > 0 the map h -> h / (1000 * 86400 * n) is linear and strictly increasing.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.depthRate_units",
      "name": "depthRate_units",
-     "statement": "Qty length (m) divided by Qty time (s) is Qty velocity (m s-1); times rho_w (kg m-3) it is Qty massFlux (kg m-2 s-1)."
+     "statement": "Qty length (m) divided by Qty time (s) is Qty velocity (m s-1); times rho_w (kg m-3) it is Qty massFlux (kg m-2 s-1).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -37292,14 +37856,69 @@
    ],
    "latex": "m_A\\,[\\mathrm{kg\\,m^{-2}}] = \\rho_w\\, h\\,[\\mathrm{m}] = \\rho_w\\,\\frac{h_{\\mathrm{mm}}}{1000},\\qquad \\rho_w = 1000\\ \\mathrm{kg\\,m^{-3}} \\Rightarrow m_A = h_{\\mathrm{mm}}",
    "lean": {
-    "bridge": "EEMTVerify.Time.depthMmToArealMass_real",
-    "kernel": "EEMT.Kernel.depthMmToArealMass",
-    "theorems": [
-     "EEMTVerify.Time.depthMm_eq_kg_at_1000",
-     "EEMTVerify.Time.depthMm_density_sensitivity",
-     "EEMTVerify.Time.legacyDocsDepth_factor_1000"
+    "bridges": [
+     "EEMT.Time.depthMmToArealMass_real'",
+     "EEMT.Time.depthMmToArealMass_real"
     ],
-    "units_theorem": "EEMTVerify.Time.depthToArealMass_units"
+    "kernel": "EEMT.Time.depthMmToArealMass",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "h_mm": [
+        -1000.0,
+        5000.0
+       ]
+      },
+      "inputs": [
+       "h_mm"
+      ],
+      "kernel": "EEMT.Time.Legacy.docsDepthNoDensity",
+      "outputs": [
+       "m_kg_m2"
+      ],
+      "source": "docs/workflows/index.md:161; notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 14",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 4.5e-16
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "h_mm": [
+       -1000.0,
+       5000.0
+      ],
+      "rho_w": [
+       990.0,
+       1000.0
+      ]
+     },
+     "inputs": [
+      "rho_w",
+      "h_mm"
+     ],
+     "outputs": [
+      "m_kg_m2"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.depthMm_eq_kg_at_1000",
+     "EEMT.Time.depthMmToArealMass_strictMono",
+     "EEMT.Time.depthMm_density_sensitivity",
+     "EEMT.Time.leanEPpt_metres_eq_pipeline_mm",
+     "EEMT.Time.legacyDocsDepth_factor_1000"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.depthToArealMass_units"
+    ]
    },
    "lean_existing": [
     {
@@ -37331,33 +37950,46 @@
    "property": [
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.depthMm_eq_kg_at_1000",
      "name": "depthMm_eq_kg_at_1000",
-     "statement": "For rho_w = 1000: 1000 * (h / 1000) = h, so the numerical value in mm equals the numerical value in kg m-2 (norm_num / field_simp)."
+     "statement": "For rho_w = 1000: 1000 * (h / 1000) = h, so the numerical value in mm equals the numerical value in kg m-2 (norm_num / field_simp).",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.depthMmToArealMass_strictMono",
      "name": "depthMmToArealMass_strictMono",
-     "statement": "For rho_w > 0 the map h -> rho_w * h / 1000 is linear and strictly increasing."
+     "statement": "For rho_w > 0 the map h -> rho_w * h / 1000 is linear and strictly increasing.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.depthMm_density_sensitivity",
      "name": "depthMm_density_sensitivity",
-     "statement": "For any rho: |rho * h / 1000 - h| = |rho - 1000| / 1000 * |h| (the relative error of the convention is |rho - 1000| / 1000)."
+     "statement": "For any rho: |rho * h / 1000 - h| = |rho - 1000| / 1000 * |h| (the relative error of the convention is |rho - 1000| / 1000).",
+     "status": "proved"
     },
     {
      "kind": "documented-vs-implemented",
+     "lean": "EEMT.Time.leanEPpt_metres_eq_pipeline_mm",
      "name": "leanEPpt_metres_eq_pipeline_mm",
-     "statement": "rhoWater * (h_mm / 1000) * c * dT = h_mm * c * dT: the existing Lean form in metres equals the pipeline form in millimetres once the depth unit is bridged."
+     "reason": "For arbitrary c and dT the planned identity is the bridge of depthMmToArealMass times c dT (true by definition), so it is not counted as such. Restated against the transcribed v4.16.0 definition Doc.ePptV416 (lean4-verification/EEMTVerify/EEMT/EPpt.lean:37-38 at 1bc6e9d, with rhoWater 1000, cWater 4180 and tempDelta T = max(0, T) from that project): Doc.ePptV416 (mmToM h) T = depthMmToArealMass rho h * 4180 * max(0, T) = h * 4180 * max(0, T) with rho the units layer's rhoWater, and the v4.16.0 rhoWater equals it. c_w and Delta T are those fixed by the v4.16.0 definition, not arbitrary.",
+     "statement": "rhoWater * (h_mm / 1000) * c * dT = h_mm * c * dT: the existing Lean form in metres equals the pipeline form in millimetres once the depth unit is bridged.",
+     "status": "restated"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyDocsDepth_factor_1000",
      "name": "legacyDocsDepth_factor_1000",
-     "statement": "The documented form (h_mm / 1000 used as kg m-2, with no density) equals the canonical value divided by 1000."
+     "statement": "The documented form (h_mm / 1000 used as kg m-2, with no density) equals the canonical value divided by 1000.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.depthToArealMass_units",
      "name": "depthToArealMass_units",
-     "statement": "Qty density (kg m-3) times Qty length (m) is Qty massPerArea (kg m-2) on closed dimensions."
+     "statement": "Qty density (kg m-3) times Qty length (m) is Qty massPerArea (kg m-2) on closed dimensions.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -37474,15 +38106,69 @@
    ],
    "latex": "\\mathrm{month}(d) = \\min\\{\\, m : d \\le e_m \\,\\}",
    "lean": {
-    "bridge": "n/a (Nat-valued)",
-    "kernel": "EEMT.Kernel.doyToMonth",
-    "theorems": [
-     "EEMTVerify.Time.doyToMonth_iff_range",
-     "EEMTVerify.Time.doyToMonth_mono",
-     "EEMTVerify.Time.doyToMonth_fibre_card",
-     "EEMTVerify.Time.doyToMonth_leap_shift"
+    "bridges": [
+     "EEMT.Time.doyToMonth_real'",
+     "EEMT.Time.doyToMonth_real"
     ],
-    "units_theorem": "n/a (ordinal)"
+    "kernel": "EEMT.Time.doyToMonth",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "doy": [
+        1.0,
+        365.0
+       ]
+      },
+      "inputs": [
+       "doy"
+      ],
+      "kernel": "EEMT.Time.Legacy.dayToMonthNonLeap",
+      "outputs": [
+       "month"
+      ],
+      "source": "scripts/eemt_smoke_test.py:717-719,742",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Calendar",
+    "refvec": {
+     "domain": {
+      "calendar": [
+       0.0,
+       2.0
+      ],
+      "doy": [
+       1.0,
+       366.0
+      ]
+     },
+     "inputs": [
+      "calendar",
+      "doy"
+     ],
+     "outputs": [
+      "month"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.doyToMonth_total",
+     "EEMT.Time.doyToMonth_iff_range",
+     "EEMT.Time.doyToMonth_mono",
+     "EEMT.Time.doyToMonth_fibre_card",
+     "EEMT.Time.doyToMonth_ends",
+     "EEMT.Time.doyToMonth_leap_shift",
+     "EEMT.Time.doyToMonth_zero_based"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "scripts/eemt_smoke_test.py:717",
@@ -37495,38 +38181,53 @@
    "property": [
     {
      "kind": "well-definedness",
+     "lean": "EEMT.Time.doyToMonth_total",
      "name": "doyToMonth_total",
-     "statement": "doyToMonth is total on 1..N because d <= monthEnd December = N."
+     "statement": "doyToMonth is total on 1..N because d <= monthEnd December = N.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.doyToMonth_iff_range",
      "name": "doyToMonth_iff_range",
-     "statement": "doyToMonth d = m iff monthStart m <= d and d <= monthEnd m (for d in 1..N)."
+     "statement": "doyToMonth d = m iff monthStart m <= d and d <= monthEnd m (for d in 1..N).",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.doyToMonth_mono",
      "name": "doyToMonth_mono",
-     "statement": "d <= d' implies doyToMonth d <= doyToMonth d'."
+     "statement": "d <= d' implies doyToMonth d <= doyToMonth d'.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.doyToMonth_fibre_card",
      "name": "doyToMonth_fibre_card",
-     "statement": "The number of d in 1..N with doyToMonth d = m equals D m."
+     "statement": "The number of d in 1..N with doyToMonth d = m equals D m.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.doyToMonth_ends",
      "name": "doyToMonth_ends",
-     "statement": "doyToMonth 1 = January and doyToMonth N = December; in the Daymet-leap table doyToMonth 60 = February (February 29) and doyToMonth 365 = December (December 30)."
+     "statement": "doyToMonth 1 = January and doyToMonth N = December; in the Daymet-leap table doyToMonth 60 = February (February 29) and doyToMonth 365 = December (December 30).",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.doyToMonth_leap_shift",
      "name": "doyToMonth_leap_shift",
-     "statement": "The non-leap lookup and the Daymet-leap lookup differ on exactly the ten days d in {60, 91, 121, 152, 182, 213, 244, 274, 305, 335} of 1..365 (by decide); on each of them the non-leap lookup returns the following month."
+     "statement": "The non-leap lookup and the Daymet-leap lookup differ on exactly the ten days d in {60, 91, 121, 152, 182, 213, 244, 274, 305, 335} of 1..365 (by decide); on each of them the non-leap lookup returns the following month.",
+     "status": "proved"
     },
     {
      "kind": "documented-vs-implemented",
+     "lean": "EEMT.Time.doyToMonth_zero_based",
      "name": "doyToMonth_zero_based",
-     "statement": "The Python list form satisfies day_to_month[d-1] = doyToMonth d - 1 for d in 1..365 (index bridge between 0-based code and 1-based registry)."
+     "note": "The Python list is transcribed as EEMT.Time.Legacy.dayToMonthList (extend([mi] * nd) over the non-leap MONTH_DAYS).",
+     "statement": "The Python list form satisfies day_to_month[d-1] = doyToMonth d - 1 for d in 1..365 (index bridge between 0-based code and 1-based registry).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -37643,15 +38344,51 @@
    ],
    "latex": "E_p\\,[\\mathrm{MJ\\,m^{-2}}] = \\frac{86\\,400\\; n_p}{10^{6}}\\;\\Phi\\,[\\mathrm{W\\,m^{-2}}],\\qquad n_p = 365:\\ E_{\\mathrm{yr}} = 31.536\\,\\Phi",
    "lean": {
-    "bridge": "EEMTVerify.Time.fluxToPeriodEnergyMJ_real",
-    "kernel": "EEMT.Kernel.fluxToPeriodEnergyMJ",
-    "theorems": [
-     "EEMTVerify.Time.wm2_to_mjm2yr_365",
-     "EEMTVerify.Time.fluxToPeriodEnergy_strictMono",
-     "EEMTVerify.Time.fluxToPeriodEnergy_inverse",
-     "EEMTVerify.Time.wm2_to_mjm2yr_366"
+    "bridges": [
+     "EEMT.Time.fluxToPeriodEnergyMJ_real'",
+     "EEMT.Time.fluxToPeriodEnergyMJ_real"
     ],
-    "units_theorem": "EEMTVerify.Time.fluxToPeriodEnergy_units"
+    "kernel": "EEMT.Time.fluxToPeriodEnergyMJ",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "Phi_W_m2": [
+       -1000.0,
+       1000.0
+      ],
+      "n_days": [
+       1.0,
+       366.0
+      ]
+     },
+     "inputs": [
+      "Phi_W_m2",
+      "n_days"
+     ],
+     "outputs": [
+      "E_MJ_m2"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.wm2_to_mjm2yr_365",
+     "EEMT.Time.fluxToPeriodEnergyMJ_month",
+     "EEMT.Time.wm2_to_mjm2yr_366",
+     "EEMT.Time.julianYear_factor",
+     "EEMT.Time.fluxToPeriodEnergy_strictMono",
+     "EEMT.Time.fluxToPeriodEnergy_inverse",
+     "EEMT.Time.fluxToPeriodEnergy_additive",
+     "EEMT.Time.eemt_threshold_wm2"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.fluxToPeriodEnergy_units",
+     "EEMT.Time.wm2_in_mjm2yr_units"
+    ]
    },
    "legacy": [
     "notebooks/01_background/01_critical_zone_thermodynamics.ipynb:cell12",
@@ -37708,19 +38445,31 @@
      "property": [
       {
        "kind": "U",
-       "statement": "(Qty.of 1 (W/m^2)).in (MJ/m^2/year365) = 31.536 exactly (365*86400/1e6 by norm_num)."
+       "lean": "EEMT.Time.wm2_in_mjm2yr_units",
+       "note": "Unit bridge added in this step: W m-2 cast to (MJ m-2)/year365 (dimension equality checked by decide) is fluxToPeriodEnergyMJ at n = 365, and 1 W m-2 is 31.536.",
+       "statement": "(Qty.of 1 (W/m^2)).in (MJ/m^2/year365) = 31.536 exactly (365*86400/1e6 by norm_num).",
+       "status": "proved"
       },
       {
        "kind": "L",
-       "statement": "Round trip: toW (toMJ x) = x for every real x."
+       "lean": "EEMT.Time.fluxToPeriodEnergy_inverse",
+       "note": "The canonical row's theorem, stated for every n > 0 (here n = 365); not a separate theorem.",
+       "statement": "Round trip: toW (toMJ x) = x for every real x.",
+       "status": "proved"
       },
       {
        "kind": "L",
-       "statement": "70 MJ m-2 yr-1 = 70/31.536 W m-2, and 2.2196 < 70/31.536 < 2.2197."
+       "lean": "EEMT.Time.eemt_threshold_wm2",
+       "note": "The canonical row's theorem; not a separate theorem.",
+       "statement": "70 MJ m-2 yr-1 = 70/31.536 W m-2, and 2.2196 < 70/31.536 < 2.2197.",
+       "status": "proved"
       },
       {
        "kind": "X",
-       "statement": "With a 365.25-day year (31557600 s, Adams 2004 Table B.1) the factor is 31.5576; the two conventions differ by the factor 365.25/365 (about +0.068 percent)."
+       "lean": "EEMT.Time.julianYear_factor",
+       "note": "The canonical row's theorem; not a separate theorem.",
+       "statement": "With a 365.25-day year (31557600 s, Adams 2004 Table B.1) the factor is 31.5576; the two conventions differ by the factor 365.25/365 (about +0.068 percent).",
+       "status": "proved"
       }
      ],
      "source": {
@@ -37758,38 +38507,64 @@
    "property": [
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.wm2_to_mjm2yr_365",
+     "lean_also": [
+      "EEMT.Time.fluxToPeriodEnergyMJ_month"
+     ],
      "name": "wm2_to_mjm2yr_365",
-     "statement": "86400 * 365 / 10^6 = 31.536 exactly, so 1 W m-2 sustained for a 365-day year is 31.536 MJ m-2 yr-1 (norm_num)."
+     "note": "fluxToPeriodEnergyMJ_month: E_m = 0.0864 D_m Phi, the month form of SDR-023 A.",
+     "statement": "86400 * 365 / 10^6 = 31.536 exactly, so 1 W m-2 sustained for a 365-day year is 31.536 MJ m-2 yr-1 (norm_num).",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.wm2_to_mjm2yr_366",
      "name": "wm2_to_mjm2yr_366",
-     "statement": "86400 * 366 / 10^6 = 31.6224; the 366-day and 365-day factors differ by the ratio 366/365."
+     "statement": "86400 * 366 / 10^6 = 31.6224; the 366-day and 365-day factors differ by the ratio 366/365.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.fluxToPeriodEnergy_strictMono",
      "name": "fluxToPeriodEnergy_strictMono",
-     "statement": "For n > 0 the map Phi -> 86400 * n / 10^6 * Phi is strictly increasing and linear, and maps 0 to 0."
+     "statement": "For n > 0 the map Phi -> 86400 * n / 10^6 * Phi is strictly increasing and linear, and maps 0 to 0.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.fluxToPeriodEnergy_inverse",
      "name": "fluxToPeriodEnergy_inverse",
-     "statement": "For n > 0, Phi = E * 10^6 / (86400 * n) inverts the map over the reals (round trip is exact in Real, not claimed for Float)."
+     "statement": "For n > 0, Phi = E * 10^6 / (86400 * n) inverts the map over the reals (round trip is exact in Real, not claimed for Float).",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.fluxToPeriodEnergy_additive",
      "name": "fluxToPeriodEnergy_additive",
-     "statement": "The sum over m of fluxToPeriodEnergy (Phi m) (D m) equals fluxToPeriodEnergy (duration-weighted mean flux) N."
+     "note": "The duration-weighted mean flux is written annualMeanWeighted c Phi (sum of D_m Phi_m over N).",
+     "statement": "The sum over m of fluxToPeriodEnergy (Phi m) (D m) equals fluxToPeriodEnergy (duration-weighted mean flux) N.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.eemt_threshold_wm2",
      "name": "eemt_threshold_wm2",
-     "statement": "70 MJ m-2 yr-1 corresponds to 70 / 31.536 W m-2 (about 2.2197) for a 365-day year."
+     "statement": "70 MJ m-2 yr-1 corresponds to 70 / 31.536 W m-2 (about 2.2197) for a 365-day year.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.fluxToPeriodEnergy_units",
      "name": "fluxToPeriodEnergy_units",
-     "statement": "Qty energyFlux (kg s-3) times Qty time (s) is Qty energyPerArea (kg s-2); the 10^6 is the prefix mega."
+     "statement": "Qty energyFlux (kg s-3) times Qty time (s) is Qty energyPerArea (kg s-2); the 10^6 is the prefix mega.",
+     "status": "proved"
+    },
+    {
+     "kind": "cross-implementation",
+     "lean": "EEMT.Time.julianYear_factor",
+     "name": "julianYear_factor",
+     "statement": "With a 365.25-day year (SDR-023 option B, not approved) the factor is 31.5576, and 31.5576 / 31.536 = 365.25 / 365.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -37955,14 +38730,41 @@
    ],
    "latex": "m\\,[\\mathrm{kg}] = \\frac{m\\,[\\mathrm{g}]}{1000}",
    "lean": {
-    "bridge": "EEMTVerify.Time.gToKg_real",
-    "kernel": "EEMT.Kernel.gToKg",
-    "theorems": [
-     "EEMTVerify.Time.gToKg_inverse",
-     "EEMTVerify.Time.eBio_units",
-     "EEMTVerify.Time.eBio_units_needs_1000"
+    "bridges": [
+     "EEMT.Time.gToKg_real'",
+     "EEMT.Time.gToKg_real"
     ],
-    "units_theorem": "EEMTVerify.Time.eBio_units"
+    "kernel": "EEMT.Time.gToKg",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "m_g": [
+       -100000.0,
+       100000.0
+      ]
+     },
+     "inputs": [
+      "m_g"
+     ],
+     "outputs": [
+      "m_kg"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.gToKg_inverse",
+     "EEMT.Time.gToKg_strictMono",
+     "EEMT.Time.eBio_units_needs_1000"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.gToKg_units",
+     "EEMT.Time.eBio_units"
+    ]
    },
    "lean_existing": [
     {
@@ -37985,23 +38787,34 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.gToKg_inverse",
      "name": "gToKg_inverse",
-     "statement": "(m / 1000) * 1000 = m over the reals."
+     "statement": "(m / 1000) * 1000 = m over the reals.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.gToKg_strictMono",
      "name": "gToKg_strictMono",
-     "statement": "m < m' implies m / 1000 < m' / 1000."
+     "statement": "m < m' implies m / 1000 < m' / 1000.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.eBio_units",
+     "lean_also": [
+      "EEMT.Time.gToKg_units"
+     ],
      "name": "eBio_units",
-     "statement": "gPerM2Yr npp * jPerKg h = jPerM2Yr (npp * h / 1000) as Qty energyFlux (the S1 spike theorem eBio_units)."
+     "statement": "gPerM2Yr npp * jPerKg h = jPerM2Yr (npp * h / 1000) as Qty energyFlux (the S1 spike theorem eBio_units).",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.eBio_units_needs_1000",
      "name": "eBio_units_needs_1000",
-     "statement": "gPerM2Yr 1 * jPerKg 1 != jPerM2Yr (1 * 1): the form without /1000 is dimensionally a different number (S1 spike theorem eBio_units_needs_1000)."
+     "statement": "gPerM2Yr 1 * jPerKg 1 != jPerM2Yr (1 * 1): the form without /1000 is dimensionally a different number (S1 spike theorem eBio_units_needs_1000).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -38067,14 +38880,38 @@
    "inventory": [],
    "latex": "\\mathrm{leap}(y) \\iff (y \\bmod 4 = 0 \\land y \\bmod 100 \\neq 0) \\lor (y \\bmod 400 = 0)",
    "lean": {
-    "bridge": "n/a (Nat -> Bool)",
-    "kernel": "EEMT.Kernel.isLeapYear",
-    "theorems": [
-     "EEMTVerify.Time.isLeapYear_forms",
-     "EEMTVerify.Time.isLeapYear_examples",
-     "EEMTVerify.Time.isLeapYear_period"
+    "bridges": [
+     "EEMT.Time.isLeapYear_real'",
+     "EEMT.Time.isLeapYear_real"
     ],
-    "units_theorem": "n/a"
+    "kernel": "EEMT.Time.isLeapYear",
+    "module": "EEMTVerify.Time.Calendar",
+    "refvec": {
+     "domain": {
+      "year": [
+       1950.0,
+       2100.0
+      ]
+     },
+     "inputs": [
+      "year"
+     ],
+     "outputs": [
+      "leap"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.isLeapYear_forms",
+     "EEMT.Time.isLeapYear_examples",
+     "EEMT.Time.isLeapYear_period"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-cli/src/main.rs:109"
@@ -38086,27 +38923,38 @@
     {
      "kind": "well-definedness",
      "name": "isLeapYear_decidable",
-     "statement": "isLeapYear : Nat -> Bool is total and computable."
+     "reason": "isLeapYearB : Nat -> Bool is total and computable by construction (no statement to prove); the carrier kernel isLeapYear returns 1.0 or 0.0 (bridge isLeapYear_real).",
+     "statement": "isLeapYear : Nat -> Bool is total and computable.",
+     "status": "not-applicable"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.isLeapYear_forms",
      "name": "isLeapYear_forms",
-     "statement": "For all y, ((y % 4 = 0 and y % 100 != 0) or y % 400 = 0) iff (y % 4 = 0 and (y % 100 != 0 or y % 400 = 0)): the rsun-cli form and the CPython form agree (omega)."
+     "note": "Stated as: the kernel's rsun-cli form isLeapYearB y = true iff the CPython form (y % 4 = 0 and (y % 100 != 0 or y % 400 = 0)); omega.",
+     "statement": "For all y, ((y % 4 = 0 and y % 100 != 0) or y % 400 = 0) iff (y % 4 = 0 and (y % 100 != 0 or y % 400 = 0)): the rsun-cli form and the CPython form agree (omega).",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.isLeapYear_examples",
      "name": "isLeapYear_examples",
-     "statement": "isLeapYear 2000, isLeapYear 2020, isLeapYear 2024 are true; isLeapYear 1900, isLeapYear 2023, isLeapYear 2100 are false (by decide)."
+     "statement": "isLeapYear 2000, isLeapYear 2020, isLeapYear 2024 are true; isLeapYear 1900, isLeapYear 2023, isLeapYear 2100 are false (by decide).",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.isLeapYear_period",
      "name": "isLeapYear_period",
-     "statement": "For all y, isLeapYear (y + 400) = isLeapYear y."
+     "statement": "For all y, isLeapYear (y + 400) = isLeapYear y.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "isLeapYear_refvec",
-     "statement": "Truth table for y in 1950..2100 matches rsun-cli is_leap_year and Python calendar.isleap (integer/boolean comparison)."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "Truth table for y in 1950..2100 matches rsun-cli is_leap_year and Python calendar.isleap (integer/boolean comparison).",
+     "status": "not-applicable"
     }
    ],
    "source": {
@@ -38222,14 +39070,62 @@
    ],
    "latex": "E\\,[\\mathrm{MJ}] = \\frac{E\\,[\\mathrm{J}]}{10^{6}}",
    "lean": {
-    "bridge": "EEMTVerify.Time.jToMJ_real",
-    "kernel": "EEMT.Kernel.jToMJ",
-    "theorems": [
-     "EEMTVerify.Time.jToMJ_add",
-     "EEMTVerify.Time.jToMJ_strictMono",
-     "EEMTVerify.Time.jToMJ_not_idempotent"
+    "bridges": [
+     "EEMT.Time.jToMJ_real'",
+     "EEMT.Time.jToMJ_real"
     ],
-    "units_theorem": "EEMTVerify.Time.jToMJ_units"
+    "kernel": "EEMT.Time.jToMJ",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "E_J": [
+        -1000000000000.0,
+        1000000000000.0
+       ]
+      },
+      "inputs": [
+       "E_J"
+      ],
+      "kernel": "EEMT.Time.Legacy.jToMJTwice",
+      "outputs": [
+       "E_MJ"
+      ],
+      "source": "scripts/eemt_smoke_test.py:962",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 1e-15
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "E_J": [
+       -1000000000000.0,
+       1000000000000.0
+      ]
+     },
+     "inputs": [
+      "E_J"
+     ],
+     "outputs": [
+      "E_MJ"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.jToMJ_add",
+     "EEMT.Time.jToMJ_strictMono",
+     "EEMT.Time.jToMJ_not_idempotent"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.jToMJ_units"
+    ]
    },
    "lean_existing": [
     {
@@ -38272,27 +39168,37 @@
     {
      "kind": "well-definedness",
      "name": "jToMJ_real",
-     "statement": "jToMJ x = x / 10^6 over the reals (bridge from the literal 1000000.0)."
+     "reason": "This statement is the kernel's bridge pair (audit kind bridge, excluded from property counts); the kernel is one multiplication/division by a nonzero constant (or one addition), total on the reals and finite in binary64 on the declared domain.",
+     "statement": "jToMJ x = x / 10^6 over the reals (bridge from the literal 1000000.0).",
+     "status": "not-applicable"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.jToMJ_add",
      "name": "jToMJ_add",
-     "statement": "(a + b) / 10^6 = a / 10^6 + b / 10^6 over the reals: converting the sum equals summing the converted components (EEMT = E_BIO + E_PPT in either unit). Not bit-exact in Float."
+     "statement": "(a + b) / 10^6 = a / 10^6 + b / 10^6 over the reals: converting the sum equals summing the converted components (EEMT = E_BIO + E_PPT in either unit). Not bit-exact in Float.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.jToMJ_strictMono",
      "name": "jToMJ_strictMono",
-     "statement": "x < y implies x / 10^6 < y / 10^6; jToMJ 0 = 0."
+     "statement": "x < y implies x / 10^6 < y / 10^6; jToMJ 0 = 0.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.jToMJ_not_idempotent",
      "name": "jToMJ_not_idempotent",
-     "statement": "Over the reals: for x != 0, (x / 10^6) / 10^6 != x / 10^6, so applying the conversion twice (scripts/eemt_smoke_test.py:962 in daily mode) changes the value by the factor 10^-6. Real-only: in IEEE-754 Float it fails for subnormal x (x = 5e-324 gives x/1e6 = 0 and (x/1e6)/1e6 = 0, checked with python3 -I)."
+     "statement": "Over the reals: for x != 0, (x / 10^6) / 10^6 != x / 10^6, so applying the conversion twice (scripts/eemt_smoke_test.py:962 in daily mode) changes the value by the factor 10^-6. Real-only: in IEEE-754 Float it fails for subnormal x (x = 5e-324 gives x/1e6 = 0 and (x/1e6)/1e6 = 0, checked with python3 -I).",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.jToMJ_units",
      "name": "jToMJ_units",
-     "statement": "mega = 10^6 (SI Table 7); the dimension is unchanged."
+     "statement": "mega = 10^6 (SI Table 7); the dimension is unchanged.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -38379,12 +39285,39 @@
    ],
    "latex": "h\\,[\\mathrm{m}] = \\frac{h\\,[\\mathrm{mm}]}{1000}",
    "lean": {
-    "bridge": "EEMTVerify.Time.mmToM_real",
-    "kernel": "EEMT.Kernel.mmToM",
-    "theorems": [
-     "EEMTVerify.Time.mmToM_inverse"
+    "bridges": [
+     "EEMT.Time.mmToM_real'",
+     "EEMT.Time.mmToM_real"
     ],
-    "units_theorem": "EEMTVerify.Time.mmToM_units"
+    "kernel": "EEMT.Time.mmToM",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "h_mm": [
+       -100000.0,
+       100000.0
+      ]
+     },
+     "inputs": [
+      "h_mm"
+     ],
+     "outputs": [
+      "h_m"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.mmToM_inverse",
+     "EEMT.Time.mmToM_strictMono"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.mmToM_units"
+    ]
    },
    "lean_existing": [
     {
@@ -38403,18 +39336,24 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.mmToM_inverse",
      "name": "mmToM_inverse",
-     "statement": "(h / 1000) * 1000 = h over the reals."
+     "statement": "(h / 1000) * 1000 = h over the reals.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.mmToM_strictMono",
      "name": "mmToM_strictMono",
-     "statement": "h < h' implies h / 1000 < h' / 1000."
+     "statement": "h < h' implies h / 1000 < h' / 1000.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.mmToM_units",
      "name": "mmToM_units",
-     "statement": "milli = 10^-3 (SI Table 7); the dimension L is unchanged."
+     "statement": "milli = 10^-3 (SI Table 7); the dimension L is unchanged.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -38512,13 +39451,39 @@
    ],
    "latex": "D^{\\mathrm{dl}}_m = D^{\\mathrm{nl}}_m + [m = 2] - [m = 12] = (31,29,31,30,31,30,31,31,30,31,30,30),\\qquad \\sum_m D^{\\mathrm{dl}}_m = 365",
    "lean": {
-    "bridge": "n/a (Nat-valued table)",
-    "kernel": "EEMT.Kernel.monthDaysDaymetLeap",
-    "theorems": [
-     "EEMTVerify.Time.monthDaysDaymetLeap_sum",
-     "EEMTVerify.Time.monthDaysDaymetLeap_eq"
+    "bridges": [
+     "EEMT.Time.monthDaysDaymetLeap_real'",
+     "EEMT.Time.monthDaysDaymetLeap_real"
     ],
-    "units_theorem": "n/a (count)"
+    "kernel": "EEMT.Time.monthDaysDaymetLeap",
+    "module": "EEMTVerify.Time.Calendar",
+    "refvec": {
+     "domain": {
+      "month": [
+       1.0,
+       12.0
+      ]
+     },
+     "inputs": [
+      "month"
+     ],
+     "outputs": [
+      "days"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.monthDaysDaymetLeap_sum",
+     "EEMT.Time.daymetCal_sum",
+     "EEMT.Time.monthDaysDaymetLeap_eq",
+     "EEMT.Time.daymetLeap_feb_dec"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "scripts/eemt_smoke_test.py:46",
@@ -38532,23 +39497,35 @@
    "property": [
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.monthDaysDaymetLeap_sum",
+     "lean_also": [
+      "EEMT.Time.daymetCal_sum"
+     ],
      "name": "monthDaysDaymetLeap_sum",
-     "statement": "The sum over m : Fin 12 of monthDaysDaymetLeap m equals 365 (by decide): the Daymet year has 365 days in leap years too."
+     "note": "daymetCal_sum: the calendar of every Daymet-paired year (daymetCal y) has 365 days (SDR-018 A).",
+     "statement": "The sum over m : Fin 12 of monthDaysDaymetLeap m equals 365 (by decide): the Daymet year has 365 days in leap years too.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.monthDaysDaymetLeap_eq",
      "name": "monthDaysDaymetLeap_eq",
-     "statement": "For every m, monthDaysDaymetLeap m + (if m = December then 1 else 0) = monthDaysLeap m (by decide)."
+     "statement": "For every m, monthDaysDaymetLeap m + (if m = December then 1 else 0) = monthDaysLeap m (by decide).",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.daymetLeap_feb_dec",
      "name": "daymetLeap_feb_dec",
-     "statement": "monthDaysDaymetLeap February = 29 and monthDaysDaymetLeap December = 30."
+     "statement": "monthDaysDaymetLeap February = 29 and monthDaysDaymetLeap December = 30.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "daymetYearLength_fixture",
-     "statement": "The committed single-pixel fixture for leap year 2020 has exactly 365 rows with yday = 1..365 (data test, not a Lean theorem)."
+     "reason": "A data test on the committed Daymet single-pixel fixture (365 rows for leap year 2020), not a Lean statement; not run in this step.",
+     "statement": "The committed single-pixel fixture for leap year 2020 has exactly 365 rows with yday = 1..365 (data test, not a Lean theorem).",
+     "status": "not-applicable"
     }
    ],
    "source": {
@@ -38629,13 +39606,38 @@
    "inventory": [],
    "latex": "D^{\\mathrm{l}}_m = D^{\\mathrm{nl}}_m + [m = 2],\\qquad \\sum_{m=1}^{12} D^{\\mathrm{l}}_m = 366",
    "lean": {
-    "bridge": "n/a (Nat-valued table)",
-    "kernel": "EEMT.Kernel.monthDaysLeap",
-    "theorems": [
-     "EEMTVerify.Time.monthDaysLeap_sum",
-     "EEMTVerify.Time.monthDaysLeap_eq_nonleap_add_feb"
+    "bridges": [
+     "EEMT.Time.monthDaysLeap_real'",
+     "EEMT.Time.monthDaysLeap_real"
     ],
-    "units_theorem": "n/a (count)"
+    "kernel": "EEMT.Time.monthDaysLeap",
+    "module": "EEMTVerify.Time.Calendar",
+    "refvec": {
+     "domain": {
+      "month": [
+       1.0,
+       12.0
+      ]
+     },
+     "inputs": [
+      "month"
+     ],
+     "outputs": [
+      "days"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.monthDaysLeap_sum",
+     "EEMT.Time.monthDaysLeap_eq_nonleap_add_feb",
+     "EEMT.Time.monthDaysLeap_bounds"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "rsun/rsun-core/src/types.rs:87",
@@ -38647,23 +39649,32 @@
    "property": [
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.monthDaysLeap_sum",
      "name": "monthDaysLeap_sum",
-     "statement": "The sum over m : Fin 12 of monthDaysLeap m equals 366 (by decide)."
+     "statement": "The sum over m : Fin 12 of monthDaysLeap m equals 366 (by decide).",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.monthDaysLeap_eq_nonleap_add_feb",
      "name": "monthDaysLeap_eq_nonleap_add_feb",
-     "statement": "For every m, monthDaysLeap m = monthDaysNonLeap m + (if m = February then 1 else 0) (by decide)."
+     "note": "The two tables are separate definitions with their own literals.",
+     "statement": "For every m, monthDaysLeap m = monthDaysNonLeap m + (if m = February then 1 else 0) (by decide).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.monthDaysLeap_bounds",
      "name": "monthDaysLeap_bounds",
-     "statement": "For every m, 29 <= monthDaysLeap m and monthDaysLeap m <= 31."
+     "statement": "For every m, 29 <= monthDaysLeap m and monthDaysLeap m <= 31.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "monthDaysLeap_refvec",
-     "statement": "Range lengths of rsun-core types.rs:87-90 equal the table (exact integer comparison in the Rust refvec test)."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "Range lengths of rsun-core types.rs:87-90 equal the table (exact integer comparison in the Rust refvec test).",
+     "status": "not-applicable"
     }
    ],
    "source": {
@@ -38793,14 +39804,38 @@
    ],
    "latex": "D^{\\mathrm{nl}} = (31,28,31,30,31,30,31,31,30,31,30,31),\\qquad \\sum_{m=1}^{12} D^{\\mathrm{nl}}_m = 365",
    "lean": {
-    "bridge": "n/a (Nat-valued table; no Elem instance)",
-    "kernel": "EEMT.Kernel.monthDaysNonLeap",
-    "theorems": [
-     "EEMTVerify.Time.monthDaysNonLeap_bounds",
-     "EEMTVerify.Time.monthDaysNonLeap_sum",
-     "EEMTVerify.Time.legacyMonthRanges_lengths_sum"
+    "bridges": [
+     "EEMT.Time.monthDaysNonLeap_real'",
+     "EEMT.Time.monthDaysNonLeap_real"
     ],
-    "units_theorem": "n/a (count)"
+    "kernel": "EEMT.Time.monthDaysNonLeap",
+    "module": "EEMTVerify.Time.Calendar",
+    "refvec": {
+     "domain": {
+      "month": [
+       1.0,
+       12.0
+      ]
+     },
+     "inputs": [
+      "month"
+     ],
+     "outputs": [
+      "days"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.monthDaysNonLeap_bounds",
+     "EEMT.Time.monthDaysNonLeap_sum",
+     "EEMT.Time.legacyMonthRanges_lengths_sum"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "scripts/eemt_smoke_test.py:46",
@@ -38818,27 +39853,37 @@
     {
      "kind": "well-definedness",
      "name": "monthDaysNonLeap_total",
-     "statement": "monthDaysNonLeap : Fin 12 -> Nat is a total function given by 12 literals; no Elem or Float instance is involved."
+     "reason": "Every Lean function is total; the kernel is the natural-number table lifted by natE (the elaboration of the literal n.0), so there is no partial operation to guard. The table-to-carrier link is the bridge pair (audit kind bridge, not a property).",
+     "statement": "monthDaysNonLeap : Fin 12 -> Nat is a total function given by 12 literals; no Elem or Float instance is involved.",
+     "status": "not-applicable"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.monthDaysNonLeap_bounds",
      "name": "monthDaysNonLeap_bounds",
-     "statement": "For every m : Fin 12, 28 <= monthDaysNonLeap m and monthDaysNonLeap m <= 31 (by decide)."
+     "statement": "For every m : Fin 12, 28 <= monthDaysNonLeap m and monthDaysNonLeap m <= 31 (by decide).",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.monthDaysNonLeap_sum",
      "name": "monthDaysNonLeap_sum",
-     "statement": "The sum over m : Fin 12 of monthDaysNonLeap m equals 365 (by decide)."
+     "statement": "The sum over m : Fin 12 of monthDaysNonLeap m equals 365 (by decide).",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "monthDaysNonLeap_refvec",
-     "statement": "The emitted integer table equals the literals at scripts/eemt_smoke_test.py:46, scripts/seaz_eemt_streaming.py:41, scripts/run_seaz_solar.sh:105-108 and the range lengths of rsun-core types.rs:81-84 (exact integer comparison in the reference-vector tests, not a Lean theorem)."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "The emitted integer table equals the literals at scripts/eemt_smoke_test.py:46, scripts/seaz_eemt_streaming.py:41, scripts/run_seaz_solar.sh:105-108 and the range lengths of rsun-core types.rs:81-84 (exact integer comparison in the reference-vector tests, not a Lean theorem).",
+     "status": "not-applicable"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyMonthRanges_lengths_sum",
      "name": "legacyMonthRanges_lengths_sum",
-     "statement": "For the Legacy table copied from sol/sol/run-workflow:32 the range lengths are (31,28,31,30,30,30,31,31,30,31,30,31) and their sum is 364, not 365 (by decide)."
+     "statement": "For the Legacy table copied from sol/sol/run-workflow:32 the range lengths are (31,28,31,30,30,30,31,31,30,31,30,31) and their sum is 364, not 365 (by decide).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -38968,15 +40013,70 @@
    ],
    "latex": "s_m = 1 + \\sum_{k=1}^{m-1} D_k,\\qquad e_m = \\sum_{k=1}^{m} D_k",
    "lean": {
-    "bridge": "n/a (Nat-valued)",
-    "kernel": "EEMT.Kernel.monthStart / EEMT.Kernel.monthEnd",
-    "theorems": [
-     "EEMTVerify.Time.monthRange_contiguous",
-     "EEMTVerify.Time.monthRange_partition",
-     "EEMTVerify.Time.monthRange_length",
-     "EEMTVerify.Time.legacyMonthRanges_miss_151"
+    "bridges": [
+     "EEMT.Time.monthRange_real'",
+     "EEMT.Time.monthRange_real"
     ],
-    "units_theorem": "n/a (ordinal)"
+    "kernel": "EEMT.Time.monthRange",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "month": [
+        1.0,
+        12.0
+       ]
+      },
+      "inputs": [
+       "month"
+      ],
+      "kernel": "EEMT.Time.Legacy.monthRangeSol",
+      "outputs": [
+       "first_doy",
+       "last_doy"
+      ],
+      "source": "sol/sol/run-workflow:32",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Calendar",
+    "refvec": {
+     "domain": {
+      "calendar": [
+       0.0,
+       2.0
+      ],
+      "month": [
+       1.0,
+       12.0
+      ]
+     },
+     "inputs": [
+      "calendar",
+      "month"
+     ],
+     "outputs": [
+      "first_doy",
+      "last_doy"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.monthRange_endpoints",
+     "EEMT.Time.monthRange_length",
+     "EEMT.Time.monthRange_partition",
+     "EEMT.Time.monthRange_halfopen",
+     "EEMT.Time.legacyMonthRanges_miss_151",
+     "EEMT.Time.monthRange_eq_rsun"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "sol/sol/run-workflow:32",
@@ -38993,38 +40093,54 @@
    "property": [
     {
      "kind": "well-definedness",
+     "lean": "EEMT.Time.monthRange_endpoints",
      "name": "monthRange_endpoints",
-     "statement": "For each of the three tables: monthStart January = 1 and monthEnd December = N, with N = 365, 366, 365 for non-leap, leap and Daymet-leap."
+     "statement": "For each of the three tables: monthStart January = 1 and monthEnd December = N, with N = 365, 366, 365 for non-leap, leap and Daymet-leap.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.monthRange_eq_rsun",
      "name": "monthRange_contiguous",
-     "statement": "For every m < December, monthStart (m+1) = monthEnd m + 1 (by decide)."
+     "reason": "For the kernel tables the planned statement holds by definition (monthStartN c m is defined as monthEndN c (m - 1) + 1), so EEMT.Time.monthRange_contiguous is now a helper and is not counted. Restated against an independent table: the literal rsun-core MONTH_DAYS and MONTH_DAYS_LEAP (rsun/rsun-core/src/types.rs:81-90, transcribed as Doc.rsunMonthDaysN and Doc.rsunMonthDaysLeapN) are contiguous and equal (s_m, e_m) of the non-leap and leap tables (decide +kernel). The Daymet-leap table has no independent copy in code.",
+     "statement": "For every m < December, monthStart (m+1) = monthEnd m + 1 (by decide).",
+     "status": "restated"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.monthRange_length",
      "name": "monthRange_length",
-     "statement": "For every m, monthEnd m + 1 = monthStart m + D m."
+     "statement": "For every m, monthEnd m + 1 = monthStart m + D m.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.monthRange_partition",
      "name": "monthRange_partition",
-     "statement": "Calendar partition theorem: for every d with 1 <= d <= N there is exactly one m with monthStart m <= d <= monthEnd m (by decide over Fin N)."
+     "note": "'Exactly one m' is stated as: the months 1..12 filtered by s_m <= d <= e_m form a list of length 1, for every d in 1..N and each table (decide +kernel).",
+     "statement": "Calendar partition theorem: for every d with 1 <= d <= N there is exactly one m with monthStart m <= d <= monthEnd m (by decide over Fin N).",
+     "status": "proved"
     },
     {
      "kind": "documented-vs-implemented",
+     "lean": "EEMT.Time.monthRange_halfopen",
      "name": "monthRange_halfopen",
-     "statement": "The documented half-open form range(a, b) at docs/grass-gis/index.md:303-308 denotes the same day set as the inclusive pair (a, b-1); the 12 pairs equal (monthStart m, monthEnd m) for the non-leap table."
+     "statement": "The documented half-open form range(a, b) at docs/grass-gis/index.md:303-308 denotes the same day set as the inclusive pair (a, b-1); the 12 pairs equal (monthStart m, monthEnd m) for the non-leap table.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyMonthRanges_miss_151",
      "name": "legacyMonthRanges_miss_151",
-     "statement": "For the Legacy pairs of sol/sol/run-workflow:32 there is no m with lo m <= 151 <= hi m, and every other day 1..365 is covered exactly once (by decide)."
+     "statement": "For the Legacy pairs of sol/sol/run-workflow:32 there is no m with lo m <= 151 <= hi m, and every other day 1..365 is covered exactly once (by decide).",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "monthRange_refvec",
-     "statement": "The 12 inclusive pairs equal rsun-core MONTH_DAYS / MONTH_DAYS_LEAP and the bash MONTH_START/MONTH_DAYS tables (integer comparison)."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "The 12 inclusive pairs equal rsun-core MONTH_DAYS / MONTH_DAYS_LEAP and the bash MONTH_START/MONTH_DAYS tables (integer comparison).",
+     "status": "not-applicable"
     }
    ],
    "source": {
@@ -39164,14 +40280,89 @@
    ],
    "latex": "\\bar{x}_m = \\frac{1}{D_m}\\sum_{d = s_m}^{e_m} x_d = \\frac{X_m}{D_m}",
    "lean": {
-    "bridge": "EEMTVerify.Time.monthlyMean_real",
-    "kernel": "EEMT.Kernel.monthlyMean",
-    "theorems": [
-     "EEMTVerify.Time.monthlyMean_mul_days",
-     "EEMTVerify.Time.monthlyMean_bounds",
-     "EEMTVerify.Time.monthlyMean_const"
+    "bridges": [
+     "EEMT.Time.monthlyMean_real'",
+     "EEMT.Time.monthlyMean_real"
     ],
-    "units_theorem": "EEMTVerify.Time.monthlyMean_units"
+    "kernel": "EEMT.Time.monthlyMean",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "a": [
+        -10000.0,
+        10000.0
+       ],
+       "b": [
+        -10.0,
+        10.0
+       ],
+       "month": [
+        1.0,
+        12.0
+       ]
+      },
+      "inputs": [
+       "a",
+       "b",
+       "month"
+      ],
+      "kernel": "EEMT.Time.Legacy.flatProxyMean",
+      "outputs": [
+       "mean"
+      ],
+      "source": "scripts/eemt_smoke_test.py:748 with sol/sol/run-workflow:32",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Aggregate",
+    "refvec": {
+     "domain": {
+      "a": [
+       -10000.0,
+       10000.0
+      ],
+      "b": [
+       -10.0,
+       10.0
+      ],
+      "calendar": [
+       0.0,
+       2.0
+      ],
+      "month": [
+       1.0,
+       12.0
+      ]
+     },
+     "inputs": [
+      "a",
+      "b",
+      "calendar",
+      "month"
+     ],
+     "outputs": [
+      "mean"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.monthlyMean_welldefined",
+     "EEMT.Time.monthlyMean_mul_days",
+     "EEMT.Time.monthlyMean_bounds",
+     "EEMT.Time.monthlyMean_const",
+     "EEMT.Time.legacyFlatProxy_may"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.monthlyMean_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/rsum.sh:128",
@@ -39188,33 +40379,52 @@
    "property": [
     {
      "kind": "well-definedness",
+     "lean": "EEMT.Time.monthlyMean_welldefined",
      "name": "monthlyMean_welldefined",
-     "statement": "D m > 0 for every m in each table, so the division is defined (Real); Float: no 0/0 because D m >= 28."
+     "statement": "D m > 0 for every m in each table, so the division is defined (Real); Float: no 0/0 because D m >= 28.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.monthlyMean_mul_days",
      "name": "monthlyMean_mul_days",
-     "statement": "monthlyMean x m * D m = monthlySum x m (the documented inverse 'monthly total = daily mean times days in month')."
+     "statement": "monthlyMean x m * D m = monthlySum x m (the documented inverse 'monthly total = daily mean times days in month').",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.monthlyMean_bounds",
      "name": "monthlyMean_bounds",
-     "statement": "If a <= x d <= b for every day of month m then a <= monthlyMean x m <= b."
+     "statement": "If a <= x d <= b for every day of month m then a <= monthlyMean x m <= b.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.monthlyMean_const",
      "name": "monthlyMean_const",
-     "statement": "If x d = c for every day of month m then monthlyMean x m = c."
+     "statement": "If x d = c for every day of month m then monthlyMean x m = c.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyFlatProxy_may",
      "name": "legacyFlatProxy_may",
-     "statement": "If the monthly sum is taken over the Legacy May range [121,150] and divided by 31, then for a constant series x d = c the result is (30/31) * c, not c."
+     "statement": "If the monthly sum is taken over the Legacy May range [121,150] and divided by 31, then for a constant series x d = c the result is (30/31) * c, not c.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.monthlyMean_units",
      "name": "monthlyMean_units",
-     "statement": "For an additive amount, X_m [U] divided by D_m [d] is a mean amount per day [U d-1] (e.g. Wh m-2 / d = Wh m-2 d-1, h / d = h d-1); for a state variable the mean of x_d [U] is [U]. Same convention as time.monthly_sum."
+     "statement": "For an additive amount, X_m [U] divided by D_m [d] is a mean amount per day [U d-1] (e.g. Wh m-2 / d = Wh m-2 d-1, h / d = h d-1); for a state variable the mean of x_d [U] is [U]. Same convention as time.monthly_sum.",
+     "status": "proved"
+    },
+    {
+     "kind": "consumer-test",
+     "name": "nanPropagation_sdr041",
+     "reason": "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step.",
+     "statement": "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the monthly mean is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.",
+     "status": "unproved"
     }
    ],
    "related_decisions": [
@@ -39316,7 +40526,7 @@
     "docs/data-sources/index.md:567",
     "docs/grass-gis/index.md:310"
    ],
-   "domain": "x_d real for every d in the month (no missing days; the missing-day policy is SDR-NEW-time-4); additive quantities only (precipitation, irradiation, insolation hours, daily energy)",
+   "domain": "x_d real for every d in the month (complete periods only, SDR-041 A: a cell with any missing day in the month gives NULL/NaN, r.series -n semantics; nodata handling beyond that is SDR-070, proposed); additive quantities only (precipitation, irradiation, insolation hours, daily energy)",
    "family": "time",
    "id": "time.monthly_sum",
    "impl": [
@@ -39387,14 +40597,90 @@
    ],
    "latex": "X_m = \\sum_{d = s_m}^{e_m} x_d",
    "lean": {
-    "bridge": "EEMTVerify.Time.monthlySum_real",
-    "kernel": "EEMT.Kernel.monthlySum",
-    "theorems": [
-     "EEMTVerify.Time.monthlySum_nonneg",
-     "EEMTVerify.Time.monthlySum_linear",
-     "EEMTVerify.Time.hamonQuadratic_summed_hours"
+    "bridges": [
+     "EEMT.Time.monthlySum_real'",
+     "EEMT.Time.monthlySum_real"
     ],
-    "units_theorem": "EEMTVerify.Time.monthlySum_units"
+    "kernel": "EEMT.Time.monthlySum",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "a": [
+        -10000.0,
+        10000.0
+       ],
+       "b": [
+        -10.0,
+        10.0
+       ],
+       "month": [
+        1.0,
+        12.0
+       ]
+      },
+      "inputs": [
+       "a",
+       "b",
+       "month"
+      ],
+      "kernel": "EEMT.Time.Legacy.monthlySumSol",
+      "outputs": [
+       "sum"
+      ],
+      "source": "sol/sol/run-workflow:32,82-88; eemt/eemt/rsum.sh:120",
+      "tolerance": {
+       "abs": 1e-09,
+       "rel": 1e-12
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Aggregate",
+    "refvec": {
+     "domain": {
+      "a": [
+       -10000.0,
+       10000.0
+      ],
+      "b": [
+       -10.0,
+       10.0
+      ],
+      "calendar": [
+       0.0,
+       2.0
+      ],
+      "month": [
+       1.0,
+       12.0
+      ]
+     },
+     "inputs": [
+      "a",
+      "b",
+      "calendar",
+      "month"
+     ],
+     "outputs": [
+      "sum"
+     ],
+     "tolerance": {
+      "abs": 1e-09,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.monthlySum_eq_Icc",
+     "EEMT.Time.monthlySum_nonneg",
+     "EEMT.Time.monthlySum_bounds",
+     "EEMT.Time.monthlySum_mono",
+     "EEMT.Time.monthlySum_linear",
+     "EEMT.Time.hamonQuadratic_summed_hours"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.monthlySum_units"
+    ]
    },
    "lean_existing": [
     {
@@ -39425,33 +40711,58 @@
    "property": [
     {
      "kind": "well-definedness",
+     "lean": "EEMT.Time.monthlySum_eq_Icc",
      "name": "monthlySum_real",
-     "statement": "Over the Real instance the fold kernel equals the Finset sum of x over {monthStart m .. monthEnd m} (bridge, as for dailySum_real in the S1 spike)."
+     "reason": "Proved for months 1..12 (hypotheses 1 <= m <= 12), the kernel's domain; outside 1..12 both sides are 0 but that case is not stated. The fold-to-list-sum identity itself is the bridge monthlySum_real (audit kind bridge).",
+     "statement": "Over the Real instance the fold kernel equals the Finset sum of x over {monthStart m .. monthEnd m} (bridge, as for dailySum_real in the S1 spike).",
+     "status": "restated"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.monthlySum_nonneg",
+     "lean_also": [
+      "EEMT.Time.monthlySum_bounds"
+     ],
      "name": "monthlySum_nonneg",
-     "statement": "If 0 <= x d for all d then 0 <= monthlySum x m; if a <= x d <= b for all d then D m * a <= monthlySum x m <= D m * b."
+     "statement": "If 0 <= x d for all d then 0 <= monthlySum x m; if a <= x d <= b for all d then D m * a <= monthlySum x m <= D m * b.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.monthlySum_mono",
      "name": "monthlySum_mono",
-     "statement": "If x d <= y d for all d then monthlySum x m <= monthlySum y m."
+     "statement": "If x d <= y d for all d then monthlySum x m <= monthlySum y m.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.monthlySum_linear",
      "name": "monthlySum_linear",
-     "statement": "monthlySum (fun d => c * x d + y d) m = c * monthlySum x m + monthlySum y m. Consequence used in SDR-007: a formula that is LINEAR in a daily input gives the monthly total when fed the monthly sum of that input. It does not extend to the published Hamon form, which is quadratic in H (Rasmussen et al. 2015 VZJ Supplemental Material p.2 Eq.8); see hamonQuadratic_summed_hours."
+     "statement": "monthlySum (fun d => c * x d + y d) m = c * monthlySum x m + monthlySum y m. Consequence used in SDR-007: a formula that is LINEAR in a daily input gives the monthly total when fed the monthly sum of that input. It does not extend to the published Hamon form, which is quadratic in H (Rasmussen et al. 2015 VZJ Supplemental Material p.2 Eq.8); see hamonQuadratic_summed_hours.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.hamonQuadratic_summed_hours",
      "name": "hamonQuadratic_summed_hours",
-     "statement": "For c >= 0, n >= 1 and a constant daily H: c * (n * H)^2 = n * (n * (c * H^2)). Feeding the monthly SUM of daylight hours to a form quadratic in H (supplement Eq.8) gives n times the monthly total n * c * H^2 (n = 31 at P1; scripts/eemt_smoke_test.py:1131-1134 feeds summed hours). Over the reals; by ring_nf."
+     "reason": "Stated through the kernel: n is the month length D_m of the calendar table (the summed series is monthlySum of the constant H), not an arbitrary n >= 1; the identity holds for every k, without the sign condition c >= 0.",
+     "statement": "For c >= 0, n >= 1 and a constant daily H: c * (n * H)^2 = n * (n * (c * H^2)). Feeding the monthly SUM of daylight hours to a form quadratic in H (supplement Eq.8) gives n times the monthly total n * c * H^2 (n = 31 at P1; scripts/eemt_smoke_test.py:1131-1134 feeds summed hours). Over the reals; by ring_nf.",
+     "status": "restated"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.monthlySum_units",
      "name": "monthlySum_units",
-     "statement": "Qty d summed over days keeps dimension d: the daily amounts x_d [U] and the monthly amount X_m [U] are one closed dimension."
+     "note": "Proved for every dimension d and unit u (no dimension arithmetic is involved).",
+     "statement": "Qty d summed over days keeps dimension d: the daily amounts x_d [U] and the monthly amount X_m [U] are one closed dimension.",
+     "status": "proved"
+    },
+    {
+     "kind": "consumer-test",
+     "name": "nanPropagation_sdr041",
+     "reason": "Open. R has no NaN, so this is not a statement about the Real kernel (the theorems cover complete periods); it is a Float-level property of each implementation, to be checked by a consumer test (the Python core fed a series with one NaN day; GRASS r.series -n). The refvec emitter rejects non-finite values, so no vector carries it. Not run in this step.",
+     "statement": "SDR-041 A (approved): if any day of the period is missing at a cell (NaN in the core, NULL in GRASS), the monthly total X_m is NaN (NULL), as r.series -n gives; a partial result over the available days is never returned.",
+     "status": "unproved"
     }
    ],
    "related_decisions": [
@@ -39799,13 +41110,69 @@
    ],
    "latex": "\\phi = \\frac{X_p}{86\\,400\\; n_p}",
    "lean": {
-    "bridge": "EEMTVerify.Time.periodTotalToFlux_real",
-    "kernel": "EEMT.Kernel.periodTotalToFlux",
-    "theorems": [
-     "EEMTVerify.Time.periodTotalToFlux_roundtrip",
-     "EEMTVerify.Time.annualFlux_eq_weighted_monthly"
+    "bridges": [
+     "EEMT.Time.periodTotalToFlux_real'",
+     "EEMT.Time.periodTotalToFlux_real"
     ],
-    "units_theorem": "EEMTVerify.Time.periodTotalToFlux_units"
+    "kernel": "EEMT.Time.periodTotalToFlux",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "X": [
+        -10000.0,
+        10000.0
+       ]
+      },
+      "inputs": [
+       "X"
+      ],
+      "kernel": "EEMT.Time.Legacy.monthFlux304",
+      "outputs": [
+       "flux"
+      ],
+      "source": "docs/workflows/index.md:452",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 1e-15
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "X": [
+       -10000.0,
+       10000.0
+      ],
+      "n_days": [
+       1.0,
+       366.0
+      ]
+     },
+     "inputs": [
+      "X",
+      "n_days"
+     ],
+     "outputs": [
+      "flux"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 1e-15
+     },
+     "tolerance_note": "Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.periodTotalToFlux_welldefined",
+     "EEMT.Time.periodTotalToFlux_roundtrip",
+     "EEMT.Time.annualFlux_eq_weighted_monthly",
+     "EEMT.Time.periodTotalToFlux_mono",
+     "EEMT.Time.monthFlux304_ratio"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.periodTotalToFlux_units"
+    ]
    },
    "legacy": [
     "notebooks/01_background/01_critical_zone_thermodynamics.ipynb:cell12",
@@ -39860,7 +41227,10 @@
      "property": [
       {
        "kind": "X",
-       "statement": "For a month of d_i days the documented flux equals the canonical flux P_eff/(d_i*86400) times d_i/30.4; equality iff d_i = 30.4, which no month satisfies."
+       "lean": "EEMT.Time.monthFlux304_ratio",
+       "note": "The canonical row's divergence theorem, extended in this step with the iff (for a non-zero total and D != 0, equality holds iff D = 30.4).",
+       "statement": "For a month of d_i days the documented flux equals the canonical flux P_eff/(d_i*86400) times d_i/30.4; equality iff d_i = 30.4, which no month satisfies.",
+       "status": "proved"
       }
      ],
      "source": {
@@ -39902,28 +41272,46 @@
    "property": [
     {
      "kind": "well-definedness",
+     "lean": "EEMT.Time.periodTotalToFlux_welldefined",
      "name": "periodTotalToFlux_welldefined",
-     "statement": "n > 0 implies 86400 * n != 0 (Real); Float x/0 is excluded by the domain n >= 1."
+     "note": "Stated as 0 < secondsPerDays n for n > 0 (the divisor of the kernel).",
+     "statement": "n > 0 implies 86400 * n != 0 (Real); Float x/0 is excluded by the domain n >= 1.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.periodTotalToFlux_roundtrip",
      "name": "periodTotalToFlux_roundtrip",
-     "statement": "For n > 0, (X / (86400 * n)) * (86400 * n) = X over the reals (not claimed bit-exact for Float)."
+     "statement": "For n > 0, (X / (86400 * n)) * (86400 * n) = X over the reals (not claimed bit-exact for Float).",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.annualFlux_eq_weighted_monthly",
      "name": "annualFlux_eq_weighted_monthly",
-     "statement": "X_yr / tau_N = (sum over m of phi m * tau m) / tau_N: the annual mean flux is the duration-weighted mean of the monthly fluxes."
+     "statement": "X_yr / tau_N = (sum over m of phi m * tau m) / tau_N: the annual mean flux is the duration-weighted mean of the monthly fluxes.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.periodTotalToFlux_mono",
      "name": "periodTotalToFlux_mono",
-     "statement": "For fixed n > 0 the map X -> X / (86400 * n) is strictly increasing and linear."
+     "statement": "For fixed n > 0 the map X -> X / (86400 * n) is strictly increasing and linear.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.periodTotalToFlux_units",
      "name": "periodTotalToFlux_units",
-     "statement": "Qty massPerArea divided by Qty time gives Qty massFlux (kg m-2 / s = kg m-2 s-1) on closed dimensions."
+     "statement": "Qty massPerArea divided by Qty time gives Qty massFlux (kg m-2 / s = kg m-2 s-1) on closed dimensions.",
+     "status": "proved"
+    },
+    {
+     "kind": "legacy-defect",
+     "lean": "EEMT.Time.monthFlux304_ratio",
+     "name": "monthFlux304_ratio",
+     "statement": "Legacy.monthFlux304 X = periodTotalToFlux X D * (D / 30.4) for every D != 0 (docs/workflows/index.md:452, fixed 30.4-day month; SDR-023), and no month of any calendar table has 30.4 days.",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -40041,13 +41429,45 @@
    ],
    "latex": "E\\,[\\mathrm{Wh\\,m^{-2}}] = \\Phi\\,[\\mathrm{W\\,m^{-2}}]\\;\\Delta t\\,[\\mathrm{h}],\\qquad E\\,[\\mathrm{J\\,m^{-2}}] = \\Phi\\;\\Delta t\\,[\\mathrm{s}]",
    "lean": {
-    "bridge": "EEMTVerify.Time.stepEnergyWh_real",
-    "kernel": "EEMT.Kernel.stepEnergyWh",
-    "theorems": [
-     "EEMTVerify.Time.stepEnergy_doc_eq_impl",
-     "EEMTVerify.Time.stepEnergyWh_nonneg"
+    "bridges": [
+     "EEMT.Time.stepEnergyWh_real'",
+     "EEMT.Time.stepEnergyWh_real"
     ],
-    "units_theorem": "EEMTVerify.Time.stepEnergy_units"
+    "kernel": "EEMT.Time.stepEnergyWh",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "Phi_W_m2": [
+       0.0,
+       1500.0
+      ],
+      "dt_h": [
+       0.0,
+       1.0
+      ]
+     },
+     "inputs": [
+      "Phi_W_m2",
+      "dt_h"
+     ],
+     "outputs": [
+      "E_Wh_m2"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.stepEnergy_doc_eq_impl",
+     "EEMT.Time.stepEnergyWh_nonneg",
+     "EEMT.Time.stepEnergyWh_mono"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.stepEnergy_units"
+    ]
    },
    "lean_existing": [
     {
@@ -40069,28 +41489,39 @@
    "property": [
     {
      "kind": "documented-vs-implemented",
+     "lean": "EEMT.Time.stepEnergy_doc_eq_impl",
      "name": "stepEnergy_doc_eq_impl",
-     "statement": "For all Phi and step minutes s: (Phi * (s * 60)) / 3600 = Phi * (s / 60) over the reals: the documented J-then-Wh form equals the implemented W-times-hours form."
+     "note": "The documented form is the definition EEMT.Time.Doc.stepEnergyJThenWh (docs/algorithms/solar-radiation.md:170-172).",
+     "statement": "For all Phi and step minutes s: (Phi * (s * 60)) / 3600 = Phi * (s / 60) over the reals: the documented J-then-Wh form equals the implemented W-times-hours form.",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.stepEnergyWh_nonneg",
      "name": "stepEnergyWh_nonneg",
-     "statement": "0 <= Phi and 0 <= dt imply 0 <= Phi * dt."
+     "statement": "0 <= Phi and 0 <= dt imply 0 <= Phi * dt.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.stepEnergyWh_mono",
      "name": "stepEnergyWh_mono",
-     "statement": "For dt > 0 the map Phi -> Phi * dt is strictly increasing; for Phi >= 0 the map dt -> Phi * dt is monotone."
+     "statement": "For dt > 0 the map Phi -> Phi * dt is strictly increasing; for Phi >= 0 the map dt -> Phi * dt is monotone.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.stepEnergy_units",
      "name": "stepEnergy_units",
-     "statement": "Qty energyFlux (kg s-3) times Qty time (s) = Qty energyPerArea (kg s-2); 1 Wh m-2 is 3600 J m-2."
+     "statement": "Qty energyFlux (kg s-3) times Qty time (s) = Qty energyPerArea (kg s-2); 1 Wh m-2 is 3600 J m-2.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "stepEnergy_refvec",
-     "statement": "Single correctly rounded f64 product: Rust f64 and Lean Float agree bit-for-bit; the WGSL and CUDA kernels use f32 and are compared with a tolerance."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "Single correctly rounded f64 product: Rust f64 and Lean Float agree bit-for-bit; the WGSL and CUDA kernels use f32 and are compared with a tolerance.",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -40202,14 +41633,42 @@
    ],
    "latex": "\\tau_p = 86\\,400\\; n_p\\ \\mathrm{s},\\qquad \\tau_{365} = 31\\,536\\,000\\ \\mathrm{s}",
    "lean": {
-    "bridge": "EEMTVerify.Time.secondsPerDays_real",
-    "kernel": "EEMT.Kernel.secondsPerDays",
-    "theorems": [
-     "EEMTVerify.Time.secondsPerYear365",
-     "EEMTVerify.Time.secondsPerYear366",
-     "EEMTVerify.Time.secondsPerMonth_sum"
+    "bridges": [
+     "EEMT.Time.secondsPerDays_real'",
+     "EEMT.Time.secondsPerDays_real"
     ],
-    "units_theorem": "EEMTVerify.Time.secondsPerDays_units"
+    "kernel": "EEMT.Time.secondsPerDays",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "n_days": [
+       0.0,
+       366.0
+      ]
+     },
+     "inputs": [
+      "n_days"
+     ],
+     "outputs": [
+      "seconds"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.secondsPerYear365",
+     "EEMT.Time.secondsPerYear366",
+     "EEMT.Time.secondsPerMonth_sum",
+     "EEMT.Time.averageMonth_304",
+     "EEMT.Time.secondsPerDays_strictMono"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.secondsPerDays_units"
+    ]
    },
    "legacy": [
     "notebooks/01_background/01_critical_zone_thermodynamics.ipynb:cell12"
@@ -40220,33 +41679,45 @@
    "property": [
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.secondsPerYear365",
      "name": "secondsPerYear365",
-     "statement": "86400 * 365 = 31536000 and 24 * 3600 = 86400 (norm_num)."
+     "statement": "86400 * 365 = 31536000 and 24 * 3600 = 86400 (norm_num).",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.secondsPerYear366",
      "name": "secondsPerYear366",
-     "statement": "86400 * 366 = 31622400; the ratio to the 365-day value is 366/365."
+     "statement": "86400 * 366 = 31622400; the ratio to the 365-day value is 366/365.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.secondsPerMonth_sum",
      "name": "secondsPerMonth_sum",
-     "statement": "The sum over m of 86400 * D m equals 86400 * N for each table."
+     "statement": "The sum over m of 86400 * D m equals 86400 * N for each table.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.averageMonth_304",
      "name": "averageMonth_304",
-     "statement": "12 * 30.4 = 364.8, which is not 365: twelve 30.4-day months are 0.2 d short of a 365-day year (norm_num)."
+     "statement": "12 * 30.4 = 364.8, which is not 365: twelve 30.4-day months are 0.2 d short of a 365-day year (norm_num).",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.secondsPerDays_strictMono",
      "name": "secondsPerDays_strictMono",
-     "statement": "n < n' implies 86400 * n < 86400 * n'."
+     "statement": "n < n' implies 86400 * n < 86400 * n'.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.secondsPerDays_units",
      "name": "secondsPerDays_units",
-     "statement": "A count of days times 86400 s d-1 is Qty time in s (SI Table 8)."
+     "statement": "A count of days times 86400 s d-1 is Qty time in s (SI Table 8).",
+     "status": "proved"
     }
    ],
    "source": {
@@ -40386,13 +41857,37 @@
    ],
    "latex": "d_{\\mathrm{sun}} = \\mathrm{yday}_{\\mathrm{Daymet}},\\qquad d_{\\mathrm{sun}} \\in \\{1,\\dots,365\\}",
    "lean": {
-    "bridge": "n/a",
-    "kernel": "n/a (identity on Fin 365)",
-    "theorems": [
-     "EEMTVerify.Time.leapDate_shift",
-     "EEMTVerify.Time.dayAngle_le_two_pi"
+    "bridges": [
+     "EEMT.Time.solarDayOfYday_real'",
+     "EEMT.Time.solarDayOfYday_real"
     ],
-    "units_theorem": "n/a (ordinal)"
+    "kernel": "EEMT.Time.solarDayOfYday",
+    "module": "EEMTVerify.Time.Calendar",
+    "refvec": {
+     "domain": {
+      "yday": [
+       1.0,
+       365.0
+      ]
+     },
+     "inputs": [
+      "yday"
+     ],
+     "outputs": [
+      "rsun_day"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 0.0
+     },
+     "tolerance_note": "Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.leapDate_shift",
+     "EEMT.Time.solarDayOfYday_range"
+    ],
+    "unit_bridges": []
    },
    "legacy": [
     "scripts/seaz_eemt_streaming.py:335",
@@ -40413,22 +41908,32 @@
     {
      "kind": "cross-implementation",
      "name": "solarDay_domain",
-     "statement": "Data and cross-implementation test, not a Lean theorem: the committed Daymet fixture has yday = 1..365 in leap year 2020, and GRASS r.sun rejects day=366 (options '1-365', main.c:455). A Lean statement comparing two copies of the literal 1..365 would check nothing."
+     "reason": "Data and cross-implementation test (Daymet fixture yday 1..365 in 2020; r.sun options 1-365), not a Lean theorem, as the row states; not run in this step.",
+     "statement": "Data and cross-implementation test, not a Lean theorem: the committed Daymet fixture has yday = 1..365 in leap year 2020, and GRASS r.sun rejects day=366 (options '1-365', main.c:455). A Lean statement comparing two copies of the literal 1..365 would check nothing.",
+     "status": "not-applicable"
     },
     {
      "kind": "bounds",
-     "name": "dayAngle_le_two_pi",
-     "statement": "For d in 1..365, 0 < 2*pi*d/365.25 < 2*pi (the r.sun day angle stays inside one revolution)."
+     "lean": "EEMT.Time.solarDayOfYday_range",
+     "name": "solarDayOfYday_range",
+     "note": "Review B3b: the earlier entry (dayAngle_le_two_pi) bounded rsunDayAngle for real d and never mentioned the kernel; it is now stated through solarDayOfYday, and dayAngle_le_two_pi (about rsunDayAngle, which is not a registry kernel and has no vectors) is a helper.",
+     "statement": "For yday in 1..365: 1 <= solarDayOfYday yday <= 365 (the r.sun day range) and 0 < 2*pi*d/365.25 < 2*pi for d = solarDayOfYday yday (the r.sun day angle stays inside one revolution).",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.leapDate_shift",
      "name": "leapDate_shift",
-     "statement": "With dateNL and dateDL the (month, day-of-month) of an ordinal under the non-leap and Daymet-leap tables: dateDL d = dateNL d for 1 <= d <= 59; dateDL 60 = (February, 29), which no non-leap ordinal has; dateDL d = dateNL (d - 1) for 61 <= d <= 365 (by decide). So pairing r.sun day with Daymet yday by ordinal (the canonical rule) and pairing by calendar date differ by exactly one day after February 28."
+     "note": "A statement about the calendar function dateOfN, not about the kernel solarDayOfYday: it supports the row's pairing convention (pair by ordinal, not by date). The kernel's own property is solarDayOfYday_range.",
+     "statement": "With dateNL and dateDL the (month, day-of-month) of an ordinal under the non-leap and Daymet-leap tables: dateDL d = dateNL d for 1 <= d <= 59; dateDL 60 = (February, 29), which no non-leap ordinal has; dateDL d = dateNL (d - 1) for 61 <= d <= 365 (by decide). So pairing r.sun day with Daymet yday by ordinal (the canonical rule) and pairing by calendar date differ by exactly one day after February 28.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "solarDay_rsun_366",
-     "statement": "rsun-cli accepts day 366 with --year while GRASS r.sun does not (main.c:455): recorded as a divergence under SDR-018, not as a theorem."
+     "reason": "Recorded as a divergence under SDR-018 (rsun-cli accepts day 366, GRASS r.sun does not), not a theorem, as the row states.",
+     "statement": "rsun-cli accepts day 366 with --year while GRASS r.sun does not (main.c:455): recorded as a divergence under SDR-018, not as a theorem.",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -40603,14 +42108,63 @@
    ],
    "latex": "\\Delta t_{\\mathrm{h}} = \\frac{\\Delta t_{\\min}}{60}",
    "lean": {
-    "bridge": "EEMTVerify.Time.stepMinutesToHours_real",
-    "kernel": "EEMT.Kernel.stepMinutesToHours",
-    "theorems": [
-     "EEMTVerify.Time.stepMinutesToHours_15",
-     "EEMTVerify.Time.stepMinutesToHours_range",
-     "EEMTVerify.Time.legacyStep_factor_60"
+    "bridges": [
+     "EEMT.Time.stepMinutesToHours_real'",
+     "EEMT.Time.stepMinutesToHours_real"
     ],
-    "units_theorem": "EEMTVerify.Time.stepMinutesToHours_units"
+    "kernel": "EEMT.Time.stepMinutesToHours",
+    "legacy_refvec": [
+     {
+      "domain": {
+       "step_minutes": [
+        1.0,
+        60.0
+       ]
+      },
+      "inputs": [
+       "step_minutes"
+      ],
+      "kernel": "EEMT.Time.Legacy.stepAsHours",
+      "outputs": [
+       "step_hours"
+      ],
+      "source": "docker/ubuntu/24.04/container-scripts/run-solar-workflow.py:26,64",
+      "tolerance": {
+       "abs": 0.0,
+       "rel": 0.0
+      }
+     }
+    ],
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "step_minutes": [
+       1.0,
+       60.0
+      ]
+     },
+     "inputs": [
+      "step_minutes"
+     ],
+     "outputs": [
+      "step_hours"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.stepMinutesToHours_15",
+     "EEMT.Time.stepMinutesToHours_range",
+     "EEMT.Time.stepMinutesToHours_strictMono",
+     "EEMT.Time.legacyStep_factor_60"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.stepMinutesToHours_units"
+    ]
    },
    "legacy": [
     "docker/ubuntu/24.04/container-scripts/run-solar-workflow.py:26",
@@ -40632,33 +42186,45 @@
    "property": [
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.stepMinutesToHours_15",
      "name": "stepMinutesToHours_15",
-     "statement": "15 / 60 = 0.25, 30 / 60 = 0.5 and 60 / 60 = 1 (norm_num)."
+     "statement": "15 / 60 = 0.25, 30 / 60 = 0.5 and 60 / 60 = 1 (norm_num).",
+     "status": "proved"
     },
     {
      "kind": "bounds",
+     "lean": "EEMT.Time.stepMinutesToHours_range",
      "name": "stepMinutesToHours_range",
-     "statement": "1 <= s <= 60 implies 1/60 <= s / 60 <= 1."
+     "statement": "1 <= s <= 60 implies 1/60 <= s / 60 <= 1.",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.stepMinutesToHours_strictMono",
      "name": "stepMinutesToHours_strictMono",
-     "statement": "s < s' implies s / 60 < s' / 60."
+     "statement": "s < s' implies s / 60 < s' / 60.",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.legacyStep_factor_60",
      "name": "legacyStep_factor_60",
-     "statement": "The Legacy map (identity: minutes handed to r.sun as hours) equals 60 times the canonical value: s = 60 * (s / 60)."
+     "statement": "The Legacy map (identity: minutes handed to r.sun as hours) equals 60 times the canonical value: s = 60 * (s / 60).",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.stepMinutesToHours_units",
      "name": "stepMinutesToHours_units",
-     "statement": "1 h = 60 min = 3600 s: (s min) * 60 s/min / 3600 s/h = s / 60 h."
+     "statement": "1 h = 60 min = 3600 s: (s min) * 60 s/min / 3600 s/h = s / 60 h.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "stepMinutesToHours_refvec",
-     "statement": "Float: s / 60 is exact for s in {15, 30, 45, 60}; for other s (e.g. 3 -> 0.05) it is the correctly rounded quotient, identical in every IEEE-754 double implementation; vectors cover s = 1, 3, 15, 30, 60."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "Float: s / 60 is exact for s in {15, 30, 45, 60}; for other s (e.g. 3 -> 0.05) it is the correctly rounded quotient, identical in every IEEE-754 double implementation; vectors cover s = 1, 3, 15, 30, 60.",
+     "status": "not-applicable"
     }
    ],
    "source": {
@@ -40753,13 +42319,39 @@
    ],
    "latex": "E\\,[\\mathrm{J}] = 3600\\;E\\,[\\mathrm{Wh}]",
    "lean": {
-    "bridge": "EEMTVerify.Time.whToJ_real",
-    "kernel": "EEMT.Kernel.whToJ",
-    "theorems": [
-     "EEMTVerify.Time.whToJ_strictMono",
-     "EEMTVerify.Time.whToJ_inverse"
+    "bridges": [
+     "EEMT.Time.whToJ_real'",
+     "EEMT.Time.whToJ_real"
     ],
-    "units_theorem": "EEMTVerify.Time.whToJ_units"
+    "kernel": "EEMT.Time.whToJ",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "E_Wh": [
+       -10000000.0,
+       10000000.0
+      ]
+     },
+     "inputs": [
+      "E_Wh"
+     ],
+     "outputs": [
+      "E_J"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.whToJ_strictMono",
+     "EEMT.Time.whToJ_inverse"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.whToJ_units"
+    ]
    },
    "legacy": [
     "eemt/eemt/reemt.sh:180",
@@ -40805,11 +42397,17 @@
       "planned": [
        {
         "kind": "U",
-        "statement": "1 Wh m-2 = 3600 J m-2 (shared with SDR-022)"
+        "lean": "EEMT.Time.whToJ_units",
+        "note": "The canonical row's unit bridge; not a separate theorem.",
+        "statement": "1 Wh m-2 = 3600 J m-2 (shared with SDR-022)",
+        "status": "proved"
        },
        {
         "kind": "M",
-        "statement": "linear and increasing in G_Wh"
+        "lean": "EEMT.Time.whToJ_strictMono",
+        "note": "The canonical row's theorem; not a separate theorem.",
+        "statement": "linear and increasing in G_Wh",
+        "status": "proved"
        }
       ]
      },
@@ -40857,27 +42455,37 @@
     {
      "kind": "well-definedness",
      "name": "whToJ_real",
-     "statement": "whToJ x = 3600 * x over the reals (two bridges: rfl with the literal 3600.0, then norm_num)."
+     "reason": "This statement is the kernel's bridge pair (audit kind bridge, excluded from property counts); the kernel is one multiplication/division by a nonzero constant (or one addition), total on the reals and finite in binary64 on the declared domain.",
+     "statement": "whToJ x = 3600 * x over the reals (two bridges: rfl with the literal 3600.0, then norm_num).",
+     "status": "not-applicable"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.whToJ_strictMono",
      "name": "whToJ_strictMono",
-     "statement": "x < y implies 3600 * x < 3600 * y; whToJ 0 = 0; the map is linear."
+     "statement": "x < y implies 3600 * x < 3600 * y; whToJ 0 = 0; the map is linear.",
+     "status": "proved"
     },
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.whToJ_inverse",
      "name": "whToJ_inverse",
-     "statement": "(3600 * x) / 3600 = x over the reals."
+     "statement": "(3600 * x) / 3600 = x over the reals.",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.whToJ_units",
      "name": "whToJ_units",
-     "statement": "1 W * 3600 s = 3600 J: Qty power times Qty time (3600 s) is Qty energy."
+     "statement": "1 W * 3600 s = 3600 J: Qty power times Qty time (3600 s) is Qty energy.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "whToJ_refvec",
-     "statement": "One correctly rounded f64 multiplication: bit-identical in NumPy float64, Rust f64 and Lean Float. The legacy rasters are float32 (scripts/eemt_smoke_test.py reads rasters as np.float32), so legacy values are compared with a float32 tolerance."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run.",
+     "statement": "One correctly rounded f64 multiplication: bit-identical in NumPy float64, Rust f64 and Lean Float. The legacy rasters are float32 (scripts/eemt_smoke_test.py reads rasters as np.float32), so legacy values are compared with a float32 tolerance.",
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -41019,12 +42627,39 @@
    ],
    "latex": "E\\,[\\mathrm{MJ}] = 0.0036\\;E\\,[\\mathrm{Wh}] = \\frac{3600}{10^{6}}\\,E\\,[\\mathrm{Wh}]",
    "lean": {
-    "bridge": "EEMTVerify.Time.whToMJ_real",
-    "kernel": "EEMT.Kernel.whToMJ",
-    "theorems": [
-     "EEMTVerify.Time.whToMJ_eq_comp"
+    "bridges": [
+     "EEMT.Time.whToMJ_real'",
+     "EEMT.Time.whToMJ_real"
     ],
-    "units_theorem": "EEMTVerify.Time.whToMJ_units"
+    "kernel": "EEMT.Time.whToMJ",
+    "module": "EEMTVerify.Time.Conversions",
+    "refvec": {
+     "domain": {
+      "E_Wh": [
+       -10000000.0,
+       10000000.0
+      ]
+     },
+     "inputs": [
+      "E_Wh"
+     ],
+     "outputs": [
+      "E_MJ"
+     ],
+     "tolerance": {
+      "abs": 0.0,
+      "rel": 4.5e-16
+     },
+     "tolerance_note": "0.0036 is not representable in binary64, so 0.0036 * x and x * 3600 / 1e6 can differ in the last bits; rel 4.5e-16 (2 ulp), as the row's whToMJ_refvec property states (exact = false). Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.whToMJ_eq_comp",
+     "EEMT.Time.whToMJ_strictMono"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.whToMJ_units"
+    ]
    },
    "legacy": [
     "notebooks/01_background/02_solar_topography.ipynb:cell6",
@@ -41039,23 +42674,31 @@
    "property": [
     {
      "kind": "documented-vs-implemented",
+     "lean": "EEMT.Time.whToMJ_eq_comp",
      "name": "whToMJ_eq_comp",
-     "statement": "For all x, 0.0036 * x = (3600 * x) / 10^6 over the reals: the documented factor equals the composition of time.wh_to_j and time.j_to_mj (norm_num)."
+     "statement": "For all x, 0.0036 * x = (3600 * x) / 10^6 over the reals: the documented factor equals the composition of time.wh_to_j and time.j_to_mj (norm_num).",
+     "status": "proved"
     },
     {
      "kind": "monotonicity",
+     "lean": "EEMT.Time.whToMJ_strictMono",
      "name": "whToMJ_strictMono",
-     "statement": "x < y implies 0.0036 * x < 0.0036 * y."
+     "statement": "x < y implies 0.0036 * x < 0.0036 * y.",
+     "status": "proved"
     },
     {
      "kind": "cross-implementation",
      "name": "whToMJ_refvec",
-     "statement": "Float: 0.0036 is not representable, so x * 0.0036 and x * 3600 / 1e6 can differ in the last bits; the vector tolerance is 2 ulp, not bit equality."
+     "reason": "A cross-implementation comparison with code, not a Lean statement: the vectors are emitted in equations/refvec/time.json for this row; the consumer tests (Python core, rsun) are outside Area B step B2 and were not run. The 2-ulp tolerance is recorded in lean.refvec.tolerance.",
+     "statement": "Float: 0.0036 is not representable, so x * 0.0036 and x * 3600 / 1e6 can differ in the last bits; the vector tolerance is 2 ulp, not bit equality.",
+     "status": "not-applicable"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.whToMJ_units",
      "name": "whToMJ_units",
-     "statement": "1 Wh = 3600 J = 0.0036 MJ: Qty energy is unchanged; 3600 from SI Table 8 and mega = 10^6 from SI Table 7."
+     "statement": "1 Wh = 3600 J = 0.0036 MJ: Qty energy is unchanged; 3600 from SI Table 8 and mega = 10^6 from SI Table 7.",
+     "status": "proved"
     }
    ],
    "source": {
@@ -43781,6 +45424,8 @@
  ],
  "meta": {
   "generated": "2026-11-15 by the Area B integrator from area-b/registry/<family>.final.registry.toml (9 families)",
+  "legacy_base": "1bc6e9d",
+  "legacy_base_note": "Every legacy path:line citation in this file ('legacy', merged-row 'legacy', 'lean.legacy_refvec' 'source') and in the Lean docstrings refers to master commit 1bc6e9d, not to the branch that ships it: later commits on the stack shift lines (the SPDX-header commits move them by +4 or +5, e.g. scripts/eemt_smoke_test.py:46 is :51 and sol/sol/run-workflow:32 is :36 on the stack). 'eqreg check' resolves each citation against this commit (file present, line inside the file).",
   "schema": 1,
   "strict": {
    "docs": false,

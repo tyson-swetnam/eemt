@@ -18,3 +18,6 @@ import EEMTKernel.TerrainHorizon
 import EEMTKernel.TerrainHorizonExt
 import EEMTKernel.TerrainHorizonLegacy
 import EEMTKernel.Cases.TerrainHorizon
+import EEMTKernel.Time
+import EEMTKernel.TimeLegacy
+import EEMTKernel.Cases.Time

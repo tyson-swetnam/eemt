@@ -42,6 +42,15 @@ the audit or has the wrong kind, or a reference-vector index entry whose toleran
 kernel differ from the row. It warns (without failing) on free-text `n/a` reasons and free-text
 `related` entries kept from the family files.
 
+Legacy citations: every `path:line` citation (a row's `legacy`, its merged-row records' `legacy`,
+and the `source` of each `lean.legacy_refvec` entry) refers to the commit in `[meta] legacy_base`
+(`1bc6e9d`, master before this work), not to the branch that ships the registry. `check` reads each
+cited file at that commit with `git cat-file` and fails when the file is missing or the line lies
+past its end, for rows whose `lean.status` is `ported`; on other rows the same problem is a
+warning. Citations without a `path:line` prefix are not checked, and without git (or without that
+commit) the check is skipped with a warning. It checks that the location exists, not what the line
+says.
+
 `signoff --base REF` lists every commit in `REF..HEAD` whose message ends with the trailer
 `Science-output: yes` and whose `SDR:` trailer is missing, unknown, or names a decision that is not
 `approved`; the exit status is 1 if there is any. A commit that changes a number a pipeline writes
@@ -53,6 +62,7 @@ carries both trailers (`INTERFACES.md`, commit rules).
 [meta]
 schema = 1
 strict = { lean = false, vectors = false, rust = false, python = false, grass = false, docs = false }
+legacy_base = '1bc6e9d'         # commit that every legacy path:line citation refers to
 
 [[equation]]
 id = 'npp_eemt.lieth_temp'      # '<family>.<name>', unique, stable
@@ -81,6 +91,9 @@ bridges = ["EEMT.nppTemp_real'", 'EEMT.nppTemp_real']   # audit kind 'bridge', a
 theorems = ['EEMT.nppTemp_pos']                       # audit kind 'theorem' or 'divergence'
 unit_bridges = ['EEMT.Units.nppTemp_units']           # audit kind 'unit-bridge'
 refvec = { inputs = ['T_degC'], outputs = ['npp_g_m2_yr'], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-9 } }
+legacy_refvec = [               # optional: legacy test oracles (EEMT.<Family>.Legacy.*), one per legacy kernel
+  { kernel = 'EEMT.Time.Legacy.monthRangeSol', inputs = ['month'], outputs = ['first_doy', 'last_doy'], domain = { month = [1.0, 12.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'sol/sol/run-workflow:32' },
+]
 [equation.code]                 # python rust grass cuda wgsl
 python = { symbol = 'eemt_core.equations:npp_lieth_temp', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -101,11 +114,30 @@ dimension = 'Theta (affine)'
   `lean_also` lists further declarations when one property takes several theorems),
   `unproved`, `restated` (the proved statement is weaker or different; needs `lean` and `reason`)
   and `not-applicable` (needs `reason`). A statement is never weakened silently: a weaker proved
-  form is recorded as `restated` with the reason.
+  form is recorded as `restated` with the reason. An optional `note` explains the Lean form (for
+  example, which definition it compares, or that a bound is stated for arbitrary `[a, b]`).
+- **Merged-row properties.** The planned properties of a cross-family duplicate folded into a row
+  stay in its `[[equation.merged_row]]` record, where the families wrote them: `property`,
+  `lean_planned.property` or `lean.planned`. `check` validates them with the same status rules
+  (and, on a ported row, checks their Lean names against the audit), and `check` prints the
+  status counts of row properties and merged-row properties separately. A merged-row property
+  proved by a theorem the canonical row already cites says so in its `note`; it is the same
+  theorem, not a second one.
 - **Lean, ported rows**: every name must be in `audit/lean-audit.json` with the stated kind and
   status `ok` (no `sorryAx`, only `propext`, `Classical.choice`, `Quot.sound`). Bridges are not
   counted as theorems. `refvec` is the single source of the reference-vector tolerance, input
   names and input domain; `lake exe refvec` reads them from `generated/registry.json`.
+- **Legacy oracles** (`lean.legacy_refvec`): one entry per `Legacy.*` kernel that transcribes a
+  legacy code or docs site (`source`, a path:line at `[meta] legacy_base`). The entry supplies
+  `inputs`, `outputs`, `domain` and `tolerance` for that kernel's vectors, which `lake exe refvec`
+  writes to `refvec/<family>_legacy.json` (a family whose name ends in `_legacy`), keeping the
+  canonical row id; legacy vectors are not listed in `index.json`. `check` requires each entry's
+  kernel to be an audited `def` with status `ok`, and, once `index.json` exists, exactly one
+  equation per entry in the legacy files with the same inputs, outputs, domain and tolerance,
+  cases that name exactly those inputs and outputs, every input inside the domain and every output
+  finite; an emitted legacy equation without an entry is an error. Legacy vectors pin what the
+  legacy code computes (owner, 2026-11-15: the legacy code is not trusted and is not a supported
+  mode); they are test oracles only.
 - **Family-specific keys.** Below the core keys the rows keep each family's own shape, as merged:
   Lean history (`lean.existing*`, `lean_existing`, `lean.planned`, `lean_planned`,
   `planned_property`), docs locations (`docs_locations`, `docs_link`, `doc`; in the
@@ -144,7 +176,8 @@ measurement); SDR-070 (nodata/mask policy) is a proposed draft awaiting the owne
 
 ## Reference vectors (`refvec/`, schema `eemt-refvec/1`)
 
-One file per family and an `index.json`. Every number is carried as its IEEE-754 binary64 bit
+One file per family, one `<family>_legacy.json` per family with legacy oracles, and an `index.json`
+(canonical kernels only). Every number is carried as its IEEE-754 binary64 bit
 pattern (`"bits": "0x..."`); `repr` is informational only. Each equation lists its `inputs` and
 `outputs`, its tolerance (copied from the registry row), and cases with a `class`
 (`interior`, `boundary`, `guard`, `anchor`, `regression`). Only points inside the row's declared

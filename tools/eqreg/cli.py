@@ -39,10 +39,14 @@ def cmd_check(paths: model.Paths, _: argparse.Namespace) -> int:
     dec = model.load_toml(paths.decisions)
     rows = reg.get("equation", [])
     ported = sum(1 for r in rows if r.get("lean", {}).get("status") == "ported")
+    own, merged = check.property_counts(reg)
     print(
         f"OK: {len(rows)} equation rows ({ported} ported to Lean), "
         f"{len(dec.get('decision', []))} decisions, {len(rep.warnings)} warning(s)"
     )
+    for label, counts in (("rows", own), ("merged-row records", merged)):
+        detail = ", ".join(f"{k} {counts[k]}" for k in sorted(counts))
+        print(f"properties ({label}): {sum(counts.values())} ({detail})")
     return 0
 
 

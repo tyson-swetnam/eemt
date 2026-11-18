@@ -9,13 +9,21 @@ index agrees with the registry.
 
 from __future__ import annotations
 
+import math
 import re
+import struct
+import subprocess
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
 from tools.eqreg import model
 
 DEC_ID = re.compile(r"^SDR-(\d{3})([a-z]?)$")
+# 'path:12', 'path:12-14', 'path:12,30-31' at the start of a legacy citation.
+LEGACY_LOC = re.compile(
+    r"^([A-Za-z0-9_][A-Za-z0-9_./-]*):(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)"
+)
 ROW_ID = re.compile(r"^([a-z0-9_]+)\.([a-z0-9_]+)$")
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -177,10 +185,35 @@ def _check_code(
             )
 
 
+def merged_properties(row: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """(merged id, property) for every planned property kept in the row's merged-row
+    records. The families wrote them in three places: ``property``,
+    ``lean_planned.property`` and ``lean.planned`` (a list of property tables)."""
+    out: list[tuple[str, dict[str, Any]]] = []
+    for mrec in row.get("merged_row", []):
+        mid = str(mrec.get("id", "?"))
+        lists = [mrec.get("property", [])]
+        lp = mrec.get("lean_planned")
+        if isinstance(lp, dict):
+            lists.append(lp.get("property", []))
+        ln = mrec.get("lean")
+        if isinstance(ln, dict) and isinstance(ln.get("planned"), list):
+            lists.append(ln["planned"])
+        for lst in lists:
+            out += [(mid, p) for p in lst if isinstance(p, dict)]
+    return out
+
+
+def all_properties(row: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """(label, property) for the row's own properties and its merged-row records'."""
+    own = [("", p) for p in row.get("property", []) if isinstance(p, dict)]
+    return own + [(f"merged {mid}", p) for mid, p in merged_properties(row)]
+
+
 def _check_properties(row: dict[str, Any], where: str, rep: Report) -> None:
-    for p in row.get("property", []):
+    for label, p in all_properties(row):
         status = p.get("status", "planned")
-        w = f"{where}: property {p.get('kind')!r}"
+        w = f"{where}: {label + ' ' if label else ''}property {p.get('kind')!r}"
         rep.require(
             _is_text(p.get("kind")) and _is_text(p.get("statement")),
             f"{w}: needs kind and statement",
@@ -202,6 +235,16 @@ def _check_properties(row: dict[str, Any], where: str, rep: Report) -> None:
             )
 
 
+def property_counts(reg: dict[str, Any]) -> tuple[Counter[str], Counter[str]]:
+    """Property statuses of the rows' own properties and of their merged-row records."""
+    own: Counter[str] = Counter()
+    merged: Counter[str] = Counter()
+    for row in reg.get("equation", []):
+        for label, p in all_properties(row):
+            (merged if label else own)[p.get("status", "planned")] += 1
+    return own, merged
+
+
 def _lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
     """(name, acceptable audit kinds) for every Lean name a ported row cites."""
     lean = row["lean"]
@@ -211,14 +254,15 @@ def _lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
         (t, frozenset({"theorem", "divergence"})) for t in lean.get("theorems", [])
     ]
     names += [(u, frozenset({"unit-bridge"})) for u in lean.get("unit_bridges", [])]
+    props = [p for _, p in all_properties(row)]
     names += [
         (p["lean"], frozenset({"theorem", "divergence", "unit-bridge"}))
-        for p in row.get("property", [])
+        for p in props
         if p.get("status") in ("proved", "restated") and _is_text(p.get("lean"))
     ]
     names += [
         (x, frozenset({"theorem", "divergence", "unit-bridge"}))
-        for p in row.get("property", [])
+        for p in props
         if p.get("status") in ("proved", "restated")
         for x in p.get("lean_also", [])
     ]
@@ -387,6 +431,7 @@ def check_generated(
     ported = {
         rid: r for rid, r in rows.items() if r.get("lean", {}).get("status") == "ported"
     }
+    kinds: dict[str, dict[str, Any]] | None = None
     if paths.audit.exists():
         audit = model.load_json(paths.audit)
         kinds = {d["name"]: d for d in audit.get("declarations", [])}
@@ -438,6 +483,251 @@ def check_generated(
         for rid, row in ported.items():
             if "refvec" in row["lean"]:
                 rep.require(rid in seen, f"refvec index: no entry for {rid}")
+    check_legacy_refvec(paths, ported, kinds, rep)
+
+
+def _float_of_bits(v: Any) -> float | None:
+    """The binary64 value of a refvec number ``{"bits": "0x..."}``, else None."""
+    bits = v.get("bits") if isinstance(v, dict) else None
+    if not (isinstance(bits, str) and re.fullmatch(r"0x[0-9a-f]{16}", bits)):
+        return None
+    return struct.unpack(">d", int(bits, 16).to_bytes(8, "big"))[0]
+
+
+def _check_legacy_entry(
+    rid: str, i: int, e: Any, rep: Report
+) -> tuple[str, list[str], list[str], dict[str, Any]] | None:
+    """Schema of one ``lean.legacy_refvec`` entry; returns its parts when valid."""
+    w = f"{rid}: lean.legacy_refvec[{i}]"
+    if not isinstance(e, dict):
+        rep.errors.append(f"{w}: must be a table")
+        return None
+    kernel, ins, outs = e.get("kernel"), e.get("inputs"), e.get("outputs")
+    dom, tol = e.get("domain"), e.get("tolerance")
+    ok = _is_text(kernel)
+    rep.require(ok, f"{w}: needs kernel")
+    for key, val in (("inputs", ins), ("outputs", outs)):
+        good = isinstance(val, list) and len(val) > 0 and all(_is_text(x) for x in val)
+        rep.require(good, f"{w}: {key} must list names")
+        ok = ok and good
+    good = (
+        isinstance(dom, dict)
+        and isinstance(ins, list)
+        and set(dom) == set(ins)
+        and all(
+            isinstance(iv, list)
+            and len(iv) == 2
+            and all(isinstance(x, (int, float)) for x in iv)
+            and iv[0] <= iv[1]
+            for iv in dom.values()
+        )
+    )
+    rep.require(good, f"{w}: domain must give [lo, hi] for every input")
+    ok = ok and good
+    good = (
+        isinstance(tol, dict)
+        and set(tol) == {"rel", "abs"}
+        and all(isinstance(v, (int, float)) and v >= 0 for v in tol.values())
+    )
+    rep.require(good, f"{w}: tolerance needs non-negative rel and abs")
+    rep.require(_is_text(e.get("source")), f"{w}: needs source (legacy path:line)")
+    if not (ok and good):
+        return None
+    return kernel, ins, outs, dom
+
+
+def check_legacy_refvec(
+    paths: model.Paths,
+    ported: dict[str, dict[str, Any]],
+    decls: dict[str, dict[str, Any]] | None,
+    rep: Report,
+) -> None:
+    """``lean.legacy_refvec`` entries against the audit and ``refvec/*_legacy.json``.
+
+    Each entry's kernel must be an audited ``def`` with status ``ok``; when the
+    reference-vector index exists, the legacy files must hold exactly one equation
+    per entry (same row id and kernel) with the entry's inputs, outputs, domain and
+    tolerance, every case must name exactly those inputs and outputs, every input
+    must lie inside the domain and every output must be finite. An equation in a
+    legacy file without a registry entry is an error too.
+    """
+    emitted: dict[tuple[str, str], tuple[str, dict[str, Any]]] = {}
+    check_files = paths.refvec_index.exists()
+    if check_files:
+        for f in sorted(paths.refvec_index.parent.glob("*_legacy.json")):
+            for eq in model.load_json(f).get("equations", []):
+                key = (str(eq.get("id")), str(eq.get("lean_decl")))
+                rep.require(key not in emitted, f"{f.name}: {key} emitted twice")
+                emitted[key] = (f.name, eq)
+    wanted: set[tuple[str, str]] = set()
+    for rid, row in ported.items():
+        for i, e in enumerate(row["lean"].get("legacy_refvec", [])):
+            parts = _check_legacy_entry(rid, i, e, rep)
+            if parts is None:
+                continue
+            kernel, ins, outs, dom = parts
+            wanted.add((rid, kernel))
+            if decls is not None:
+                d = decls.get(kernel)
+                rep.require(
+                    d is not None
+                    and d.get("kind") == "def"
+                    and d.get("status") == "ok",
+                    f"{rid}: legacy kernel {kernel} is not an audited def with"
+                    " status ok",
+                )
+            if not check_files:
+                continue
+            hit = emitted.get((rid, kernel))
+            if hit is None:
+                rep.errors.append(
+                    f"{rid}: legacy kernel {kernel} has no equation in"
+                    " refvec/*_legacy.json"
+                )
+                continue
+            fname, eq = hit
+            w = f"{fname}: {rid} / {kernel}"
+            for key, want in (
+                ("inputs", ins),
+                ("outputs", outs),
+                ("domain", dom),
+                ("tolerance", e.get("tolerance")),
+            ):
+                rep.require(eq.get(key) == want, f"{w}: {key} differ from the registry")
+            cases = eq.get("cases", [])
+            rep.require(len(cases) > 0, f"{w}: no cases")
+            for c in cases:
+                cw = f"{w} case {c.get('name')!r}"
+                cin, cout = c.get("in", {}), c.get("out", {})
+                rep.require(
+                    isinstance(cin, dict) and set(cin) == set(ins),
+                    f"{cw}: inputs {sorted(cin)} != {sorted(ins)}",
+                )
+                rep.require(
+                    isinstance(cout, dict) and set(cout) == set(outs),
+                    f"{cw}: outputs {sorted(cout)} != {sorted(outs)}",
+                )
+                for name in ins:
+                    x = _float_of_bits(cin.get(name)) if isinstance(cin, dict) else None
+                    lo, hi = dom[name]
+                    rep.require(
+                        x is not None and lo <= x <= hi,
+                        f"{cw}: input {name} = {x} outside the domain [{lo}, {hi}]",
+                    )
+                for name in outs:
+                    y = (
+                        _float_of_bits(cout.get(name))
+                        if isinstance(cout, dict)
+                        else None
+                    )
+                    rep.require(
+                        y is not None and math.isfinite(y),
+                        f"{cw}: output {name} = {y} is not finite",
+                    )
+    for rid, kernel in sorted(set(emitted) - wanted):
+        rep.errors.append(
+            f"{emitted[(rid, kernel)][0]}: {rid} / {kernel} has no lean.legacy_refvec"
+            " entry on a ported row"
+        )
+
+
+def legacy_citations(row: dict[str, Any]) -> list[str]:
+    """Every legacy path:line citation of a row: its ``legacy`` list, the ``legacy``
+    lists of its merged-row records and the ``source`` of each ``lean.legacy_refvec``
+    entry (split on ';')."""
+    out = [s for s in row.get("legacy", []) if isinstance(s, str)]
+    for mrec in row.get("merged_row", []):
+        out += [s for s in mrec.get("legacy", []) if isinstance(s, str)]
+    lean = row.get("lean")
+    for e in lean.get("legacy_refvec", []) if isinstance(lean, dict) else []:
+        out += [s.strip() for s in str(e.get("source", "")).split(";") if s.strip()]
+    return out
+
+
+class _GitTree:
+    """Line counts of files at one commit, read with ``git cat-file``."""
+
+    def __init__(self, root: Any, rev: str) -> None:
+        self.root = str(root)
+        self.rev = rev
+        self._lines: dict[str, int | None] = {}
+
+    def _git(self, *args: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            ["git", "-C", self.root, *args], capture_output=True, check=False
+        )
+
+    def has_commit(self) -> bool:
+        return self._git("cat-file", "-e", f"{self.rev}^{{commit}}").returncode == 0
+
+    def lines(self, path: str) -> int | None:
+        """Number of lines of ``path`` at the commit; None if it is not a file."""
+        if path not in self._lines:
+            spec = f"{self.rev}:{path}"
+            kind = self._git("cat-file", "-t", spec)
+            if kind.returncode != 0 or kind.stdout.strip() != b"blob":
+                self._lines[path] = None
+            else:
+                data = self._git("cat-file", "blob", spec).stdout
+                n = data.count(b"\n")
+                self._lines[path] = n + (1 if data and not data.endswith(b"\n") else 0)
+        return self._lines[path]
+
+
+def check_legacy_locations(
+    paths: model.Paths,
+    reg: dict[str, Any],
+    rows: dict[str, dict[str, Any]],
+    rep: Report,
+) -> None:
+    """Resolve legacy ``path:line`` citations against ``meta.legacy_base``.
+
+    A citation whose file is missing at that commit, or whose line lies past the end
+    of the file, is an error on a row with ``lean.status = 'ported'`` (its family
+    has been worked) and a warning on any other row. Free-text citations without a
+    ``path:line`` prefix are not checked. Without git, or when the commit is not in
+    the repository, the check is skipped with a warning.
+    """
+    base = reg.get("meta", {}).get("legacy_base")
+    if not _is_text(base):
+        rep.warnings.append(
+            "registry: meta.legacy_base missing; legacy path:line citations not"
+            " resolved"
+        )
+        return
+    tree = _GitTree(paths.root, base)
+    try:
+        present = tree.has_commit()
+    except OSError:
+        rep.warnings.append(
+            f"git not available: legacy citations not resolved against {base}"
+        )
+        return
+    if not present:
+        rep.warnings.append(
+            f"commit {base} (meta.legacy_base) not in {paths.root}: legacy citations"
+            " not resolved"
+        )
+        return
+    for rid, row in rows.items():
+        ported = row.get("lean", {}).get("status") == "ported"
+        for loc in legacy_citations(row):
+            m = LEGACY_LOC.match(loc)
+            if not m:
+                continue
+            path, spec = m.groups()
+            nums = [int(x) for x in re.findall(r"\d+", spec)]
+            n = tree.lines(path)
+            if n is None:
+                msg = f"{rid}: legacy {loc!r}: {path} is not a file at {base}"
+            elif min(nums) < 1 or max(nums) > n:
+                msg = (
+                    f"{rid}: legacy {loc!r}: line {max(nums)} is past the end of "
+                    f"{path} ({n} lines) at {base}"
+                )
+            else:
+                continue
+            (rep.errors if ported else rep.warnings).append(msg)
 
 
 def run(paths: model.Paths) -> Report:
@@ -450,4 +740,5 @@ def run(paths: model.Paths) -> Report:
     dec_ids = check_decisions(dec, row_ids, rep)
     rows = check_registry(reg, dec_ids, rep)
     check_generated(paths, rows, rep)
+    check_legacy_locations(paths, reg, rows, rep)
     return rep
