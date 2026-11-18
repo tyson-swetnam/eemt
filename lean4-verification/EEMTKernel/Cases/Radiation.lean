@@ -307,7 +307,10 @@ def sunSurfaceAzimuthDiffSpec : Spec where
   cases := #[c "same" "interior" #[1.0, 1.0], c "east_sun_south_slope" "interior" #[halfPi, piF],
     c "wrap_plus" "guard" #[6.0, 0.5], c "wrap_minus" "guard" #[0.5, 6.0],
     c "diff_just_below_pi" "guard" #[3.6, 0.46], c "diff_just_above_pi" "guard" #[3.7, 0.5],
-    c "ends" "boundary" #[twoPi, 0.0], c "ends_rev" "boundary" #[0.0, twoPi]]
+    c "ends" "boundary" #[twoPi, 0.0], c "ends_rev" "boundary" #[0.0, twoPi],
+    -- exactly at the two wrap tests (`π < A0 - AN` and `A0 - AN < -π` are both false): no wrap
+    c "diff_eq_pi" "guard" #[piF, 0.0], c "diff_eq_minus_pi" "guard" #[0.0, piF],
+    c "diff_just_above_minus_pi" "guard" #[0.46, 3.6], c "diff_just_below_minus_pi" "guard" #[0.5, 3.7]]
 
 def diffuseTiltedSunlitSpec : Spec where
   id := "radiation.diffuse_tilted_sunlit"
@@ -412,7 +415,9 @@ def jencoLambdaGrassSpec : Spec where
   cases := #[c "east_q_pos" "interior" #[0.5, 0.8, 1.0], c "east_q_neg" "interior" #[0.5, -0.8, 2.0],
     c "west_q_pos" "interior" #[-0.5, 0.8, 4.0], c "west_q_neg" "interior" #[-0.5, -0.8, 5.0],
     c "q_zero_east" "guard" #[0.6, 0.0, 1.2], c "q_zero_west" "guard" #[-0.6, 0.0, 4.5],
-    c "aspect_2pi" "boundary" #[-0.0001, 0.7, twoPi]]
+    c "aspect_2pi" "boundary" #[-0.0001, 0.7, twoPi],
+    -- exactly at the `A_N ≤ π` test: east branch
+    c "aspect_pi" "guard" #[0.5, 0.8, piF]]
 
 private def incidenceCases : Array Case := Id.run do
   let mut cs := #[]
@@ -575,7 +580,10 @@ def linkeEstimateSpec : Spec where
   eval := fun xs => #[linkeEstimate xs[0]! xs[1]! xs[2]!]
   cases := #[c "lat32_z2_5_jan" "regression" #[32.0, 2.5, 1.0], c "lat32_z2_5_jul" "regression" #[32.0, 2.5, 7.0],
     c "lat45_sea_mar" "interior" #[45.0, 0.0, 3.0], c "lat70_z1" "interior" #[-70.0, 1.0, 6.0],
-    c "clip_low_z7" "guard" #[32.0, 7.0, 12.0], c "lat_35_edge" "guard" #[35.0, 0.0, 3.0]]
+    c "clip_low_z7" "guard" #[32.0, 7.0, 12.0], c "lat_35_edge" "guard" #[35.0, 0.0, 3.0],
+    -- exactly at `60 < |lat|` (both signs) and at the clip `raw < 1` (raw = (4 - 3)(1 + 0.3 sin 0) = 1)
+    c "lat_60_edge" "guard" #[60.0, 0.0, 3.0], c "lat_minus_60_edge" "guard" #[-60.0, 0.0, 3.0],
+    c "clip_at_1" "guard" #[32.0, 6.0, 3.0]]
 
 def docDiffuseSkyViewSpec : Spec where
   id := "radiation.doc_diffuse_sky_view"
@@ -630,7 +638,13 @@ def nbSlopeFactorSpec : Spec where
     c "south_slope_sun_south" "interior" #[1.0, 0.5235987755982988, piF, piF],
     c "north_slope_sun_south_clamped" "guard" #[0.3, 1.2, 0.0, piF],
     c "east_morning" "interior" #[0.4, 0.5235987755982988, halfPi, 1.4],
-    c "flat" "anchor" #[0.7, 0.0, 1.0, 2.0]]
+    c "flat" "anchor" #[0.7, 0.0, 1.0, 2.0],
+    -- exactly at `0 < h` (night branch, 0) and just above it
+    c "h_zero" "guard" #[0.0, 0.5235987755982988, piF, piF],
+    c "h_1e_6" "guard" #[0.000001, 0.5235987755982988, piF, piF],
+    -- exactly at the clamp `s < 0`: h = β = 0.5 and A_N - aspect = π give
+    -- s = sin h cos β - cos h sin β = 0 in IEEE (cos π = -1)
+    c "incidence_zero" "guard" #[0.5, 0.5, 0.0, piF]]
 
 def radiationFamily : Family := { name := "radiation", specs := #[
   refractionCorrectionSpec, refractedAltitudeSpec, pressureCorrectionSpec, opticalAirMassSpec,
