@@ -37,3 +37,8 @@ import EEMTVerify.Time.Basic
 import EEMTVerify.Time.Calendar
 import EEMTVerify.Time.Aggregate
 import EEMTVerify.Time.Conversions
+import EEMTVerify.Climate.Bridges
+import EEMTVerify.Climate.Temperature
+import EEMTVerify.Climate.Vapour
+import EEMTVerify.Climate.Humidity
+import EEMTVerify.Climate.Atmosphere

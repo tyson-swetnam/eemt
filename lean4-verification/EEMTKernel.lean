@@ -21,3 +21,7 @@ import EEMTKernel.Cases.TerrainHorizon
 import EEMTKernel.Time
 import EEMTKernel.TimeLegacy
 import EEMTKernel.Cases.Time
+import EEMTKernel.Climate
+import EEMTKernel.ClimateLegacy
+import EEMTKernel.Cases.Climate
+import EEMTKernel.Cases.ClimateLegacy
