@@ -20,8 +20,14 @@ open Real Set Filter Topology
 /-! ## `climate.pressure_fao56` -/
 
 /-- W: below 45076.9 m the `rpow` base is positive. -/
-theorem pressureFao_base_pos {z : ℝ} (hz : z < 45076.9) : 0 < (293 - 0.0065 * z) / 293 := by
+@[eemt_helper] theorem pressureFao_base_pos_aux {z : ℝ} (hz : z < 45076.9) : 0 < (293 - 0.0065 * z) / 293 := by
   apply div_pos _ (by norm_num); linarith
+
+/-- W (through the kernel): below 45076.9 m, `pressureFao z` is `101.3 b^5.26` with a positive
+`rpow` base `b`. -/
+theorem pressureFao_base_pos {z : ℝ} (hz : z < 45076.9) :
+    pressureFao z = 101.3 * ((293 - 0.0065 * z) / 293) ^ (5.26 : ℝ) ∧ 0 < (293 - 0.0065 * z) / 293 :=
+  ⟨pressureFao_real z, pressureFao_base_pos_aux hz⟩
 
 /-- L: 101.3 kPa at sea level. -/
 theorem pressureFao_zero : pressureFao (0 : ℝ) = 101.3 := by
@@ -31,7 +37,7 @@ theorem pressureFao_zero : pressureFao (0 : ℝ) = 101.3 := by
 theorem pressureFao_strictAntiOn : StrictAntiOn (pressureFao : ℝ → ℝ) (Iio 45076.9) := by
   intro a _ b hb hab
   simp only [pressureFao_real]
-  have hb0 := pressureFao_base_pos hb
+  have hb0 := pressureFao_base_pos_aux hb
   have hlt : (293 - 0.0065 * b) / 293 < (293 - 0.0065 * a) / 293 :=
     div_lt_div_of_pos_right (by linarith) (by norm_num)
   exact mul_lt_mul_of_pos_left (Real.rpow_lt_rpow hb0.le hlt (by norm_num)) (by norm_num)
@@ -39,7 +45,7 @@ theorem pressureFao_strictAntiOn : StrictAntiOn (pressureFao : ℝ → ℝ) (Iio
 /-- B: on `0 ≤ z < 45076.9`, `0 < P ≤ 101.3`. -/
 theorem pressureFao_bounds {z : ℝ} (h0 : 0 ≤ z) (h1 : z < 45076.9) :
     0 < pressureFao z ∧ pressureFao z ≤ 101.3 := by
-  have hb := pressureFao_base_pos h1
+  have hb := pressureFao_base_pos_aux h1
   rw [pressureFao_real]
   refine ⟨by positivity, ?_⟩
   have : ((293 - 0.0065 * z) / 293) ^ (5.26 : ℝ) ≤ 1 :=
@@ -60,7 +66,7 @@ elevation `0 ≤ z < 45076.9`. -/
 @[eemt_divergence] theorem pressureFao_le_legacy {z : ℝ} (h0 : 0 ≤ z) (h1 : z < 45076.9) :
     pressureFao z ≤ Legacy.pressureReemt z := by
   rw [pressureFao_real, Legacy.pressureReemt_real]
-  have hb := pressureFao_base_pos h1
+  have hb := pressureFao_base_pos_aux h1
   have hle : (293 - 0.0065 * z) / 293 ≤ (293 - 0.00649 * z) / 293 :=
     div_le_div_of_nonneg_right (by nlinarith) (by norm_num)
   exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow hb.le hle (by norm_num)) (by norm_num)
@@ -70,7 +76,7 @@ elevation `0 ≤ z < 45076.9`. -/
 @[eemt_divergence] theorem pressureLegacy_ratio_bounds {z : ℝ} (h0 : 0 ≤ z) (h1 : z ≤ 4000) :
     1 ≤ Legacy.pressureReemt z / pressureFao z ∧
       Legacy.pressureReemt z / pressureFao z ≤ 1.001 := by
-  have hb := pressureFao_base_pos (show z < 45076.9 by linarith)
+  have hb := pressureFao_base_pos_aux (show z < 45076.9 by linarith)
   have hpf : 0 < pressureFao z := (pressureFao_bounds h0 (by linarith)).1
   have hle := pressureFao_le_legacy h0 (show z < 45076.9 by linarith)
   refine ⟨by rw [le_div_iff₀ hpf]; linarith, ?_⟩
@@ -113,8 +119,15 @@ result carries the unit of 101.3 (kPa). -/
 /-! ## `climate.pressure_isothermal` (analysis only, SDR-043 A) -/
 
 /-- W (restated): for `R T₀ ≠ 0` the exponent is a true division. -/
-theorem pressureIso_exponent_mul {g M R T0 z : ℝ} (h : R * T0 ≠ 0) :
+@[eemt_helper] theorem pressureIso_exponent_mul_aux {g M R T0 z : ℝ} (h : R * T0 ≠ 0) :
     -(g * M * z) / (R * T0) * (R * T0) = -(g * M * z) := div_mul_cancel₀ _ h
+
+/-- W (restated, through the kernel): for `R T₀ ≠ 0`, `pressureIso` is `p₀ exp(-g M z / (R T₀))`
+and its exponent is a true division. -/
+theorem pressureIso_exponent_mul {p0 g M R T0 z : ℝ} (h : R * T0 ≠ 0) :
+    pressureIso p0 g M R T0 z = p0 * Real.exp (-(g * M * z) / (R * T0)) ∧
+      -(g * M * z) / (R * T0) * (R * T0) = -(g * M * z) :=
+  ⟨pressureIso_real p0 g M R T0 z, pressureIso_exponent_mul_aux h⟩
 
 /-- L: `p(0) = p₀`. -/
 theorem pressureIso_zero (p0 g M R T0 : ℝ) : pressureIso p0 g M R T0 0 = p0 := by

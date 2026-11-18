@@ -257,8 +257,16 @@ for `T ≤ 0`, is monotone, and is not continuous at 0. -/
 
 /-- W (restated): the exponent is a true division for `T ≠ -237.3`; the base 10 is positive, so
 `rpow` is `exp (log 10 · y)` for every real exponent. -/
-theorem svpBase10_exponent_mul {T : ℝ} (hT : 237.3 + T ≠ 0) :
+@[eemt_helper] theorem svpBase10_exponent_mul_aux {T : ℝ} (hT : 237.3 + T ≠ 0) :
     7.5 * T / (237.3 + T) * (237.3 + T) = 7.5 * T := by field_simp
+
+/-- W (restated, through the kernel): `Legacy.svpBase10 T = 6.11 · 10^(7.5 T / (237.3 + T))` and the
+exponent is a true division for `T ≠ -237.3`; the base 10 is positive, so `rpow` is
+`exp (log 10 · y)` for every real exponent. -/
+theorem svpBase10_exponent_mul {T : ℝ} (hT : 237.3 + T ≠ 0) :
+    Legacy.svpBase10 T = 6.11 * (10 : ℝ) ^ (7.5 * T / (237.3 + T)) ∧
+      7.5 * T / (237.3 + T) * (237.3 + T) = 7.5 * T :=
+  ⟨Legacy.svpBase10_real T, svpBase10_exponent_mul_aux hT⟩
 
 /-- E: `6.11 · 10^(7.5 T / (237.3 + T)) = 6.11 · exp(7.5 · log 10 · T / (237.3 + T))`. -/
 theorem svpBase10_eq_exp (T : ℝ) :
@@ -267,9 +275,16 @@ theorem svpBase10_eq_exp (T : ℝ) :
   congr 2; ring
 
 /-- E: the base-10 exponent coefficient `7.5 · ln 10 = 17.2694…` is within `7e-4` of 17.27. -/
-theorem svpBase10_coeff_close : |7.5 * Real.log 10 - 17.27| < 7e-4 := by
+@[eemt_helper] theorem svpBase10_coeff_close_aux : |7.5 * Real.log 10 - 17.27| < 7e-4 := by
   obtain ⟨L1, L2⟩ := log_ten_bounds
   rw [abs_lt]; constructor <;> norm_num <;> linarith
+
+/-- E (through the kernel): the legacy base-10 form is `6.11 exp(k T / (237.3 + T))` with
+`k = 7.5 · ln 10 = 17.2694…`, within `7e-4` of 17.27. -/
+theorem svpBase10_coeff_close (T : ℝ) :
+    Legacy.svpBase10 T = 6.11 * Real.exp (7.5 * Real.log 10 * T / (237.3 + T)) ∧
+      |7.5 * Real.log 10 - 17.27| < 7e-4 :=
+  ⟨svpBase10_eq_exp T, svpBase10_coeff_close_aux⟩
 
 /-- M: strictly increasing on `T > -237.3`. -/
 theorem svpBase10_strictMonoOn : StrictMonoOn (Legacy.svpBase10 : ℝ → ℝ) (Ioi (-237.3)) := by

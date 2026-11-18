@@ -322,13 +322,19 @@ theorem relHum_inverse (ea T : ℝ) : relHum ea T * svp T / 100 = ea := by
 /-! ## `climate.specific_humidity` -/
 
 /-- W: for `p > 0` and `0 ≤ e_a ≤ p` the denominator is positive. -/
-theorem specHum_denom_pos {ea p : ℝ} (hp : 0 < p) (_h0 : 0 ≤ ea) (h1 : ea ≤ p) :
+@[eemt_helper] theorem specHum_denom_pos_aux {ea p : ℝ} (hp : 0 < p) (_h0 : 0 ≤ ea) (h1 : ea ≤ p) :
     0 < p - 0.378 * ea := by nlinarith
+
+/-- W (through the kernel): for `p > 0` and `0 ≤ e_a ≤ p`, `specHum e_a p` is
+`0.622 e_a / (p - 0.378 e_a)` with a positive denominator. -/
+theorem specHum_denom_pos {ea p : ℝ} (hp : 0 < p) (h0 : 0 ≤ ea) (h1 : ea ≤ p) :
+    specHum ea p = 0.622 * ea / (p - 0.378 * ea) ∧ 0 < p - 0.378 * ea :=
+  ⟨specHum_real ea p, specHum_denom_pos_aux hp h0 h1⟩
 
 /-- B: `0 ≤ q ≤ 1`, and `q = 1` at `e_a = p` (`0.622 + 0.378 = 1`). -/
 theorem specHum_bounds {ea p : ℝ} (hp : 0 < p) (h0 : 0 ≤ ea) (h1 : ea ≤ p) :
     0 ≤ specHum ea p ∧ specHum ea p ≤ 1 ∧ specHum p p = 1 := by
-  have hd := specHum_denom_pos hp h0 h1
+  have hd := specHum_denom_pos_aux hp h0 h1
   refine ⟨by rw [specHum_real]; positivity, ?_, ?_⟩
   · rw [specHum_real, div_le_one hd]; nlinarith
   · rw [specHum_real]
@@ -340,8 +346,8 @@ theorem specHum_strictMonoOn {p : ℝ} (hp : 0 < p) :
     StrictMonoOn (fun e => specHum e p) (Icc 0 p) := by
   intro a ha b hb hab
   simp only [specHum_real]
-  have h1 := specHum_denom_pos hp ha.1 ha.2
-  have h2 := specHum_denom_pos hp hb.1 hb.2
+  have h1 := specHum_denom_pos_aux hp ha.1 ha.2
+  have h2 := specHum_denom_pos_aux hp hb.1 hb.2
   rw [div_lt_div_iff₀ h1 h2]; nlinarith
 
 /-- U: a ratio of pressures, unchanged under a common pressure unit. -/
@@ -379,12 +385,19 @@ theorem dewPointWith_right_inv {e0 ea : ℝ} (he0 : 0 < e0) (hea : 0 < ea)
 
 /-- W: on `0 < e_a < 0.6108 exp 17.27` the logarithm has a positive argument and the
 denominator is positive. -/
-theorem dewPoint_welldefined {ea : ℝ} (h0 : 0 < ea) (h1 : ea < 0.6108 * Real.exp 17.27) :
+@[eemt_helper] theorem dewPoint_welldefined_aux {ea : ℝ} (h0 : 0 < ea) (h1 : ea < 0.6108 * Real.exp 17.27) :
     0 < ea / 0.6108 ∧ 0 < 17.27 - Real.log (ea / 0.6108) := by
   refine ⟨by positivity, ?_⟩
   have : Real.log (ea / 0.6108) < 17.27 := by
     rw [Real.log_lt_iff_lt_exp (by positivity), div_lt_iff₀ (by norm_num)]; linarith
   linarith
+
+/-- W (through the kernel): on `0 < e_a < 0.6108 exp 17.27`, `dewPoint e_a` is the closed form
+whose logarithm has a positive argument and whose denominator is positive. -/
+theorem dewPoint_welldefined {ea : ℝ} (h0 : 0 < ea) (h1 : ea < 0.6108 * Real.exp 17.27) :
+    dewPoint ea = 237.3 * Real.log (ea / 0.6108) / (17.27 - Real.log (ea / 0.6108)) ∧
+      0 < ea / 0.6108 ∧ 0 < 17.27 - Real.log (ea / 0.6108) :=
+  ⟨dewPoint_real ea, dewPoint_welldefined_aux h0 h1⟩
 
 /-- E: `dewPoint` is the left inverse of `e°`. -/
 theorem dewPoint_svp {T : ℝ} (hT : -237.3 < T) : dewPoint (svp T) = T := by
@@ -399,8 +412,8 @@ theorem svp_dewPoint {ea : ℝ} (h0 : 0 < ea) (h1 : ea < 0.6108 * Real.exp 17.27
 theorem dewPoint_strictMonoOn :
     StrictMonoOn (dewPoint : ℝ → ℝ) (Ioo 0 (0.6108 * Real.exp 17.27)) := by
   intro a ha b hb hab
-  have hla := (dewPoint_welldefined ha.1 ha.2).2
-  have hlb := (dewPoint_welldefined hb.1 hb.2).2
+  have hla := (dewPoint_welldefined_aux ha.1 ha.2).2
+  have hlb := (dewPoint_welldefined_aux hb.1 hb.2).2
   have hlog : Real.log (a / 0.6108) < Real.log (b / 0.6108) :=
     Real.log_lt_log (by have := ha.1; positivity) (div_lt_div_of_pos_right hab (by norm_num))
   rw [dewPoint_real, dewPoint_real, div_lt_div_iff₀ hla hlb]
@@ -532,8 +545,15 @@ every carrier. Tagged as a bridge and not counted; the evidence is the transcrip
 /-! ## `climate.svp_clausius_clapeyron` (Rasmussen 2012 HESS Eq. 5) -/
 
 /-- W (restated): for `T ≠ 0` the exponent is a true division. -/
-theorem svpCC_exponent_mul {T : ℝ} (hT : T ≠ 0) :
+@[eemt_helper] theorem svpCC_exponent_mul_aux {T : ℝ} (hT : T ≠ 0) :
     (1 / 273.16 - 1 / T) * T = T / 273.16 - 1 := by field_simp
+
+/-- W (restated, through the kernel): `svpCC T = 611.73 exp((L/R_v)(1/273.16 - 1/T))` and, for
+`T ≠ 0`, the exponent is a true division. -/
+theorem svpCC_exponent_mul {T : ℝ} (hT : T ≠ 0) :
+    svpCC T = 611.73 * Real.exp (2501000 / 461.5 * (1 / 273.16 - 1 / T)) ∧
+      (1 / 273.16 - 1 / T) * T = T / 273.16 - 1 :=
+  ⟨svpCC_real T, svpCC_exponent_mul_aux hT⟩
 
 /-- L: `e_s(T_o) = e_o`. -/
 theorem svpCC_at_ref : svpCC (273.16 : ℝ) = 611.73 := by rw [svpCC_real]; simp

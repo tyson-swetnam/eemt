@@ -12649,6 +12649,10 @@ bridges = [
   "EEMT.Climate.lapseAdjust_real'",
   "EEMT.Climate.lapseAdjust_real",
   "EEMT.Climate.lapseReemt_eq_default",
+  'EEMT.Climate.Legacy.lapseReemt_real',
+  "EEMT.Climate.Legacy.lapseReemt_real'",
+  'EEMT.Climate.lapseRateDefault_real',
+  "EEMT.Climate.lapseRateDefault_real'",
 ]
 theorems = [
   "EEMT.Climate.lapseAdjust_continuous",
@@ -12666,7 +12670,7 @@ unit_bridges = [
   "EEMT.Climate.lapseAdjust_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.lapseReemt", inputs = ["T_ref_degC", "z_ref_m", "z_m"], outputs = ["T_loc_degC"], domain = { T_ref_degC = [-60.0, 60.0], z_ref_m = [-430.0, 9000.0], z_m = [-430.0, 9000.0] }, tolerance = { rel = 1e-12, abs = 1e-09 } },
+  { kernel = "EEMT.Climate.Legacy.lapseReemt", inputs = ["T_ref_degC", "z_ref_m", "z_m"], outputs = ["T_loc_degC"], domain = { T_ref_degC = [-60.0, 60.0], z_ref_m = [-430.0, 9000.0], z_m = [-430.0, 9000.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, source = 'eemt/eemt/reemt.sh:141-142' },
 ]
 existing_module = 'EEMTVerify.Climate.LapseRate'
 existing_decl = 'EEMTVerify.Climate.lapseAdjust'
@@ -12877,7 +12881,7 @@ theorems = [
 unit_bridges = [
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.solarIndexProxy", inputs = ["S_topo_Wh_m2", "S_topo_domain_mean_Wh_m2"], outputs = ["S_proxy"], domain = { S_topo_Wh_m2 = [0.0, 500000.0], S_topo_domain_mean_Wh_m2 = [0.0, 500000.0] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
+  { kernel = "EEMT.Climate.Legacy.solarIndexProxy", inputs = ["S_topo_Wh_m2", "S_topo_domain_mean_Wh_m2"], outputs = ["S_proxy"], domain = { S_topo_Wh_m2 = [0.0, 500000.0], S_topo_domain_mean_Wh_m2 = [0.0, 500000.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, source = 'scripts/eemt_smoke_test.py:592-593; scripts/seaz_eemt_streaming.py:364-365' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.code]
@@ -13081,6 +13085,10 @@ kernel = "EEMT.Climate.topoTemp"
 bridges = [
   "EEMT.Climate.topoTemp_real'",
   "EEMT.Climate.topoTemp_real",
+  'EEMT.Climate.Legacy.tmaxTopoReemt_real',
+  "EEMT.Climate.Legacy.tmaxTopoReemt_real'",
+  'EEMT.Climate.Legacy.tmeanTopoSeaz_real',
+  "EEMT.Climate.Legacy.tmeanTopoSeaz_real'",
 ]
 theorems = [
   "EEMT.Climate.topoTemp_eq_doc",
@@ -13092,8 +13100,8 @@ theorems = [
 unit_bridges = [
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.tmaxTopoReemt", inputs = ["T_max_loc_degC", "S_i"], outputs = ["T_max_topo_degC"], domain = { T_max_loc_degC = [-60.0, 60.0], S_i = [0.01, 100.0] }, tolerance = { rel = 1e-12, abs = 1e-09 } },
-  { kernel = "EEMT.Climate.Legacy.tmeanTopoSeaz", inputs = ["T_min_loc_degC", "T_max_loc_degC", "S_i"], outputs = ["T_mean_topo_degC"], domain = { T_min_loc_degC = [-60.0, 60.0], T_max_loc_degC = [-60.0, 60.0], S_i = [0.01, 100.0] }, tolerance = { rel = 1e-12, abs = 1e-09 } },
+  { kernel = "EEMT.Climate.Legacy.tmaxTopoReemt", inputs = ["T_max_loc_degC", "S_i"], outputs = ["T_max_topo_degC"], domain = { T_max_loc_degC = [-60.0, 60.0], S_i = [0.01, 100.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, source = 'eemt/eemt/reemt.sh:157,159' },
+  { kernel = "EEMT.Climate.Legacy.tmeanTopoSeaz", inputs = ["T_min_loc_degC", "T_max_loc_degC", "S_i"], outputs = ["T_mean_topo_degC"], domain = { T_min_loc_degC = [-60.0, 60.0], T_max_loc_degC = [-60.0, 60.0], S_i = [0.01, 100.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, source = 'scripts/seaz_eemt_streaming.py:367' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.lean.refvec]
@@ -13203,6 +13211,8 @@ kernel = "EEMT.Climate.meanTemp"
 bridges = [
   "EEMT.Climate.meanTemp_real'",
   "EEMT.Climate.meanTemp_real",
+  'EEMT.Climate.Legacy.tmeanReemt_real',
+  "EEMT.Climate.Legacy.tmeanReemt_real'",
 ]
 theorems = [
   "EEMT.Climate.meanTemp_continuous",
@@ -13214,7 +13224,7 @@ unit_bridges = [
   "EEMT.Climate.meanTemp_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.tmeanReemt", inputs = ["T_min_degC", "T_max_degC"], outputs = ["T_mean_degC"], domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
+  { kernel = "EEMT.Climate.Legacy.tmeanReemt", inputs = ["T_min_degC", "T_max_degC"], outputs = ["T_mean_degC"], domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, source = 'eemt/eemt/reemt.sh:149,160' },
 ]
 existing_module = 'EEMTVerify.Climate.LapseRate'
 existing_decl = 'EEMTVerify.Climate.meanTemp'
@@ -13336,6 +13346,10 @@ bridges = [
   "EEMT.Climate.svp_real",
   "EEMT.Climate.tetensExponent_real'",
   "EEMT.Climate.tetensExponent_real",
+  'EEMT.Climate.Legacy.svpGuarded_real',
+  "EEMT.Climate.Legacy.svpGuarded_real'",
+  'EEMT.Climate.Legacy.svpPrinted12_real',
+  "EEMT.Climate.Legacy.svpPrinted12_real'",
 ]
 theorems = [
   "EEMT.Climate.svp_tetensExponent_mul",
@@ -13355,8 +13369,8 @@ unit_bridges = [
   "EEMT.Climate.svp_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.svpGuarded", inputs = ["T_degC"], outputs = ["e0_kPa"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 } },
-  { kernel = "EEMT.Climate.Legacy.svpPrinted12", inputs = ["T_degC"], outputs = ["e0_kPa"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 } },
+  { kernel = "EEMT.Climate.Legacy.svpGuarded", inputs = ["T_degC"], outputs = ["e0_kPa"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 }, source = 'eemt/eemt/reemt.sh:150-151; scripts/eemt_smoke_test.py:583-585; scripts/seaz_eemt_streaming.py:355-357' },
+  { kernel = "EEMT.Climate.Legacy.svpPrinted12", inputs = ["T_degC"], outputs = ["e0_kPa"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 }, source = 'Rasmussen et al. 2015, VZJ doi:10.2136/vzj2014.07.0102, Supplemental Material, p.2 (as printed)' },
 ]
 existing_module = 'EEMTVerify.Climate.MagnusFormula'
 existing_decl = 'EEMTVerify.Climate.magnus'
@@ -13445,7 +13459,7 @@ theorems = [
 unit_bridges = [
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.svpBase10", inputs = ["T_degC"], outputs = ["e0_10_hPa"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-14 } },
+  { kernel = "EEMT.Climate.Legacy.svpBase10", inputs = ["T_degC"], outputs = ["e0_10_hPa"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-14 }, source = 'pinaleno/scripts/eemt_pinaleno_year.py:211; scripts/seaz_eemt_streaming.py:371; scripts/eemt_smoke_test.py:602 (the Python copies add eps = 1e-10 to the denominator)' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.code]
@@ -13546,6 +13560,10 @@ kernel = "EEMT.Climate.svpMean"
 bridges = [
   "EEMT.Climate.svpMean_real'",
   "EEMT.Climate.svpMean_real",
+  'EEMT.Climate.Legacy.esGuarded_real',
+  "EEMT.Climate.Legacy.esGuarded_real'",
+  'EEMT.Climate.Legacy.vpSTopo_real',
+  "EEMT.Climate.Legacy.vpSTopo_real'",
 ]
 theorems = [
   "EEMT.Climate.svp_tetensExponent_mul",
@@ -13563,8 +13581,8 @@ unit_bridges = [
   "EEMT.Climate.svpMean_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.esGuarded", inputs = ["T_min_degC", "T_max_degC"], outputs = ["e_s_kPa"], domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 } },
-  { kernel = "EEMT.Climate.Legacy.vpSTopo", inputs = ["T_min_degC", "T_max_degC"], outputs = ["vp_s_hPa"], domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-14 } },
+  { kernel = "EEMT.Climate.Legacy.esGuarded", inputs = ["T_min_degC", "T_max_degC"], outputs = ["e_s_kPa"], domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 }, source = 'eemt/eemt/reemt.sh:152; scripts/eemt_smoke_test.py:587; scripts/seaz_eemt_streaming.py:359' },
+  { kernel = "EEMT.Climate.Legacy.vpSTopo", inputs = ["T_min_degC", "T_max_degC"], outputs = ["vp_s_hPa"], domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-14 }, source = 'eemt/eemt/reemt.sh:173-175' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.lean.refvec]
@@ -13713,6 +13731,10 @@ kernel = "EEMT.Climate.vapourPressureFromTmin"
 bridges = [
   "EEMT.Climate.vapourPressureFromTmin_real'",
   "EEMT.Climate.vapourPressureFromTmin_real",
+  'EEMT.Climate.Legacy.vpLocPython_real',
+  "EEMT.Climate.Legacy.vpLocPython_real'",
+  'EEMT.Climate.Legacy.vpLocReemt_real',
+  "EEMT.Climate.Legacy.vpLocReemt_real'",
 ]
 theorems = [
   "EEMT.Climate.svp_tetensExponent_mul",
@@ -13729,8 +13751,8 @@ unit_bridges = [
   "EEMT.Climate.vpTmin_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.vpLocPython", inputs = ["T_min_degC"], outputs = ["vp_loc_hPa"], domain = { T_min_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-14 } },
-  { kernel = "EEMT.Climate.Legacy.vpLocReemt", inputs = ["T_min_degC"], outputs = ["vp_loc_hPa"], domain = { T_min_degC = [-40.0, 40.0] }, tolerance = { rel = 1e-12, abs = 0.0 } },
+  { kernel = "EEMT.Climate.Legacy.vpLocPython", inputs = ["T_min_degC"], outputs = ["vp_loc_hPa"], domain = { T_min_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-14 }, source = 'scripts/seaz_eemt_streaming.py:371; scripts/eemt_smoke_test.py:602' },
+  { kernel = "EEMT.Climate.Legacy.vpLocReemt", inputs = ["T_min_degC"], outputs = ["vp_loc_hPa"], domain = { T_min_degC = [-40.0, 40.0] }, tolerance = { rel = 1e-12, abs = 0.0 }, source = 'eemt/eemt/reemt.sh:171' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.lean.refvec]
@@ -13941,6 +13963,8 @@ kernel = "EEMT.Climate.vpd"
 bridges = [
   "EEMT.Climate.vpd_real'",
   "EEMT.Climate.vpd_real",
+  'EEMT.Climate.Legacy.svpGuardedHPa_real',
+  "EEMT.Climate.Legacy.svpGuardedHPa_real'",
 ]
 theorems = [
   "EEMT.Climate.vpd_bounds",
@@ -14215,6 +14239,8 @@ bridges = [
   "EEMT.Climate.svpSlopeFit_real'",
   "EEMT.Climate.svpSlopeFit_real",
   "EEMT.Climate.mVp_eq_svpSlopeFit",
+  'EEMT.Climate.Legacy.mVp_real',
+  "EEMT.Climate.Legacy.mVp_real'",
 ]
 theorems = [
   "EEMT.Climate.svpSlopeFit_continuous",
@@ -14225,7 +14251,7 @@ theorems = [
 unit_bridges = [
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.mVp", inputs = ["T_degC"], outputs = ["Delta_kPa_per_K"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 } },
+  { kernel = "EEMT.Climate.Legacy.mVp", inputs = ["T_degC"], outputs = ["Delta_kPa_per_K"], domain = { T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 }, source = 'eemt/eemt/reemt.sh:167' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.lean.refvec]
@@ -14356,6 +14382,8 @@ kernel = "EEMT.Climate.pressureFao"
 bridges = [
   "EEMT.Climate.pressureFao_real'",
   "EEMT.Climate.pressureFao_real",
+  'EEMT.Climate.Legacy.pressureReemt_real',
+  "EEMT.Climate.Legacy.pressureReemt_real'",
 ]
 theorems = [
   "EEMT.Climate.pressureFao_base_pos",
@@ -14370,7 +14398,7 @@ unit_bridges = [
   "EEMT.Climate.pressureFao_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.pressureReemt", inputs = ["z_m"], outputs = ["P_kPa"], domain = { z_m = [-430.0, 9000.0] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
+  { kernel = "EEMT.Climate.Legacy.pressureReemt", inputs = ["z_m"], outputs = ["P_kPa"], domain = { z_m = [-430.0, 9000.0] }, tolerance = { rel = 1e-12, abs = 1e-12 }, source = 'eemt/eemt/reemt.sh:165' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.lean.refvec]
@@ -14504,6 +14532,8 @@ kernel = "EEMT.Climate.pressureIso"
 bridges = [
   "EEMT.Climate.pressureIso_real'",
   "EEMT.Climate.pressureIso_real",
+  'EEMT.Climate.Legacy.pressureIsoReemt_real',
+  "EEMT.Climate.Legacy.pressureIsoReemt_real'",
 ]
 theorems = [
   "EEMT.Climate.pressureIso_exponent_mul",
@@ -14517,7 +14547,7 @@ unit_bridges = [
   "EEMT.Climate.pressureIso_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.pressureIsoReemt", inputs = ["z_m"], outputs = ["p_Pa"], domain = { z_m = [-430.0, 9000.0] }, tolerance = { rel = 1e-12, abs = 1e-09 } },
+  { kernel = "EEMT.Climate.Legacy.pressureIsoReemt", inputs = ["z_m"], outputs = ["p_Pa"], domain = { z_m = [-430.0, 9000.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, source = 'eemt/eemt/reemt.sh:177' },
 ]
 existing_module = 'EEMTVerify.Solar.AirMass'
 existing_decl = 'EEMTVerify.Solar.elevationCorrection'
@@ -14683,6 +14713,8 @@ kernel = "EEMT.Climate.psychro"
 bridges = [
   "EEMT.Climate.psychro_real'",
   "EEMT.Climate.psychro_real",
+  'EEMT.Climate.Legacy.gPsy_real',
+  "EEMT.Climate.Legacy.gPsy_real'",
 ]
 theorems = [
   "EEMT.Climate.psychro_linear_form",
@@ -14696,7 +14728,7 @@ unit_bridges = [
   "EEMT.Climate.psychro_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.gPsy", inputs = ["P_kPa"], outputs = ["g_psy"], domain = { P_kPa = [30.0, 110.0] }, tolerance = { rel = 1e-12, abs = 1e-09 } },
+  { kernel = "EEMT.Climate.Legacy.gPsy", inputs = ["P_kPa"], outputs = ["g_psy"], domain = { P_kPa = [30.0, 110.0] }, tolerance = { rel = 1e-12, abs = 1e-09 }, source = 'eemt/eemt/reemt.sh:165' },
 ]
 existing_module = 'EEMTVerify.Foundation.Constants'
 existing_decl = 'EEMTVerify.Constants.psychrometricConst'
@@ -14867,6 +14899,10 @@ bridges = [
   "EEMT.Climate.airDensity_real",
   "EEMT.Climate.virtualTemp_real'",
   "EEMT.Climate.virtualTemp_real",
+  'EEMT.Climate.Legacy.rhoAReemt_real',
+  "EEMT.Climate.Legacy.rhoAReemt_real'",
+  'EEMT.Climate.Legacy.rhoA_real',
+  "EEMT.Climate.Legacy.rhoA_real'",
 ]
 theorems = [
   "EEMT.Climate.virtualTemp_pos",
@@ -14881,8 +14917,8 @@ unit_bridges = [
   "EEMT.Climate.airDensity_units",
 ]
 legacy_refvec = [
-  { kernel = "EEMT.Climate.Legacy.rhoA", inputs = ["p_Pa", "T_degC"], outputs = ["rho_a_kg_m3"], domain = { p_Pa = [1000.0, 110000.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 } },
-  { kernel = "EEMT.Climate.Legacy.rhoAReemt", inputs = ["z_m", "T_degC"], outputs = ["rho_a_kg_m3"], domain = { z_m = [-430.0, 9000.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 } },
+  { kernel = "EEMT.Climate.Legacy.rhoA", inputs = ["p_Pa", "T_degC"], outputs = ["rho_a_kg_m3"], domain = { p_Pa = [1000.0, 110000.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 }, source = 'eemt/eemt/reemt.sh:177' },
+  { kernel = "EEMT.Climate.Legacy.rhoAReemt", inputs = ["z_m", "T_degC"], outputs = ["rho_a_kg_m3"], domain = { z_m = [-430.0, 9000.0], T_degC = [-60.0, 60.0] }, tolerance = { rel = 1e-12, abs = 1e-15 }, source = 'eemt/eemt/reemt.sh:177' },
 ]
 existing_note = 'No Lean declaration exists.'
 [equation.lean.refvec]

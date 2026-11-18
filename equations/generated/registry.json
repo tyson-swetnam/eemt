@@ -3538,7 +3538,11 @@
      "EEMT.Climate.airDensity_real'",
      "EEMT.Climate.airDensity_real",
      "EEMT.Climate.virtualTemp_real'",
-     "EEMT.Climate.virtualTemp_real"
+     "EEMT.Climate.virtualTemp_real",
+     "EEMT.Climate.Legacy.rhoAReemt_real",
+     "EEMT.Climate.Legacy.rhoAReemt_real'",
+     "EEMT.Climate.Legacy.rhoA_real",
+     "EEMT.Climate.Legacy.rhoA_real'"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.airDensity",
@@ -3562,6 +3566,7 @@
       "outputs": [
        "rho_a_kg_m3"
       ],
+      "source": "eemt/eemt/reemt.sh:177",
       "tolerance": {
        "abs": 1e-15,
        "rel": 1e-12
@@ -3586,6 +3591,7 @@
       "outputs": [
        "rho_a_kg_m3"
       ],
+      "source": "eemt/eemt/reemt.sh:177",
       "tolerance": {
        "abs": 1e-15,
        "rel": 1e-12
@@ -4273,7 +4279,11 @@
     "bridges": [
      "EEMT.Climate.lapseAdjust_real'",
      "EEMT.Climate.lapseAdjust_real",
-     "EEMT.Climate.lapseReemt_eq_default"
+     "EEMT.Climate.lapseReemt_eq_default",
+     "EEMT.Climate.Legacy.lapseReemt_real",
+     "EEMT.Climate.Legacy.lapseReemt_real'",
+     "EEMT.Climate.lapseRateDefault_real",
+     "EEMT.Climate.lapseRateDefault_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.lapseAdjust",
     "existing_matches": true,
@@ -4305,6 +4315,7 @@
       "outputs": [
        "T_loc_degC"
       ],
+      "source": "eemt/eemt/reemt.sh:141-142",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -4909,7 +4920,9 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.meanTemp_real'",
-     "EEMT.Climate.meanTemp_real"
+     "EEMT.Climate.meanTemp_real",
+     "EEMT.Climate.Legacy.tmeanReemt_real",
+     "EEMT.Climate.Legacy.tmeanReemt_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.meanTemp",
     "existing_matches": true,
@@ -4936,6 +4949,7 @@
       "outputs": [
        "T_mean_degC"
       ],
+      "source": "eemt/eemt/reemt.sh:149,160",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -5105,7 +5119,9 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.pressureFao_real'",
-     "EEMT.Climate.pressureFao_real"
+     "EEMT.Climate.pressureFao_real",
+     "EEMT.Climate.Legacy.pressureReemt_real",
+     "EEMT.Climate.Legacy.pressureReemt_real'"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.pressureFao",
@@ -5124,6 +5140,7 @@
       "outputs": [
        "P_kPa"
       ],
+      "source": "eemt/eemt/reemt.sh:165",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -5447,7 +5464,9 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.pressureIso_real'",
-     "EEMT.Climate.pressureIso_real"
+     "EEMT.Climate.pressureIso_real",
+     "EEMT.Climate.Legacy.pressureIsoReemt_real",
+     "EEMT.Climate.Legacy.pressureIsoReemt_real'"
     ],
     "existing_decl": "EEMTVerify.Solar.elevationCorrection",
     "existing_matches": false,
@@ -5469,6 +5488,7 @@
       "outputs": [
        "p_Pa"
       ],
+      "source": "eemt/eemt/reemt.sh:177",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -5835,7 +5855,9 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.psychro_real'",
-     "EEMT.Climate.psychro_real"
+     "EEMT.Climate.psychro_real",
+     "EEMT.Climate.Legacy.gPsy_real",
+     "EEMT.Climate.Legacy.gPsy_real'"
     ],
     "existing_decl": "EEMTVerify.Constants.psychrometricConst",
     "existing_matches": false,
@@ -5857,6 +5879,7 @@
       "outputs": [
        "g_psy"
       ],
+      "source": "eemt/eemt/reemt.sh:165",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -6750,6 +6773,7 @@
       "outputs": [
        "S_proxy"
       ],
+      "source": "scripts/eemt_smoke_test.py:592-593; scripts/seaz_eemt_streaming.py:364-365",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -7426,7 +7450,11 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.svpMean_real'",
-     "EEMT.Climate.svpMean_real"
+     "EEMT.Climate.svpMean_real",
+     "EEMT.Climate.Legacy.esGuarded_real",
+     "EEMT.Climate.Legacy.esGuarded_real'",
+     "EEMT.Climate.Legacy.vpSTopo_real",
+     "EEMT.Climate.Legacy.vpSTopo_real'"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.svpMean",
@@ -7450,6 +7478,7 @@
       "outputs": [
        "e_s_kPa"
       ],
+      "source": "eemt/eemt/reemt.sh:152; scripts/eemt_smoke_test.py:587; scripts/seaz_eemt_streaming.py:359",
       "tolerance": {
        "abs": 1e-15,
        "rel": 1e-12
@@ -7474,6 +7503,7 @@
       "outputs": [
        "vp_s_hPa"
       ],
+      "source": "eemt/eemt/reemt.sh:173-175",
       "tolerance": {
        "abs": 1e-14,
        "rel": 1e-12
@@ -8118,7 +8148,9 @@
     "bridges": [
      "EEMT.Climate.svpSlopeFit_real'",
      "EEMT.Climate.svpSlopeFit_real",
-     "EEMT.Climate.mVp_eq_svpSlopeFit"
+     "EEMT.Climate.mVp_eq_svpSlopeFit",
+     "EEMT.Climate.Legacy.mVp_real",
+     "EEMT.Climate.Legacy.mVp_real'"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.svpSlopeFit",
@@ -8137,6 +8169,7 @@
       "outputs": [
        "Delta_kPa_per_K"
       ],
+      "source": "eemt/eemt/reemt.sh:167",
       "tolerance": {
        "abs": 1e-15,
        "rel": 1e-12
@@ -8443,7 +8476,11 @@
      "EEMT.Climate.svp_real'",
      "EEMT.Climate.svp_real",
      "EEMT.Climate.tetensExponent_real'",
-     "EEMT.Climate.tetensExponent_real"
+     "EEMT.Climate.tetensExponent_real",
+     "EEMT.Climate.Legacy.svpGuarded_real",
+     "EEMT.Climate.Legacy.svpGuarded_real'",
+     "EEMT.Climate.Legacy.svpPrinted12_real",
+     "EEMT.Climate.Legacy.svpPrinted12_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.magnus",
     "existing_matches": true,
@@ -8465,6 +8502,7 @@
       "outputs": [
        "e0_kPa"
       ],
+      "source": "eemt/eemt/reemt.sh:150-151; scripts/eemt_smoke_test.py:583-585; scripts/seaz_eemt_streaming.py:355-357",
       "tolerance": {
        "abs": 1e-15,
        "rel": 1e-12
@@ -8484,6 +8522,7 @@
       "outputs": [
        "e0_kPa"
       ],
+      "source": "Rasmussen et al. 2015, VZJ doi:10.2136/vzj2014.07.0102, Supplemental Material, p.2 (as printed)",
       "tolerance": {
        "abs": 1e-15,
        "rel": 1e-12
@@ -8701,6 +8740,7 @@
       "outputs": [
        "e0_10_hPa"
       ],
+      "source": "pinaleno/scripts/eemt_pinaleno_year.py:211; scripts/seaz_eemt_streaming.py:371; scripts/eemt_smoke_test.py:602 (the Python copies add eps = 1e-10 to the denominator)",
       "tolerance": {
        "abs": 1e-14,
        "rel": 1e-12
@@ -8827,7 +8867,11 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.topoTemp_real'",
-     "EEMT.Climate.topoTemp_real"
+     "EEMT.Climate.topoTemp_real",
+     "EEMT.Climate.Legacy.tmaxTopoReemt_real",
+     "EEMT.Climate.Legacy.tmaxTopoReemt_real'",
+     "EEMT.Climate.Legacy.tmeanTopoSeaz_real",
+     "EEMT.Climate.Legacy.tmeanTopoSeaz_real'"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.topoTemp",
@@ -8851,6 +8895,7 @@
       "outputs": [
        "T_max_topo_degC"
       ],
+      "source": "eemt/eemt/reemt.sh:157,159",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -8880,6 +8925,7 @@
       "outputs": [
        "T_mean_topo_degC"
       ],
+      "source": "scripts/seaz_eemt_streaming.py:367",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-12
@@ -9528,7 +9574,11 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.vapourPressureFromTmin_real'",
-     "EEMT.Climate.vapourPressureFromTmin_real"
+     "EEMT.Climate.vapourPressureFromTmin_real",
+     "EEMT.Climate.Legacy.vpLocPython_real",
+     "EEMT.Climate.Legacy.vpLocPython_real'",
+     "EEMT.Climate.Legacy.vpLocReemt_real",
+     "EEMT.Climate.Legacy.vpLocReemt_real'"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.vapourPressureFromTmin",
@@ -9547,6 +9597,7 @@
       "outputs": [
        "vp_loc_hPa"
       ],
+      "source": "scripts/seaz_eemt_streaming.py:371; scripts/eemt_smoke_test.py:602",
       "tolerance": {
        "abs": 1e-14,
        "rel": 1e-12
@@ -9566,6 +9617,7 @@
       "outputs": [
        "vp_loc_hPa"
       ],
+      "source": "eemt/eemt/reemt.sh:171",
       "tolerance": {
        "abs": 0.0,
        "rel": 1e-12
@@ -9982,7 +10034,9 @@
    "lean": {
     "bridges": [
      "EEMT.Climate.vpd_real'",
-     "EEMT.Climate.vpd_real"
+     "EEMT.Climate.vpd_real",
+     "EEMT.Climate.Legacy.svpGuardedHPa_real",
+     "EEMT.Climate.Legacy.svpGuardedHPa_real'"
     ],
     "existing_note": "No Lean declaration exists.",
     "kernel": "EEMT.Climate.vpd",

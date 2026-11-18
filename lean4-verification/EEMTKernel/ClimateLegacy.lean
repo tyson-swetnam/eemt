@@ -76,7 +76,7 @@ def rhoA (p T : α) : α := p / (287.35 * T * 273.125)
 /-- reemt.sh:177 as written: `p_a` from elevation and mean temperature. -/
 def rhoAReemt (z T : α) : α := rhoA (pressureIsoReemt z) T
 
-/-- reemt.sh:157-158: `S_i = total_sun/flat_total_sun`, `tmax_topo = tmax_loc+(S_i-(1/S_i))`. -/
+/-- reemt.sh:157, 159: `S_i = total_sun/flat_total_sun`, `tmax_topo = tmax_loc+(S_i-(1/S_i))`. -/
 def tmaxTopoReemt (tmaxLoc S : α) : α := tmaxLoc + (S - 1.0 / S)
 
 /-- seaz:367: `tmean_topo = (tmax_loc + tmin_loc)/2 + (S_i - 1/S_i)/2`. -/
