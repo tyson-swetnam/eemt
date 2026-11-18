@@ -250,8 +250,8 @@ PROPERTY_KINDS = frozenset({"theorem", "divergence", "unit-bridge"})
 
 
 def _property_lean_names(row: dict[str, Any]) -> list[tuple[str, frozenset[str]]]:
-    """(name, acceptable audit kinds) for the Lean names of proved or restated properties
-    (the row's own and its merged-row records').
+    """(name, acceptable audit kinds) for the Lean names of proved or restated
+    properties (the row's own and its merged-row records').
 
     These are checked on every row, ported or not: a row without a Lean kernel can still
     claim proved theorems (for example a specification lemma about an image filter).

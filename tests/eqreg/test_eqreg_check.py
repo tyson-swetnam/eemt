@@ -157,7 +157,8 @@ def test_lean_also_names_are_audited(tree: Path) -> None:
 
 
 def _prove_on_unported_row(tree: Path, lean: str) -> None:
-    """Give the non-ported fixture row 'time.wh_to_j' a proved property citing ``lean``."""
+    """Give the non-ported fixture row 'time.wh_to_j' a proved property citing
+    ``lean``."""
     replace_in(
         tree / "equations" / "registry.toml",
         "domain = 'any real'\n",

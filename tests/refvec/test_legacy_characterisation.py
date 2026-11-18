@@ -151,8 +151,13 @@ def test_every_python_oracle_is_accounted(
     assert not cited - covered, sorted(cited - covered)
 
 
-def test_live_capture_reproduces(fixture: dict[str, Any]) -> None:
-    """Re-run the capture on the scripts in this tree and require the committed bits."""
+def test_live_capture_reproduces(
+    fixture: dict[str, Any], legacy_entries: dict[tuple[str, str], dict[str, Any]]
+) -> None:
+    """Re-run the capture on the scripts in this tree: the same results, each output
+    within the vector entry's tolerance of the committed one (bit-equal for ``exact``
+    entries). NumPy picks SIMD kernels by CPU, so another machine may differ by a few
+    ulp."""
     pytest.importorskip("numpy")
     for path, src in fixture["python"]["sources"].items():
         f = tool.REPO / path
@@ -167,8 +172,22 @@ def test_live_capture_reproduces(fixture: dict[str, Any]) -> None:
                 "the legacy code is still meant to be characterised"
             )
     again = tool.capture(tool.REPO)
-    assert again["results"] == fixture["results"]
     assert again["not_run"] == fixture["not_run"]
+    key = ("vectors", "lean_decl", "case", "runner")
+    assert [tuple(r[k] for k in key) for r in again["results"]] == [
+        tuple(r[k] for k in key) for r in fixture["results"]
+    ]
+    bad = []
+    for new, old in zip(again["results"], fixture["results"], strict=True):
+        e = _entry(legacy_entries, old["vectors"], old["lean_decl"])
+        for name, v in old["outputs"].items():
+            got, want = rv.f64(new["outputs"][name]["bits"]), rv.f64(v["bits"])
+            if not rv.within(got, want, e["tolerance"], e["exact"]):
+                bad.append(
+                    f"{old['runner']} {old['lean_decl']}/{old['case']}/{name}: "
+                    f"now {got!r}, committed {want!r}"
+                )
+    assert not bad, "\n".join(bad)
 
 
 @pytest.fixture(scope="module")
