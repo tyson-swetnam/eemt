@@ -136,9 +136,10 @@ theorem northnessAngles_strictMonoOn {c : ℝ} (hc : 0 < Real.cos c) :
 noncomputable def nppNorthnessTermQ (p q : ℝ) : Units.Qty Units.Dim.massFlux :=
   (northness p q) • Units.Qty.of 346 Units.gPerM2PerYr
 
-/-- U: northness is dimensionless; in VZJ 2015 Eq. 11 it enters as 346 g m⁻² yr⁻¹ per unit
-northness, i.e. `346 n` g m⁻² yr⁻¹ = `346 n / 1000 / (365 · 86400)` kg m⁻² s⁻¹. -/
-@[eemt_unit_bridge] theorem northness_units (p q : ℝ) :
+/-- The VZJ 2015 Eq. 11 coefficient: `346 n` g m⁻² yr⁻¹ = `346 n / 1000 / (365 · 86400)`
+kg m⁻² s⁻¹. This checks the coefficient's unit conversion only: it holds for any real in place of
+`northness p q`, so it is a helper, not the row's unit statement. -/
+@[eemt_helper] theorem northness_units (p q : ℝ) :
     (nppNorthnessTermQ p q).valIn Units.gPerM2PerYr = 346 * northness p q ∧
       (nppNorthnessTermQ p q).si = 346 * northness p q / 1000 / (365 * 86400) := by
   have hf := Units.gPerM2PerYr.pos.ne'
@@ -148,6 +149,29 @@ northness, i.e. `346 n` g m⁻² yr⁻¹ = `346 n / 1000 / (365 · 86400)` kg m�
   · simp only [nppNorthnessTermQ, Units.Qty.smul_si, Units.Qty.of_si, Units.gPerM2PerYr,
       Units.Unit.div_factor, Units.Unit.mul_factor, Units.gram, Units.meter, Units.year365]
     ring
+
+/-- U (restated): northness is dimensionless. Through the kernel: computed from the Horn gradient
+of a window whose elevations and cell sizes are lengths read in any unit `u`, it equals the value
+computed in metres (the gradient is length / length, and `n` is a function of the gradient only). -/
+@[eemt_unit_bridge] theorem northness_unit_invariant (u : Units.Unit Units.Dim.length)
+    (zNW zN zNE zW zE zSW zS zSE dx dy : ℝ) (hdx : 0 < dx) (hdy : 0 < dy) :
+    northness
+        (hornDzDx (Units.Qty.of zNW u).si (Units.Qty.of zW u).si (Units.Qty.of zSW u).si
+          (Units.Qty.of zNE u).si (Units.Qty.of zE u).si (Units.Qty.of zSE u).si
+          (Units.Qty.of dx u).si)
+        (hornDzDy (Units.Qty.of zNW u).si (Units.Qty.of zN u).si (Units.Qty.of zNE u).si
+          (Units.Qty.of zSW u).si (Units.Qty.of zS u).si (Units.Qty.of zSE u).si
+          (Units.Qty.of dy u).si) =
+      northness (hornDzDx zNW zW zSW zNE zE zSE dx) (hornDzDy zNW zN zNE zSW zS zSE dy) := by
+  have hk := u.pos
+  have hx : hornDzDx (zNW * u.factor) (zW * u.factor) (zSW * u.factor) (zNE * u.factor)
+      (zE * u.factor) (zSE * u.factor) (dx * u.factor) = hornDzDx zNW zW zSW zNE zE zSE dx := by
+    rw [hornDzDx_real, hornDzDx_real]; field_simp
+  have hy : hornDzDy (zNW * u.factor) (zN * u.factor) (zNE * u.factor) (zSW * u.factor)
+      (zS * u.factor) (zSE * u.factor) (dy * u.factor) = hornDzDy zNW zN zNE zSW zS zSE dy := by
+    rw [hornDzDy_real, hornDzDy_real]; field_simp
+  simp only [Units.Qty.of_si]
+  rw [hx, hy]
 
 /-- X (SDR-012 B, divergence): the Python form `cos β cos c` is `n / tan β` for `0 < β < π/2`. -/
 @[eemt_divergence] theorem northnessPython_eq_div_tan (c : ℝ) {β : ℝ} (h0 : 0 < β)

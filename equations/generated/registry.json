@@ -8322,6 +8322,7 @@
     {
      "kind": "W",
      "lean": "EEMT.Horizon.curvatureDrop_total",
+     "note": "Stated through the kernel for the approximate form: curvatureDropApprox L * 2R = L^2 for every real L. The exact form divides only by the literal R; its formula is the bridge curvatureDropExact_real, which is not counted as a theorem.",
      "statement": "R > 0 is a literal; both forms are total.",
      "status": "proved"
     },
@@ -8940,7 +8941,7 @@
     {
      "kind": "W",
      "lean": "EEMT.Horizon.horizon_wellDefined",
-     "note": "Stated for any curvature drop kappa: with L_k > 0 every sample tangent times L_k is z_k - z_0 - kappa(L_k), and the empty ray gives 0.",
+     "note": "Stated for any curvature drop kappa: with L_k > 0 every sample tangent times L_k is z_k - z_0 - kappa(L_k), and the kernel value is 0 (the floor) or one of these exact sample tangents. The empty ray giving 0 is the case with no sample to attain; it holds by definition and is not a separate conjunct.",
      "statement": "Every L_k > 0, so each division is on-domain; an empty sample list gives 0.",
      "status": "proved"
     },
@@ -29738,6 +29739,7 @@
     {
      "kind": "W",
      "lean": "EEMT.Terrain.planCurvature_denom_pos",
+     "note": "Stated through the kernel: g^3 > 0 and planCurvature * g^3 = -N_c for g > 0.",
      "statement": "Defined for g > 0 (denominator g^3 > 0).",
      "status": "proved"
     },
@@ -29946,6 +29948,7 @@
     {
      "kind": "W",
      "lean": "EEMT.Terrain.curvature_denoms_pos",
+     "note": "Stated through the kernels: with g > 0.001 both denominators are positive and profileCurvature * g^2 (1 + g^2)^{3/2} = -N_p, tangentialCurvature * g^2 (1 + g^2)^{1/2} = -N_c.",
      "statement": "With the guard g > gradmin > 0 both denominators are positive.",
      "status": "proved"
     },
@@ -30148,6 +30151,7 @@
     {
      "kind": "W",
      "lean": "EEMT.Terrain.grassSecond_denoms_pos",
+     "note": "Stated through the kernels: each denominator is positive and dxx * (3/32) H^2 = -(s4 + s5), dyy * (3/32) V^2 = -(s4 + s6), dxy * (1/16) H V = -s3.",
      "statement": "H, V > 0 make every denominator positive.",
      "status": "proved"
     },
@@ -30940,7 +30944,7 @@
      "EEMT.Terrain.northnessReemt_south_witness"
     ],
     "unit_bridges": [
-     "EEMT.Terrain.northness_units"
+     "EEMT.Terrain.northness_unit_invariant"
     ]
    },
    "legacy": [
@@ -31022,9 +31026,10 @@
     },
     {
      "kind": "U",
-     "lean": "EEMT.Terrain.northness_units",
+     "lean": "EEMT.Terrain.northness_unit_invariant",
+     "reason": "The earlier unit bridge northness_units checked only the g m-2 yr-1 -> SI conversion of the Eq. 11 coefficient and holds for any real in place of n; it is now a helper. Dimensionlessness is stated through the kernel as invariance: northness of the Horn gradient of a window whose elevations and cell sizes are read in any length unit equals the value computed in metres. The Eq. 11 coefficient 346 g m-2 yr-1 belongs to npp_eemt.npp_topo and is not restated here.",
      "statement": "Dimensionless; enters Eq. 11 as 346 g m-2 yr-1 per unit northness.",
-     "status": "proved"
+     "status": "restated"
     }
    ],
    "related_decisions": [
@@ -31342,6 +31347,7 @@
     {
      "kind": "W",
      "lean": "EEMT.Terrain.slopeFromGradient_sqrt_dom",
+     "note": "Stated through the kernel: 0 <= p*p + q*q and tan(slopeFromGradient p q)^2 = p*p + q*q.",
      "statement": "p*p + q*q >= 0, so sqrt is applied on its domain for all real p, q (multiplication, not ^, per the kernel house rules).",
      "status": "proved"
     },

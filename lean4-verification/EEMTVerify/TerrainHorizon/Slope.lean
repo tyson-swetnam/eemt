@@ -36,11 +36,12 @@ open Real
 @[eemt_bridge] theorem degToRad_real (x : ℝ) : degToRad x = x * (π / 180) := by
   show x * (Real.pi / (180.0 : ℝ)) = _; norm_num
 
-/-- W: the square root is applied on its domain for all real `p, q` (`p·p + q·q ≥ 0`, and the
-root squares back). -/
+/-- W: the square root is applied on its domain for all real `p, q`: `p·p + q·q ≥ 0`, and through
+the kernel `tan β` squares back to `p·p + q·q`. -/
 theorem slopeFromGradient_sqrt_dom (p q : ℝ) :
-    0 ≤ p * p + q * q ∧ Real.sqrt (p * p + q * q) ^ 2 = p * p + q * q :=
-  ⟨sumsq_nonneg p q, Real.sq_sqrt (sumsq_nonneg p q)⟩
+    0 ≤ p * p + q * q ∧ Real.tan (slopeFromGradient p q) ^ 2 = p * p + q * q := by
+  refine ⟨sumsq_nonneg p q, ?_⟩
+  rw [slopeFromGradient_real', Real.tan_arctan, Real.sq_sqrt (sumsq_nonneg p q)]
 
 /-- B: `0 ≤ β < π/2`. -/
 theorem slopeFromGradient_bounds (p q : ℝ) :

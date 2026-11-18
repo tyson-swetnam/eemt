@@ -140,13 +140,23 @@ end Fold
 
 /-! ## `horizon.height` -/
 
-/-- W: every division is a true division when `L_k > 0`; an empty ray gives 0. -/
+/-- W: with every `L_k > 0` each sample tangent is a true division,
+`sampleTan · L_k = z_k - z₀ - κ(L_k)`, and the kernel's value is either 0 (the floor; in
+particular for an empty ray) or one of these exact sample tangents. -/
 theorem horizon_wellDefined (κ : ℝ → ℝ) (z0 : ℝ) (xs : List (ℝ × ℝ))
     (hL : ∀ s ∈ xs, 0 < s.1) :
-    (∀ s ∈ xs, sampleTan κ z0 s.1 s.2 * s.1 = s.2 - z0 - κ s.1) ∧ horizonTanWith κ z0 [] = 0 := by
-  refine ⟨fun s hs => ?_, by rw [horizonTanWith_real]; rfl⟩
-  have := (hL s hs).ne'
-  rw [sampleTan_real]; field_simp
+    (∀ s ∈ xs, sampleTan κ z0 s.1 s.2 * s.1 = s.2 - z0 - κ s.1) ∧
+      (horizonTanWith κ z0 xs = 0 ∨
+        ∃ s ∈ xs, horizonTanWith κ z0 xs * s.1 = s.2 - z0 - κ s.1) := by
+  have hmul : ∀ s ∈ xs, sampleTan κ z0 s.1 s.2 * s.1 = s.2 - z0 - κ s.1 := by
+    intro s hs
+    have := (hL s hs).ne'
+    rw [sampleTan_real]; field_simp
+  refine ⟨hmul, ?_⟩
+  rw [horizonTanWith_real]
+  rcases foldl_max_cases (fun s : ℝ × ℝ => sampleTan κ z0 s.1 s.2) xs 0 with he | ⟨s, hs, he⟩
+  · exact Or.inl he
+  · exact Or.inr ⟨s, hs, by rw [he]; exact hmul s hs⟩
 
 theorem horizonTanWith_nonneg (κ : ℝ → ℝ) (z0 : ℝ) (xs : List (ℝ × ℝ)) :
     0 ≤ horizonTanWith κ z0 xs := by
@@ -464,11 +474,10 @@ differs exactly when every sample is below (docs negative, implemented 0). -/
     have : 1 ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by nlinarith
     linarith [Real.cos_le_one x]
 
-/-- W: `R > 0` is a literal and both forms are total (the approximate form is a true division). -/
+/-- W: `R > 0` is a literal, so the approximate form is a true division for every real `L`,
+`κ_approx(L) · 2R = L²`. (The exact form `R (1 - cos(L/R))` divides only by the literal `R`.) -/
 theorem curvatureDrop_total (L : ℝ) :
-    curvatureDropApprox L * (2 * 6371000) = L * L ∧
-      curvatureDropExact L = 6371000 * (1 - Real.cos (L / 6371000)) := by
-  refine ⟨?_, curvatureDropExact_real L⟩
+    curvatureDropApprox L * (2 * 6371000) = L * L := by
   rw [curvatureDropApprox_real]; field_simp
 
 /-- B: `0 ≤ κ_exact(L) ≤ κ_approx(L)` for every real `L`. -/

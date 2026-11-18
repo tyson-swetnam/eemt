@@ -79,17 +79,36 @@ open Real
 
 /-! ## `terrain.curvature_profile_tangential` -/
 
-/-- W: with GRASS's guard `g > gradmin = 0.001` both denominators are positive. -/
-theorem curvature_denoms_pos {zx zy : ℝ} (hg : 0.001 < Real.sqrt (zx * zx + zy * zy)) :
+/-- W: with GRASS's guard `g > gradmin = 0.001` both denominators are positive, so both kernels
+are true divisions: `κ_p · g² (1 + g²)^{3/2} = -N_p` and `κ_t · g² (1 + g²)^{1/2} = -N_c`. -/
+theorem curvature_denoms_pos {zx zy zxx zxy zyy : ℝ}
+    (hg : 0.001 < Real.sqrt (zx * zx + zy * zy)) :
     0 < (zx * zx + zy * zy) * ((1 + (zx * zx + zy * zy)) * Real.sqrt (1 + (zx * zx + zy * zy))) ∧
-      0 < (zx * zx + zy * zy) * Real.sqrt (1 + (zx * zx + zy * zy)) := by
+      profileCurvature zx zy zxx zxy zyy *
+          ((zx * zx + zy * zy) * ((1 + (zx * zx + zy * zy)) *
+            Real.sqrt (1 + (zx * zx + zy * zy)))) = -profileNumer zx zy zxx zxy zyy ∧
+      0 < (zx * zx + zy * zy) * Real.sqrt (1 + (zx * zx + zy * zy)) ∧
+      tangentialCurvature zx zy zxx zxy zyy *
+          ((zx * zx + zy * zy) * Real.sqrt (1 + (zx * zx + zy * zy))) =
+        -contourNumer zx zy zxx zxy zyy := by
   have hg2 : 0 < zx * zx + zy * zy := by
     by_contra h
     have h0 : zx * zx + zy * zy = 0 := le_antisymm (not_lt.mp h) (sumsq_nonneg zx zy)
     rw [h0, Real.sqrt_zero] at hg; norm_num at hg
   have h1 : 0 < 1 + (zx * zx + zy * zy) := by linarith
   have hs := Real.sqrt_pos.mpr h1
-  exact ⟨by positivity, by positivity⟩
+  have hP : 0 < (zx * zx + zy * zy) *
+      ((1 + (zx * zx + zy * zy)) * Real.sqrt (1 + (zx * zx + zy * zy))) := by positivity
+  have hT : 0 < (zx * zx + zy * zy) * Real.sqrt (1 + (zx * zx + zy * zy)) := by positivity
+  have hNp : profileNumer zx zy zxx zxy zyy =
+      zxx * zx * zx + 2 * zxy * zx * zy + zyy * zy * zy := by
+    show zxx * zx * zx + (2.0 : ℝ) * zxy * zx * zy + zyy * zy * zy = _; norm_num
+  have hNc : contourNumer zx zy zxx zxy zyy =
+      zxx * zy * zy - 2 * zxy * zx * zy + zyy * zx * zx := by
+    show zxx * zy * zy - (2.0 : ℝ) * zxy * zx * zy + zyy * zx * zx = _; norm_num
+  refine ⟨hP, ?_, hT, ?_⟩
+  · rw [profileCurvature_real, hNp, neg_div, neg_mul, div_mul_cancel₀ _ hP.ne']
+  · rw [tangentialCurvature_real, hNc, neg_div, neg_mul, div_mul_cancel₀ _ hT.ne']
 
 /-- L: both vanish on planes (`z_xx = z_xy = z_yy = 0`) ... -/
 theorem curvatures_plane (zx zy : ℝ) :
@@ -184,10 +203,19 @@ re-derived here. -/
 
 /-! ## `terrain.curvature_plan_contour` -/
 
-/-- W: defined for `g > 0` (denominator `g³ > 0`). -/
-theorem planCurvature_denom_pos {zx zy : ℝ} (hg : 0 < zx * zx + zy * zy) :
-    0 < (zx * zx + zy * zy) * Real.sqrt (zx * zx + zy * zy) := by
-  have := Real.sqrt_pos.mpr hg; positivity
+/-- W: defined for `g > 0`: the denominator `g³ > 0` and the kernel is a true division,
+`κ_c · g³ = -N_c`. -/
+theorem planCurvature_denom_pos {zx zy zxx zxy zyy : ℝ} (hg : 0 < zx * zx + zy * zy) :
+    0 < (zx * zx + zy * zy) * Real.sqrt (zx * zx + zy * zy) ∧
+      planCurvature zx zy zxx zxy zyy * ((zx * zx + zy * zy) * Real.sqrt (zx * zx + zy * zy)) =
+        -contourNumer zx zy zxx zxy zyy := by
+  have hd : 0 < (zx * zx + zy * zy) * Real.sqrt (zx * zx + zy * zy) := by
+    have := Real.sqrt_pos.mpr hg; positivity
+  have hNc : contourNumer zx zy zxx zxy zyy =
+      zxx * zy * zy - 2 * zxy * zx * zy + zyy * zx * zx := by
+    show zxx * zy * zy - (2.0 : ℝ) * zxy * zx * zy + zyy * zx * zx = _; norm_num
+  refine ⟨hd, ?_⟩
+  rw [planCurvature_real, hNc, neg_div, neg_mul, div_mul_cancel₀ _ hd.ne']
 
 /-- E: `κ_t = κ_c · g / √(1 + g²)` for `g > 0`. -/
 theorem tangential_eq_plan {zx zy zxx zxy zyy : ℝ} (hg : 0 < zx * zx + zy * zy) :
@@ -213,7 +241,7 @@ theorem tangential_eq_plan {zx zy zxx zxy zyy : ℝ} (hg : 0 < zx * zx + zy * zy
     (hg : 0 < zx * zx + zy * zy) :
     Legacy.Terrain.planCurvatureNotebookUnguarded zx zy zxx zxy zyy =
         planCurvature zx zy zxx zxy zyy ↔ contourNumer zx zy zxx zxy zyy = 0 := by
-  have hd := planCurvature_denom_pos (zx := zx) (zy := zy) hg
+  have hd := (planCurvature_denom_pos (zxx := zxx) (zxy := zxy) (zyy := zyy) hg).1
   have hN : contourNumer zx zy zxx zxy zyy = zxx * zy * zy - 2 * zxy * zx * zy + zyy * zx * zx := by
     show zxx * zy * zy - (2.0 : ℝ) * zxy * zx * zy + zyy * zx * zx = _; norm_num
   rw [planNotebook_eq, planCurvature_real, hN]
@@ -229,10 +257,32 @@ theorem tangential_eq_plan {zx zy zxx zxy zyy : ℝ} (hg : 0 < zx * zx + zy * zy
 
 /-! ## `terrain.grass_second_derivatives` -/
 
-/-- W: for `H, V > 0` every denominator is positive (true divisions). -/
-theorem grassSecond_denoms_pos {H V : ℝ} (hH : 0 < H) (hV : 0 < V) :
-    0 < 3 / 32 * (H * H) ∧ 0 < 3 / 32 * (V * V) ∧ 0 < 1 / 16 * (H * V) :=
-  ⟨by positivity, by positivity, by positivity⟩
+/-- W: for `H, V > 0` every denominator is positive and each kernel is a true division:
+`dxx · (3/32) H² = -(s4 + s5)`, `dyy · (3/32) V² = -(s4 + s6)`, `dxy · (1/16) H V = -s3`. -/
+theorem grassSecond_denoms_pos (c1 c2 c3 c4 c5 c6 c7 c8 c9 : ℝ) {H V : ℝ} (hH : 0 < H)
+    (hV : 0 < V) :
+    0 < 3 / 32 * (H * H) ∧
+      grassDxx c1 c2 c3 c4 c5 c6 c7 c8 c9 H * (3 / 32 * (H * H)) =
+        -(grassS4 c1 c3 c5 c7 c9 + grassS5 c2 c4 c6 c8) ∧
+      0 < 3 / 32 * (V * V) ∧
+      grassDyy c1 c2 c3 c4 c5 c6 c7 c8 c9 V * (3 / 32 * (V * V)) =
+        -(grassS4 c1 c3 c5 c7 c9 + grassS6 c2 c4 c6 c8) ∧
+      0 < 1 / 16 * (H * V) ∧
+      grassDxy c1 c3 c7 c9 H V * (1 / 16 * (H * V)) = -grassS3 c1 c3 c7 c9 := by
+  have hA : (0 : ℝ) < 3 / 32 * (H * H) := by positivity
+  have hB : (0 : ℝ) < 3 / 32 * (V * V) := by positivity
+  have hC : (0 : ℝ) < 1 / 16 * (H * V) := by positivity
+  have e4 : grassS4 c1 c3 c5 c7 c9 = c1 + c3 + c7 + c9 - 8 * c5 := by
+    show c1 + c3 + c7 + c9 - (8.0 : ℝ) * c5 = _; norm_num
+  have e5 : grassS5 c2 c4 c6 c8 = 4 * c4 + 4 * c6 - 2 * c8 - 2 * c2 := by
+    show (4.0 : ℝ) * c4 + 4.0 * c6 - 2.0 * c8 - 2.0 * c2 = _; norm_num
+  have e6 : grassS6 c2 c4 c6 c8 = 4 * c8 + 4 * c2 - 2 * c4 - 2 * c6 := by
+    show (4.0 : ℝ) * c8 + 4.0 * c2 - 2.0 * c4 - 2.0 * c6 = _; norm_num
+  have e3 : grassS3 c1 c3 c7 c9 = c7 - c9 + c3 - c1 := rfl
+  refine ⟨hA, ?_, hB, ?_, hC, ?_⟩
+  · rw [grassDxx_real, e4, e5, neg_div, neg_mul, div_mul_cancel₀ _ hA.ne']
+  · rw [grassDyy_real, e4, e6, neg_div, neg_mul, div_mul_cancel₀ _ hB.ne']
+  · rw [grassDxy_real, e3, neg_div, neg_mul, div_mul_cancel₀ _ hC.ne']
 
 /-- L: exact (negated) on quadratics: on the stencil with spacings `Δx, Δy` and `H = 8Δx`,
 `V = 8Δy`: `dxx = -2d`, `dyy = -2f`, `dxy = -e`. -/

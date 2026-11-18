@@ -5683,7 +5683,7 @@ legacy = [
 ]
 notes = "GRASS writes degrees (format=degrees default); r.sun reads degrees and multiplies by deg2rad (r.sun main.c:1865). min_slope: the GRASS manual (r.slope.aspect.md:44-46) says 'both slope and aspect are set to zero' below min_slope, but the code zeroes only the percent value, so with format=degrees (every pipeline here) slope is NOT floored and only aspect is set to 0; manual/code mismatch in GRASS, not a repository issue. No pipeline passes min_slope. The repository docs (api/cli.md:224, api-reference/index.md:224) label min_slope as degrees; GRASS takes percent. S1: GRASS 8.3.2 and 8.5.0 give bit-identical slope on mcn_10m. Border cells: GRASS writes NULL for the outer ring unless -e (main.c:734-789); rsun writes NaN (terrain.rs:18-19); gdaldem writes nodata unless -compute_edges."
 property = [
-  { kind = 'W', statement = 'p*p + q*q >= 0, so sqrt is applied on its domain for all real p, q (multiplication, not ^, per the kernel house rules).', status = 'proved', lean = 'EEMT.Terrain.slopeFromGradient_sqrt_dom' },
+  { kind = 'W', statement = 'p*p + q*q >= 0, so sqrt is applied on its domain for all real p, q (multiplication, not ^, per the kernel house rules).', status = 'proved', lean = 'EEMT.Terrain.slopeFromGradient_sqrt_dom', note = 'Stated through the kernel: 0 <= p*p + q*q and tan(slopeFromGradient p q)^2 = p*p + q*q.' },
   { kind = 'B', statement = '0 <= beta < pi/2.', status = 'proved', lean = 'EEMT.Terrain.slopeFromGradient_bounds' },
   { kind = 'M', statement = 'beta is strictly increasing in g = sqrt(p^2 + q^2); hence monotone in |p| for fixed q.', status = 'proved', lean = 'EEMT.Terrain.slopeFromGradient_lt_iff', lean_also = ['EEMT.Terrain.slopeFromGradient_lt_of_abs_lt'], note = 'Strict monotonicity is stated in g^2 = p^2 + q^2 (equivalent to g, which is non-negative).' },
   { kind = 'L', statement = 'beta = 0 iff p = q = 0; tan beta = g; cos beta = 1/sqrt(1 + p^2 + q^2); sin beta = g/sqrt(1 + p^2 + q^2).', status = 'proved', lean = 'EEMT.Terrain.slopeFromGradient_special', lean_also = ['EEMT.Terrain.tan_slopeFromGradient', 'EEMT.Terrain.cos_slopeFromGradient', 'EEMT.Terrain.sin_slopeFromGradient'] },
@@ -6292,7 +6292,7 @@ property = [
   { kind = 'X', statement = 'Legacy Python form: cos(beta) cos(c) = n / tan(beta) for beta > 0; it equals n iff beta = pi/4 or cos c = 0.', status = 'proved', lean = 'EEMT.Terrain.northnessPython_eq_div_tan', lean_also = ['EEMT.Terrain.northnessPython_eq_iff'], note = 'Divergence theorems for SDR-012 option B.' },
   { kind = 'X', statement = 'Legacy Python on a flat cell with the gdaldem sentinel (beta = 0, c = 0) is 1, whereas n = 0.', status = 'proved', lean = 'EEMT.Terrain.northnessPython_flat' },
   { kind = 'X', statement = 'Legacy reemt.sh form with r.mapcalc degree-trig on radian inputs: cosDeg(beta_rad) * sinDeg(c_rad) lies in (0, sinDeg(2 pi)] = (0, 0.10944] for beta_rad in [0, pi/2), c_rad in (0, 2 pi]; in particular it is positive for south-facing slopes (witness: beta = 30 deg, c = 180 deg gives 0.0548 vs n = -0.5).', status = 'proved', lean = 'EEMT.Terrain.northnessReemt_range', lean_also = ['EEMT.Terrain.northnessReemt_south_witness'], note = "Divergence theorems for SDR-012 option C. The upper end is stated as sinDeg(2 pi) with sinDeg(2 pi) < 0.1097 (not the decimal 0.10944), and the witness as 'positive where n = -1/2'; the value 0.0548 is in the legacy vector south_30deg_sdr012." },
-  { kind = 'U', statement = 'Dimensionless; enters Eq. 11 as 346 g m-2 yr-1 per unit northness.', status = 'proved', lean = 'EEMT.Terrain.northness_units' },
+  { kind = 'U', statement = 'Dimensionless; enters Eq. 11 as 346 g m-2 yr-1 per unit northness.', status = 'restated', lean = 'EEMT.Terrain.northness_unit_invariant', reason = 'The earlier unit bridge northness_units checked only the g m-2 yr-1 -> SI conversion of the Eq. 11 coefficient and holds for any real in place of n; it is now a helper. Dimensionlessness is stated through the kernel as invariance: northness of the Horn gradient of a window whose elevations and cell sizes are read in any length unit equals the value computed in metres. The Eq. 11 coefficient 346 g m-2 yr-1 belongs to npp_eemt.npp_topo and is not restated here.' },
 ]
 origin = 'terrain-horizon.final.registry.toml'
 [equation.source]
@@ -6324,7 +6324,7 @@ theorems = [
   'EEMT.Terrain.northnessReemt_south_witness',
 ]
 unit_bridges = [
-  'EEMT.Terrain.northness_units',
+  'EEMT.Terrain.northness_unit_invariant',
 ]
 existing_module = 'none'
 existing_name = 'none'
@@ -6389,7 +6389,7 @@ legacy = [
 ]
 notes = "Documented-not-implemented: no pipeline requests pcurvature/tcurvature. Sign (corrected in reconciliation; the input latex had no leading minus and so was -GRASS): GRASS's dx, dy, dxx, dyy, dxy are all negated true derivatives, so GRASS pcurv/tcurv equal the latex here. Witness z = 0.3x - 0.2y - 0.004x^2 + 0.002xy - 0.003y^2, 10 m cells: GRASS pcurv 0.0076846, tcurv 0.0044865 = latex; the input latex gave -0.0076846, -0.0044865 (terrain-horizon.final.effects.py section 4). The docs profile_curv (docs/algorithms/topographic-analysis.md:477-479) is this kappa_p in exact arithmetic (its dz_dy and d2z_dxdy are per row, i.e. -z_y and -z_xy, and the two signs cancel), but the function cannot run: np.diff(n=2) gives (R, C-2) and (R-2, C) arrays at :465-466 that do not broadcast with the (R, C) gradients. The notebook 'profile curvature' (01_elevation_data cell 12 line 43, rows south) is numerator_true / (g^2 + 1e-10)^1.5 = -kappa_p (1+g^2)^{3/2}/g for g >> 1e-5: wrong denominator AND opposite sign to its own label '+ = convex' (bump witness: -0.0179 on a convex-in-flow surface, effects section 4). Contour (plan) curvature is a separate row: terrain.curvature_plan_contour."
 property = [
-  { kind = 'W', statement = 'With the guard g > gradmin > 0 both denominators are positive.', status = 'proved', lean = 'EEMT.Terrain.curvature_denoms_pos' },
+  { kind = 'W', statement = 'With the guard g > gradmin > 0 both denominators are positive.', status = 'proved', lean = 'EEMT.Terrain.curvature_denoms_pos', note = 'Stated through the kernels: with g > 0.001 both denominators are positive and profileCurvature * g^2 (1 + g^2)^{3/2} = -N_p, tangentialCurvature * g^2 (1 + g^2)^{1/2} = -N_c.' },
   { kind = 'L', statement = 'Both vanish when z_xx = z_xy = z_yy = 0 (planes); both change sign under z -> -z.', status = 'proved', lean = 'EEMT.Terrain.curvatures_plane', lean_also = ['EEMT.Terrain.curvatures_neg'] },
   { kind = 'E', statement = 'GRASS form = latex: evaluating (dxx dx^2 + 2 dxy dx dy + dyy dy^2)/(g^2 (1+g^2)^{3/2}) and (dxx dy^2 - 2 dxy dx dy + dyy dx^2)/(g^2 (1+g^2)^{1/2}) at dx = -z_x, dy = -z_y, dxx = -z_xx, dxy = -z_xy, dyy = -z_yy gives kappa_p and kappa_t (g^2 is unchanged by the negation).', status = 'proved', lean = 'EEMT.Terrain.grass_curv_eq' },
   { kind = 'L', statement = 'Convex positive: if z_x = 0, z_y != 0, z_xy = 0 and z_yy < 0 (convex along the flow line) then kappa_p > 0; if z_x = 0, z_y != 0, z_xy = 0 and z_xx < 0 (convex across the contour) then kappa_t > 0.', status = 'proved', lean = 'EEMT.Terrain.curvatures_convex_pos' },
@@ -6487,7 +6487,7 @@ legacy = [
 ]
 notes = 'The EEMT GRASS pipelines pass no horizon maps: r.sun then tests shadows by its own line-of-sight march (horizon.shadow_line_of_sight). Horizon grids are computed only by rsun (--horizons). Nodata semantics differ: r.horizon reads null as -9999 m (main.c:670-673), so it never obstructs; rsun CPU/CUDA use 0 m; WGSL skips. Caller contract (SDR-037 A): the kernel horizonTan takes defined samples only; the caller writes 0 for an undefined origin, as r.horizon raster mode does (main.c:1082-1085, :1156, :1226), and either drops undefined remote samples or passes them as -9999, which leaves tan H unchanged (properties L and E citing horizonTan_undef_remote and horizonTanRaster_eq; guard vectors undef_remote_sdr037, undef_remote_all). The GRASS 100-cell coarse-grid skip (main.c:988-1061) uses the block maximum z100 (main.c:685-694) and is therefore sound. The docs formula (solar-radiation.md:107) has no floor at 0 and no curvature.'
 property = [
-  { kind = 'W', statement = 'Every L_k > 0, so each division is on-domain; an empty sample list gives 0.', status = 'proved', lean = 'EEMT.Horizon.horizon_wellDefined', note = 'Stated for any curvature drop kappa: with L_k > 0 every sample tangent times L_k is z_k - z_0 - kappa(L_k), and the empty ray gives 0.' },
+  { kind = 'W', statement = 'Every L_k > 0, so each division is on-domain; an empty sample list gives 0.', status = 'proved', lean = 'EEMT.Horizon.horizon_wellDefined', note = 'Stated for any curvature drop kappa: with L_k > 0 every sample tangent times L_k is z_k - z_0 - kappa(L_k), and the kernel value is 0 (the floor) or one of these exact sample tangents. The empty ray giving 0 is the case with no sample to attain; it holds by definition and is not a separate conjunct.' },
   { kind = 'B', statement = '0 <= H < pi/2 and tan H >= 0.', status = 'proved', lean = 'EEMT.Horizon.horizonAngle_bounds' },
   { kind = 'M', statement = 'H is non-decreasing in each z_k and non-increasing in z_0.', status = 'proved', lean = 'EEMT.Horizon.horizonAngle_mono', lean_also = ['EEMT.Horizon.horizonTanWith_mono_z', 'EEMT.Horizon.horizonTanWith_anti_z0'], note = 'Raising samples (same distances) and lowering z_0 together; the two parts are separate theorems for any kappa.' },
   { kind = 'M', statement = 'Appending samples to the ray cannot lower H (monotone in the sample list under the prefix order).', status = 'proved', lean = 'EEMT.Horizon.horizonTanWith_append' },
@@ -6611,7 +6611,7 @@ legacy = [
 ]
 notes = 'Computed by GRASS r.sun in every production run (default shadowing uses the exact form); absent from rsun.'
 property = [
-  { kind = 'W', statement = 'R > 0 is a literal; both forms are total.', status = 'proved', lean = 'EEMT.Horizon.curvatureDrop_total' },
+  { kind = 'W', statement = 'R > 0 is a literal; both forms are total.', status = 'proved', lean = 'EEMT.Horizon.curvatureDrop_total', note = 'Stated through the kernel for the approximate form: curvatureDropApprox L * 2R = L^2 for every real L. The exact form divides only by the literal R; its formula is the bridge curvatureDropExact_real, which is not counted as a theorem.' },
   { kind = 'B', statement = '0 <= kappa_exact(L) <= kappa_approx(L) for all real L (from 1 - cos x <= x^2/2).', status = 'proved', lean = 'EEMT.Horizon.curvatureDrop_bounds' },
   { kind = 'X', statement = 'kappa_approx(L) - kappa_exact(L) <= L^4/(24 R^3) (from cos x <= 1 - x^2/2 + x^4/24); at L = 50 km this is below 1.1 mm.', status = 'proved', lean = 'EEMT.Horizon.curvatureDrop_approx_sub_exact' },
   { kind = 'M', statement = 'kappa_approx is strictly increasing on L >= 0; kappa_exact is non-decreasing on [0, pi R].', status = 'proved', lean = 'EEMT.Horizon.curvatureDrop_mono' },
@@ -7440,7 +7440,7 @@ inventory = []
 legacy = []
 notes = 'Feeds terrain.curvature_profile_tangential. All three GRASS second derivatives are negated true derivatives, matching the negated first derivatives dx = -z_x, dy = -z_y (main.c:811-812); this is why the GRASS curvature expressions, written without a minus, are convex-positive. Checked on 20000 random quadratics: max |GRASS derivative + true derivative| = 3.3e-16 (effects section 4). Not computed by any pipeline (no dxx/dyy/dxy/pcurvature/tcurvature output is requested).'
 property = [
-  { kind = 'W', statement = 'H, V > 0 make every denominator positive.', status = 'proved', lean = 'EEMT.Terrain.grassSecond_denoms_pos' },
+  { kind = 'W', statement = 'H, V > 0 make every denominator positive.', status = 'proved', lean = 'EEMT.Terrain.grassSecond_denoms_pos', note = 'Stated through the kernels: each denominator is positive and dxx * (3/32) H^2 = -(s4 + s5), dyy * (3/32) V^2 = -(s4 + s6), dxy * (1/16) H V = -s3.' },
   { kind = 'L', statement = 'Exact (negated) on quadratics: for z = a + b x + c y + d x^2 + e x y + f y^2 sampled on the stencil with spacings dx, dy (H = 8 dx, V = 8 dy): dxx = -2d, dyy = -2f, dxy = -e.', status = 'proved', lean = 'EEMT.Terrain.grassSecond_quadratic' },
   { kind = 'L', statement = 'Linear in z and invariant under z -> z + const + linear terms (all three vanish on planes).', status = 'proved', lean = 'EEMT.Terrain.grassSecond_plane', lean_also = ['EEMT.Terrain.grassDxx_linear'] },
 ]
@@ -7521,7 +7521,7 @@ legacy = [
 ]
 notes = 'Docs-and-notebook only. The docs form equals kappa_c in exact arithmetic but the function cannot run (np.diff(n=2) shapes, see terrain.curvature_profile_tangential). The notebook form is -kappa_c (for g^2 >> 1e-10): ridge witness z = -(x+5)^2/200 + 0.2 y at the origin gives notebook -0.045654, docs +0.045654 (effects section 4). Relation to GRASS: kappa_t = kappa_c * g / sqrt(1 + g^2) (algebra on the two latex forms).'
 property = [
-  { kind = 'W', statement = 'Defined for g > 0 (denominator g^3 > 0).', status = 'proved', lean = 'EEMT.Terrain.planCurvature_denom_pos' },
+  { kind = 'W', statement = 'Defined for g > 0 (denominator g^3 > 0).', status = 'proved', lean = 'EEMT.Terrain.planCurvature_denom_pos', note = 'Stated through the kernel: g^3 > 0 and planCurvature * g^3 = -N_c for g > 0.' },
   { kind = 'E', statement = 'kappa_t (terrain.curvature_profile_tangential) = kappa_c * g / sqrt(1 + g^2) for g > 0.', status = 'proved', lean = 'EEMT.Terrain.tangential_eq_plan' },
   { kind = 'X', statement = 'Notebook form without its guard equals -kappa_c; it equals kappa_c only where the numerator is 0.', status = 'proved', lean = 'EEMT.Terrain.planNotebook_eq', lean_also = ['EEMT.Terrain.planNotebook_eq_iff'], note = 'Divergence theorems for SDR-036.' },
 ]
