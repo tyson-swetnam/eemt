@@ -37,9 +37,11 @@ open Real Filter Topology Finset
 
 /-! ## Hamon (SDR-007, SDR-044, SDR-068) -/
 
-/-- X (`pet.hamon_daily`): reemt.sh:153 and the three Python copies are the guarded linear
-kernel, for every carrier (definitional equality). -/
-theorem legacy_petTrad_eq_hamonDaily {α : Type} [Elem α] (D e T : α) :
+/-- Bridge, not a property (B3b review): the transcriptions `Legacy.*.petTrad` were typed as
+`hamonDaily`'s body, so this is `rfl` and says nothing about the legacy code. Whether reemt.sh:153
+and the three Python copies compute that expression is checked by executing them
+(`tests/refvec/test_legacy_pet.py`). -/
+@[eemt_bridge] theorem legacy_petTrad_eq_hamonDaily {α : Type} [Elem α] (D e T : α) :
     Legacy.Reemt.petTrad D e T = hamonDaily D e T ∧ Legacy.Smoke.petTrad D e T = hamonDaily D e T ∧
       Legacy.Seaz.petTrad D e T = hamonDaily D e T ∧
       Legacy.Pinaleno.petTrad D e T = hamonDaily D e T :=

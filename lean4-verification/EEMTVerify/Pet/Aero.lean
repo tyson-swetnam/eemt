@@ -139,9 +139,10 @@ theorem aeroResistanceOpenWater_calm (zm z0 : ℝ) :
     rw [aeroResistanceOpenWater_real]; norm_num; ring
   · constructor <;> linarith [hb.1, hb.2]
 
-/-- X (SDR-008b): the Python copies (smoke test, SEAZ, Pinaleno) are the kernel at
-`(2, 0.00137, 5)`, for every carrier. -/
-theorem legacy_python_ra_eq {α : Type} [Elem α] :
+/-- Bridge, not a property (B3b review): `Legacy.{Smoke,Seaz,Pinaleno}.ra` were typed as the
+kernel's body at `(2, 0.00137, 5)`, so this is `rfl`. The Python `ra` lines themselves are run
+against the canonical vector at that point by `tests/refvec/test_legacy_pet.py`. -/
+@[eemt_bridge] theorem legacy_python_ra_eq {α : Type} [Elem α] :
     (Legacy.Smoke.ra : α) = aeroResistanceOpenWater 2.0 0.00137 5.0 ∧
       (Legacy.Seaz.ra : α) = aeroResistanceOpenWater 2.0 0.00137 5.0 ∧
       (Legacy.Pinaleno.ra : α) = aeroResistanceOpenWater 2.0 0.00137 5.0 :=

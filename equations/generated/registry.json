@@ -13466,7 +13466,8 @@
    "lean": {
     "bridges": [
      "EEMT.aeroResistanceOpenWater_real'",
-     "EEMT.aeroResistanceOpenWater_real"
+     "EEMT.aeroResistanceOpenWater_real",
+     "EEMT.legacy_python_ra_eq"
     ],
     "existing": [],
     "kernel": "EEMT.aeroResistanceOpenWater",
@@ -13541,8 +13542,7 @@
      "EEMT.aeroResistanceOpenWater_strictMonoOn_zm",
      "EEMT.aeroResistanceOpenWater_calm",
      "EEMT.legacy_reemt_ra_divergence",
-     "EEMT.aeroResistance_published_values",
-     "EEMT.legacy_python_ra_eq"
+     "EEMT.aeroResistance_published_values"
     ],
     "unit_bridges": [
      "EEMT.Pet.U.aeroResistanceOpenWater_units"
@@ -13603,9 +13603,9 @@
     },
     {
      "kind": "X",
-     "lean": "EEMT.legacy_python_ra_eq",
+     "reason": "Definitional copy, not a property (B3b review): the Legacy.{Smoke,Seaz,Pinaleno}.ra transcriptions were typed as the kernel body at (2, 0.00137, 5), so EEMT.legacy_python_ra_eq is rfl and is kept as a bridge (lean.bridges, @[eemt_bridge]). The linkage to the real code is the characterisation test tests/refvec/test_legacy_pet.py: the ra statements of the three Python functions return the canonical EEMT.aeroResistanceOpenWater vector bits at (2, 0.00137, 5).",
      "statement": "Legacy.Smoke.ra, Legacy.Seaz.ra and Legacy.Pinaleno.ra equal the kernel at (2, 0.00137, 5) (rfl)",
-     "status": "proved"
+     "status": "not-applicable"
     }
    ],
    "related_decisions": [
@@ -14696,7 +14696,8 @@
    "lean": {
     "bridges": [
      "EEMT.hamonDaily_real'",
-     "EEMT.hamonDaily_real"
+     "EEMT.hamonDaily_real",
+     "EEMT.legacy_petTrad_eq_hamonDaily"
     ],
     "existing": [],
     "kernel": "EEMT.hamonDaily",
@@ -14776,7 +14777,6 @@
      "EEMT.hamonDaily_zero_es",
      "EEMT.hamonDaily_eq_hamon1963",
      "EEMT.hamonDaily_hamon1963_factor_bounds",
-     "EEMT.legacy_petTrad_eq_hamonDaily",
      "EEMT.legacy_hamon_chain_jump",
      "EEMT.legacy_esGuarded_vs_svpMean",
      "EEMT.legacy_hamon_chain_zero_iff"
@@ -14854,9 +14854,9 @@
     },
     {
      "kind": "X",
-     "lean": "EEMT.legacy_petTrad_eq_hamonDaily",
+     "reason": "Definitional copy, not a property (B3b review): the Legacy.* transcriptions were typed as the body of hamonDaily, so EEMT.legacy_petTrad_eq_hamonDaily is rfl and is kept as a bridge (lean.bridges, @[eemt_bridge]). The linkage to the real code is the characterisation test tests/refvec/test_legacy_pet.py: the reemt.sh PET_Trad line (GRASS 8.3.2, eemt:legacy-e7637f45c202) and the PET_Trad statements of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband return the Legacy.Reemt.petTrad vector bits at all 5 cases.",
      "statement": "Legacy.Reemt.petTrad, Legacy.Smoke.petTrad, Legacy.Seaz.petTrad and Legacy.Pinaleno.petTrad are the same function of (hours_sun, e_s, tmean) as the guarded kernel (rfl)",
-     "status": "proved"
+     "status": "not-applicable"
     },
     {
      "kind": "X",

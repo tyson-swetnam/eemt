@@ -12576,7 +12576,7 @@ property = [
   { kind = 'L', statement = 'hamonDaily 0 e_s T = 0 and hamonDaily D 0 T = 0', status = 'proved', lean = 'EEMT.hamonDaily_zero_D', lean_also = ['EEMT.hamonDaily_zero_es'] },
   { kind = 'U', statement = 'Qty bridge: (hamonDaily D e T) [mm day-1] equals the quantity-level product coefficient[mm day-1 K kPa-1 h-1] * D[h] * e[kPa] / T[K, offset 273.2]', status = 'restated', lean = 'EEMT.Pet.U.hamonDaily_units', reason = 'Proved on the active branch e_s > 0 only: for e_s <= 0 the guard returns 0 and the quantity-level product does not apply. T enters as the kelvin value T + 273.2 (the coded offset, not 273.15).' },
   { kind = 'E', statement = 'for T >= 0 and e_mb = 10 * e_kPa: hamonDaily D e_kPa T = c(T) * hamon1963 D (satVapourDensity e_mb T) 1 with c(T) = (29.8*12/(0.1651*216.7*10)) * (T+273.3)/(T+273.2), and 0.99952 < c(T) <= 0.999886', status = 'proved', lean = 'EEMT.hamonDaily_eq_hamon1963', lean_also = ['EEMT.hamonDaily_hamon1963_factor_bounds'] },
-  { kind = 'X', statement = 'Legacy.Reemt.petTrad, Legacy.Smoke.petTrad, Legacy.Seaz.petTrad and Legacy.Pinaleno.petTrad are the same function of (hours_sun, e_s, tmean) as the guarded kernel (rfl)', status = 'proved', lean = 'EEMT.legacy_petTrad_eq_hamonDaily' },
+  { kind = 'X', statement = 'Legacy.Reemt.petTrad, Legacy.Smoke.petTrad, Legacy.Seaz.petTrad and Legacy.Pinaleno.petTrad are the same function of (hours_sun, e_s, tmean) as the guarded kernel (rfl)', status = 'not-applicable', reason = 'Definitional copy, not a property (B3b review): the Legacy.* transcriptions were typed as the body of hamonDaily, so EEMT.legacy_petTrad_eq_hamonDaily is rfl and is kept as a bridge (lean.bridges, @[eemt_bridge]). The linkage to the real code is the characterisation test tests/refvec/test_legacy_pet.py: the reemt.sh PET_Trad line (GRASS 8.3.2, eemt:legacy-e7637f45c202) and the PET_Trad statements of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband return the Legacy.Reemt.petTrad vector bits at all 5 cases.' },
   { kind = 'X', statement = 'branch jump witness: the guarded form is not continuous at T_mean = 0 when D > 0 (right limit 29.8*D*0.6108/273.2 > 0, value 0). No continuity theorem is planned', status = 'proved', lean = 'EEMT.legacy_hamon_chain_jump' },
   { kind = 'X', statement = 'SDR-044 A divergence: the legacy per-term guards of reemt.sh:150-152 (es_t = 0 for t <= 0, e_s = 0 for tmean <= 0) equal the FAO-56 mean (e°(T_max) + e°(T_min))/2 when both temperatures are above 0 degC and are strictly smaller whenever T_min <= 0 degC.', status = 'proved', lean = 'EEMT.legacy_esGuarded_vs_svpMean' },
   { kind = 'X', statement = 'SDR-068 A against the legacy guard: for D > 0 the legacy chain (reemt.sh:149-153) is 0 exactly when the mean temperature (T_max + T_min)/2 is at or below 0 degC, the set on which SDR-068 A sets PET to 0.', status = 'proved', lean = 'EEMT.legacy_hamon_chain_zero_iff' },
@@ -12593,6 +12593,7 @@ kernel = 'EEMT.hamonDaily'
 bridges = [
   "EEMT.hamonDaily_real'",
   'EEMT.hamonDaily_real',
+  'EEMT.legacy_petTrad_eq_hamonDaily',
 ]
 theorems = [
   'EEMT.hamonDaily_mul_denom',
@@ -12606,7 +12607,6 @@ theorems = [
   'EEMT.hamonDaily_zero_es',
   'EEMT.hamonDaily_eq_hamon1963',
   'EEMT.hamonDaily_hamon1963_factor_bounds',
-  'EEMT.legacy_petTrad_eq_hamonDaily',
   'EEMT.legacy_hamon_chain_jump',
   'EEMT.legacy_esGuarded_vs_svpMean',
   'EEMT.legacy_hamon_chain_zero_iff',
@@ -12924,7 +12924,7 @@ property = [
   { kind = 'L', statement = 'r_a at U_z = 0 equals 4.72 * (log (z_m/z_0))^2', status = 'proved', lean = 'EEMT.aeroResistanceOpenWater_calm' },
   { kind = 'U', statement = 'Qty bridge: 4.72 [s m-1] (ln(z_m/z_0))^2 / (1 + 0.536 [s m-1] U_z [m s-1]) read in s m-1 is the kernel, with z_m, z_0 in any one length unit (the log takes their dimensionless ratio)', status = 'proved', lean = 'EEMT.Pet.U.aeroResistanceOpenWater_units' },
   { kind = 'X', statement = 'Legacy.Reemt.ra = 4.72 * (log (z_m/z_0) * 2)/(1 + 0.536 U) and, for z_m > z_0 > 0, aeroResistanceOpenWater = (log (z_m/z_0) / 2) * Legacy.Reemt.ra (exact; the factor is 3.643 at the coded parameters)', status = 'proved', lean = 'EEMT.legacy_reemt_ra_divergence', lean_also = ['EEMT.aeroResistance_published_values'] },
-  { kind = 'X', statement = 'Legacy.Smoke.ra, Legacy.Seaz.ra and Legacy.Pinaleno.ra equal the kernel at (2, 0.00137, 5) (rfl)', status = 'proved', lean = 'EEMT.legacy_python_ra_eq' },
+  { kind = 'X', statement = 'Legacy.Smoke.ra, Legacy.Seaz.ra and Legacy.Pinaleno.ra equal the kernel at (2, 0.00137, 5) (rfl)', status = 'not-applicable', reason = 'Definitional copy, not a property (B3b review): the Legacy.{Smoke,Seaz,Pinaleno}.ra transcriptions were typed as the kernel body at (2, 0.00137, 5), so EEMT.legacy_python_ra_eq is rfl and is kept as a bridge (lean.bridges, @[eemt_bridge]). The linkage to the real code is the characterisation test tests/refvec/test_legacy_pet.py: the ra statements of the three Python functions return the canonical EEMT.aeroResistanceOpenWater vector bits at (2, 0.00137, 5).' },
 ]
 origin = 'pet.final.registry.toml'
 [equation.source]
@@ -12938,6 +12938,7 @@ kernel = 'EEMT.aeroResistanceOpenWater'
 bridges = [
   "EEMT.aeroResistanceOpenWater_real'",
   'EEMT.aeroResistanceOpenWater_real',
+  'EEMT.legacy_python_ra_eq',
 ]
 theorems = [
   'EEMT.aeroResistanceOpenWater_wd',
@@ -12947,7 +12948,6 @@ theorems = [
   'EEMT.aeroResistanceOpenWater_calm',
   'EEMT.legacy_reemt_ra_divergence',
   'EEMT.aeroResistance_published_values',
-  'EEMT.legacy_python_ra_eq',
 ]
 unit_bridges = [
   'EEMT.Pet.U.aeroResistanceOpenWater_units',
