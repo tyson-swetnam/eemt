@@ -19704,7 +19704,7 @@
    ],
    "source": {
     "key": "HofierkaSuri2002",
-    "locator": "Hofierka & Suri 2002, Proc. Open source GIS - GRASS users conference, Trento (no DOI; archived copy of skagit.meas.ncsu.edu/~jaroslav/trento/Hofierka_Jaroslav.pdf) Eq. 28-29, p. 6; OSGeo/grass@8.5.0:raster/r.sun/rsunlib.c:559-560,571",
+    "locator": "Hofierka & Suri 2002, Proc. Open source GIS - GRASS users conference, Trento (no DOI; archived copy of skagit.meas.ncsu.edu/~jaroslav/trento/Hofierka_Jaroslav.pdf) Eq. 28-30 (Eq. 28 with F from Eq. 29 and r_i from Eq. 30), p. 6; OSGeo/grass@8.5.0:raster/r.sun/rsunlib.c:559-560,571",
     "verification": "primary-read"
    },
    "source_notes": "H&S 2002 states the condition as 'delta_exp < 0 and h_0 >= 0'; GRASS uses isShadow == 1 (cast shadow) or sh <= 0, where sh has already been clamped to 0 for negative values (rsunlib.c:420-421). rsun uses s0 <= 0 and calls drad with s0 = 0 when horizon-shadowed (lib.rs:133-137).",
