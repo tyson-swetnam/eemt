@@ -1,0 +1,1654 @@
+{"schema": "eemt-refvec/1",
+ "generated_by": {"lean": "4.35.0", "exe": "refvec"},
+ "family": "solar",
+ "equations":
+ [{"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["altitude_rad"],
+   "lean_decl": "EEMT.Solar.solarAltitude",
+   "inputs": ["lat_rad", "decl_rad", "hour_angle_rad"],
+   "id": "solar.altitude",
+   "exact": false,
+   "domain":
+   {"lat_rad": [-1.5708, 1.5708],
+    "hour_angle_rad": [-3.1416, 3.1416],
+    "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"altitude_rad": {"repr": "1.412679", "bits": "0x3ff69a55221b45ae"}},
+     "name": "lat32_5_day172_noon",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"altitude_rad": {"repr": "0.339952", "bits": "0x3fd5c1c598e1ded0"}},
+     "name": "lat32_5_day355_0900",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.785398", "bits": "0xbfe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"altitude_rad": {"repr": "0.339952", "bits": "0x3fd5c1c598e1ded0"}},
+     "name": "lat32_5_day355_1500",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.785398", "bits": "0x3fe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"altitude_rad": {"repr": "0.258571", "bits": "0x3fd08c6c28d03784"}},
+     "name": "lat40_day172_0600",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "hour_angle_rad": {"repr": "-1.570796", "bits": "0xbff921fb54442d18"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"altitude_rad": {"repr": "0.300368", "bits": "0x3fd3393ca40545e0"}},
+     "name": "lat40_day80_1630",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "hour_angle_rad": {"repr": "1.178097", "bits": "0x3ff2d97c7f3321d2"},
+      "decl_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "class": "interior"},
+    {"out":
+     {"altitude_rad": {"repr": "0.473928", "bits": "0x3fde54d65ccc2c81"}},
+     "name": "lat_m32_5_day172_1000",
+     "in":
+     {"lat_rad": {"repr": "-0.567232", "bits": "0xbfe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.523599", "bits": "0xbfe0c152382d7365"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"altitude_rad": {"repr": "-1.412643", "bits": "0xbff69a2f4d6e4707"}},
+     "name": "lat32_5_day355_midnight_below",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "boundary"},
+    {"out":
+     {"altitude_rad": {"repr": "-0.594450", "bits": "0xbfe305bb932259ab"}},
+     "name": "lat32_5_day172_T_minus_pi",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-3.141593", "bits": "0xc00921fb54442d18"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["azimuth_rad"],
+   "lean_decl": "EEMT.Solar.azimuthFromVector",
+   "inputs": ["Lx", "Ly"],
+   "id": "solar.azimuth",
+   "exact": false,
+   "domain": {"Ly": [-1, 1], "Lx": [-1, 1]},
+   "cases":
+   [{"out": {"azimuth_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "plus_Ly_axis_0",
+     "in":
+     {"Ly": {"repr": "1.000000", "bits": "0x3ff0000000000000"},
+      "Lx": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out": {"azimuth_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "minus_Ly_axis_pi",
+     "in":
+     {"Ly": {"repr": "-1.000000", "bits": "0xbff0000000000000"},
+      "Lx": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out": {"azimuth_rad": {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "name": "plus_Lx_axis_half_pi",
+     "in":
+     {"Ly": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "Lx": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
+     "class": "anchor"},
+    {"out": {"azimuth_rad": {"repr": "4.712389", "bits": "0x4012d97c7f3321d2"}},
+     "name": "minus_Lx_axis_3half_pi",
+     "in":
+     {"Ly": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "Lx": {"repr": "-1.000000", "bits": "0xbff0000000000000"}},
+     "class": "anchor"},
+    {"out": {"azimuth_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "branch_Lx_0_Ly_pos",
+     "in":
+     {"Ly": {"repr": "0.500000", "bits": "0x3fe0000000000000"},
+      "Lx": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "guard"},
+    {"out": {"azimuth_rad": {"repr": "6.283183", "bits": "0x401921face0cd15d"}},
+     "name": "branch_Lx_neg_tiny_Ly_pos",
+     "in":
+     {"Ly": {"repr": "0.500000", "bits": "0x3fe0000000000000"},
+      "Lx": {"repr": "-0.000001", "bits": "0xbeb0c6f7a0b5ed8d"}},
+     "class": "guard"},
+    {"out": {"azimuth_rad": {"repr": "0.000002", "bits": "0x3ec0c6eb7756916d"}},
+     "name": "branch_Lx_pos_tiny_Ly_pos",
+     "in":
+     {"Ly": {"repr": "0.500000", "bits": "0x3fe0000000000000"},
+      "Lx": {"repr": "0.000001", "bits": "0x3eb0c6f7a0b5ed8d"}},
+     "class": "guard"},
+    {"out": {"azimuth_rad": {"repr": "1.107149", "bits": "0x3ff1b6e192ebbe44"}},
+     "name": "quadrant_1",
+     "in":
+     {"Ly": {"repr": "0.300000", "bits": "0x3fd3333333333333"},
+      "Lx": {"repr": "0.600000", "bits": "0x3fe3333333333333"}},
+     "class": "interior"},
+    {"out": {"azimuth_rad": {"repr": "2.034444", "bits": "0x4000468a8ace4df6"}},
+     "name": "quadrant_2",
+     "in":
+     {"Ly": {"repr": "-0.300000", "bits": "0xbfd3333333333333"},
+      "Lx": {"repr": "0.600000", "bits": "0x3fe3333333333333"}},
+     "class": "interior"},
+    {"out": {"azimuth_rad": {"repr": "4.248741", "bits": "0x4010feb60edd061d"}},
+     "name": "quadrant_3",
+     "in":
+     {"Ly": {"repr": "-0.300000", "bits": "0xbfd3333333333333"},
+      "Lx": {"repr": "-0.600000", "bits": "0xbfe3333333333333"}},
+     "class": "interior"},
+    {"out": {"azimuth_rad": {"repr": "5.176037", "bits": "0x4014b442ef893d87"}},
+     "name": "quadrant_4",
+     "in":
+     {"Ly": {"repr": "0.300000", "bits": "0x3fd3333333333333"},
+      "Lx": {"repr": "-0.600000", "bits": "0xbfe3333333333333"}},
+     "class": "interior"},
+    {"out": {"azimuth_rad": {"repr": "2.034444", "bits": "0x4000468a8ace4df6"}},
+     "name": "small_vector",
+     "in":
+     {"Ly": {"repr": "-0.000100", "bits": "0xbf1a36e2eb1c432d"},
+      "Lx": {"repr": "0.000200", "bits": "0x3f2a36e2eb1c432d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["azimuth_nb_rad"],
+   "lean_decl": "EEMT.Solar.azimuthAtan2",
+   "inputs": ["lat_rad", "decl_rad", "hour_angle_rad"],
+   "id": "solar.azimuth_atan2",
+   "exact": false,
+   "domain":
+   {"lat_rad": [-1.0472, 1.0472],
+    "hour_angle_rad": [-3.1416, 3.1416],
+    "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"azimuth_nb_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "sdr026_lat35_day180_noon",
+     "in":
+     {"lat_rad": {"repr": "0.610865", "bits": "0x3fe38c35418a5bf6"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.405519", "bits": "0x3fd9f407546968f6"}},
+     "class": "regression"},
+    {"out":
+     {"azimuth_nb_rad": {"repr": "4.788476", "bits": "0x401327665b4fd5a4"}},
+     "name": "lat35_day180_0900",
+     "in":
+     {"lat_rad": {"repr": "0.610865", "bits": "0x3fe38c35418a5bf6"},
+      "hour_angle_rad": {"repr": "-0.785398", "bits": "0xbfe921fb54442d18"},
+      "decl_rad": {"repr": "0.405519", "bits": "0x3fd9f407546968f6"}},
+     "class": "interior"},
+    {"out":
+     {"azimuth_nb_rad": {"repr": "1.494709", "bits": "0x3ff7ea53e3d15dd0"}},
+     "name": "lat35_day180_1500",
+     "in":
+     {"lat_rad": {"repr": "0.610865", "bits": "0x3fe38c35418a5bf6"},
+      "hour_angle_rad": {"repr": "0.785398", "bits": "0x3fe921fb54442d18"},
+      "decl_rad": {"repr": "0.405519", "bits": "0x3fd9f407546968f6"}},
+     "class": "interior"},
+    {"out":
+     {"azimuth_nb_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "lat10_day172_noon_sun_north",
+     "in":
+     {"lat_rad": {"repr": "0.174533", "bits": "0x3fc657184ae74487"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "guard"},
+    {"out":
+     {"azimuth_nb_rad": {"repr": "5.524258", "bits": "0x401618d6fc3fb403"}},
+     "name": "lat32_5_day355_0900",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.785398", "bits": "0xbfe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"azimuth_nb_rad": {"repr": "4.705319", "bits": "0x4012d23f0f097cfb"}},
+     "name": "lat_lo_0700",
+     "in":
+     {"lat_rad": {"repr": "-1.047200", "bits": "0xbff0c154c985f06f"},
+      "hour_angle_rad": {"repr": "-1.308997", "bits": "0xbff4f1a6c638d03e"},
+      "decl_rad": {"repr": "-0.410000", "bits": "0xbfda3d70a3d70a3d"}},
+     "class": "boundary"},
+    {"out":
+     {"azimuth_nb_rad": {"repr": "1.563726", "bits": "0x3ff90505939d99bd"}},
+     "name": "lat_hi_1700",
+     "in":
+     {"lat_rad": {"repr": "1.047200", "bits": "0x3ff0c154c985f06f"},
+      "hour_angle_rad": {"repr": "1.308997", "bits": "0x3ff4f1a6c638d03e"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["day_angle_rad"],
+   "lean_decl": "EEMT.Solar.dayAngle",
+   "inputs": ["day_of_year"],
+   "id": "solar.day_angle",
+   "exact": false,
+   "domain": {"day_of_year": [1, 366]},
+   "cases":
+   [{"out":
+     {"day_angle_rad": {"repr": "0.017202", "bits": "0x3f919d831f3376b1"}},
+     "name": "day_1",
+     "in": {"day_of_year": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"day_angle_rad": {"repr": "1.376194", "bits": "0x3ff604e3e700545d"}},
+     "name": "day_80",
+     "in": {"day_of_year": {"repr": "80.000000", "bits": "0x4054000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"day_angle_rad": {"repr": "2.958817", "bits": "0x4007aba831ed277e"}},
+     "name": "day_172",
+     "in":
+     {"day_of_year": {"repr": "172.000000", "bits": "0x4065800000000000"}},
+     "class": "interior"},
+    {"out":
+     {"day_angle_rad": {"repr": "4.575845", "bits": "0x40124daa3e6b7954"}},
+     "name": "day_266",
+     "in":
+     {"day_of_year": {"repr": "266.000000", "bits": "0x4070a00000000000"}},
+     "class": "interior"},
+    {"out":
+     {"day_angle_rad": {"repr": "6.106860", "bits": "0x40186d6cd4445d97"}},
+     "name": "day_355",
+     "in":
+     {"day_of_year": {"repr": "355.000000", "bits": "0x4076300000000000"}},
+     "class": "interior"},
+    {"out":
+     {"day_angle_rad": {"repr": "6.278885", "bits": "0x40191d93f37c603b"}},
+     "name": "day_365",
+     "in":
+     {"day_of_year": {"repr": "365.000000", "bits": "0x4076d00000000000"}},
+     "class": "interior"},
+    {"out":
+     {"day_angle_rad": {"repr": "6.283185", "bits": "0x401921fb54442d18"}},
+     "name": "day_365_25_is_2pi",
+     "in":
+     {"day_of_year": {"repr": "365.250000", "bits": "0x4076d40000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"day_angle_rad": {"repr": "6.296087", "bits": "0x40192f31769b93b1"}},
+     "name": "day_366_leap",
+     "in":
+     {"day_of_year": {"repr": "366.000000", "bits": "0x4076e00000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["day_length_h"],
+   "lean_decl": "EEMT.Solar.dayLength",
+   "inputs": ["lat_rad", "decl_rad"],
+   "id": "solar.day_length",
+   "exact": false,
+   "domain": {"lat_rad": [-1.5706, 1.5706], "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"day_length_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "equinox_decl_0_lat40",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"day_length_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "equator_day172",
+     "in":
+     {"lat_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"day_length_h": {"repr": "14.137966", "bits": "0x402c46a3736a0beb"}},
+     "name": "lat32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_h": {"repr": "9.862251", "bits": "0x4023b978ff1d5616"}},
+     "name": "lat32_5_day355",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_h": {"repr": "14.844630", "bits": "0x402db07361d835c2"}},
+     "name": "lat40_day172",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_h": {"repr": "9.155665", "bits": "0x40224fb347284fa1"}},
+     "name": "lat40_day355",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_h": {"repr": "9.155370", "bits": "0x40224f8c9e27ca3e"}},
+     "name": "lat_m40_day172",
+     "in":
+     {"lat_rad": {"repr": "-0.698132", "bits": "0xbfe657184ae74487"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
+     "name": "polar_day_lat70_day172",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_lat70_day355",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "23.430083", "bits": "0x40376e19e816254d"}},
+     "name": "polar_day_edge_inside",
+     "in":
+     {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
+     "name": "polar_day_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
+     "name": "polar_day_edge_outside",
+     "in":
+     {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "0.569917", "bits": "0x3fe23cc2fd3b5656"}},
+     "name": "polar_night_edge_inside",
+     "in":
+     {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_edge_outside",
+     "in":
+     {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"day_length_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
+     "name": "lat_hi_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "1.570600", "bits": "0x3ff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"},
+    {"out":
+     {"day_length_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "lat_lo_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "-1.570600", "bits": "0xbff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["day_length_nb_h"],
+   "lean_decl": "EEMT.Solar.dayLengthNbSampled",
+   "inputs": ["lat_rad", "decl_rad"],
+   "id": "solar.day_length_nb_sampled",
+   "exact": false,
+   "domain": {"lat_rad": [-1.0472, 1.0472], "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"day_length_nb_h": {"repr": "13.000000", "bits": "0x402a000000000000"}},
+     "name": "sdr028_lat32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409315", "bits": "0x3fda32394e0422ef"}},
+     "class": "regression"},
+    {"out":
+     {"day_length_nb_h": {"repr": "13.000000", "bits": "0x402a000000000000"}},
+     "name": "lat35_day180",
+     "in":
+     {"lat_rad": {"repr": "0.610865", "bits": "0x3fe38c35418a5bf6"},
+      "decl_rad": {"repr": "0.406436", "bits": "0x3fda030b9a27009e"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_nb_h": {"repr": "13.000000", "bits": "0x402a000000000000"}},
+     "name": "lat40_day172",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.409315", "bits": "0x3fda32394e0422ef"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_nb_h": {"repr": "11.500000", "bits": "0x4027000000000000"}},
+     "name": "lat35_day80",
+     "in":
+     {"lat_rad": {"repr": "0.610865", "bits": "0x3fe38c35418a5bf6"},
+      "decl_rad": {"repr": "-0.001151", "bits": "0xbf52d9ee37ce4134"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_nb_h": {"repr": "9.500000", "bits": "0x4023000000000000"}},
+     "name": "lat32_5_day355",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "-0.408754", "bits": "0xbfda29075e2d7e2a"}},
+     "class": "interior"},
+    {"out":
+     {"day_length_nb_h": {"repr": "5.500000", "bits": "0x4016000000000000"}},
+     "name": "lat_lo",
+     "in":
+     {"lat_rad": {"repr": "-1.047200", "bits": "0xbff0c154c985f06f"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"},
+    {"out":
+     {"day_length_nb_h": {"repr": "13.000000", "bits": "0x402a000000000000"}},
+     "name": "lat_hi",
+     "in":
+     {"lat_rad": {"repr": "1.047200", "bits": "0x3ff0c154c985f06f"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["declination_rad"],
+   "lean_decl": "EEMT.Solar.declination",
+   "inputs": ["day_angle_rad"],
+   "id": "solar.declination",
+   "exact": false,
+   "domain": {"day_angle_rad": [0, 6.3]},
+   "cases":
+   [{"out":
+     {"declination_rad": {"repr": "-0.402944", "bits": "0xbfd9c9d7618e0b19"}},
+     "name": "j_0",
+     "in":
+     {"day_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"declination_rad": {"repr": "-0.401581", "bits": "0xbfd9b381b1f12c9f"}},
+     "name": "day_1_negative",
+     "in":
+     {"day_angle_rad": {"repr": "0.017202", "bits": "0x3f919d831f3376b1"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "name": "day_80",
+     "in":
+     {"day_angle_rad": {"repr": "1.376194", "bits": "0x3ff604e3e700545d"}},
+     "class": "interior"},
+    {"out":
+     {"declination_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "name": "day_172_positive",
+     "in":
+     {"day_angle_rad": {"repr": "2.958817", "bits": "0x4007aba831ed277e"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rad": {"repr": "0.000254", "bits": "0x3f30aa4e39da6a46"}},
+     "name": "day_266",
+     "in":
+     {"day_angle_rad": {"repr": "4.575845", "bits": "0x40124daa3e6b7954"}},
+     "class": "interior"},
+    {"out":
+     {"declination_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "name": "day_355",
+     "in":
+     {"day_angle_rad": {"repr": "6.106860", "bits": "0x40186d6cd4445d97"}},
+     "class": "interior"},
+    {"out":
+     {"declination_rad": {"repr": "-0.401935", "bits": "0xbfd9b94be16369df"}},
+     "name": "day_366",
+     "in":
+     {"day_angle_rad": {"repr": "6.296087", "bits": "0x40192f31769b93b1"}},
+     "class": "boundary"},
+    {"out":
+     {"declination_rad": {"repr": "-0.401613", "bits": "0xbfd9b408c3e7854f"}},
+     "name": "j_6_3",
+     "in":
+     {"day_angle_rad": {"repr": "6.300000", "bits": "0x4019333333333333"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["declination_deg"],
+   "lean_decl": "EEMT.Solar.declinationCooper",
+   "inputs": ["day_of_year"],
+   "id": "solar.declination_cooper",
+   "exact": false,
+   "domain": {"day_of_year": [1, 365]},
+   "cases":
+   [{"out":
+     {"declination_deg": {"repr": "-23.011637", "bits": "0xc03702fa9fe5a180"}},
+     "name": "day_1",
+     "in": {"day_of_year": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"declination_deg": {"repr": "-0.403653", "bits": "0xbfd9d5743d38f6d5"}},
+     "name": "day_80",
+     "in": {"day_of_year": {"repr": "80.000000", "bits": "0x4054000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"declination_deg": {"repr": "-0.000000", "bits": "0xbcf9dde996103d47"}},
+     "name": "equinox_day_81_zero",
+     "in": {"day_of_year": {"repr": "81.000000", "bits": "0x4054400000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"declination_deg": {"repr": "23.449783", "bits": "0x40377324f7f95dcf"}},
+     "name": "sdr020_day_172",
+     "in":
+     {"day_of_year": {"repr": "172.000000", "bits": "0x4065800000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_deg": {"repr": "-8.482187", "bits": "0xc020f6e1366b878d"}},
+     "name": "day_285",
+     "in":
+     {"day_of_year": {"repr": "285.000000", "bits": "0x4071d00000000000"}},
+     "class": "interior"},
+    {"out":
+     {"declination_deg": {"repr": "-23.449783", "bits": "0xc0377324f7f95dcf"}},
+     "name": "day_355",
+     "in":
+     {"day_of_year": {"repr": "355.000000", "bits": "0x4076300000000000"}},
+     "class": "interior"},
+    {"out":
+     {"declination_deg": {"repr": "-23.085911", "bits": "0xc03715fe43738cb5"}},
+     "name": "day_365",
+     "in":
+     {"day_of_year": {"repr": "365.000000", "bits": "0x4076d00000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["declination_rad"],
+   "lean_decl": "EEMT.Solar.declinationSpencer",
+   "inputs": ["day_of_year"],
+   "id": "solar.declination_spencer",
+   "exact": false,
+   "domain": {"day_of_year": [1, 365]},
+   "cases":
+   [{"out":
+     {"declination_rad": {"repr": "-0.402449", "bits": "0xbfd9c1b97353b4b3"}},
+     "name": "day_1",
+     "in": {"day_of_year": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"declination_rad": {"repr": "-0.001151", "bits": "0xbf52d9ee37ce4134"}},
+     "name": "sdr020_day_80",
+     "in": {"day_of_year": {"repr": "80.000000", "bits": "0x4054000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"declination_rad": {"repr": "0.082453", "bits": "0x3fb51ba3ca7503bc"}},
+     "name": "gamma_half_pi_d92_25",
+     "in": {"day_of_year": {"repr": "92.250000", "bits": "0x4057100000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"declination_rad": {"repr": "0.409315", "bits": "0x3fda32394e0422ef"}},
+     "name": "day_172",
+     "in":
+     {"day_of_year": {"repr": "172.000000", "bits": "0x4065800000000000"}},
+     "class": "interior"},
+    {"out":
+     {"declination_rad": {"repr": "0.004342", "bits": "0x3f71c8f0b3f64b1c"}},
+     "name": "day_266",
+     "in":
+     {"day_of_year": {"repr": "266.000000", "bits": "0x4070a00000000000"}},
+     "class": "interior"},
+    {"out":
+     {"declination_rad": {"repr": "-0.408754", "bits": "0xbfda29075e2d7e2a"}},
+     "name": "day_355",
+     "in":
+     {"day_of_year": {"repr": "355.000000", "bits": "0x4076300000000000"}},
+     "class": "interior"},
+    {"out":
+     {"declination_rad": {"repr": "-0.403699", "bits": "0xbfd9d634da6886a7"}},
+     "name": "day_365",
+     "in":
+     {"day_of_year": {"repr": "365.000000", "bits": "0x4076d00000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
+   "outputs": ["irradiance_W_m2"],
+   "lean_decl": "EEMT.Solar.inverseSquareIrradiance",
+   "inputs": ["Sc_W_m2", "r0", "r"],
+   "id": "solar.distance_ratio",
+   "exact": false,
+   "domain": {"r0": [0.98, 1.02], "r": [0.98, 1.02], "Sc_W_m2": [1300, 1400]},
+   "cases":
+   [{"out":
+     {"irradiance_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "name": "mean_distance",
+     "in":
+     {"r0": {"repr": "1.000000", "bits": "0x3ff0000000000000"},
+      "r": {"repr": "1.000000", "bits": "0x3ff0000000000000"},
+      "Sc_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"irradiance_W_m2": {"repr": "1413.856295", "bits": "0x4096176cd87ed645"}},
+     "name": "perihelion_0_98329",
+     "in":
+     {"r0": {"repr": "1.000000", "bits": "0x3ff0000000000000"},
+      "r": {"repr": "0.983290", "bits": "0x3fef771c970f7b9e"},
+      "Sc_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "interior"},
+    {"out":
+     {"irradiance_W_m2": {"repr": "1322.434968", "bits": "0x4094a9bd682a00e4"}},
+     "name": "aphelion_1_01671",
+     "in":
+     {"r0": {"repr": "1.000000", "bits": "0x3ff0000000000000"},
+      "r": {"repr": "1.016710", "bits": "0x3ff04471b4784231"},
+      "Sc_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "interior"},
+    {"out":
+     {"irradiance_W_m2": {"repr": "1407.650634", "bits": "0x4095fe9a3fdafac9"}},
+     "name": "sdr019_B_1361",
+     "in":
+     {"r0": {"repr": "1.000000", "bits": "0x3ff0000000000000"},
+      "r": {"repr": "0.983290", "bits": "0x3fef771c970f7b9e"},
+      "Sc_W_m2": {"repr": "1361.000000", "bits": "0x4095440000000000"}},
+     "class": "regression"},
+    {"out":
+     {"irradiance_W_m2": {"repr": "1200.038447", "bits": "0x4092c0275e95cd03"}},
+     "name": "lo",
+     "in":
+     {"r0": {"repr": "0.980000", "bits": "0x3fef5c28f5c28f5c"},
+      "r": {"repr": "1.020000", "bits": "0x3ff051eb851eb852"},
+      "Sc_W_m2": {"repr": "1300.000000", "bits": "0x4094500000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"irradiance_W_m2": {"repr": "1516.618076", "bits": "0x4097b278e8dcebda"}},
+     "name": "hi",
+     "in":
+     {"r0": {"repr": "1.020000", "bits": "0x3ff051eb851eb852"},
+      "r": {"repr": "0.980000", "bits": "0x3fef5c28f5c28f5c"},
+      "Sc_W_m2": {"repr": "1400.000000", "bits": "0x4095e00000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["eccentricity_factor"],
+   "lean_decl": "EEMT.Solar.eccentricityFactor",
+   "inputs": ["day_angle_rad"],
+   "id": "solar.eccentricity_factor",
+   "exact": false,
+   "domain": {"day_angle_rad": [0, 6.3]},
+   "cases":
+   [{"out":
+     {"eccentricity_factor":
+      {"repr": "1.033400", "bits": "0x3ff088ce850ef693"}},
+     "name": "j_0",
+     "in":
+     {"day_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "1.033440", "bits": "0x3ff088f861a60d45"}},
+     "name": "max_at_0_048869",
+     "in":
+     {"day_angle_rad": {"repr": "0.048869", "bits": "0x3fa9055b89939219"}},
+     "class": "anchor"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "0.966560", "bits": "0x3feeee0f3cb3e575"}},
+     "name": "min_at_0_048869_plus_pi",
+     "in":
+     {"day_angle_rad": {"repr": "3.190462", "bits": "0x40098610c26a7b60"}},
+     "class": "anchor"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "1.033423", "bits": "0x3ff088e6cd57a05d"}},
+     "name": "day_1",
+     "in":
+     {"day_angle_rad": {"repr": "0.017202", "bits": "0x3f919d831f3376b1"}},
+     "class": "interior"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "1.033440", "bits": "0x3ff088f83ffec84c"}},
+     "name": "day_3",
+     "in":
+     {"day_angle_rad": {"repr": "0.051607", "bits": "0x3faa6c44aecd3209"}},
+     "class": "interior"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "0.967453", "bits": "0x3feef5605e5a327f"}},
+     "name": "day_172",
+     "in":
+     {"day_angle_rad": {"repr": "2.958817", "bits": "0x4007aba831ed277e"}},
+     "class": "interior"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "0.966561", "bits": "0x3feeee117d191d08"}},
+     "name": "day_185",
+     "in":
+     {"day_angle_rad": {"repr": "3.182448", "bits": "0x400975a78318618b"}},
+     "class": "interior"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "1.033423", "bits": "0x3ff088e65e78d803"}},
+     "name": "j_6_3",
+     "in":
+     {"day_angle_rad": {"repr": "6.300000", "bits": "0x4019333333333333"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["eccentricity_factor"],
+   "lean_decl": "EEMT.Solar.eccentricitySpencer",
+   "inputs": ["fractional_year_rad"],
+   "id": "solar.eccentricity_spencer",
+   "exact": false,
+   "domain": {"fractional_year_rad": [0, 6.3]},
+   "cases":
+   [{"out":
+     {"eccentricity_factor":
+      {"repr": "1.035050", "bits": "0x3ff08f9096bb98c8"}},
+     "name": "gamma_0",
+     "in":
+     {"fractional_year_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "1.007900", "bits": "0x3ff0205be1bf2251"}},
+     "name": "day_80",
+     "in":
+     {"fractional_year_rad":
+      {"repr": "1.359922", "bits": "0x3ff5c23de28dc90f"}},
+     "class": "interior"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "0.967443", "bits": "0x3feef54a93db2533"}},
+     "name": "day_172",
+     "in":
+     {"fractional_year_rad":
+      {"repr": "2.943629", "bits": "0x40078c8d82280896"}},
+     "class": "interior"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "1.034118", "bits": "0x3ff08bbf49ec56b4"}},
+     "name": "day_355",
+     "in":
+     {"fractional_year_rad":
+      {"repr": "6.093829", "bits": "0x40186014b82074ae"}},
+     "class": "interior"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "0.966608", "bits": "0x3feeee73e681a9b9"}},
+     "name": "gamma_pi",
+     "in":
+     {"fractional_year_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "class": "anchor"},
+    {"out":
+     {"eccentricity_factor":
+      {"repr": "1.035069", "bits": "0x3ff08fa45f348828"}},
+     "name": "gamma_6_3",
+     "in":
+     {"fractional_year_rad":
+      {"repr": "6.300000", "bits": "0x4019333333333333"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
+   "outputs": ["G0_W_m2"],
+   "lean_decl": "EEMT.Solar.extraterrestrialNormal",
+   "inputs": ["I0_W_m2", "day_angle_rad"],
+   "id": "solar.extraterrestrial_normal_irradiance",
+   "exact": false,
+   "domain": {"day_angle_rad": [0, 6.3], "I0_W_m2": [1300, 1400]},
+   "cases":
+   [{"out": {"G0_W_m2": {"repr": "1412.689562", "bits": "0x409612c21c9fba54"}},
+     "name": "I1367_day_1",
+     "in":
+     {"day_angle_rad": {"repr": "0.017202", "bits": "0x3f919d831f3376b1"},
+      "I0_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "interior"},
+    {"out": {"G0_W_m2": {"repr": "1322.508495", "bits": "0x4094aa08b2fa7475"}},
+     "name": "I1367_day_172",
+     "in":
+     {"day_angle_rad": {"repr": "2.958817", "bits": "0x4007aba831ed277e"},
+      "I0_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "interior"},
+    {"out": {"G0_W_m2": {"repr": "1411.558278", "bits": "0x40960e3bad4faa13"}},
+     "name": "I1367_day_355",
+     "in":
+     {"day_angle_rad": {"repr": "6.106860", "bits": "0x40186d6cd4445d97"},
+      "I0_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "interior"},
+    {"out": {"G0_W_m2": {"repr": "1412.712480", "bits": "0x409612d9945b6c37"}},
+     "name": "I1367_max",
+     "in":
+     {"day_angle_rad": {"repr": "0.048869", "bits": "0x3fa9055b89939219"},
+      "I0_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "anchor"},
+    {"out": {"G0_W_m2": {"repr": "1321.287520", "bits": "0x4094a5266ba493c8"}},
+     "name": "I1367_min",
+     "in":
+     {"day_angle_rad": {"repr": "3.190462", "bits": "0x40098610c26a7b60"},
+      "I0_W_m2": {"repr": "1367.000000", "bits": "0x40955c0000000000"}},
+     "class": "anchor"},
+    {"out": {"G0_W_m2": {"repr": "1406.489023", "bits": "0x4095f9f4c26bb6e4"}},
+     "name": "sdr019_B_I1361_day_1",
+     "in":
+     {"day_angle_rad": {"repr": "0.017202", "bits": "0x3f919d831f3376b1"},
+      "I0_W_m2": {"repr": "1361.000000", "bits": "0x4095440000000000"}},
+     "class": "regression"},
+    {"out": {"G0_W_m2": {"repr": "1343.420101", "bits": "0x4094fdae2eebff09"}},
+     "name": "I_lo_j_0",
+     "in":
+     {"day_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "I0_W_m2": {"repr": "1300.000000", "bits": "0x4094500000000000"}},
+     "class": "boundary"},
+    {"out": {"G0_W_m2": {"repr": "1446.791951", "bits": "0x40969b2af5293754"}},
+     "name": "I_hi_j_6_3",
+     "in":
+     {"day_angle_rad": {"repr": "6.300000", "bits": "0x4019333333333333"},
+      "I0_W_m2": {"repr": "1400.000000", "bits": "0x4095e00000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["hour_angle_rad"],
+   "lean_decl": "EEMT.Solar.hourAngle",
+   "inputs": ["solar_time_h"],
+   "id": "solar.hour_angle",
+   "exact": false,
+   "domain": {"solar_time_h": [0, 24]},
+   "cases":
+   [{"out":
+     {"hour_angle_rad": {"repr": "-3.141593", "bits": "0xc00921fb54442d18"}},
+     "name": "t_0",
+     "in": {"solar_time_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"hour_angle_rad": {"repr": "-1.570796", "bits": "0xbff921fb54442d18"}},
+     "name": "t_6",
+     "in": {"solar_time_h": {"repr": "6.000000", "bits": "0x4018000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"hour_angle_rad": {"repr": "-1.178097", "bits": "0xbff2d97c7f3321d2"}},
+     "name": "t_7_5",
+     "in": {"solar_time_h": {"repr": "7.500000", "bits": "0x401e000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "noon",
+     "in":
+     {"solar_time_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"hour_angle_rad": {"repr": "0.785398", "bits": "0x3fe921fb54442d18"}},
+     "name": "t_15",
+     "in":
+     {"solar_time_h": {"repr": "15.000000", "bits": "0x402e000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"hour_angle_rad": {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "name": "t_18",
+     "in":
+     {"solar_time_h": {"repr": "18.000000", "bits": "0x4032000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"hour_angle_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "t_24",
+     "in":
+     {"solar_time_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["solar_time_h"],
+   "lean_decl": "EEMT.Solar.localSolarTimeSimple",
+   "inputs": ["clock_time_h", "longitude_deg", "zone_h"],
+   "id": "solar.local_solar_time_simple",
+   "exact": false,
+   "domain":
+   {"zone_h": [-12, 14], "longitude_deg": [-180, 180], "clock_time_h": [0, 24]},
+   "cases":
+   [{"out":
+     {"solar_time_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "zone_meridian_m105_m7",
+     "in":
+     {"zone_h": {"repr": "-7.000000", "bits": "0xc01c000000000000"},
+      "longitude_deg": {"repr": "-105.000000", "bits": "0xc05a400000000000"},
+      "clock_time_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"solar_time_h": {"repr": "11.606667", "bits": "0x4027369d0369d036"}},
+     "name": "tucson_m110_9_m7",
+     "in":
+     {"zone_h": {"repr": "-7.000000", "bits": "0xc01c000000000000"},
+      "longitude_deg": {"repr": "-110.900000", "bits": "0xc05bb9999999999a"},
+      "clock_time_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"solar_time_h": {"repr": "9.500000", "bits": "0x4023000000000000"}},
+     "name": "greenwich",
+     "in":
+     {"zone_h": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "longitude_deg": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "clock_time_h": {"repr": "9.500000", "bits": "0x4023000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"solar_time_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "lo",
+     "in":
+     {"zone_h": {"repr": "-12.000000", "bits": "0xc028000000000000"},
+      "longitude_deg": {"repr": "-180.000000", "bits": "0xc066800000000000"},
+      "clock_time_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"solar_time_h": {"repr": "22.000000", "bits": "0x4036000000000000"}},
+     "name": "hi",
+     "in":
+     {"zone_h": {"repr": "14.000000", "bits": "0x402c000000000000"},
+      "longitude_deg": {"repr": "180.000000", "bits": "0x4066800000000000"},
+      "clock_time_h": {"repr": "24.000000", "bits": "0x4038000000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["C11", "C13", "C22", "C31", "C33"],
+   "lean_decl": "EEMT.Solar.lumConstants",
+   "inputs": ["lat_rad", "decl_rad"],
+   "id": "solar.lum_constants",
+   "exact": false,
+   "domain": {"lat_rad": [-1.5708, 1.5708], "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"C33": {"repr": "0.213736", "bits": "0x3fcb5bb558ff8848"},
+      "C31": {"repr": "0.773789", "bits": "0x3fe8c2e1a48ca85e"},
+      "C22": {"repr": "0.917473", "bits": "0x3fed5bf1388e1141"},
+      "C13": {"repr": "-0.335499", "bits": "0xbfd578cf5da205b4"},
+      "C11": {"repr": "0.492958", "bits": "0x3fdf8ca02c401b79"}},
+     "name": "lat32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"C33": {"repr": "-0.213718", "bits": "0xbfcb5b20279572c0"},
+      "C31": {"repr": "0.773801", "bits": "0x3fe8c2fb06aba7d3"},
+      "C22": {"repr": "0.917488", "bits": "0x3fed5c0f514e52c9"},
+      "C13": {"repr": "0.335471", "bits": "0x3fd5785a45ce9a74"},
+      "C11": {"repr": "0.492966", "bits": "0x3fdf8cc083c5122c"}},
+     "name": "lat32_5_day355",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"C33": {"repr": "0.002722", "bits": "0x3f664d15bb878476"},
+      "C31": {"repr": "0.766038", "bits": "0x3fe883613a71ad0c"},
+      "C22": {"repr": "0.999991", "bits": "0x3fefffed312e3119"},
+      "C13": {"repr": "-0.003244", "bits": "0xbf6a93d28adbfeb3"},
+      "C11": {"repr": "0.642782", "bits": "0x3fe491ab3b540f05"}},
+     "name": "lat40_day80",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "class": "interior"},
+    {"out":
+     {"C33": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "C31": {"repr": "0.917473", "bits": "0x3fed5bf1388e1141"},
+      "C22": {"repr": "0.917473", "bits": "0x3fed5bf1388e1141"},
+      "C13": {"repr": "-0.397797", "bits": "0xbfd97581e78dabcf"},
+      "C11": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "equator_day172",
+     "in":
+     {"lat_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"C33": {"repr": "-0.213736", "bits": "0xbfcb5bb558ff8848"},
+      "C31": {"repr": "0.773789", "bits": "0x3fe8c2e1a48ca85e"},
+      "C22": {"repr": "0.917473", "bits": "0x3fed5bf1388e1141"},
+      "C13": {"repr": "-0.335499", "bits": "0xbfd578cf5da205b4"},
+      "C11": {"repr": "-0.492958", "bits": "0xbfdf8ca02c401b79"}},
+     "name": "lat_m32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "-0.567232", "bits": "0xbfe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"C33": {"repr": "-0.373776", "bits": "0xbfd7ebf1aba212e3"},
+      "C31": {"repr": "0.313799", "bits": "0x3fd41549a840f44d"},
+      "C22": {"repr": "0.917488", "bits": "0x3fed5c0f514e52c9"},
+      "C13": {"repr": "0.136043", "bits": "0x3fc169dddeeef2ad"},
+      "C11": {"repr": "0.862156", "bits": "0x3feb96c934eba524"}},
+     "name": "lat70_day355",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"C33": {"repr": "0.398609", "bits": "0x3fd982d0aaa516d9"},
+      "C31": {"repr": "0.000180", "bits": "0x3f2799a8070a68b0"},
+      "C22": {"repr": "0.917121", "bits": "0x3fed590dc48f4b33"},
+      "C13": {"repr": "0.000078", "bits": "0x3f1483c8e615c270"},
+      "C11": {"repr": "-0.917121", "bits": "0xbfed590dbb1214bd"}},
+     "name": "lat_lo_decl_lo",
+     "in":
+     {"lat_rad": {"repr": "-1.570600", "bits": "0xbff9212d77318fc5"},
+      "decl_rad": {"repr": "-0.410000", "bits": "0xbfda3d70a3d70a3d"}},
+     "class": "boundary"},
+    {"out":
+     {"C33": {"repr": "0.398609", "bits": "0x3fd982d0aaa516d9"},
+      "C31": {"repr": "0.000180", "bits": "0x3f2799a8070a68b0"},
+      "C22": {"repr": "0.917121", "bits": "0x3fed590dc48f4b33"},
+      "C13": {"repr": "-0.000078", "bits": "0xbf1483c8e615c270"},
+      "C11": {"repr": "0.917121", "bits": "0x3fed590dbb1214bd"}},
+     "name": "lat_hi_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "1.570600", "bits": "0x3ff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0, "abs": 0},
+   "outputs": ["lat_grass_rad", "decl_grass_rad"],
+   "lean_decl": "EEMT.AstroAngles.toGrass",
+   "inputs": ["lat_rad", "decl_rad"],
+   "id": "solar.sign_convention_grass",
+   "exact": true,
+   "domain": {"lat_rad": [-1.5708, 1.5708], "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"lat_grass_rad": {"repr": "-0.567232", "bits": "0xbfe226c3bcdbe7ae"},
+      "decl_grass_rad": {"repr": "-0.409115", "bits": "0xbfda2eeeb11431af"}},
+     "name": "lat32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"lat_grass_rad": {"repr": "-0.567232", "bits": "0xbfe226c3bcdbe7ae"},
+      "decl_grass_rad": {"repr": "0.409078", "bits": "0x3fda2e575e60370d"}},
+     "name": "lat32_5_day355",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"lat_grass_rad": {"repr": "-0.698132", "bits": "0xbfe657184ae74487"},
+      "decl_grass_rad": {"repr": "-0.004235", "bits": "0xbf7158e499f78a8e"}},
+     "name": "lat40_day80",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "class": "interior"},
+    {"out":
+     {"lat_grass_rad": {"repr": "-0.000000", "bits": "0x8000000000000000"},
+      "decl_grass_rad": {"repr": "-0.409115", "bits": "0xbfda2eeeb11431af"}},
+     "name": "equator_day172",
+     "in":
+     {"lat_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"lat_grass_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_grass_rad": {"repr": "-0.409115", "bits": "0xbfda2eeeb11431af"}},
+     "name": "lat_m32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "-0.567232", "bits": "0xbfe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"lat_grass_rad": {"repr": "-1.221730", "bits": "0xbff38c35418a5bf6"},
+      "decl_grass_rad": {"repr": "0.409078", "bits": "0x3fda2e575e60370d"}},
+     "name": "lat70_day355",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"lat_grass_rad": {"repr": "1.570600", "bits": "0x3ff9212d77318fc5"},
+      "decl_grass_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "name": "lat_lo_decl_lo",
+     "in":
+     {"lat_rad": {"repr": "-1.570600", "bits": "0xbff9212d77318fc5"},
+      "decl_rad": {"repr": "-0.410000", "bits": "0xbfda3d70a3d70a3d"}},
+     "class": "boundary"},
+    {"out":
+     {"lat_grass_rad": {"repr": "-1.570600", "bits": "0xbff9212d77318fc5"},
+      "decl_grass_rad": {"repr": "-0.410000", "bits": "0xbfda3d70a3d70a3d"}},
+     "name": "lat_hi_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "1.570600", "bits": "0x3ff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["sin_altitude"],
+   "lean_decl": "EEMT.Solar.sinSolarAltitude",
+   "inputs": ["lat_rad", "decl_rad", "hour_angle_rad"],
+   "id": "solar.sin_altitude",
+   "exact": false,
+   "domain":
+   {"lat_rad": [-1.5708, 1.5708],
+    "hour_angle_rad": [-3.1416, 3.1416],
+    "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"sin_altitude": {"repr": "0.987525", "bits": "0x3fef99cefacc8a70"}},
+     "name": "lat32_5_day172_noon",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"sin_altitude": {"repr": "0.333442", "bits": "0x3fd5571c07b2cc4e"}},
+     "name": "lat32_5_day355_0900",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.785398", "bits": "0xbfe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"sin_altitude": {"repr": "0.333442", "bits": "0x3fd5571c07b2cc4e"}},
+     "name": "lat32_5_day355_1500",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.785398", "bits": "0x3fe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"sin_altitude": {"repr": "0.255699", "bits": "0x3fd05d5f7ec59453"}},
+     "name": "lat40_day172_0600",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "hour_angle_rad": {"repr": "-1.570796", "bits": "0xbff921fb54442d18"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sin_altitude": {"repr": "0.295872", "bits": "0x3fd2ef91eaa69e23"}},
+     "name": "lat40_day80_1630",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "hour_angle_rad": {"repr": "1.178097", "bits": "0x3ff2d97c7f3321d2"},
+      "decl_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "class": "interior"},
+    {"out":
+     {"sin_altitude": {"repr": "0.456385", "bits": "0x3fdd356915684cf8"}},
+     "name": "lat_m32_5_day172_1000",
+     "in":
+     {"lat_rad": {"repr": "-0.567232", "bits": "0xbfe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.523599", "bits": "0xbfe0c152382d7365"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sin_altitude": {"repr": "-0.987520", "bits": "0xbfef99c310910483"}},
+     "name": "lat32_5_day355_midnight_below",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "boundary"},
+    {"out":
+     {"sin_altitude": {"repr": "-0.560053", "bits": "0xbfe1ebf44e4cc64c"}},
+     "name": "lat32_5_day172_T_minus_pi",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-3.141593", "bits": "0xc00921fb54442d18"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["sun_azimuth_angle_rad"],
+   "lean_decl": "EEMT.Solar.sunAzimuthAngle",
+   "inputs": ["azimuth_compass_rad"],
+   "id": "solar.sun_azimuth_angle",
+   "exact": false,
+   "domain": {"azimuth_compass_rad": [0, 6.2832]},
+   "cases":
+   [{"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "name": "north_0",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "0.000001", "bits": "0x3eb0c6f7a0b00000"}},
+     "name": "below_east",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "1.570795", "bits": "0x3ff921fa47d4b30d"}},
+     "class": "guard"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "east_half_pi_is_0",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "class": "guard"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "6.283184", "bits": "0x401921fb11284e95"}},
+     "name": "above_east",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "1.570797", "bits": "0x3ff921fc60b3a723"}},
+     "class": "guard"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "4.712389", "bits": "0x4012d97c7f3321d2"}},
+     "name": "south_pi",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "class": "anchor"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "west_3half_pi",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "4.712389", "bits": "0x4012d97c7f3321d2"}},
+     "class": "anchor"},
+    {"out":
+     {"sun_azimuth_angle_rad":
+      {"repr": "1.570802", "bits": "0x3ff92200e4e6c7c0"}},
+     "name": "near_2pi",
+     "in":
+     {"azimuth_compass_rad":
+      {"repr": "6.283180", "bits": "0x401921f9f01b866e"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["Lx", "Ly"],
+   "lean_decl": "EEMT.Solar.sunVectorHorizontal",
+   "inputs": ["lat_rad", "decl_rad", "hour_angle_rad"],
+   "id": "solar.sun_vector_horizontal",
+   "exact": false,
+   "domain":
+   {"lat_rad": [-1.5708, 1.5708],
+    "hour_angle_rad": [-3.1416, 3.1416],
+    "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"Ly": {"repr": "0.157459", "bits": "0x3fc427a19d3c2b8a"},
+      "Lx": {"repr": "-0.000000", "bits": "0x8000000000000000"}},
+     "name": "lat32_5_day172_noon",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"Ly": {"repr": "0.684050", "bits": "0x3fe5e3bd477ec910"},
+      "Lx": {"repr": "0.648762", "bits": "0x3fe4c2a829122f08"}},
+     "name": "lat32_5_day355_0900",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.785398", "bits": "0xbfe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"Ly": {"repr": "0.684050", "bits": "0x3fe5e3bd477ec910"},
+      "Lx": {"repr": "-0.648762", "bits": "0xbfe4c2a829122f08"}},
+     "name": "lat32_5_day355_1500",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "0.785398", "bits": "0x3fe921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"Ly": {"repr": "-0.304730", "bits": "0xbfd380b34a98999d"},
+      "Lx": {"repr": "0.917473", "bits": "0x3fed5bf1388e1141"}},
+     "name": "lat40_day172_0600",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "hour_angle_rad": {"repr": "-1.570796", "bits": "0xbff921fb54442d18"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"Ly": {"repr": "0.242738", "bits": "0x3fcf1206f86ca7b6"},
+      "Lx": {"repr": "-0.923871", "bits": "0xbfed905a6ee25c4c"}},
+     "name": "lat40_day80_1630",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "hour_angle_rad": {"repr": "1.178097", "bits": "0x3ff2d97c7f3321d2"},
+      "decl_rad": {"repr": "0.004235", "bits": "0x3f7158e499f78a8e"}},
+     "class": "interior"},
+    {"out":
+     {"Ly": {"repr": "-0.762413", "bits": "0xbfe865afbf9484e2"},
+      "Lx": {"repr": "0.458737", "bits": "0x3fdd5bf1388e1140"}},
+     "name": "lat_m32_5_day172_1000",
+     "in":
+     {"lat_rad": {"repr": "-0.567232", "bits": "0xbfe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-0.523599", "bits": "0xbfe0c152382d7365"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"Ly": {"repr": "-0.157495", "bits": "0xbfc428cc7becef70"},
+      "Lx": {"repr": "-0.000000", "bits": "0xbca03158bed6f937"}},
+     "name": "lat32_5_day355_midnight_below",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "boundary"},
+    {"out":
+     {"Ly": {"repr": "-0.828457", "bits": "0xbfea82b7c4f11096"},
+      "Lx": {"repr": "0.000000", "bits": "0x3ca03148256c83a4"}},
+     "name": "lat32_5_day172_T_minus_pi",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "hour_angle_rad": {"repr": "-3.141593", "bits": "0xc00921fb54442d18"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["sunrise_hour_angle_rad"],
+   "lean_decl": "EEMT.Solar.sunriseHourAngle",
+   "inputs": ["lat_rad", "decl_rad"],
+   "id": "solar.sunrise_hour_angle",
+   "exact": false,
+   "domain": {"lat_rad": [-1.5706, 1.5706], "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "name": "equinox_decl_0_lat40",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "name": "equator_day172",
+     "in":
+     {"lat_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "1.850655", "bits": "0x3ffd9c48d4577949"}},
+     "name": "lat32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "1.290966", "bits": "0x3ff4a7cb9e6ff2ce"}},
+     "name": "lat32_5_day355",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "1.943158", "bits": "0x3fff172c6231b57a"}},
+     "name": "lat40_day172",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "1.198474", "bits": "0x3ff32cf2c2746a42"}},
+     "name": "lat40_day355",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "1.198435", "bits": "0x3ff32cca4656a4b6"}},
+     "name": "lat_m40_day172",
+     "in":
+     {"lat_rad": {"repr": "-0.698132", "bits": "0xbfe657184ae74487"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "polar_day_lat70_day172",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_lat70_day355",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "3.066991", "bits": "0x40088932671e5f32"}},
+     "name": "polar_day_edge_inside",
+     "in":
+     {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "polar_day_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "polar_day_edge_outside",
+     "in":
+     {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "0.074602", "bits": "0x3fb3191da4b9bccb"}},
+     "name": "polar_night_edge_inside",
+     "in":
+     {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_night_edge_outside",
+     "in":
+     {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "lat_hi_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "1.570600", "bits": "0x3ff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"},
+    {"out":
+     {"sunrise_hour_angle_rad":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "lat_lo_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "-1.570600", "bits": "0xbff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.000000001, "abs": 0.000000001},
+   "outputs": ["sunrise_h", "sunset_h"],
+   "lean_decl": "EEMT.Solar.sunriseSunset",
+   "inputs": ["lat_rad", "decl_rad"],
+   "id": "solar.sunrise_sunset_times",
+   "exact": false,
+   "domain": {"lat_rad": [-1.5706, 1.5706], "decl_rad": [-0.41, 0.41]},
+   "cases":
+   [{"out":
+     {"sunset_h": {"repr": "18.000000", "bits": "0x4032000000000000"},
+      "sunrise_h": {"repr": "6.000000", "bits": "0x4018000000000000"}},
+     "name": "equinox_decl_0_lat40",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"sunset_h": {"repr": "18.000000", "bits": "0x4032000000000000"},
+      "sunrise_h": {"repr": "6.000000", "bits": "0x4018000000000000"}},
+     "name": "equator_day172",
+     "in":
+     {"lat_rad": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "anchor"},
+    {"out":
+     {"sunset_h": {"repr": "19.068983", "bits": "0x403311a8dcda82fb"},
+      "sunrise_h": {"repr": "4.931017", "bits": "0x4013b95c8c95f415"}},
+     "name": "lat32_5_day172",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sunset_h": {"repr": "16.931126", "bits": "0x4030ee5e3fc75586"},
+      "sunrise_h": {"repr": "7.068874", "bits": "0x401c468700e2a9ea"}},
+     "name": "lat32_5_day355",
+     "in":
+     {"lat_rad": {"repr": "0.567232", "bits": "0x3fe226c3bcdbe7ae"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"sunset_h": {"repr": "19.422315", "bits": "0x40336c1cd8760d70"},
+      "sunrise_h": {"repr": "4.577685", "bits": "0x40124f8c9e27ca3e"}},
+     "name": "lat40_day172",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sunset_h": {"repr": "16.577832", "bits": "0x403093ecd1ca13e8"},
+      "sunrise_h": {"repr": "7.422168", "bits": "0x401db04cb8d7b05f"}},
+     "name": "lat40_day355",
+     "in":
+     {"lat_rad": {"repr": "0.698132", "bits": "0x3fe657184ae74487"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "interior"},
+    {"out":
+     {"sunset_h": {"repr": "16.577685", "bits": "0x403093e32789f290"},
+      "sunrise_h": {"repr": "7.422315", "bits": "0x401db07361d835c2"}},
+     "name": "lat_m40_day172",
+     "in":
+     {"lat_rad": {"repr": "-0.698132", "bits": "0xbfe657184ae74487"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "interior"},
+    {"out":
+     {"sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_day_lat70_day172",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "0.409115", "bits": "0x3fda2eeeb11431af"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "polar_night_lat70_day355",
+     "in":
+     {"lat_rad": {"repr": "1.221730", "bits": "0x3ff38c35418a5bf6"},
+      "decl_rad": {"repr": "-0.409078", "bits": "0xbfda2e575e60370d"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "23.715041", "bits": "0x4037b70cf40b12a6"},
+      "sunrise_h": {"repr": "0.284959", "bits": "0x3fd23cc2fd3b5660"}},
+     "name": "polar_day_edge_inside",
+     "in":
+     {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_day_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "polar_day_edge_outside",
+     "in":
+     {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
+      "decl_rad": {"repr": "0.400000", "bits": "0x3fd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "12.284959", "bits": "0x402891e617e9dab3"},
+      "sunrise_h": {"repr": "11.715041", "bits": "0x40276e19e816254d"}},
+     "name": "polar_night_edge_inside",
+     "in":
+     {"lat_rad": {"repr": "1.169796", "bits": "0x3ff2b77c5a690a48"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "polar_night_threshold",
+     "in":
+     {"lat_rad": {"repr": "1.170796", "bits": "0x3ff2bb94edddc6b2"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "polar_night_edge_outside",
+     "in":
+     {"lat_rad": {"repr": "1.171796", "bits": "0x3ff2bfad8152831c"},
+      "decl_rad": {"repr": "-0.400000", "bits": "0xbfd999999999999a"}},
+     "class": "guard"},
+    {"out":
+     {"sunset_h": {"repr": "24.000000", "bits": "0x4038000000000000"},
+      "sunrise_h": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "lat_hi_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "1.570600", "bits": "0x3ff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"},
+    {"out":
+     {"sunset_h": {"repr": "12.000000", "bits": "0x4028000000000000"},
+      "sunrise_h": {"repr": "12.000000", "bits": "0x4028000000000000"}},
+     "name": "lat_lo_decl_hi",
+     "in":
+     {"lat_rad": {"repr": "-1.570600", "bits": "0xbff9212d77318fc5"},
+      "decl_rad": {"repr": "0.410000", "bits": "0x3fda3d70a3d70a3d"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["zenith_rad"],
+   "lean_decl": "EEMT.Solar.zenith",
+   "inputs": ["altitude_rad"],
+   "id": "solar.zenith",
+   "exact": false,
+   "domain": {"altitude_rad": [-1.5708, 1.5708]},
+   "cases":
+   [{"out": {"zenith_rad": {"repr": "3.141596", "bits": "0x400921fd41468ae0"}},
+     "name": "lo",
+     "in":
+     {"altitude_rad": {"repr": "-1.570800", "bits": "0xbff921ff2e48e8a7"}},
+     "class": "boundary"},
+    {"out": {"zenith_rad": {"repr": "3.141593", "bits": "0x400921fb54442d18"}},
+     "name": "nadir_minus_half_pi",
+     "in":
+     {"altitude_rad": {"repr": "-1.570796", "bits": "0xbff921fb54442d18"}},
+     "class": "anchor"},
+    {"out": {"zenith_rad": {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "name": "horizon_0",
+     "in": {"altitude_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out": {"zenith_rad": {"repr": "1.047198", "bits": "0x3ff0c152382d7366"}},
+     "name": "alt_30deg",
+     "in": {"altitude_rad": {"repr": "0.523599", "bits": "0x3fe0c152382d7365"}},
+     "class": "interior"},
+    {"out": {"zenith_rad": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "zenith_half_pi",
+     "in": {"altitude_rad": {"repr": "1.570796", "bits": "0x3ff921fb54442d18"}},
+     "class": "anchor"},
+    {"out": {"zenith_rad": {"repr": "-0.000004", "bits": "0xbeced025dc780000"}},
+     "name": "hi",
+     "in": {"altitude_rad": {"repr": "1.570800", "bits": "0x3ff921ff2e48e8a7"}},
+     "class": "boundary"}]}]}

@@ -40,13 +40,18 @@ unprivileged user. From this directory:
 ```bash
 lake exe cache get                     # Mathlib oleans; never build Mathlib from source
 lake build --wfail                     # any warning, including `sorry`, fails the build
-lake env lean --run scripts/Audit.lean ../equations/audit/lean-audit.json EEMTKernel EEMTVerify
+lake env lean --run scripts/Audit.lean ../equations/audit/lean-audit.json EEMTKernel EEMTVerify \
+  --registry ../equations/generated/registry.json
 lake exe refvec ../equations/generated/registry.json ../equations/refvec
 ```
 
 The audit exits non-zero on `sorryAx`, on any axiom other than `propext`, `Classical.choice` and
-`Quot.sound` (so also `Lean.ofReduceBool` and project axioms), and on a theorem whose statement is
-`True` or whose conclusion is one of its hypotheses. `refvec` reads tolerances and domains from
+`Quot.sound` (so also `Lean.ofReduceBool` and project axioms), on a theorem whose statement is
+`True` or whose conclusion is one of its hypotheses, on a counted theorem whose statement mentions
+no definition of a non-foundation project module, and (with `--registry`) on a non-helper theorem
+that no registry row cites. Foundation modules (the `Elem` class and instances, units, `atan2`
+over ℝ, attributes, case tables) are exempt from the last two checks; their uncited theorems are
+listed under `foundation_unreferenced`. `refvec` reads tolerances and domains from
 `../equations/generated/registry.json` (`python3 -m tools.eqreg build-index`), refuses points
 outside the domain and non-finite outputs, and writes sorted output without timestamps.
 
