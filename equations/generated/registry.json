@@ -9164,7 +9164,8 @@
      "EEMT.Horizon.horizonInterp_node",
      "EEMT.Horizon.horizonInterp_periodic",
      "EEMT.Horizon.horizonInterp_mono",
-     "EEMT.Horizon.horizonInterp_cell_continuity",
+     "EEMT.Horizon.horizonInterp_cell",
+     "EEMT.Horizon.horizonInterp_continuous",
      "EEMT.Horizon.lerp_eq_lerpGrass",
      "EEMT.Horizon.horizonInterp_one",
      "EEMT.Horizon.horizonU_eq",
@@ -9216,10 +9217,13 @@
     },
     {
      "kind": "L",
-     "lean": "EEMT.Horizon.horizonInterp_cell_continuity",
-     "reason": "Continuity of phi -> H(phi) on all of R is not proved. The theorem proves the two facts it reduces to: inside every cell the interpolant is the continuous function t -> lerp(H_k, H_{(k+1) mod N}, t), and its limit as t -> 1- equals the value at the next node (k+1) mod N, including the wrap from N - 1 to 0.",
+     "lean": "EEMT.Horizon.horizonInterp_continuous",
+     "lean_also": [
+      "EEMT.Horizon.horizonInterp_cell"
+     ],
+     "note": "Proved over R for N >= 1 as Continuous (horizonInterp Hs N) on all of R (the interpolant is 2 pi periodic, so this is continuity on the circle, wrap included). horizonInterp_cell is the cell identity: for u = horizonU N phi in [k, k+1), k < N, H(phi) = lerp(H_k, H_{(k+1) mod N}, u - k).",
      "statement": "As a function on the circle H is continuous, including across the wrap from index N-1 to 0 (limit t -> 1 equals H_{i1}). This is true for the real-valued model; state it for Real only.",
-     "status": "restated"
+     "status": "proved"
     },
     {
      "kind": "E",

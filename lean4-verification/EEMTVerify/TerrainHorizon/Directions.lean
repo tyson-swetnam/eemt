@@ -322,20 +322,133 @@ theorem horizonInterp_mono {Hs Hs' : ℕ → ℝ} (h : ∀ i, Hs i ≤ Hs' i) (N
   have := h (horizonI1 N φ)
   nlinarith
 
-/-- L (restated, ℝ only): inside each cell `[k, k+1)` the interpolant is the continuous function
-`t ↦ lerp(H_k, H_{(k+1) mod N}, t)`, and its limit as `t → 1⁻` is the value at the next node
-`(k+1) mod N` — including the wrap from `N - 1` to `0`. -/
-theorem horizonInterp_cell_continuity (Hs : ℕ → ℝ) {N k : ℕ} (hN : 0 < N) (_hk : k < N) :
-    Continuous (fun t : ℝ => lerp (Hs k) (Hs ((k + 1) % N)) t) ∧
-      Filter.Tendsto (fun t : ℝ => lerp (Hs k) (Hs ((k + 1) % N)) t) (nhdsWithin 1 (Set.Iio 1))
-        (nhds (horizonInterp Hs N (2 * π * (((k + 1) % N : ℕ) : ℝ) / N))) := by
-  have hc : Continuous (fun t : ℝ => lerp (Hs k) (Hs ((k + 1) % N)) t) := by
-    simp only [lerp_real]; fun_prop
-  refine ⟨hc, ?_⟩
-  rw [horizonInterp_node Hs (Nat.mod_lt _ hN)]
-  have h1 : lerp (Hs k) (Hs ((k + 1) % N)) 1 = Hs ((k + 1) % N) := by rw [lerp_real]; ring
-  have := (hc.tendsto 1).mono_left (nhdsWithin_le_nhds (s := Set.Iio 1))
-  rwa [h1] at this
+/-- L (cell identity): for `u = horizonU N φ ∈ [k, k+1)`, `k < N`, the interpolant is
+`lerp(H_k, H_{(k+1) mod N}, u - k)`. -/
+theorem horizonInterp_cell (Hs : ℕ → ℝ) {N k : ℕ} (hk : k < N) {φ : ℝ}
+    (hu : (k : ℝ) ≤ horizonU N φ) (hu' : horizonU N φ < k + 1) :
+    horizonInterp Hs N φ = lerp (Hs k) (Hs ((k + 1) % N)) (horizonU N φ - k) := by
+  have hu0 : 0 ≤ horizonU N φ := le_trans (Nat.cast_nonneg k) hu
+  have hfl : ⌊horizonU N φ⌋₊ = k := (Nat.floor_eq_iff hu0).mpr ⟨hu, hu'⟩
+  have h0 : horizonI0 N φ = k := by rw [horizonI0, hfl, Nat.mod_eq_of_lt hk]
+  have ht : horizonT N φ = horizonU N φ - k := by
+    rw [horizonT, Int.fract_eq_iff]
+    exact ⟨by linarith, by linarith, ⟨k, by push_cast; ring⟩⟩
+  rw [horizonInterp, horizonI1, h0, ht]
+
+/-- On `[0, 2π)` the fractional index is `φ N / 2π`. -/
+@[eemt_helper] theorem horizonU_of_mem (N : ℕ) {φ : ℝ} (h0 : 0 ≤ φ) (h1 : φ < 2 * π) :
+    horizonU N φ = φ / (2 * π) * N := by
+  have hpi := Real.pi_pos
+  rw [horizonU, Int.fract_eq_self.mpr ⟨div_nonneg h0 (by positivity),
+    (div_lt_one (by positivity)).mpr h1⟩]
+
+/-- On the closed cell `[2πk/N, 2π(k+1)/N]` the interpolant is the affine function
+`lerp(H_k, H_{(k+1) mod N}, φN/2π - k)` (the right end included, through the node value and,
+for `k = N - 1`, periodicity). -/
+@[eemt_helper] theorem horizonInterp_piece (Hs : ℕ → ℝ) {N k : ℕ} (hk : k < N) {φ : ℝ}
+    (h0 : 2 * π * k / N ≤ φ) (h1 : φ ≤ 2 * π * (k + 1) / N) :
+    horizonInterp Hs N φ = lerp (Hs k) (Hs ((k + 1) % N)) (φ / (2 * π) * N - k) := by
+  have hpi := Real.pi_pos
+  have hN : 0 < N := lt_of_le_of_lt (Nat.zero_le k) hk
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hk1 : (k : ℝ) + 1 ≤ N := by exact_mod_cast hk
+  rcases lt_or_eq_of_le h1 with h1 | h1
+  · have hφ0 : 0 ≤ φ := le_trans (by positivity) h0
+    have hφ1 : φ < 2 * π := by
+      refine lt_of_lt_of_le h1 ?_
+      rw [div_le_iff₀ hNr]; nlinarith
+    have hu := horizonU_of_mem N hφ0 hφ1
+    have hA : (k : ℝ) ≤ φ / (2 * π) * N := by
+      rw [div_le_iff₀ hNr] at h0
+      rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]; linarith
+    have hB : φ / (2 * π) * N < k + 1 := by
+      rw [lt_div_iff₀ hNr] at h1
+      rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]; linarith
+    rw [horizonInterp_cell Hs hk (by rw [hu]; exact hA) (by rw [hu]; exact hB), hu]
+  · subst h1
+    have e : 2 * π * ((k : ℝ) + 1) / N / (2 * π) * N - k = 1 := by field_simp; ring
+    rw [e, lerp_real, one_mul, add_sub_cancel]
+    rcases Nat.lt_or_ge (k + 1) N with hlt | hge
+    · have := horizonInterp_node Hs hlt
+      push_cast at this
+      rw [this, Nat.mod_eq_of_lt hlt]
+    · have hkN : k + 1 = N := le_antisymm hk hge
+      have hkNr : (k : ℝ) + 1 = N := by exact_mod_cast hkN
+      have e2 : 2 * π * ((k : ℝ) + 1) / N = 0 + 2 * π := by rw [hkNr]; field_simp; ring
+      rw [e2, horizonInterp_periodic, hkN, Nat.mod_self]
+      have := horizonInterp_node Hs (k := 0) hN
+      simpa using this
+
+/-- L: for `N ≥ 1` the interpolant `φ ↦ H(φ)` is continuous on all of ℝ, across every node and
+the wrap from index `N - 1` to `0`. -/
+theorem horizonInterp_continuous (Hs : ℕ → ℝ) {N : ℕ} (hN : 0 < N) :
+    Continuous (horizonInterp Hs N) := by
+  have hpi := Real.pi_pos
+  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
+  have hcell : ∀ k < N,
+      ContinuousOn (horizonInterp Hs N) (Set.Icc (2 * π * k / N) (2 * π * (k + 1) / N)) := by
+    intro k hk
+    have hc : Continuous
+        (fun φ : ℝ => lerp (Hs k) (Hs ((k + 1) % N)) (φ / (2 * π) * N - k)) := by
+      simp only [lerp_real]; fun_prop
+    exact hc.continuousOn.congr (fun φ hφ => horizonInterp_piece Hs hk hφ.1 hφ.2)
+  have hupto : ∀ k ≤ N, ContinuousOn (horizonInterp Hs N) (Set.Icc 0 (2 * π * k / N)) := by
+    intro k
+    induction k with
+    | zero =>
+      intro _
+      simp only [Nat.cast_zero, mul_zero, zero_div, Set.Icc_self]
+      exact continuousOn_singleton _ _
+    | succ k ih =>
+      intro hk
+      have hk' : k < N := hk
+      have hU := (ih hk'.le).union_of_isClosed (hcell k hk') isClosed_Icc isClosed_Icc
+      rw [Set.Icc_union_Icc_eq_Icc (by positivity)
+        (div_le_div_of_nonneg_right (by nlinarith) hNr.le)] at hU
+      push_cast
+      exact hU
+  have h02 : ContinuousOn (horizonInterp Hs N) (Set.Icc 0 (2 * π)) := by
+    have := hupto N le_rfl
+    rwa [show 2 * π * (N : ℝ) / N = 2 * π by field_simp] at this
+  have hper : Function.Periodic (horizonInterp Hs N) (2 * π) := horizonInterp_periodic Hs N
+  have hleft : ContinuousOn (horizonInterp Hs N) (Set.Icc (-(2 * π / N)) 0) := by
+    have hlast := hcell (N - 1) (Nat.sub_lt hN one_pos)
+    have hcast : ((N - 1 : ℕ) : ℝ) = N - 1 := by
+      rw [Nat.cast_sub (Nat.one_le_iff_ne_zero.mpr hN.ne'), Nat.cast_one]
+    rw [hcast] at hlast
+    have hcomp : ContinuousOn (fun φ => horizonInterp Hs N (φ + 2 * π))
+        (Set.Icc (-(2 * π / N)) 0) := by
+      refine hlast.comp (continuous_id.add continuous_const).continuousOn ?_
+      intro φ hφ
+      obtain ⟨ha, hb⟩ := hφ
+      constructor
+      · have e : 2 * π * ((N : ℝ) - 1) / N = -(2 * π / N) + 2 * π := by field_simp; ring
+        rw [e]; linarith
+      · have e : 2 * π * ((N : ℝ) - 1 + 1) / N = 0 + 2 * π := by field_simp; ring
+        rw [e]; linarith
+    exact hcomp.congr (fun φ _ => (hper φ).symm)
+  have hall : ContinuousOn (horizonInterp Hs N) (Set.Icc (-(2 * π / N)) (2 * π)) := by
+    have := hleft.union_of_isClosed h02 isClosed_Icc isClosed_Icc
+    rwa [Set.Icc_union_Icc_eq_Icc (by have : 0 < 2 * π / N := by positivity
+                                      linarith) (by positivity)] at this
+  rw [continuous_iff_continuousAt]
+  intro x
+  set m : ℤ := ⌊x / (2 * π)⌋
+  have hx' : x - m * (2 * π) = 2 * π * Int.fract (x / (2 * π)) := by
+    rw [Int.fract]; field_simp; ring
+  have hf0 := Int.fract_nonneg (x / (2 * π))
+  have hf1 := Int.fract_lt_one (x / (2 * π))
+  have hlo : -(2 * π / N) < x - m * (2 * π) := by
+    rw [hx']; have : 0 < 2 * π / N := by positivity
+    nlinarith
+  have hhi : x - m * (2 * π) < 2 * π := by rw [hx']; nlinarith
+  have hca : ContinuousAt (horizonInterp Hs N) (x - m * (2 * π)) :=
+    hall.continuousAt (Icc_mem_nhds hlo hhi)
+  have heq : horizonInterp Hs N = fun y => horizonInterp Hs N (y - m * (2 * π)) :=
+    funext fun y => (hper.sub_int_mul_eq m).symm
+  rw [heq]
+  exact ContinuousAt.comp (g := horizonInterp Hs N) (f := fun y : ℝ => y - m * (2 * π)) hca
+    (continuous_id.sub continuous_const).continuousAt
 
 /-- L: with one direction (`N = 1`) the horizon is constant, `H(φ) = H_0`. -/
 theorem horizonInterp_one (Hs : ℕ → ℝ) (φ : ℝ) : horizonInterp Hs 1 φ = Hs 0 := by
