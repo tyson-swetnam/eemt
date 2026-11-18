@@ -13,3 +13,12 @@ mkdocs serve	zensical serve (docker-compose --profile docs up eemt-docs, image e
 eemt-web:latest	eemt-web:<docker/VERSION>, e.g. eemt-web:3.0.0 (docker/build.sh web)
 eemt-web:2.0	eemt-web:<docker/VERSION>, e.g. eemt-web:3.0.0 (docker/build.sh web)
 eemt-test:minimal	removed (docker/minimal/ deleted); the web image builds FROM a digest-pinned python:3.14 slim image
+204 of 212	the generated status section of lean4-verification/README.md (counts read from equations/audit/lean-audit.json; 0 sorry)
+96.2%	the generated status section of lean4-verification/README.md (no proof-rate percentage)
+formally verified	specified and proved in Lean over the reals; implementations are tested against reference vectors computed from the same Lean definitions (see lean4-verification/README.md, What is proved / What is not proved)
+formal verification	Lean proofs of formula properties plus reference-vector tests (lean4-verification/README.md); not a verification of code or of nature
+Lean 4 Verified Bounds	properties proved in Lean over the reals (lean4-verification/README.md); rsun is tested against the vectors in rsun-core/tests/refvec_tests.rs
+lean4_validation_tests.rs	rsun-core/tests/refvec_tests.rs (reads equations/refvec/*.json; the hand-copied constants were removed)
+Lean 4 verified constants	constants of the equation registry (equations/registry.toml) and their approved decisions (equations/decisions.toml)
+formally verified checks	NumPy plausibility checks (validate_lean4 in scripts/eemt_smoke_test.py runs no Lean proof)
+60+ equations	the rows of equations/registry.toml (counts in lean4-verification/README.md)

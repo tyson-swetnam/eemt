@@ -70,6 +70,109 @@ outside the domain and non-finite outputs, and writes sorted output without time
 
 The previous project (Lean v4.16.0, `EEMTVerify/` with 28 modules) was removed from the build in
 this layout and stays in git history. Its measured axiom audit is
-`../equations/audit/baseline-v4.16.0.json`. `generate_report.py` and
-`EEMT_Lean4_Verification_Report.pdf` describe that previous project; they are kept until the owner
-decides whether to delete them or regenerate them from the audit.
+`../equations/audit/baseline-v4.16.0.json`; the comparison below is generated from it. The old
+report text claimed "204 of 212" theorems as a fixed number and called the code "formally
+verified"; `generate_report.py` now renders the status section below and
+`EEMT_Lean4_Verification_Report.pdf` from the generated files only
+(`python3 generate_report.py --readme [--check]`, `--pdf <path>`).
+
+<!-- BEGIN GENERATED: generate_report.py --readme; do not edit by hand -->
+## Status (generated)
+
+Read from `equations/audit/lean-audit.json` (Lean 4.35.0, roots EEMTKernel, EEMTVerify) and `equations/generated/registry.json`.
+
+| Declarations | Count |
+|---|---|
+| theorem | 975 |
+| unit-bridge | 106 |
+| divergence | 153 |
+| bridge | 771 |
+| helper | 250 |
+| def | 1203 |
+| axiom | 0 |
+| **counted (theorem + unit-bridge + divergence)** | **1234** |
+
+`sorryAx`: 0 declarations. Axioms allowed: propext, Classical.choice, Quot.sound. Policy violations: 0. Checks: no_project_definition run, orphan run.
+
+| Lean module family | theorem | unit-bridge | divergence | counted | bridge | helper |
+|---|---|---|---|---|---|---|
+| Atan2 | 4 | 0 | 0 | 4 | 0 | 0 |
+| Attr | 0 | 0 | 0 | 0 | 0 | 0 |
+| BiomassSupport | 66 | 10 | 9 | 85 | 59 | 36 |
+| Climate | 124 | 20 | 28 | 172 | 118 | 21 |
+| NppEemt | 75 | 16 | 25 | 116 | 76 | 24 |
+| Pet | 103 | 11 | 14 | 128 | 72 | 12 |
+| Radiation | 147 | 11 | 7 | 165 | 114 | 29 |
+| RealInst | 0 | 0 | 0 | 0 | 0 | 0 |
+| Solar | 112 | 6 | 7 | 125 | 98 | 20 |
+| TerrainHorizon | 131 | 5 | 31 | 167 | 73 | 47 |
+| Time | 98 | 21 | 18 | 137 | 66 | 18 |
+| Units | 4 | 0 | 0 | 4 | 0 | 14 |
+| Water | 111 | 6 | 14 | 131 | 95 | 29 |
+
+Registry: 301 equation rows; Lean status planned 64, ported 237.
+
+| Registry family | rows | ported | proved | restated | planned | unproved | not-applicable |
+|---|---|---|---|---|---|---|---|
+| biomass | 23 | 13 | 42 | 3 | 0 | 0 | 16 |
+| climate | 29 | 26 | 143 | 23 | 7 | 0 | 2 |
+| horizon | 12 | 9 | 50 | 0 | 0 | 0 | 0 |
+| npp_eemt | 27 | 22 | 79 | 16 | 6 | 0 | 10 |
+| pet | 26 | 21 | 90 | 12 | 0 | 0 | 2 |
+| radiation | 52 | 49 | 130 | 13 | 18 | 1 | 3 |
+| solar | 27 | 23 | 84 | 11 | 0 | 0 | 16 |
+| support | 36 | 12 | 17 | 2 | 0 | 0 | 12 |
+| terrain | 16 | 12 | 65 | 4 | 0 | 0 | 0 |
+| time | 30 | 27 | 120 | 5 | 10 | 3 | 19 |
+| water | 23 | 23 | 99 | 7 | 0 | 0 | 9 |
+| **all** | 301 | 237 | **919** | **96** | **41** | **4** | **89** |
+
+Property statuses are the registry's own (`restated`: the proved statement is weaker or different, with the reason recorded; `planned`: not attempted yet; `unproved`: attempted and not closed). Merged-row records are not included here.
+
+### The eight `sorry` statements of the v4.16.0 project
+
+| v4.16.0 theorem | same short name in the audit | registry row | property status | Lean name(s) the property cites |
+|---|---|---|---|---|
+| `EEMTVerify.Climate.budykoRatio_le_one` | `EEMT.budykoRatio_le_one` (theorem, ok) | water.budyko_fu_ratio | proved | `EEMT.budykoRatio_bounds`, `EEMT.budykoRatio_nonneg`, `EEMT.budykoRatio_le_one`, `EEMT.budykoRatio_le_self`, `EEMT.budykoRatio_lt_one_and_lt_self`, `EEMT.budykoRatio_pos` |
+| `EEMTVerify.Climate.budykoRatio_nonneg` | `EEMT.budykoRatio_nonneg` (theorem, ok) | water.budyko_fu_ratio | proved | `EEMT.budykoRatio_bounds`, `EEMT.budykoRatio_nonneg`, `EEMT.budykoRatio_le_one`, `EEMT.budykoRatio_le_self`, `EEMT.budykoRatio_lt_one_and_lt_self`, `EEMT.budykoRatio_pos` |
+| `EEMTVerify.Solar.cosIncidence_bounded` | none | radiation.cos_incidence | proved | `EEMT.Radiation.cosIncidence_abs_le` |
+| `EEMTVerify.Solar.dayLength_le_24` | `EEMT.Solar.Legacy.LeanV416.dayLength_le_24` (theorem, ok) | solar.day_length | proved | `EEMT.Solar.dayLength_mem_Icc`, `EEMT.Solar.Legacy.LeanV416.dayLength_le_24`, `EEMT.Solar.Legacy.LeanV416.dayLength_eq` |
+| `EEMTVerify.Solar.declination_january_negative` | none | solar.declination | proved | `EEMT.Solar.declination_day1_neg`, `EEMT.Solar.declination_day172_pos`, `EEMT.Solar.declination_zero_neg`, `EEMT.Solar.comDeclin_day1_pos` |
+| `EEMTVerify.Solar.flat_surface_eq_altitude` | none | radiation.cos_incidence | proved | `EEMT.Radiation.cosIncidence_flat` |
+| `EEMTVerify.Solar.noon_altitude_max` | `EEMT.Solar.noon_altitude_max` (theorem, ok) | solar.sin_altitude | proved | `EEMT.Solar.noon_altitude_max`, `EEMT.Solar.noon_altitude_max_unrestricted_false` |
+| `EEMTVerify.Trig.arcsin_mul_sin_bounded` | `EEMT.Solar.arcsin_mul_sin_bounded` (helper, ok) | solar.declination | not-applicable |  |
+
+### Before and after
+
+| | v4.16.0 (baseline audit) | now |
+|---|---|---|
+| Lean | 4.16.0 | 4.35.0 |
+| theorems (baseline: with a source range) | 212 | 1234 counted, 771 bridges and 250 helpers not counted |
+| depending on `sorryAx` | 8 | 0 |
+| statement `True` | 2 | rejected by the audit |
+| build gate | none (project never built in CI) | `lake build --wfail` + audit |
+
+**What is proved.** Each counted theorem is a machine-checked
+statement about a formula over the real numbers: that it is well defined on its stated
+domain, bounded, monotone, has the stated limits, is dimensionally consistent (unit
+bridges), equals another written form, or differs from a legacy form (divergence
+theorems, which pin each registered defect).
+
+**What is not proved.** Lean can prove a formula is well defined on its stated domain,
+bounded, monotone, dimensionally consistent, and equal to the form the code implements.
+It cannot prove an empirical regression (Lieth NPP, Hamon PET, Whittaker–Niering NPP) is
+true of nature. For those, "validated" means transcribed correctly from the cited
+primary source, internally consistent, and implemented identically everywhere. Nothing
+here shows that input data (Daymet, DEMs) are right, that a formula was transcribed
+correctly from its source (the registry's `source.verification` says how each source was
+read), or that floating-point code stays within any bound of the real formula.
+Implementations are tested against reference vectors computed from the same Lean kernels
+(`../tests/refvec`, `rsun-core/tests/refvec_tests.rs`); that is testing, not proof.
+
+**What is not counted.** Bridges (a kernel at ℝ unfolded to a Mathlib expression) and
+helpers (infrastructure lemmas) are listed by the audit but excluded from every count in
+this section. Counts of the previous project and of this one measure different things:
+the earlier 212 theorems included restatements by `rfl`, two statements of type `True`
+and eight `sorry`. The audit now rejects `sorry` and `True` statements; `rfl`
+restatements are bridges and are not counted.
+<!-- END GENERATED -->
