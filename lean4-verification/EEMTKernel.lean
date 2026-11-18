@@ -31,3 +31,5 @@ import EEMTKernel.Cases.Pet
 import EEMTKernel.Water
 import EEMTKernel.WaterLegacy
 import EEMTKernel.Cases.Water
+import EEMTKernel.NppEemtLegacy
+import EEMTKernel.Cases.NppEemtLegacy

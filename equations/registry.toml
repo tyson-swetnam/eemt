@@ -20745,9 +20745,9 @@ property = [
   { kind = 'M', statement = 'nppTemp is strictly increasing on the reals (StrictMono).', status = 'proved', lean = 'EEMT.nppTemp_strictMono' },
   { kind = 'L', statement = 'nppTemp (1.315/0.119) = 1500 exactly; nppTemp tends to 0 as T -> -inf and to 3000 as T -> +inf.', status = 'proved', lean = 'EEMT.nppTemp_midpoint', lean_also = ['EEMT.nppTemp_tendsto_atBot', 'EEMT.nppTemp_tendsto_atTop'] },
   { kind = 'U', statement = 'Read as a quantity (absolute air temperature in, dry-matter mass flux out), nppTempQ (ofCelsius T) is nppTemp T in g m-2 yr-1 and nppTemp T / 1000 / (365 * 86400) in kg m-2 s-1.', status = 'proved', lean = 'EEMT.nppTemp_units' },
-  { kind = 'E', statement = 'Refutation of docs/workflows/index.md:110 and the VZJ misprint: with g T = 3000/(1 - exp(1.315 - 0.119*T)), the denominator is 0 at T0 = 1.315/0.119, g T < 0 for T < T0 and g T > 3000 for T > T0; hence g T != nppTemp T for every T.' },
-  { kind = 'E', statement = 'Refutation of docs/api/parameters.md:308: with h T = 3000*(1 - exp(1.315 - 0.119*T)), h T < nppTemp T for every real T, and h T < 0 for T < 1.315/0.119.' },
-  { kind = 'X', statement = 'Legacy.Reemt.nppTrad tmax tmin = if (tmax+tmin)/2 > 0 then nppTemp ((tmax+tmin)/2) else 0; it agrees with nppTemp exactly on T > 0 and is 0 (not nppTemp T > 0) on T <= 0. Do NOT state continuity of the guarded form: it jumps at T = 0.' },
+  { kind = 'E', statement = 'Refutation of docs/workflows/index.md:110 and the VZJ misprint: with g T = 3000/(1 - exp(1.315 - 0.119*T)), the denominator is 0 at T0 = 1.315/0.119, g T < 0 for T < T0 and g T > 3000 for T > T0; hence g T != nppTemp T for every T.', status = 'proved', lean = 'EEMT.nppTempMinus_ne', lean_also = ['EEMT.nppTempMinus_denom_zero', 'EEMT.nppTempMinus_neg', 'EEMT.nppTempMinus_gt_3000'], note = "At T0 the real-number form is 3000/0 = 0 (Lean's x/0 = 0), still != 1500." },
+  { kind = 'E', statement = 'Refutation of docs/api/parameters.md:308: with h T = 3000*(1 - exp(1.315 - 0.119*T)), h T < nppTemp T for every real T, and h T < 0 for T < 1.315/0.119.', status = 'proved', lean = 'EEMT.nppTempOneMinus_lt', lean_also = ['EEMT.nppTempOneMinus_neg'] },
+  { kind = 'X', statement = 'Legacy.Reemt.nppTrad tmax tmin = if (tmax+tmin)/2 > 0 then nppTemp ((tmax+tmin)/2) else 0; it agrees with nppTemp exactly on T > 0 and is 0 (not nppTemp T > 0) on T <= 0. Do NOT state continuity of the guarded form: it jumps at T = 0.', status = 'proved', lean = 'EEMT.nppTradReemt_guard', lean_also = ['EEMT.nppTradReemt_eq'] },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -20761,6 +20761,9 @@ kernel = 'EEMT.nppTemp'
 bridges = [
   "EEMT.nppTemp_real'",
   'EEMT.nppTemp_real',
+  'EEMT.Doc.nppTempMinus_real',
+  'EEMT.Doc.nppTempOneMinus_real',
+  'EEMT.Legacy.nppTradReemt_real',
 ]
 theorems = [
   'EEMT.nppTemp_mul_denom',
@@ -20771,6 +20774,14 @@ theorems = [
   'EEMT.nppTemp_midpoint',
   'EEMT.nppTemp_tendsto_atBot',
   'EEMT.nppTemp_tendsto_atTop',
+  'EEMT.nppTempMinus_denom_zero',
+  'EEMT.nppTempMinus_neg',
+  'EEMT.nppTempMinus_gt_3000',
+  'EEMT.nppTempMinus_ne',
+  'EEMT.nppTempOneMinus_lt',
+  'EEMT.nppTempOneMinus_neg',
+  'EEMT.nppTradReemt_eq',
+  'EEMT.nppTradReemt_guard',
 ]
 unit_bridges = [
   'EEMT.nppTemp_units',
@@ -20783,8 +20794,29 @@ existing_note = 'Definition matches the canonical form (constants in Foundation/
 inputs = ['T_degC']
 outputs = ['npp_g_m2_yr']
 domain = { T_degC = [-60.0, 60.0] }
-tolerance = { rel = 1e-12, abs = 1e-9 }
+tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Short elementary kernel (one exp, one division): rel 1e-12 (design tolerance table). abs 1e-9 g m-2 yr-1 matters only near the lower domain end (nppTemp(-60) = 0.6384 to 4 digits, computed with python3 math). Not fitted to any observed result.'
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.nppTradReemt'
+source = 'eemt/eemt/reemt.sh:199'
+inputs = ['tmean_degC', 'tmax_degC', 'tmin_degC']
+outputs = ['npp_g_m2_yr']
+domain = { tmean_degC = [-60.0, 60.0], tmax_degC = [-60.0, 60.0], tmin_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.nppTempMinus'
+source = 'docs/workflows/index.md:110 (SDR-001 B)'
+inputs = ['T_degC']
+outputs = ['npp_g_m2_yr']
+domain = { T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.nppTempOneMinus'
+source = 'docs/api/parameters.md:308 (SDR-001 C)'
+inputs = ['T_degC']
+outputs = ['npp_g_m2_yr']
+domain = { T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:npp_lieth_temp', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -20844,11 +20876,11 @@ docs_locations = [
   'docs/api-reference/workflow-parameters.md:311',
 ]
 property = [
-  { kind = 'W', statement = 'Total on the reals (no division, log or root).' },
-  { kind = 'B', statement = 'For P >= 0: 0 <= nppPrecip P and nppPrecip P < 3000; for P < 0: nppPrecip P < 0 (this is why nodata must be masked).' },
-  { kind = 'M', statement = 'nppPrecip is strictly increasing on the reals.' },
-  { kind = 'L', statement = 'nppPrecip 0 = 0; nppPrecip tends to 3000 as P -> +inf.' },
-  { kind = 'U', statement = 'The argument is an annual total in mm. Strict subadditivity: for a, b > 0, nppPrecip (a + b) < nppPrecip a + nppPrecip b (the difference is 3000*(1 - exp(-0.000664*a))*(1 - exp(-0.000664*b)) > 0); hence the term must be evaluated on the annual total and period values cannot be summed.' },
+  { kind = 'W', statement = 'Total on the reals (no division, log or root).', status = 'restated', lean = 'EEMT.nppPrecip_continuous', reason = "'Total' is a statement about the formula's form (no partial operation), not a theorem; proved instead: the kernel is continuous on its real domain, so it has no singular point. Float finiteness on the declared domain is checked by lake exe refvec." },
+  { kind = 'B', statement = 'For P >= 0: 0 <= nppPrecip P and nppPrecip P < 3000; for P < 0: nppPrecip P < 0 (this is why nodata must be masked).', status = 'proved', lean = 'EEMT.nppPrecip_bounds', lean_also = ['EEMT.nppPrecip_lt_3000'] },
+  { kind = 'M', statement = 'nppPrecip is strictly increasing on the reals.', status = 'proved', lean = 'EEMT.nppPrecip_strictMono' },
+  { kind = 'L', statement = 'nppPrecip 0 = 0; nppPrecip tends to 3000 as P -> +inf.', status = 'proved', lean = 'EEMT.nppPrecip_zero', lean_also = ['EEMT.nppPrecip_tendsto_atTop'] },
+  { kind = 'U', statement = 'The argument is an annual total in mm. Strict subadditivity: for a, b > 0, nppPrecip (a + b) < nppPrecip a + nppPrecip b (the difference is 3000*(1 - exp(-0.000664*a))*(1 - exp(-0.000664*b)) > 0); hence the term must be evaluated on the annual total and period values cannot be summed.', status = 'proved', lean = 'EEMT.nppPrecip_add_lt' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -20856,11 +20888,34 @@ key = 'Lieth1975'
 locator = 'restated in doi:10.1016/j.ecolmodel.2004.03.014 Eq. A.1.3 p. 375 (f2(W) = 0.45 k4 (1 - e^(-4000 k5 W)), W = P/4000) with Table B.3 p. 383 (k4 = 3000, k5 = 0.000664); the 0.45 there converts dry matter to carbon (Table B.1)'
 verification = 'secondary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.LiethPrecip'
+kernel = 'EEMT.nppPrecip'
+bridges = [
+  "EEMT.nppPrecip_real'",
+  'EEMT.nppPrecip_real',
+]
+theorems = [
+  'EEMT.nppPrecip_continuous',
+  'EEMT.nppPrecip_lt_3000',
+  'EEMT.nppPrecip_bounds',
+  'EEMT.nppPrecip_strictMono',
+  'EEMT.nppPrecip_zero',
+  'EEMT.nppPrecip_tendsto_atTop',
+  'EEMT.nppPrecip_add_lt',
+]
+unit_bridges = []
 existing_module = 'EEMTVerify.EEMT.NPPLieth'
 existing_decl = 'EEMTVerify.EEMT.nppPrecip'
 existing_matches = 'yes'
 existing_note = 'Matches. Existing theorems nppPrecip_nonneg, nppPrecip_lt_max, nppPrecip_at_zero are real statements.'
-kernel = 'EEMT.Kernel.nppPrecip'
+planned_kernel = 'EEMT.Kernel.nppPrecip'
+[equation.lean.refvec]
+inputs = ['P_mm_yr']
+outputs = ['npp_g_m2_yr']
+domain = { P_mm_yr = [0.0, 10000.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Short kernel (one exp): rel 1e-12 (design tolerance table). 1 - exp(-x) cancels near P = 0 (relative error about ulp/(0.000664 P), 1.7e-12 at P = 0.1 mm); abs 1e-9 g m-2 yr-1 covers that. Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.equations:npp_lieth_precip', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -20897,6 +20952,9 @@ name = 'Miami model: minimum of the temperature and precipitation limits'
 latex = 'NPP = \min\bigl(NPP_T(T),\, NPP_P(P)\bigr)'
 domain = 'T in [-60, 60] degC (annual mean), P in [0, 10000] mm yr-1 (annual total)'
 decision = 'SDR-055'
+related_decisions = [
+  'SDR-070',
+]
 source_notes = 'Not part of the published EEMT method (see npp_eemt.lieth_precip source_notes).'
 inventory = [
   'math-docs:npp.miami_precip',
@@ -20911,10 +20969,10 @@ docs_locations = [
   'docs/api-reference/workflow-parameters.md:314',
 ]
 property = [
-  { kind = 'B', statement = 'For all T and P >= 0: 0 <= nppMiami T P, nppMiami T P < 3000, nppMiami T P <= nppTemp T and nppMiami T P <= nppPrecip P.' },
-  { kind = 'M', statement = 'nppMiami is monotone (non-strict) in T for fixed P and in P for fixed T.' },
-  { kind = 'L', statement = 'nppMiami T 0 = 0 for every T; nppMiami T P = nppTemp T whenever nppTemp T <= nppPrecip P.' },
-  { kind = 'X', statement = 'Witness that the Pinaleno day-wise form differs from the annual Miami model: there are day temperatures T_d with day-weighted mean MAT and an annual P such that hybrid(T, P) := sum_d [if T_d > 0 then min(nppTemp T_d, nppPrecip P) else 0]/365 != min(nppTemp MAT, nppPrecip P). Scenario B of SDR-NEW-npp_eemt-3 (monthly temperatures used as daily values, P = 850 mm): guarded hybrid 885.4, unguarded sum_d min(nppTemp T_d, nppPrecip P)/365 = 1032.2, annual Miami with day-weighted MAT 8.044 degC = 1234.5 (1230.7 with the unweighted MAT 8.0). Any of the two hybrid forms is a valid witness; state the guarded one, which is what pinaleno/scripts/eemt_pinaleno_year.py:228 computes.' },
+  { kind = 'B', statement = 'For all T and P >= 0: 0 <= nppMiami T P, nppMiami T P < 3000, nppMiami T P <= nppTemp T and nppMiami T P <= nppPrecip P.', status = 'proved', lean = 'EEMT.nppMiami_bounds' },
+  { kind = 'M', statement = 'nppMiami is monotone (non-strict) in T for fixed P and in P for fixed T.', status = 'proved', lean = 'EEMT.nppMiami_mono' },
+  { kind = 'L', statement = 'nppMiami T 0 = 0 for every T; nppMiami T P = nppTemp T whenever nppTemp T <= nppPrecip P.', status = 'proved', lean = 'EEMT.nppMiami_special' },
+  { kind = 'X', statement = 'Witness that the Pinaleno day-wise form differs from the annual Miami model: there are day temperatures T_d with day-weighted mean MAT and an annual P such that hybrid(T, P) := sum_d [if T_d > 0 then min(nppTemp T_d, nppPrecip P) else 0]/365 != min(nppTemp MAT, nppPrecip P). Scenario B of SDR-NEW-npp_eemt-3 (monthly temperatures used as daily values, P = 850 mm): guarded hybrid 885.4, unguarded sum_d min(nppTemp T_d, nppPrecip P)/365 = 1032.2, annual Miami with day-weighted MAT 8.044 degC = 1234.5 (1230.7 with the unweighted MAT 8.0). Any of the two hybrid forms is a valid witness; state the guarded one, which is what pinaleno/scripts/eemt_pinaleno_year.py:228 computes.', status = 'proved', lean = 'EEMT.nppMiamiHybrid_ne', note = 'Witness used: 365 days at -1 degC (mean -1 degC) and P = 850 mm: the guarded hybrid is 0, the annual model min(nppTemp(-1), nppPrecip 850) > 0. The Scenario B numbers quoted above are not reproduced.' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -20922,11 +20980,40 @@ key = 'Lieth1975'
 locator = 'restated in doi:10.1016/j.ecolmodel.2004.03.014 Eq. A.1.1 p. 375 (NPP = (1/1000) min{f1(T), f2(W)}, in kgC m-2 yr-1)'
 verification = 'secondary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.LiethPrecip'
+kernel = 'EEMT.nppMiami'
+bridges = [
+  "EEMT.nppMiami_real'",
+  'EEMT.nppMiami_real',
+  'EEMT.Legacy.nppMiamiHybridPinaleno_real',
+]
+theorems = [
+  'EEMT.nppMiami_bounds',
+  'EEMT.nppMiami_mono',
+  'EEMT.nppMiami_special',
+  'EEMT.nppMiamiHybrid_ne',
+]
+unit_bridges = []
 existing_module = 'EEMTVerify.EEMT.NPPLieth'
 existing_decl = 'EEMTVerify.EEMT.nppLieth'
 existing_matches = 'yes'
 existing_note = 'Matches. nppLieth_le_temp, nppLieth_le_precip, nppLieth_lt_max exist.'
-kernel = 'EEMT.Kernel.nppMiami'
+planned_kernel = 'EEMT.Kernel.nppMiami'
+[equation.lean.refvec]
+inputs = ['T_degC', 'P_mm_yr']
+outputs = ['npp_g_m2_yr']
+domain = { T_degC = [-60.0, 60.0], P_mm_yr = [0.0, 10000.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Short kernel with libm calls (exp or pow): rel 1e-12 (design tolerance table); the absolute part only matters where the output is near 0. Not fitted to any observed result.'
+float_note = "Float vs Real: asymmetric on NaN through fmin: nppMiami(NaN, 800) = nppPrecip(800) = 1236.302798 (finite), nppMiami(15, NaN) = NaN. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.nppMiamiHybridPinaleno'
+source = 'pinaleno/scripts/eemt_pinaleno_year.py:226-229 (three days, /365 each)'
+inputs = ['T_day1_degC', 'T_day2_degC', 'T_day3_degC', 'P_mm_yr']
+outputs = ['npp_g_m2']
+domain = { T_day1_degC = [-60.0, 60.0], T_day2_degC = [-60.0, 60.0], T_day3_degC = [-60.0, 60.0], P_mm_yr = [0.0, 10000.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:npp_miami', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -20964,6 +21051,7 @@ related_decisions = [
   'SDR-047',
   'SDR-007',
   'SDR-068',
+  'SDR-070',
 ]
 source_notes = "Rasmussen2005 writes 'greater than or equal to'; the later papers write PPT > PET. No paper zeroes NPP for months with T <= 0 (VZJ p. 8, re-read 2026-11-15, prints no temperature clamp). PET: Thornthwaite in 2005/2012/2013/2016; in VZJ 2015 the EEMT_TRAD PET is Hamon's PET_H, now primary-read: Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.8, PET_H = 2.1 H^2 e_s/(T_i + 273.2), H = daylight hours for the month and latitude, e_s = mean of e_s(T_max) and e_s(T_min) with e_s = 0.6108 exp(12.27 T/(T + 237.3)) as printed, unit label '(m s-1)'. The coefficient 12.27 (FAO-56: 17.27) and the unit label change which months are wet; see SDR-NEW-npp_eemt-5 (npp_eemt effect) and the pet family's SDR-007 (the PET formula itself)."
 inventory = [
@@ -20982,12 +21070,12 @@ docs_locations = [
   "docs/workflows/index.md:104-118 (mask present as 'precip > evap and temp > 0', but wrong Lieth form and no days/365)",
 ]
 property = [
-  { kind = 'W', statement = 'Total: a finite sum of total terms; the indicator is decidable on the reals (classical) and on Float.' },
-  { kind = 'B', statement = '0 <= nppTradAnnual and nppTradAnnual < 3000 for all inputs; it is 0 iff no month has PPT_i > PET_i.' },
-  { kind = 'M', statement = 'Monotone (non-strict) in every T_i; for fixed T it is monotone in the set of wet months (adding a wet month never lowers it).' },
-  { kind = 'L', statement = 'If every month is wet and T_i = T for all i then nppTradAnnual = nppTemp T.' },
-  { kind = 'X', statement = 'Stated for the same period temperatures: Legacy.NoMask = sum over months with T_i > 0 of nppTemp T_i * d_i/365. (a) If every wet month has T_i > 0 then Legacy.NoMask >= canonical, with equality iff every month with T_i > 0 is wet. (b) If every month with T_i > 0 is wet and some wet month has T_i <= 0 then Legacy.NoMask < canonical. Two separate lemmas with these explicit hypotheses.' },
-  { kind = 'X', statement = 'Do NOT plan continuity in PPT_i or PET_i: the mask makes the function jump by nppTemp T_i * d_i/365 > 0 at PPT_i = PET_i.' },
+  { kind = 'W', statement = 'Total: a finite sum of total terms; the indicator is decidable on the reals (classical) and on Float.', status = 'not-applicable', reason = 'No partial operation to guard: a finite sum of nppTemp (total, see npp_eemt.lieth_temp) times d/365 under a decidable branch. The continuity form used for the other total kernels does not apply because the mask jumps (second X property). Float finiteness on the domain is checked by lake exe refvec.' },
+  { kind = 'B', statement = '0 <= nppTradAnnual and nppTradAnnual < 3000 for all inputs; it is 0 iff no month has PPT_i > PET_i.', status = 'restated', lean = 'EEMT.nppTradAnnual_bounds', lean_also = ['EEMT.nppTradAnnual_eq_zero_iff', 'EEMT.nppTradAnnual_nonneg'], reason = "'For all inputs' is false for arbitrary period lengths (e.g. d_i = 1000). Proved under the row's domain: d_i >= 0 and sum d_i <= 365 for 0 <= NPP < 3000; d_i > 0 for 'zero iff no wet period'." },
+  { kind = 'M', statement = 'Monotone (non-strict) in every T_i; for fixed T it is monotone in the set of wet months (adding a wet month never lowers it).', status = 'proved', lean = 'EEMT.nppTradAnnual_mono', note = "Stated period by period (List.Forall2): T_i' >= T_i, the same d_i >= 0, and a wet period stays wet; covers both clauses." },
+  { kind = 'L', statement = 'If every month is wet and T_i = T for all i then nppTradAnnual = nppTemp T.', status = 'proved', lean = 'EEMT.nppTradAnnual_const', note = 'With the domain hypothesis sum d_i = 365 (the shares sum to one).' },
+  { kind = 'X', statement = 'Stated for the same period temperatures: Legacy.NoMask = sum over months with T_i > 0 of nppTemp T_i * d_i/365. (a) If every wet month has T_i > 0 then Legacy.NoMask >= canonical, with equality iff every month with T_i > 0 is wet. (b) If every month with T_i > 0 is wet and some wet month has T_i <= 0 then Legacy.NoMask < canonical. Two separate lemmas with these explicit hypotheses.', status = 'proved', lean = 'EEMT.nppTradNoMask_ge', lean_also = ['EEMT.nppTradNoMask_eq_iff', 'EEMT.nppTradNoMask_lt'], note = '(a) needs d_i >= 0; its equality clause and (b) need d_i > 0.' },
+  { kind = 'X', statement = 'Do NOT plan continuity in PPT_i or PET_i: the mask makes the function jump by nppTemp T_i * d_i/365 > 0 at PPT_i = PET_i.', status = 'proved', lean = 'EEMT.nppTradMonth_jump', note = 'States the jump: 0 at PPT = PET, nppTemp T * d/365 > 0 for every PPT > PET.' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -20995,11 +21083,143 @@ key = 'Rasmussen2005'
 locator = "doi:10.2136/sssaj2003.0283 p. 1268-1269 ('We used the MAT for each month of P_eff to calculate NPP ... on a monthly basis ... corrected for the percentage of time ... then summed', Eq. 3; P_eff months are those with precipitation >= ET_p); doi:10.2136/vzj2014.07.0102 p. 8 ('NPP was calculated on a monthly time step for all months of PPT > PET'); doi:10.5194/hess-16-725-2012 p. 729; doi:10.5194/hess-20-1103-2016 p. 1107 ('only for the months where P_eff(i) > 0')"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.NppTrad'
+kernel = 'EEMT.nppTradAnnual'
+bridges = [
+  "EEMT.nppTradAnnual_real'",
+  'EEMT.nppTradAnnual_real',
+  "EEMT.nppTradMonth_real'",
+  'EEMT.nppTradMonth_real',
+  'EEMT.Legacy.nppTradNoMask_real',
+]
+theorems = [
+  'EEMT.nppTradAnnual_nonneg',
+  'EEMT.nppTradAnnual_bounds',
+  'EEMT.nppTradAnnual_eq_zero_iff',
+  'EEMT.nppTradAnnual_mono',
+  'EEMT.nppTradAnnual_const',
+  'EEMT.nppTradNoMask_ge',
+  'EEMT.nppTradNoMask_eq_iff',
+  'EEMT.nppTradNoMask_lt',
+  'EEMT.nppTradMonth_jump',
+]
+unit_bridges = []
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'EEMT.Kernel.nppTradAnnual (fold over a List of month records)'
+planned_kernel = 'EEMT.Kernel.nppTradAnnual (fold over a List of month records)'
+[equation.lean.refvec]
+inputs = ['T_degC_01', 'T_degC_02', 'T_degC_03', 'T_degC_04', 'T_degC_05', 'T_degC_06', 'T_degC_07', 'T_degC_08', 'T_degC_09', 'T_degC_10', 'T_degC_11', 'T_degC_12', 'PPT_mm_01', 'PPT_mm_02', 'PPT_mm_03', 'PPT_mm_04', 'PPT_mm_05', 'PPT_mm_06', 'PPT_mm_07', 'PPT_mm_08', 'PPT_mm_09', 'PPT_mm_10', 'PPT_mm_11', 'PPT_mm_12', 'PET_mm_01', 'PET_mm_02', 'PET_mm_03', 'PET_mm_04', 'PET_mm_05', 'PET_mm_06', 'PET_mm_07', 'PET_mm_08', 'PET_mm_09', 'PET_mm_10', 'PET_mm_11', 'PET_mm_12', 'd_days_01', 'd_days_02', 'd_days_03', 'd_days_04', 'd_days_05', 'd_days_06', 'd_days_07', 'd_days_08', 'd_days_09', 'd_days_10', 'd_days_11', 'd_days_12']
+outputs = ['npp_g_m2']
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Twelve exp evaluations summed: rel 1e-12 (design tolerance table; the sum of non-negative terms does not cancel). Inputs are the twelve period records field by field. Not fitted to any observed result.'
+float_note = "Float vs Real: NaN PPT or PET makes the PPT > PET test false, so that period contributes 0 instead of NaN (nppTradMonth(15, NaN, 10, 31) = nppTradMonth(15, 50, NaN, 31) = 0; a twelve-record sum with one NaN-PPT period equals the sum without it). NaN T or d gives NaN only in a wet period. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
+[equation.lean.refvec.domain]
+T_degC_01 = [-60.0, 60.0]
+T_degC_02 = [-60.0, 60.0]
+T_degC_03 = [-60.0, 60.0]
+T_degC_04 = [-60.0, 60.0]
+T_degC_05 = [-60.0, 60.0]
+T_degC_06 = [-60.0, 60.0]
+T_degC_07 = [-60.0, 60.0]
+T_degC_08 = [-60.0, 60.0]
+T_degC_09 = [-60.0, 60.0]
+T_degC_10 = [-60.0, 60.0]
+T_degC_11 = [-60.0, 60.0]
+T_degC_12 = [-60.0, 60.0]
+PPT_mm_01 = [0.0, 3000.0]
+PPT_mm_02 = [0.0, 3000.0]
+PPT_mm_03 = [0.0, 3000.0]
+PPT_mm_04 = [0.0, 3000.0]
+PPT_mm_05 = [0.0, 3000.0]
+PPT_mm_06 = [0.0, 3000.0]
+PPT_mm_07 = [0.0, 3000.0]
+PPT_mm_08 = [0.0, 3000.0]
+PPT_mm_09 = [0.0, 3000.0]
+PPT_mm_10 = [0.0, 3000.0]
+PPT_mm_11 = [0.0, 3000.0]
+PPT_mm_12 = [0.0, 3000.0]
+PET_mm_01 = [0.0, 3000.0]
+PET_mm_02 = [0.0, 3000.0]
+PET_mm_03 = [0.0, 3000.0]
+PET_mm_04 = [0.0, 3000.0]
+PET_mm_05 = [0.0, 3000.0]
+PET_mm_06 = [0.0, 3000.0]
+PET_mm_07 = [0.0, 3000.0]
+PET_mm_08 = [0.0, 3000.0]
+PET_mm_09 = [0.0, 3000.0]
+PET_mm_10 = [0.0, 3000.0]
+PET_mm_11 = [0.0, 3000.0]
+PET_mm_12 = [0.0, 3000.0]
+d_days_01 = [1.0, 31.0]
+d_days_02 = [1.0, 31.0]
+d_days_03 = [1.0, 31.0]
+d_days_04 = [1.0, 31.0]
+d_days_05 = [1.0, 31.0]
+d_days_06 = [1.0, 31.0]
+d_days_07 = [1.0, 31.0]
+d_days_08 = [1.0, 31.0]
+d_days_09 = [1.0, 31.0]
+d_days_10 = [1.0, 31.0]
+d_days_11 = [1.0, 31.0]
+d_days_12 = [1.0, 31.0]
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.nppTradNoMask'
+source = 'scripts/seaz_eemt_streaming.py:399-401'
+inputs = ['T_degC_01', 'T_degC_02', 'T_degC_03', 'T_degC_04', 'T_degC_05', 'T_degC_06', 'T_degC_07', 'T_degC_08', 'T_degC_09', 'T_degC_10', 'T_degC_11', 'T_degC_12', 'PPT_mm_01', 'PPT_mm_02', 'PPT_mm_03', 'PPT_mm_04', 'PPT_mm_05', 'PPT_mm_06', 'PPT_mm_07', 'PPT_mm_08', 'PPT_mm_09', 'PPT_mm_10', 'PPT_mm_11', 'PPT_mm_12', 'PET_mm_01', 'PET_mm_02', 'PET_mm_03', 'PET_mm_04', 'PET_mm_05', 'PET_mm_06', 'PET_mm_07', 'PET_mm_08', 'PET_mm_09', 'PET_mm_10', 'PET_mm_11', 'PET_mm_12', 'd_days_01', 'd_days_02', 'd_days_03', 'd_days_04', 'd_days_05', 'd_days_06', 'd_days_07', 'd_days_08', 'd_days_09', 'd_days_10', 'd_days_11', 'd_days_12']
+outputs = ['npp_g_m2']
+tolerance = { rel = 1e-12, abs = 1e-09 }
+[equation.lean.legacy_refvec.domain]
+T_degC_01 = [-60.0, 60.0]
+T_degC_02 = [-60.0, 60.0]
+T_degC_03 = [-60.0, 60.0]
+T_degC_04 = [-60.0, 60.0]
+T_degC_05 = [-60.0, 60.0]
+T_degC_06 = [-60.0, 60.0]
+T_degC_07 = [-60.0, 60.0]
+T_degC_08 = [-60.0, 60.0]
+T_degC_09 = [-60.0, 60.0]
+T_degC_10 = [-60.0, 60.0]
+T_degC_11 = [-60.0, 60.0]
+T_degC_12 = [-60.0, 60.0]
+PPT_mm_01 = [0.0, 3000.0]
+PPT_mm_02 = [0.0, 3000.0]
+PPT_mm_03 = [0.0, 3000.0]
+PPT_mm_04 = [0.0, 3000.0]
+PPT_mm_05 = [0.0, 3000.0]
+PPT_mm_06 = [0.0, 3000.0]
+PPT_mm_07 = [0.0, 3000.0]
+PPT_mm_08 = [0.0, 3000.0]
+PPT_mm_09 = [0.0, 3000.0]
+PPT_mm_10 = [0.0, 3000.0]
+PPT_mm_11 = [0.0, 3000.0]
+PPT_mm_12 = [0.0, 3000.0]
+PET_mm_01 = [0.0, 3000.0]
+PET_mm_02 = [0.0, 3000.0]
+PET_mm_03 = [0.0, 3000.0]
+PET_mm_04 = [0.0, 3000.0]
+PET_mm_05 = [0.0, 3000.0]
+PET_mm_06 = [0.0, 3000.0]
+PET_mm_07 = [0.0, 3000.0]
+PET_mm_08 = [0.0, 3000.0]
+PET_mm_09 = [0.0, 3000.0]
+PET_mm_10 = [0.0, 3000.0]
+PET_mm_11 = [0.0, 3000.0]
+PET_mm_12 = [0.0, 3000.0]
+d_days_01 = [1.0, 31.0]
+d_days_02 = [1.0, 31.0]
+d_days_03 = [1.0, 31.0]
+d_days_04 = [1.0, 31.0]
+d_days_05 = [1.0, 31.0]
+d_days_06 = [1.0, 31.0]
+d_days_07 = [1.0, 31.0]
+d_days_08 = [1.0, 31.0]
+d_days_09 = [1.0, 31.0]
+d_days_10 = [1.0, 31.0]
+d_days_11 = [1.0, 31.0]
+d_days_12 = [1.0, 31.0]
 [equation.code]
 python = { symbol = 'eemt_core.equations:npp_trad_annual', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21066,13 +21286,13 @@ docs_locations = [
   "docs/algorithms/eemt-calculations.md:103-129 (different: adds base_npp = 0.5 kg m-2 yr-1 and clips to [0.1, 5.0] kg m-2 yr-1; titled 'Whittaker & Niering (1975) topographic NPP model')",
 ]
 property = [
-  { kind = 'W', statement = 'Total (affine map followed by max).' },
-  { kind = 'B', statement = 'nppTopo z n >= 100 for all z, n; for z >= 0 and n in [-1, 1]: nppTopo z n <= max 100 (0.39*z + 159).' },
-  { kind = 'M', statement = 'Monotone (non-strict) in z and in n; strictly increasing in each on the region 0.39*z + 346*n - 187 > 100.' },
-  { kind = 'L', statement = 'The floor is active iff 0.39*z + 346*n < 287; for n = 0 iff z < 287/0.39 (about 735.9 m).' },
-  { kind = 'X', statement = 'Legacy (no floor) equals canonical iff 0.39*z + 346*n - 187 >= 100; witness of a negative legacy value inside the domain: z = 400, n = -0.5 gives 156 - 173 - 187 = -204 < 0.' },
-  { kind = 'X', statement = 'Consequence for energy: with the floor, E_BIO_topo >= 100 g m-2 yr-1 * 22 kJ g-1 = 2.2 MJ m-2 yr-1 > 0; without it E_BIO_topo can be negative (same witness: -4.488 MJ m-2 yr-1).' },
-  { kind = 'U', statement = 'The regression takes unit-stripped numbers (z in metres, output in g m-2 yr-1); record the coefficient units as in the term table and give one bridge to kg m-2 yr-1 (divide by 1000).' },
+  { kind = 'W', statement = 'Total (affine map followed by max).', status = 'restated', lean = 'EEMT.nppTopo_continuous', reason = "'Total' is a statement about the formula's form (no partial operation), not a theorem; proved instead: the kernel is continuous on its real domain, so it has no singular point. Float finiteness on the declared domain is checked by lake exe refvec." },
+  { kind = 'B', statement = 'nppTopo z n >= 100 for all z, n; for z >= 0 and n in [-1, 1]: nppTopo z n <= max 100 (0.39*z + 159).', status = 'proved', lean = 'EEMT.nppTopo_bounds' },
+  { kind = 'M', statement = 'Monotone (non-strict) in z and in n; strictly increasing in each on the region 0.39*z + 346*n - 187 > 100.', status = 'proved', lean = 'EEMT.nppTopo_mono' },
+  { kind = 'L', statement = 'The floor is active iff 0.39*z + 346*n < 287; for n = 0 iff z < 287/0.39 (about 735.9 m).', status = 'proved', lean = 'EEMT.nppTopo_floor_active', note = 'Stated as: the floor changes the value (affine < nppTopo) iff 0.39 z + 346 n < 287.' },
+  { kind = 'X', statement = 'Legacy (no floor) equals canonical iff 0.39*z + 346*n - 187 >= 100; witness of a negative legacy value inside the domain: z = 400, n = -0.5 gives 156 - 173 - 187 = -204 < 0.', status = 'proved', lean = 'EEMT.nppTopoReemt_eq_iff', lean_also = ['EEMT.nppTopoReemt_neg'] },
+  { kind = 'X', statement = 'Consequence for energy: with the floor, E_BIO_topo >= 100 g m-2 yr-1 * 22 kJ g-1 = 2.2 MJ m-2 yr-1 > 0; without it E_BIO_topo can be negative (same witness: -4.488 MJ m-2 yr-1).', status = 'proved', lean = 'EEMT.eBio_nppTopo_ge' },
+  { kind = 'U', statement = 'The regression takes unit-stripped numbers (z in metres, output in g m-2 yr-1); record the coefficient units as in the term table and give one bridge to kg m-2 yr-1 (divide by 1000).', status = 'proved', lean = 'EEMT.nppTopo_units' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21080,11 +21300,45 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 Eq. 11 p. 8: 'NPP = 0.39z + 346n - 187', r2 = 0.82, P < 0.0001, RMSE = 168 g m-2 yr-1; 'Any predicted values < 100 g m-2 yr-1 were adjusted to 100 g m-2 yr-1'; response variable is 'Total annual aboveground NPP (g m-2 yr-1)'; northness defined on the same page as 'the product of the cosine of aspect and the sine of slope'"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.NppTopo'
+kernel = 'EEMT.nppTopo'
+bridges = [
+  "EEMT.nppTopo_real'",
+  'EEMT.nppTopo_real',
+  'EEMT.Legacy.nppTopoReemt_real',
+]
+theorems = [
+  'EEMT.nppTopo_continuous',
+  'EEMT.nppTopo_bounds',
+  'EEMT.nppTopo_mono',
+  'EEMT.nppTopo_floor_active',
+  'EEMT.nppTopoReemt_eq_iff',
+  'EEMT.nppTopoReemt_neg',
+  'EEMT.eBio_nppTopo_ge',
+]
+unit_bridges = [
+  'EEMT.nppTopo_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration (the audit lists NPP_topo among formulas with no Lean counterpart).'
-kernel = 'EEMT.Kernel.nppTopo'
+planned_kernel = 'EEMT.Kernel.nppTopo'
+[equation.lean.refvec]
+inputs = ['z_m', 'northness']
+outputs = ['npp_g_m2_yr']
+domain = { z_m = [0.0, 4500.0], northness = [-1.0, 1.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+float_note = "Float vs Real: NaN z or n gives the floor 100, not NaN (fmax 100 NaN = 100): nppTopo(NaN, 0) = nppTopo(0, NaN) = 100. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.nppTopoReemt'
+source = 'eemt/eemt/reemt.sh:209; scripts/seaz_eemt_streaming.py:293 and copies'
+inputs = ['z_m', 'northness']
+outputs = ['npp_g_m2_yr']
+domain = { z_m = [0.0, 4500.0], northness = [-1.0, 1.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:npp_topo', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21151,11 +21405,11 @@ docs_locations = [
   'docs/workflows/index.md:570-584 (mis-transcribed as the cubic 196 + 36h - 0.61h^2 - 12.09h^3, floored at 100)',
 ]
 property = [
-  { kind = 'W', statement = 'Total (polynomial).' },
-  { kind = 'E', statement = 'Expanded form: for all h, 196 + 36*h - (0.61*h - 12.0933)^2 = 49.75209511 + 50.753826*h - 0.3721*h^2 (ring identity with exact decimals).' },
-  { kind = 'M', statement = 'Strictly increasing on [0, 50.753826/0.7442] (about [0, 68.199]); in particular on the domain [0, 26].' },
-  { kind = 'B', statement = 'On [0, 26]: 49.75209511 <= nppCanopy h <= nppCanopy 26 (about 1117.81).' },
-  { kind = 'E', statement = 'Refutation of docs/workflows/index.md:578: d h = 196 + 36*h - 0.61*h^2 - 12.09*h^3 satisfies d h < 0 for every h >= 3, while nppCanopy h > 0 on [0, 26]; hence the documented cubic is not Eq. 12.' },
+  { kind = 'W', statement = 'Total (polynomial).', status = 'restated', lean = 'EEMT.nppCanopy_continuous', reason = "'Total' is a statement about the formula's form (no partial operation), not a theorem; proved instead: the kernel is continuous on its real domain, so it has no singular point. Float finiteness on the declared domain is checked by lake exe refvec." },
+  { kind = 'E', statement = 'Expanded form: for all h, 196 + 36*h - (0.61*h - 12.0933)^2 = 49.75209511 + 50.753826*h - 0.3721*h^2 (ring identity with exact decimals).', status = 'proved', lean = 'EEMT.nppCanopy_eq_expanded' },
+  { kind = 'M', statement = 'Strictly increasing on [0, 50.753826/0.7442] (about [0, 68.199]); in particular on the domain [0, 26].', status = 'proved', lean = 'EEMT.nppCanopy_strictMonoOn' },
+  { kind = 'B', statement = 'On [0, 26]: 49.75209511 <= nppCanopy h <= nppCanopy 26 (about 1117.81).', status = 'proved', lean = 'EEMT.nppCanopy_bounds' },
+  { kind = 'E', statement = 'Refutation of docs/workflows/index.md:578: d h = 196 + 36*h - 0.61*h^2 - 12.09*h^3 satisfies d h < 0 for every h >= 3, while nppCanopy h > 0 on [0, 26]; hence the documented cubic is not Eq. 12.', status = 'proved', lean = 'EEMT.nppCanopyDocsCubic_ne', note = 'The cubic is negative for every h >= 3; they differ on [3, 26].' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21163,11 +21417,49 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 Eq. 12 p. 9: 'NPP = 196 + 36h - (0.61h - 12.0933)^2', h canopy height (m) from LiDAR, r2 = 0.89, P < 0.0001, RMSE = 130 g m-2 yr-1; data from Whittaker and Niering (1975)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.NppCanopy'
+kernel = 'EEMT.nppCanopy'
+bridges = [
+  "EEMT.nppCanopy_real'",
+  'EEMT.nppCanopy_real',
+  'EEMT.Doc.nppCanopyExpanded_real',
+  'EEMT.Doc.nppCanopyDocsCubic_real',
+]
+theorems = [
+  'EEMT.nppCanopy_continuous',
+  'EEMT.nppCanopy_eq_expanded',
+  'EEMT.nppCanopy_strictMonoOn',
+  'EEMT.nppCanopy_bounds',
+  'EEMT.nppCanopyDocsCubic_ne',
+]
+unit_bridges = []
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'EEMT.Kernel.nppCanopy'
+planned_kernel = 'EEMT.Kernel.nppCanopy'
+experimental_binding = 'EEMT_TOPO-VEG (SDR-050 A, labelled experimental): EEMT.eemtTopoVegAnnualMJ, theorem EEMT.eemtTopoVegAnnualMJ_ge (registry row npp_eemt.eemt_sum)'
+[equation.lean.refvec]
+inputs = ['h_m']
+outputs = ['npp_g_m2_yr']
+domain = { h_m = [0.0, 26.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.nppCanopyExpanded'
+source = 'VZJ Eq. 12 expanded (equal over the reals)'
+inputs = ['h_m']
+outputs = ['npp_g_m2_yr']
+domain = { h_m = [0.0, 26.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.nppCanopyDocsCubic'
+source = 'docs/workflows/index.md:578'
+inputs = ['h_m']
+outputs = ['npp_g_m2_yr']
+domain = { h_m = [0.0, 26.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21206,10 +21498,10 @@ docs_locations = [
   'docs/algorithms/eemt-calculations.md:71-95',
 ]
 property = [
-  { kind = 'W', statement = 'Total; f_C = 0.45 is a nonzero literal.' },
-  { kind = 'U', statement = 'Unit bridge: (kg C m-2 yr-1) / (kg C per kg dry matter) = kg dry matter m-2 yr-1; and 1 kg m-2 yr-1 = 1000 g m-2 yr-1.' },
-  { kind = 'M', statement = 'Strictly increasing in DN; the clipped form is monotone (non-strict) with range [0, 5].' },
-  { kind = 'X', statement = 'E_BIO computed from dry matter is (1/0.45) = 2.2222... times E_BIO computed by applying h_BIO to the carbon mass directly.' },
+  { kind = 'W', statement = 'Total; f_C = 0.45 is a nonzero literal.', status = 'restated', lean = 'EEMT.nppModisDryMatter_mul', reason = "'Total' is a form statement; proved: the division by f_C is a true division (nppModisDryMatter dn * 0.45 = dn * 0.0001)." },
+  { kind = 'U', statement = 'Unit bridge: (kg C m-2 yr-1) / (kg C per kg dry matter) = kg dry matter m-2 yr-1; and 1 kg m-2 yr-1 = 1000 g m-2 yr-1.', status = 'restated', lean = 'EEMT.nppModis_units', reason = 'Units.Dim has one mass dimension, so kg C and kg dry matter are not distinguished and f_C is a dimensionless ratio; proved at quantity level: the kg m-2 yr-1 to g m-2 yr-1 factor 1000.' },
+  { kind = 'M', statement = 'Strictly increasing in DN; the clipped form is monotone (non-strict) with range [0, 5].', status = 'proved', lean = 'EEMT.nppModis_mono' },
+  { kind = 'X', statement = 'E_BIO computed from dry matter is (1/0.45) = 2.2222... times E_BIO computed by applying h_BIO to the carbon mass directly.', status = 'proved', lean = 'EEMT.eBio_modis_carbon' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21217,11 +21509,42 @@ key = 'MOD17A3HGF'
 locator = "scale 0.0001 and unit kg C m-2: Google Earth Engine data catalog, MODIS/061/MOD17A3HGF band table (Npp: units kg*C/m^2, min -30000, max 32700, scale 0.0001), read this session; carbon fraction 0.45: doi:10.1016/j.ecolmodel.2004.03.014 Table B.1 p. 383 ('kg dry matter -> kgC, x0.45')"
 verification = 'secondary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.NppCanopy'
+kernel = 'EEMT.nppModisDryMatter'
+bridges = [
+  "EEMT.nppModisDryMatter_real'",
+  'EEMT.nppModisDryMatter_real',
+  'EEMT.Doc.nppModisClipped_real',
+  "EEMT.eBioFlux_real'",
+  'EEMT.eBioFlux_real',
+]
+theorems = [
+  'EEMT.nppModisDryMatter_mul',
+  'EEMT.nppModis_mono',
+  'EEMT.eBio_modis_carbon',
+]
+unit_bridges = [
+  'EEMT.nppModis_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'EEMT.Kernel.nppModisDryMatter'
+planned_kernel = 'EEMT.Kernel.nppModisDryMatter'
+[equation.lean.refvec]
+inputs = ['DN']
+outputs = ['npp_kg_dm_m2_yr']
+domain = { DN = [-30000.0, 32700.0] }
+tolerance = { rel = 1e-12, abs = 1e-15 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.nppModisClipped'
+source = 'docs/algorithms/eemt-calculations.md:88-95'
+inputs = ['DN']
+outputs = ['npp_kg_dm_m2_yr']
+domain = { DN = [-30000.0, 32700.0] }
+tolerance = { rel = 1e-12, abs = 1e-15 }
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21273,10 +21596,10 @@ docs_locations = [
   'docs/api-reference/workflow-parameters.md:317-321 (identical copy)',
 ]
 property = [
-  { kind = 'W', statement = 'Canonical form total. The documented ratio form 3000*AET/PET divides by PET and is undefined at PET = 0 (Real gives 0, Float gives NaN or inf): keep PET = 0 out of vectors.' },
-  { kind = 'B', statement = 'For AET >= 20: 0 <= nppThornthwaite AET < 3000; for AET < 20 it is negative.' },
-  { kind = 'M', statement = 'Strictly increasing in AET.' },
-  { kind = 'E', statement = 'The documented ratio form is not the Thornthwaite Memorial form: witness AET = 400, PET = 800 gives 1500 versus about 924.5. (Worth proving only if the recalled form is confirmed.)' },
+  { kind = 'W', statement = 'Canonical form total. The documented ratio form 3000*AET/PET divides by PET and is undefined at PET = 0 (Real gives 0, Float gives NaN or inf): keep PET = 0 out of vectors.', status = 'not-applicable', reason = "Deferred, not ported: the canonical form is recalled, not read from a source (source.verification = recalled), and lean.kernel says 'only after the source is confirmed'. Under SDR-024 A an unsourced documented formula is corrected, labelled illustrative or removed; properties of an unconfirmed formula are not proved until Lieth (1975) or a secondary source is read." },
+  { kind = 'B', statement = 'For AET >= 20: 0 <= nppThornthwaite AET < 3000; for AET < 20 it is negative.', status = 'not-applicable', reason = "Deferred, not ported: the canonical form is recalled, not read from a source (source.verification = recalled), and lean.kernel says 'only after the source is confirmed'. Under SDR-024 A an unsourced documented formula is corrected, labelled illustrative or removed; properties of an unconfirmed formula are not proved until Lieth (1975) or a secondary source is read." },
+  { kind = 'M', statement = 'Strictly increasing in AET.', status = 'not-applicable', reason = "Deferred, not ported: the canonical form is recalled, not read from a source (source.verification = recalled), and lean.kernel says 'only after the source is confirmed'. Under SDR-024 A an unsourced documented formula is corrected, labelled illustrative or removed; properties of an unconfirmed formula are not proved until Lieth (1975) or a secondary source is read." },
+  { kind = 'E', statement = 'The documented ratio form is not the Thornthwaite Memorial form: witness AET = 400, PET = 800 gives 1500 versus about 924.5. (Worth proving only if the recalled form is confirmed.)', status = 'not-applicable', reason = "Deferred, not ported: the canonical form is recalled, not read from a source (source.verification = recalled), and lean.kernel says 'only after the source is confirmed'. Under SDR-024 A an unsourced documented formula is corrected, labelled illustrative or removed; properties of an unconfirmed formula are not proved until Lieth (1975) or a secondary source is read." },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21350,13 +21673,14 @@ docs_locations = [
   'docs/api-reference/index.md:297 (identical copy of docs/api/cli.md:297, h_BIO = 22e6 J kg-1)',
 ]
 property = [
-  { kind = 'W', statement = 'Total (a product).' },
-  { kind = 'U', statement = 'Unit bridge: Kernel.eBio npp_g = (eBioQ (Qty.of npp_g (gram/m^2)) hBio).in (J/m^2) = 22000 * npp_g; provable only with the /1000. In MJ: 0.022 * npp_g.' },
-  { kind = 'X', statement = 'Legacy.Reemt.eBio x = 1000 * Kernel.eBio x for all x (reemt.sh:200, 211), and the existing Lean EEMTVerify.EEMT.eBio equals the legacy form, not the canonical one.' },
-  { kind = 'B', statement = 'eBio x >= 0 iff x >= 0; composed with Lieth: 0 < eBio (nppTemp T) < 66e6 J m-2 yr-1 (= 66 MJ m-2 yr-1) for every T.' },
-  { kind = 'M', statement = 'Strictly increasing and linear in NPP: eBio (a + b) = eBio a + eBio b, so E_BIO of a sum of period shares equals the sum of period E_BIO.' },
-  { kind = 'L', statement = 'eBio 0 = 0.' },
-  { kind = 'X', statement = 'Flux/period equivalence: (npp_kg_per_yr / (365*86400)) * hBio * (365*86400) = npp_kg_per_yr * hBio (the notebook route equals the direct annual route).' },
+  { kind = 'W', statement = 'Total (a product).', status = 'restated', lean = 'EEMT.eBio_continuous', reason = "'Total' is a statement about the formula's form (no partial operation), not a theorem; proved instead: the kernel is continuous on its real domain, so it has no singular point. Float finiteness on the declared domain is checked by lake exe refvec." },
+  { kind = 'U', statement = 'Unit bridge: Kernel.eBio npp_g = (eBioQ (Qty.of npp_g (gram/m^2)) hBio).in (J/m^2) = 22000 * npp_g; provable only with the /1000. In MJ: 0.022 * npp_g.', status = 'proved', lean = 'EEMT.eBio_units' },
+  { kind = 'X', statement = 'Legacy.Reemt.eBio x = 1000 * Kernel.eBio x for all x (reemt.sh:200, 211), and the existing Lean EEMTVerify.EEMT.eBio equals the legacy form, not the canonical one.', status = 'restated', lean = 'EEMT.eBioReemt_eq', reason = 'The second clause (the v4.16.0 Lean EEMTVerify.EEMT.eBio equals the legacy form) cannot be stated: that project was removed in B1 and is only in git history and equations/audit/baseline-v4.16.0.json. Proved: Legacy.eBioReemt x = 1000 * eBio x for every real x.' },
+  { kind = 'B', statement = 'eBio x >= 0 iff x >= 0; composed with Lieth: 0 < eBio (nppTemp T) < 66e6 J m-2 yr-1 (= 66 MJ m-2 yr-1) for every T.', status = 'proved', lean = 'EEMT.eBio_bounds' },
+  { kind = 'M', statement = 'Strictly increasing and linear in NPP: eBio (a + b) = eBio a + eBio b, so E_BIO of a sum of period shares equals the sum of period E_BIO.', status = 'proved', lean = 'EEMT.eBio_strictMono_add' },
+  { kind = 'L', statement = 'eBio 0 = 0.', status = 'proved', lean = 'EEMT.eBio_zero' },
+  { kind = 'X', statement = 'Flux/period equivalence: (npp_kg_per_yr / (365*86400)) * hBio * (365*86400) = npp_kg_per_yr * hBio (the notebook route equals the direct annual route).', status = 'proved', lean = 'EEMT.eBioFlux_period' },
+  { kind = 'X', statement = 'SDR-004 options B and C (not approved): with h_BIO = 22.2e6 J kg-1 the value is 22.2/22 times the canonical one; with the wood heating value 20.25e6 J kg-1 it is 20.25/22 times.', status = 'proved', lean = 'EEMT.eBio_hBio_variants' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21364,11 +21688,60 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 Eq. 5 p. 3 (E_BIO in J m-2 s-1; 'NPP is the mass flux of C as net primary production (kg m-2 s-1) and h_BIO is the specific biomass enthalpy (J kg-1) fixed at a value of 22 x 10^6 J kg-1'); doi:10.1007/s10533-010-9476-8 p. 20 ('22 x 10^6 J kg-1 biomass based on the average of values for a range of organic materials derived from calorimetric analyses (Leith 1975)'); doi:10.5194/hess-16-725-2012 p. 728; doi:10.5194/hess-17-3389-2013 Eq. 5 p. 3391"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.EBio'
+kernel = 'EEMT.eBio'
+bridges = [
+  "EEMT.eBio_real'",
+  'EEMT.eBio_real',
+  'EEMT.Legacy.eBioReemt_real',
+  'EEMT.Doc.eBio222_real',
+  'EEMT.Doc.eBioHHV_real',
+]
+theorems = [
+  'EEMT.eBio_continuous',
+  'EEMT.eBioReemt_eq',
+  'EEMT.eBio_bounds',
+  'EEMT.eBio_strictMono_add',
+  'EEMT.eBio_zero',
+  'EEMT.eBioFlux_period',
+  'EEMT.eBio_hBio_variants',
+]
+unit_bridges = [
+  'EEMT.eBio_units',
+]
 existing_module = 'EEMTVerify.EEMT.EBio'
 existing_decl = 'EEMTVerify.EEMT.eBio'
 existing_matches = 'no'
 existing_note = "eBio npp := npp * hBio with npp documented in g m-2 yr-1 and the result labelled J m-2 yr-1 (EBio.lean:22-24, 34-35): this reproduces the g-vs-kg error of reemt.sh:200 and is 1000 times the canonical value. eBio_eq is an rfl restatement; eBio_lieth_bounded states the bound 6.6e10 'J m-2 yr-1', which is 1000 times too large. eBioMJ divides by 1e6 only."
-kernel = 'EEMT.Kernel.eBio'
+planned_kernel = 'EEMT.Kernel.eBio'
+[equation.lean.refvec]
+inputs = ['npp_g_m2']
+outputs = ['E_BIO_J_m2']
+domain = { npp_g_m2 = [0.0, 5000.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.eBioReemt'
+source = 'eemt/eemt/reemt.sh:200,211'
+inputs = ['npp_g_m2']
+outputs = ['E_BIO_J_m2']
+domain = { npp_g_m2 = [0.0, 5000.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.eBio222'
+source = 'SDR-004 B (Rasmussen et al. 2005, 22.2 kJ g-1)'
+inputs = ['npp_g_m2']
+outputs = ['E_BIO_J_m2']
+domain = { npp_g_m2 = [0.0, 5000.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.eBioHHV'
+source = 'SDR-004 C (20.25 MJ kg-1 for E_BIO)'
+inputs = ['npp_g_m2']
+outputs = ['E_BIO_J_m2']
+domain = { npp_g_m2 = [0.0, 5000.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:e_bio', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21403,6 +21776,9 @@ name = 'Temperature of effective precipitation above the reference (frozen water
 latex = '\Delta T = \max\bigl(0,\; T_{ambient} - T_{ref}\bigr), \qquad T_{ref} = 273.15\ \mathrm{K}'
 domain = 'T_ambient in [213.15, 333.15] K, i.e. T in [-60, 60] degC; with T in degC the kernel is max(0, T)'
 decision = 'SDR-006'
+related_decisions = [
+  'SDR-070',
+]
 source_notes = "T_ref is 273 K in doi:10.1007/s10533-010-9476-8 p. 20 and 273.15 K in the 2012, 2013, 2015 (VZJ) and 2016 papers. T_ambient is the air temperature of the period (monthly mean in the papers). The VZJ article itself prints Delta T = T_ambient - T_ref with no clamp (p. 3, re-read 2026-11-15); the clamp is stated in the 2005 and 2011 papers only. The VZJ Supplemental Material (pp. 2-8) prints no Delta T and does not say which temperature enters Delta T for EEMT_TOPO; it uses 'the mean locally modified temperature' T_i only inside Hamon's PET (Supplemental Material p.2 Eq.8). See SDR-006 option D for the as-printed VZJ form."
 inventory = [
   'math-docs:eemt.eppt',
@@ -21430,13 +21806,13 @@ docs_locations = [
   "docs/algorithms/eemt-calculations.md:179, :220-244 (adds an unsourced 'solid' branch: 0.1 * max(0, -T))",
 ]
 property = [
-  { kind = 'W', statement = 'Total.' },
-  { kind = 'B', statement = 'deltaT T >= 0 for all T; deltaT T = 0 iff T <= 0 (degC form).' },
-  { kind = 'M', statement = 'Monotone (non-strict) on the reals, strictly increasing on T >= 0, and 1-Lipschitz (so continuous: max of two continuous functions; no jump).' },
-  { kind = 'U', statement = 'Kelvin/Celsius bridge at AbsTemp level: (ofCelsius c) - (ofCelsius 0) = c as a temperature difference, so max(0, T_K - 273.15) = max(0, T_C) over the reals. Record that this is not bit-exact in Float (273.15 is not representable): vectors use the degC form.' },
-  { kind = 'E', statement = 'The legacy branch form equals the max form: (if T > 0 then T else 0) = max 0 T for every real T.' },
-  { kind = 'E', statement = 'Refutation of docs/workflows/index.md:451: max 0 (T - 273.15) = 0 for every T <= 273.15, so with T in degC that code yields E_PPT = 0 at every terrestrial temperature.' },
-  { kind = 'X', statement = 'With T_ref = 273 K (Rasmussen2011) instead of 273.15 K the result is deltaT + 0.15 for every T >= 0 degC (relative difference 0.15/T).' },
+  { kind = 'W', statement = 'Total.', status = 'restated', lean = 'EEMT.deltaT_continuous', reason = "'Total' is a statement about the formula's form (no partial operation), not a theorem; proved instead: the kernel is continuous on its real domain, so it has no singular point. Float finiteness on the declared domain is checked by lake exe refvec." },
+  { kind = 'B', statement = 'deltaT T >= 0 for all T; deltaT T = 0 iff T <= 0 (degC form).', status = 'proved', lean = 'EEMT.deltaT_bounds' },
+  { kind = 'M', statement = 'Monotone (non-strict) on the reals, strictly increasing on T >= 0, and 1-Lipschitz (so continuous: max of two continuous functions; no jump).', status = 'proved', lean = 'EEMT.deltaT_mono', note = '1-Lipschitz stated as |deltaT a - deltaT b| <= |a - b|.' },
+  { kind = 'U', statement = 'Kelvin/Celsius bridge at AbsTemp level: (ofCelsius c) - (ofCelsius 0) = c as a temperature difference, so max(0, T_K - 273.15) = max(0, T_C) over the reals. Record that this is not bit-exact in Float (273.15 is not representable): vectors use the degC form.', status = 'proved', lean = 'EEMT.deltaT_units', note = 'The Float remark is recorded in the module docstring (EEMTVerify.NppEemt.EPpt); vectors use the degC form.' },
+  { kind = 'E', statement = 'The legacy branch form equals the max form: (if T > 0 then T else 0) = max 0 T for every real T.', status = 'proved', lean = 'EEMT.deltaTReemt_eq' },
+  { kind = 'E', statement = 'Refutation of docs/workflows/index.md:451: max 0 (T - 273.15) = 0 for every T <= 273.15, so with T in degC that code yields E_PPT = 0 at every terrestrial temperature.', status = 'proved', lean = 'EEMT.deltaTDocsK_zero' },
+  { kind = 'X', statement = 'With T_ref = 273 K (Rasmussen2011) instead of 273.15 K the result is deltaT + 0.15 for every T >= 0 degC (relative difference 0.15/T).', status = 'proved', lean = 'EEMT.deltaT273_eq' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21444,11 +21820,60 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 p. 3 below Eq. 4 ('Delta T = T_ambient - T_ref (K), with T_ambient the ambient temperature at the time of water flux and T_ref set at 273.15 K'); the clamp: doi:10.1007/s10533-010-9476-8 p. 20 ('for times where T_ref > T_ambient, E_PPT is set equal to zero') and doi:10.2136/sssaj2003.0283 p. 1268 ('Months where the MAT was less than zero were adjusted to a value of 0 degC')"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.EPpt'
+kernel = 'EEMT.deltaT'
+bridges = [
+  "EEMT.deltaT_real'",
+  'EEMT.deltaT_real',
+  'EEMT.Legacy.deltaTReemt_real',
+  'EEMT.Doc.deltaTDocsK_real',
+  'EEMT.Doc.deltaT273_real',
+]
+theorems = [
+  'EEMT.deltaT_continuous',
+  'EEMT.deltaT_bounds',
+  'EEMT.deltaT_mono',
+  'EEMT.deltaTReemt_eq',
+  'EEMT.deltaTDocsK_zero',
+  'EEMT.deltaT273_eq',
+]
+unit_bridges = [
+  'EEMT.deltaT_units',
+]
 existing_module = 'EEMTVerify.EEMT.EPpt'
 existing_decl = 'EEMTVerify.EEMT.tempDelta'
 existing_matches = 'yes'
 existing_note = 'tempDelta T (tRef := 0) = max 0 (T - tRef) matches the degC form. tempDelta_nonneg, tempDelta_zero_frozen, tempDelta_eq_of_pos, tempDelta_monotone are real statements. The optional-argument default will not survive the generic-kernel port; make T_ref explicit or fix it at 0 degC.'
-kernel = 'EEMT.Kernel.deltaT'
+planned_kernel = 'EEMT.Kernel.deltaT'
+[equation.lean.refvec]
+inputs = ['T_degC']
+outputs = ['dT_K']
+domain = { T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+float_note = "Float vs Real: deltaT(NaN) = 0, not NaN (fmax 0 NaN = 0). Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.deltaTReemt'
+source = 'eemt/eemt/reemt.sh:197'
+inputs = ['T_degC']
+outputs = ['dT_K']
+domain = { T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.deltaTDocsK'
+source = 'docs/workflows/index.md:451'
+inputs = ['T_degC']
+outputs = ['dT_K']
+domain = { T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.deltaT273'
+source = 'SDR-006 B (T_ref = 273 K)'
+inputs = ['T_degC']
+outputs = ['dT_K']
+domain = { T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:delta_t', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21512,14 +21937,15 @@ docs_locations = [
   'docs/algorithms/eemt-calculations.md:173-179 (equivalent form rho_w * P_eff[m] * c_w * Delta T, 4180), :270-284',
 ]
 property = [
-  { kind = 'W', statement = 'Total (a product).' },
-  { kind = 'U', statement = 'Unit bridge: Kernel.ePpt f_mm dT = (ePptQ (Qty.of f_mm (kg/m^2)) cWater (Qty.of dT kelvin)).in (J/m^2), using the water lemma 1 mm = 1 kg m-2 at rho_w = 1000 kg m-3.' },
-  { kind = 'E', statement = 'Documented density form equals the kernel: 1000 * (f_mm/1000) * c_w * dT = f_mm * c_w * dT (docs/algorithms/eemt-calculations.md:173 and the existing Lean ePpt with pEff in metres).' },
-  { kind = 'B', statement = 'ePpt f dT >= 0 when f >= 0 and dT >= 0; ePpt f dT < 0 when f < 0 and dT > 0 (the reason the upstream clamp matters).' },
-  { kind = 'M', statement = 'For dT >= 0 monotone in f; for f >= 0 monotone in dT; bilinear.' },
-  { kind = 'L', statement = 'ePpt 0 dT = 0 and ePpt f 0 = 0; composed with deltaT: zero whenever T <= 0 degC.' },
-  { kind = 'X', statement = 'Legacy constant: Legacy.ePpt f dT = (4185.5/4180) * Kernel.ePpt f dT, a constant factor of 1.0013157... (+0.13 percent).' },
-  { kind = 'X', statement = 'Docs/notebook flux defect: computing F as (f_mm/1000) per second without rho_w gives exactly Kernel.ePpt/1000.' },
+  { kind = 'W', statement = 'Total (a product).', status = 'restated', lean = 'EEMT.ePpt_continuous', reason = "'Total' is a statement about the formula's form (no partial operation), not a theorem; proved instead: the kernel is continuous on its real domain, so it has no singular point. Float finiteness on the declared domain is checked by lake exe refvec." },
+  { kind = 'U', statement = 'Unit bridge: Kernel.ePpt f_mm dT = (ePptQ (Qty.of f_mm (kg/m^2)) cWater (Qty.of dT kelvin)).in (J/m^2), using the water lemma 1 mm = 1 kg m-2 at rho_w = 1000 kg m-3.', status = 'proved', lean = 'EEMT.ePpt_units' },
+  { kind = 'E', statement = 'Documented density form equals the kernel: 1000 * (f_mm/1000) * c_w * dT = f_mm * c_w * dT (docs/algorithms/eemt-calculations.md:173 and the existing Lean ePpt with pEff in metres).', status = 'proved', lean = 'EEMT.ePptDensity_eq' },
+  { kind = 'B', statement = 'ePpt f dT >= 0 when f >= 0 and dT >= 0; ePpt f dT < 0 when f < 0 and dT > 0 (the reason the upstream clamp matters).', status = 'proved', lean = 'EEMT.ePpt_sign' },
+  { kind = 'M', statement = 'For dT >= 0 monotone in f; for f >= 0 monotone in dT; bilinear.', status = 'proved', lean = 'EEMT.ePpt_mono' },
+  { kind = 'L', statement = 'ePpt 0 dT = 0 and ePpt f 0 = 0; composed with deltaT: zero whenever T <= 0 degC.', status = 'proved', lean = 'EEMT.ePpt_zero' },
+  { kind = 'X', statement = 'Legacy constant: Legacy.ePpt f dT = (4185.5/4180) * Kernel.ePpt f dT, a constant factor of 1.0013157... (+0.13 percent).', status = 'proved', lean = 'EEMT.ePptReemt_eq' },
+  { kind = 'X', statement = 'Docs/notebook flux defect: computing F as (f_mm/1000) per second without rho_w gives exactly Kernel.ePpt/1000.', status = 'proved', lean = 'EEMT.ePptNotebook_eq' },
+  { kind = 'X', statement = 'SDR-005 option C (not approved): c_w = 4187 J kg-1 K-1 scales the kernel by 4187/4180.', status = 'proved', lean = 'EEMT.ePpt4187_eq' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21527,11 +21953,69 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 Eq. 4 p. 3 (E_ePPT in J m-2 s-1; F 'mass flux of water available to move into and through the subsurface (kg m-2 s-1)', c_w 'specific heat of water (J kg-1 K-1)'); also doi:10.1007/s10533-010-9476-8 p. 20, doi:10.5194/hess-16-725-2012 p. 728, doi:10.5194/hess-17-3389-2013 p. 3391, doi:10.5194/hess-20-1103-2016 Eq. 3 p. 1106"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.EPpt'
+kernel = 'EEMT.ePpt'
+bridges = [
+  "EEMT.ePpt_real'",
+  'EEMT.ePpt_real',
+  'EEMT.Legacy.ePptReemt_real',
+  'EEMT.Doc.ePpt4187_real',
+  'EEMT.Doc.ePptDensity_real',
+  'EEMT.Doc.ePptNotebook_real',
+]
+theorems = [
+  'EEMT.ePpt_continuous',
+  'EEMT.ePptDensity_eq',
+  'EEMT.ePpt_sign',
+  'EEMT.ePpt_mono',
+  'EEMT.ePpt_zero',
+  'EEMT.ePptReemt_eq',
+  'EEMT.ePptNotebook_eq',
+  'EEMT.ePpt4187_eq',
+]
+unit_bridges = [
+  'EEMT.ePpt_units',
+]
 existing_module = 'EEMTVerify.EEMT.EPpt'
 existing_decl = 'EEMTVerify.EEMT.ePpt'
 existing_matches = 'partial'
 existing_note = "ePpt pEff T := rhoWater * pEff * cWater * tempDelta T with pEff in m yr-1 and cWater = 4180: equal to the canonical kernel after the 1 mm = 1 kg m-2 bridge, so it matches the documented form but not the implemented constant (4185.5) and it bundles deltaT into the kernel. The 'Structural Correspondence' comment (EPpt.lean:116-123) quotes a reemt.sh line that does not exist (no temperature factor). ePpt_nonneg assumes pEff >= 0, which reemt.sh:197 does not guarantee."
-kernel = 'EEMT.Kernel.ePpt'
+planned_kernel = 'EEMT.Kernel.ePpt'
+[equation.lean.refvec]
+inputs = ['F_kg_m2', 'dT_K']
+outputs = ['E_PPT_J_m2']
+domain = { F_kg_m2 = [0.0, 3000.0], dT_K = [0.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.ePptReemt'
+source = 'eemt/eemt/reemt.sh:197,215; C_WATER = 4185.5'
+inputs = ['F_kg_m2', 'dT_K']
+outputs = ['E_PPT_J_m2']
+domain = { F_kg_m2 = [0.0, 3000.0], dT_K = [0.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.ePpt4187'
+source = 'SDR-005 C (c_w = 4187)'
+inputs = ['F_kg_m2', 'dT_K']
+outputs = ['E_PPT_J_m2']
+domain = { F_kg_m2 = [0.0, 3000.0], dT_K = [0.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.ePptDensity'
+source = 'docs/algorithms/eemt-calculations.md:173'
+inputs = ['F_kg_m2', 'dT_K']
+outputs = ['E_PPT_J_m2']
+domain = { F_kg_m2 = [0.0, 3000.0], dT_K = [0.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.ePptNotebook'
+source = 'docs/workflows/index.md:159-166 (SDR-056 B)'
+inputs = ['F_kg_m2', 'dT_K']
+outputs = ['E_PPT_J_m2']
+domain = { F_kg_m2 = [0.0, 3000.0], dT_K = [0.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:e_ppt', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21575,6 +22059,7 @@ related_decisions = [
   'SDR-015',
   'SDR-047',
   'SDR-068',
+  'SDR-070',
 ]
 source_notes = "This is npp_eemt.e_ppt composed with npp_eemt.delta_t and the traditional effective precipitation P_eff = PPT - PET (water family). Rasmussen 2005 p. 1268 alone is ambiguous about the subtraction: it defines P_eff as 'the amount of precipitation (P_eff) greater than or equal to potential evapotranspiration (ET_p)', which can also be read as all precipitation of the months with P >= ET_p; the later papers and VZJ p. 7 (describing the 2005 method) print the difference, so the difference is used. The PET model and the legacy '*10' factor are decided in the pet family (SDR-007); the supplement's printed Hamon form (12.27 coefficient, H^2, unit label) and its effect on this row are in SDR-NEW-npp_eemt-5."
 inventory = [
@@ -21594,11 +22079,12 @@ docs_locations = [
   'docs/algorithms/eemt-calculations.md:190-212, :264-284',
 ]
 property = [
-  { kind = 'W', statement = 'Total.' },
-  { kind = 'B', statement = 'ePptTradMonth ppt pet T >= 0 for all real inputs; it is 0 iff ppt <= pet or T <= 0.' },
-  { kind = 'M', statement = 'Monotone non-decreasing in ppt and in T, non-increasing in pet (all non-strict because of the clamps). Continuous (product of two max terms); no jump.' },
-  { kind = 'X', statement = 'Legacy.Reemt.ePptTrad (unclamped) can be negative: witness ppt = 20, pet_term = 30, T = 20 gives (20 - 30) * 4185.5 * 20 = -837100 J m-2. For ppt > 0 and T > 0 it equals the clamped form (with the same constant) iff ppt >= pet_term; when ppt = 0 or T <= 0 both are 0.' },
-  { kind = 'X', statement = 'The Python copies equal max(0, ppt - pet_term) * 4185.5 * T on T > 0 and ppt > 0, i.e. the canonical kernel up to the c_w constant and the PET term scaling.' },
+  { kind = 'W', statement = 'Total.', status = 'restated', lean = 'EEMT.ePptTradMonth_continuous', reason = "'Total' is a statement about the formula's form (no partial operation), not a theorem; proved instead: the kernel is continuous on its real domain, so it has no singular point. Float finiteness on the declared domain is checked by lake exe refvec." },
+  { kind = 'B', statement = 'ePptTradMonth ppt pet T >= 0 for all real inputs; it is 0 iff ppt <= pet or T <= 0.', status = 'proved', lean = 'EEMT.ePptTradMonth_bounds' },
+  { kind = 'M', statement = 'Monotone non-decreasing in ppt and in T, non-increasing in pet (all non-strict because of the clamps). Continuous (product of two max terms); no jump.', status = 'proved', lean = 'EEMT.ePptTradMonth_mono', lean_also = ['EEMT.ePptTradMonth_continuous'] },
+  { kind = 'X', statement = 'Legacy.Reemt.ePptTrad (unclamped) can be negative: witness ppt = 20, pet_term = 30, T = 20 gives (20 - 30) * 4185.5 * 20 = -837100 J m-2. For ppt > 0 and T > 0 it equals the clamped form (with the same constant) iff ppt >= pet_term; when ppt = 0 or T <= 0 both are 0.', status = 'proved', lean = 'EEMT.ePptTradReemt_div', note = "The 'ppt = 0 or T <= 0' clause uses PET_Trad >= 0 (domain)." },
+  { kind = 'X', statement = 'The Python copies equal max(0, ppt - pet_term) * 4185.5 * T on T > 0 and ppt > 0, i.e. the canonical kernel up to the c_w constant and the PET term scaling.', status = 'proved', lean = 'EEMT.ePptTradPython_eq' },
+  { kind = 'X', statement = 'SDR-006 option D (not approved, published form without the Delta T clamp): equal to the kernel for T >= 0; negative (kernel: 0) in a wet month with T < 0.', status = 'proved', lean = 'EEMT.ePptTradPublished_div' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21606,11 +22092,58 @@ key = 'Rasmussen2005'
 locator = "product form, c = 4.18 J g-1 K-1 and the clamp: doi:10.2136/sssaj2003.0283 Eq. 2 p. 1268 (E_ppt_i = (c)(P_eff_i)(MAT_i), 'Months where the MAT was less than zero were adjusted to a value of 0 degC', 'summed for months of P_eff'). The explicit difference P_eff = PPT - PET: doi:10.5194/hess-16-725-2012 p. 728; doi:10.5194/hess-17-3389-2013 p. 3391; doi:10.5194/hess-20-1103-2016 Eq. 5 p. 1107 ('difference between monthly PRISM precipitation and monthly potential evapotranspiration', 'only for the months where P_eff(i) > 0'); doi:10.2136/vzj2014.07.0102 p. 7 ('P_eff was determined as the difference between monthly precipitation and potential evapotranspiration' for the 2005 formulation; EEMT_TRAD uses Hamon PET_H). PET_H itself: Rasmussen et al. 2015 VZJ doi:10.2136/vzj2014.07.0102 Supplemental Material p.2 Eq.8"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.EPpt'
+kernel = 'EEMT.ePptTradMonth'
+bridges = [
+  "EEMT.ePptTradMonth_real'",
+  'EEMT.ePptTradMonth_real',
+  'EEMT.Legacy.ePptTradReemt_real',
+  'EEMT.Legacy.ePptTradPython_real',
+  'EEMT.Doc.ePptTradPublished_real',
+]
+theorems = [
+  'EEMT.ePptTradMonth_continuous',
+  'EEMT.ePptTradMonth_bounds',
+  'EEMT.ePptTradMonth_mono',
+  'EEMT.ePptTradReemt_div',
+  'EEMT.ePptTradPython_eq',
+  'EEMT.ePptTradPublished_div',
+]
+unit_bridges = []
 existing_module = 'EEMTVerify.EEMT.EPpt'
 existing_decl = 'EEMTVerify.EEMT.ePpt'
 existing_matches = 'partial'
 existing_note = 'The Lean ePpt takes P_eff as an input and never models the subtraction or its clamp.'
-kernel = 'EEMT.Kernel.ePptTradMonth (composition of Kernel.ePpt, Kernel.deltaT and the water-family peffTrad)'
+planned_kernel = 'EEMT.Kernel.ePptTradMonth (composition of Kernel.ePpt, Kernel.deltaT and the water-family peffTrad)'
+[equation.lean.refvec]
+inputs = ['PPT_mm', 'PET_mm', 'T_degC']
+outputs = ['E_PPT_J_m2']
+domain = { PPT_mm = [0.0, 3000.0], PET_mm = [0.0, 3000.0], T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+float_note = "Float vs Real: NaN in any one input gives 0, not NaN (P_eff or Delta T becomes 0 through fmax): ePptTradMonth(NaN, 10, 15) = ePptTradMonth(50, NaN, 15) = ePptTradMonth(50, 10, NaN) = 0. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.ePptTradReemt'
+source = 'eemt/eemt/reemt.sh:197 (unclamped)'
+inputs = ['PPT_mm', 'PET_Trad_cm', 'T_degC']
+outputs = ['E_PPT_J_m2']
+domain = { PPT_mm = [0.0, 3000.0], PET_Trad_cm = [0.0, 300.0], T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.ePptTradPython'
+source = 'scripts/seaz_eemt_streaming.py:397-398 and copies'
+inputs = ['PPT_mm', 'PET_Trad_cm', 'T_degC']
+outputs = ['E_PPT_J_m2']
+domain = { PPT_mm = [0.0, 3000.0], PET_Trad_cm = [0.0, 300.0], T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.ePptTradPublished'
+source = 'SDR-006 D (published, no Delta T clamp)'
+inputs = ['PPT_mm', 'PET_mm', 'T_degC']
+outputs = ['E_PPT_J_m2']
+domain = { PPT_mm = [0.0, 3000.0], PET_mm = [0.0, 3000.0], T_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-06 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:e_ppt_trad', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21684,11 +22217,13 @@ docs_locations = [
   'docs/examples/gordon-gulch-results.md:121',
 ]
 property = [
-  { kind = 'U', statement = 'Qty-level statement: eemtQ : Qty energyFlux -> Qty energyFlux -> Qty energyFlux; adding a flux (W m-2) to a period amount (J m-2) does not elaborate. One bridge: Kernel.eemtMJ ePpt_J eBio_J = (ePpt_J + eBio_J)/1e6.' },
-  { kind = 'B', statement = 'eemt >= 0 when both components are >= 0. Canonical EEMT_TRAD >= 0 (P_eff clamp, deltaT >= 0, Lieth NPP > 0). For EEMT_TOPO state the bound with explicit hypotheses: if F_i >= 0 and deltaT_i >= 0 for every period and the floored NPP_topo (>= 100 g m-2 yr-1) is fully apportioned over the year (sum of shares = 1), then EEMT_TOPO,yr >= 2.2 MJ m-2 yr-1. Without the hypothesis F_i >= 0 the bound is false: the topographic F = alpha_i * P_eff (VZJ Eq. 9-10) has no clamp and alpha_i < 0 wherever lambda = ln(a/tan beta) < 0 (witness: a = 10 m, slope 85 deg, lambda = -0.1337, catchment mean lambda 6, alpha = -0.02228, P_eff 500 mm at 15 degC gives E_PPT = -0.698 MJ m-2 yr-1 and EEMT_TOPO = 1.502 < 2.2). Whether F is clamped is a water-family decision; reference it rather than assume it.' },
-  { kind = 'M', statement = 'Monotone in each component (trivial from addition; list as a helper, not a headline theorem).' },
-  { kind = 'X', statement = 'Legacy.Reemt.eemtTradMonth = (ePptLegacy + 1000 * Kernel.eBio npp_annual_g)/1e6: the biological term is the full annual NPP times 1000, so for any T > 0 the legacy monthly value exceeds 634.95 * 22 = 13969 MJ m-2 (state as: for T > 0 and ePptLegacy >= 0, legacy > 13968 MJ m-2).' },
-  { kind = 'E', statement = 'The decomposition EEMT = E_BIO + E_PPT is the definition (rfl); do not count it as a theorem.' },
+  { kind = 'U', statement = 'Qty-level statement: eemtQ : Qty energyFlux -> Qty energyFlux -> Qty energyFlux; adding a flux (W m-2) to a period amount (J m-2) does not elaborate. One bridge: Kernel.eemtMJ ePpt_J eBio_J = (ePpt_J + eBio_J)/1e6.', status = 'proved', lean = 'EEMT.eemt_units', note = "'Does not elaborate' is a type-level fact (Qty addition needs equal dimensions); the theorem records Dim.energyFlux != Dim.energyPerArea and the J m-2 -> MJ m-2 bridge." },
+  { kind = 'B', statement = 'eemt >= 0 when both components are >= 0. Canonical EEMT_TRAD >= 0 (P_eff clamp, deltaT >= 0, Lieth NPP > 0). For EEMT_TOPO state the bound with explicit hypotheses: if F_i >= 0 and deltaT_i >= 0 for every period and the floored NPP_topo (>= 100 g m-2 yr-1) is fully apportioned over the year (sum of shares = 1), then EEMT_TOPO,yr >= 2.2 MJ m-2 yr-1. Without the hypothesis F_i >= 0 the bound is false: the topographic F = alpha_i * P_eff (VZJ Eq. 9-10) has no clamp and alpha_i < 0 wherever lambda = ln(a/tan beta) < 0 (witness: a = 10 m, slope 85 deg, lambda = -0.1337, catchment mean lambda 6, alpha = -0.02228, P_eff 500 mm at 15 degC gives E_PPT = -0.698 MJ m-2 yr-1 and EEMT_TOPO = 1.502 < 2.2). Whether F is clamped is a water-family decision; reference it rather than assume it.', status = 'proved', lean = 'EEMT.eemtMJ_nonneg', lean_also = ['EEMT.eemtTradAnnualMJ_nonneg', 'EEMT.eemtTopoAnnualMJ_ge', 'EEMT.eemtTopoAnnualMJ_witness'], note = 'EEMT_TOPO uses the annual floored NPP_TOPO (shares summing to one). The witness theorem gives 1.501522 MJ m-2 (the 1.502 quoted above). Whether F is clamped stays a water-family decision.' },
+  { kind = 'M', statement = 'Monotone in each component (trivial from addition; list as a helper, not a headline theorem).', status = 'not-applicable', reason = 'The row asks for this as a helper, not a headline theorem: proved as EEMT.eemtMJ_mono (audit kind helper, not counted).' },
+  { kind = 'X', statement = 'Legacy.Reemt.eemtTradMonth = (ePptLegacy + 1000 * Kernel.eBio npp_annual_g)/1e6: the biological term is the full annual NPP times 1000, so for any T > 0 the legacy monthly value exceeds 634.95 * 22 = 13969 MJ m-2 (state as: for T > 0 and ePptLegacy >= 0, legacy > 13968 MJ m-2).', status = 'proved', lean = 'EEMT.eemtTradReemt_gt', note = 'Needs exp(1.315) < 3.725 (helper EEMT.exp_1315_lt, from Real.exp_one_lt_d9 and Real.exp_bound with five terms).' },
+  { kind = 'E', statement = 'The decomposition EEMT = E_BIO + E_PPT is the definition (rfl); do not count it as a theorem.', status = 'not-applicable', reason = "Definitional: EEMT.eemtMJ is (E_PPT + E_BIO)/1e6 by definition (bridge EEMT.eemtMJ_real'); the row says not to count it." },
+  { kind = 'E', statement = 'EEMT_TRAD composition (VZJ p. 9, monthly basis): the annual EEMT_TRAD (sum of E_PPT,i plus E_BIO of the masked, day-weighted Lieth NPP) equals the sum over periods of eemtMJ(E_PPT,i, E_BIO(NPP_i)).', status = 'proved', lean = 'EEMT.eemtTradAnnualMJ_monthly' },
+  { kind = 'B', statement = 'EXPERIMENTAL EEMT_TOPO-VEG (SDR-050 A): with F_i >= 0 in every period and h in [0, 26] m, EEMT_TOPO-VEG >= 1.0945 MJ m-2 yr-1 (E_BIO of Eq. 12 >= 49.752 g m-2 yr-1).', status = 'proved', lean = 'EEMT.eemtTopoVegAnnualMJ_ge' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -21696,11 +22231,55 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 Eq. 3 p. 3 (EEMT = E_ePPT + E_BIO, J m-2 s-1) and p. 9 ('components ... calculated as in Eq. [4] and [5] and the EEMT term calculated as in Eq. [3] for each pixel on a monthly basis'); doi:10.5194/hess-16-725-2012 Eq. 2 p. 728 [W m-2]; doi:10.2136/sssaj2003.0283 Eq. 4 p. 1269 (E_in = E_npp + E_pp, kJ m-2 yr-1)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Eemt'
+kernel = 'EEMT.eemtMJ'
+bridges = [
+  "EEMT.eemtMJ_real'",
+  'EEMT.eemtMJ_real',
+  'EEMT.eemtTradAnnualMJ_real',
+  'EEMT.eemtTopoAnnualMJ_real',
+  'EEMT.eemtTopoVegAnnualMJ_real',
+  'EEMT.Legacy.eemtTradReemt_real',
+]
+theorems = [
+  'EEMT.eemtMJ_nonneg',
+  'EEMT.eemtTradAnnualMJ_nonneg',
+  'EEMT.eemtTopoAnnualMJ_ge',
+  'EEMT.eemtTopoAnnualMJ_witness',
+  'EEMT.eemtTopoVegAnnualMJ_ge',
+  'EEMT.eemtTradAnnualMJ_monthly',
+  'EEMT.eemtTradReemt_gt',
+]
+unit_bridges = [
+  'EEMT.eemt_units',
+]
 existing_module = 'EEMTVerify.EEMT.EEMTCore'
 existing_decl = 'EEMTVerify.EEMT.eemt'
 existing_matches = 'partial'
 existing_note = "eemt npp pEff T := eBio npp + ePpt pEff T. The sum is right, but it adds the 1000-times-too-large eBio (g treated as kg) to an ePpt in J m-2 yr-1, so the composed value is not the canonical one. eemt_decomposition is an rfl restatement ('the most important theorem' per the file header). eemt_nonneg, eemt_monotone_npp, eemt_monotone_temp are real but about the mis-scaled composite."
-kernel = 'EEMT.Kernel.eemt'
+planned_kernel = 'EEMT.Kernel.eemt'
+compositions = 'EEMT.eemtTradAnnualMJ, EEMT.eemtTopoAnnualMJ, EEMT.eemtTopoVegAnnualMJ (EXPERIMENTAL, SDR-050 A): annual EEMT of the three VZJ bindings over period records; no vectors (not row kernels)'
+[equation.lean.refvec]
+inputs = ['E_PPT_J_m2', 'E_BIO_J_m2']
+outputs = ['EEMT_MJ_m2']
+domain = { E_PPT_J_m2 = [0.0, 1000000000.0], E_BIO_J_m2 = [0.0, 1000000000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.eemtTradReemt'
+source = 'eemt/eemt/reemt.sh:197-202 (one month)'
+inputs = ['PPT_mm', 'PET_Trad_cm', 'tmean_degC', 'tmax_degC', 'tmin_degC']
+outputs = ['EEMT_MJ_m2']
+domain = { PPT_mm = [0.0, 3000.0], PET_Trad_cm = [0.0, 300.0], tmean_degC = [-60.0, 60.0], tmax_degC = [-60.0, 60.0], tmin_degC = [-60.0, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Legacy.eemtTopoReemt'
+source = 'eemt/eemt/reemt.sh:209-217 (one month)'
+inputs = ['PPT_mm', 'F_kg_m2', 'tmean_topo_degC', 'z_m', 'northness']
+outputs = ['EEMT_MJ_m2']
+domain = { PPT_mm = [0.0, 3000.0], F_kg_m2 = [-3000.0, 3000.0], tmean_topo_degC = [-60.0, 60.0], z_m = [0.0, 4500.0], northness = [-1.0, 1.0] }
+tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
 python = { symbol = 'eemt_core.equations:eemt', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21757,9 +22336,9 @@ docs_locations = [
   'docs/workflows/index.md:176-180 (mean of monthly W m-2 times seconds per year)',
 ]
 property = [
-  { kind = 'B', statement = 'A sum of non-negative period values is non-negative.' },
-  { kind = 'U', statement = 'Mean annual flux bridge: EEMT_yr[J m-2] / (365*86400 s) is the day-weighted mean of the monthly fluxes E_i/(d_i*86400): sum_i (d_i/365) * (E_i/(d_i*86400)) = (sum_i E_i)/(365*86400).' },
-  { kind = 'X', statement = 'The unweighted mean of period fluxes is not the day-weighted mean in general. Witness (two periods of 31 and 28 days, fluxes 1 and 0 W m-2): day-weighted mean = 31/59, unweighted mean = 1/2, and 31/59 != 1/2. State as a witness, not as an identity; the two agree when all periods have equal length.' },
+  { kind = 'B', statement = 'A sum of non-negative period values is non-negative.', status = 'proved', lean = 'EEMT.eemtAnnual_nonneg' },
+  { kind = 'U', statement = 'Mean annual flux bridge: EEMT_yr[J m-2] / (365*86400 s) is the day-weighted mean of the monthly fluxes E_i/(d_i*86400): sum_i (d_i/365) * (E_i/(d_i*86400)) = (sum_i E_i)/(365*86400).', status = 'proved', lean = 'EEMT.eemtAnnual_mean_flux' },
+  { kind = 'X', statement = 'The unweighted mean of period fluxes is not the day-weighted mean in general. Witness (two periods of 31 and 28 days, fluxes 1 and 0 W m-2): day-weighted mean = 31/59, unweighted mean = 1/2, and 31/59 != 1/2. State as a witness, not as an identity; the two agree when all periods have equal length.', status = 'proved', lean = 'EEMT.eemtAnnual_unweighted_ne', lean_also = ['EEMT.eemtAnnualUnweightedMean_eq_of_const'], note = 'Both means are computed from the same period records ((E_PPT,i, E_BIO,i), d_i): the documented unweighted mean is the Doc kernel EEMT.Doc.eemtAnnualUnweightedMean (docs/workflows/index.md:176-180), the day-weighted mean is eemtAnnual of the energies over (sum d_i * 86400). eemtAnnual_unweighted_ne (divergence) gives 1/2, 31/59 and their inequality; eemtAnnualUnweightedMean_eq_of_const proves they agree for every record list whose periods all have one length d > 0. Replaces a B2 version whose second conjunct was the bare fact 31/59 != 1/2 (B3b review, 2026-11-15).' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -21771,11 +22350,102 @@ key = 'Rasmussen2005'
 locator = "doi:10.2136/sssaj2003.0283 p. 1268 ('These values were then summed for months of P_eff, to yield E_ppt') and p. 1269 (monthly NPP 'then summed to obtain an annual value'; E_in = E_npp + E_pp in kJ m-2 yr-1); doi:10.5194/hess-17-3389-2013 p. 3391 ('calculated on a monthly basis and summed to provide an annual measure')"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Eemt'
+kernel = 'EEMT.eemtAnnual'
+bridges = [
+  "EEMT.eemtAnnual_real'",
+  'EEMT.eemtAnnual_real',
+  "EEMT.Doc.eemtAnnualUnweightedMean_real'",
+  'EEMT.Doc.eemtAnnualUnweightedMean_real',
+]
+theorems = [
+  'EEMT.eemtAnnual_nonneg',
+  'EEMT.eemtAnnual_unweighted_ne',
+  'EEMT.eemtAnnualUnweightedMean_eq_of_const',
+]
+unit_bridges = [
+  'EEMT.eemtAnnual_mean_flux',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration; EEMTCore.lean treats EEMT as a single annual number.'
-kernel = 'EEMT.Kernel.eemtAnnual (fold over List)'
+planned_kernel = 'EEMT.Kernel.eemtAnnual (fold over List)'
+[equation.lean.refvec]
+inputs = ['E_PPT_J_m2_01', 'E_PPT_J_m2_02', 'E_PPT_J_m2_03', 'E_PPT_J_m2_04', 'E_PPT_J_m2_05', 'E_PPT_J_m2_06', 'E_PPT_J_m2_07', 'E_PPT_J_m2_08', 'E_PPT_J_m2_09', 'E_PPT_J_m2_10', 'E_PPT_J_m2_11', 'E_PPT_J_m2_12', 'E_BIO_J_m2_01', 'E_BIO_J_m2_02', 'E_BIO_J_m2_03', 'E_BIO_J_m2_04', 'E_BIO_J_m2_05', 'E_BIO_J_m2_06', 'E_BIO_J_m2_07', 'E_BIO_J_m2_08', 'E_BIO_J_m2_09', 'E_BIO_J_m2_10', 'E_BIO_J_m2_11', 'E_BIO_J_m2_12']
+outputs = ['EEMT_J_m2']
+tolerance = { rel = 1e-12, abs = 1e-06 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result. Inputs are the twelve (E_PPT, E_BIO) records field by field.'
+[equation.lean.refvec.domain]
+E_PPT_J_m2_01 = [0.0, 1000000000.0]
+E_PPT_J_m2_02 = [0.0, 1000000000.0]
+E_PPT_J_m2_03 = [0.0, 1000000000.0]
+E_PPT_J_m2_04 = [0.0, 1000000000.0]
+E_PPT_J_m2_05 = [0.0, 1000000000.0]
+E_PPT_J_m2_06 = [0.0, 1000000000.0]
+E_PPT_J_m2_07 = [0.0, 1000000000.0]
+E_PPT_J_m2_08 = [0.0, 1000000000.0]
+E_PPT_J_m2_09 = [0.0, 1000000000.0]
+E_PPT_J_m2_10 = [0.0, 1000000000.0]
+E_PPT_J_m2_11 = [0.0, 1000000000.0]
+E_PPT_J_m2_12 = [0.0, 1000000000.0]
+E_BIO_J_m2_01 = [0.0, 1000000000.0]
+E_BIO_J_m2_02 = [0.0, 1000000000.0]
+E_BIO_J_m2_03 = [0.0, 1000000000.0]
+E_BIO_J_m2_04 = [0.0, 1000000000.0]
+E_BIO_J_m2_05 = [0.0, 1000000000.0]
+E_BIO_J_m2_06 = [0.0, 1000000000.0]
+E_BIO_J_m2_07 = [0.0, 1000000000.0]
+E_BIO_J_m2_08 = [0.0, 1000000000.0]
+E_BIO_J_m2_09 = [0.0, 1000000000.0]
+E_BIO_J_m2_10 = [0.0, 1000000000.0]
+E_BIO_J_m2_11 = [0.0, 1000000000.0]
+E_BIO_J_m2_12 = [0.0, 1000000000.0]
+[[equation.lean.legacy_refvec]]
+kernel = 'EEMT.Doc.eemtAnnualUnweightedMean'
+source = 'docs/workflows/index.md:176-180 (np.mean of the monthly W m-2 fluxes, no day weights)'
+inputs = ['E_PPT_J_m2_01', 'E_PPT_J_m2_02', 'E_PPT_J_m2_03', 'E_PPT_J_m2_04', 'E_PPT_J_m2_05', 'E_PPT_J_m2_06', 'E_PPT_J_m2_07', 'E_PPT_J_m2_08', 'E_PPT_J_m2_09', 'E_PPT_J_m2_10', 'E_PPT_J_m2_11', 'E_PPT_J_m2_12', 'E_BIO_J_m2_01', 'E_BIO_J_m2_02', 'E_BIO_J_m2_03', 'E_BIO_J_m2_04', 'E_BIO_J_m2_05', 'E_BIO_J_m2_06', 'E_BIO_J_m2_07', 'E_BIO_J_m2_08', 'E_BIO_J_m2_09', 'E_BIO_J_m2_10', 'E_BIO_J_m2_11', 'E_BIO_J_m2_12', 'd_days_01', 'd_days_02', 'd_days_03', 'd_days_04', 'd_days_05', 'd_days_06', 'd_days_07', 'd_days_08', 'd_days_09', 'd_days_10', 'd_days_11', 'd_days_12']
+outputs = ['EEMT_flux_W_m2']
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call; exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels); abs 1e-12 W m-2 only matters at the zero case. Not fitted to any observed result.'
+[equation.lean.legacy_refvec.domain]
+E_PPT_J_m2_01 = [0.0, 1000000000.0]
+E_PPT_J_m2_02 = [0.0, 1000000000.0]
+E_PPT_J_m2_03 = [0.0, 1000000000.0]
+E_PPT_J_m2_04 = [0.0, 1000000000.0]
+E_PPT_J_m2_05 = [0.0, 1000000000.0]
+E_PPT_J_m2_06 = [0.0, 1000000000.0]
+E_PPT_J_m2_07 = [0.0, 1000000000.0]
+E_PPT_J_m2_08 = [0.0, 1000000000.0]
+E_PPT_J_m2_09 = [0.0, 1000000000.0]
+E_PPT_J_m2_10 = [0.0, 1000000000.0]
+E_PPT_J_m2_11 = [0.0, 1000000000.0]
+E_PPT_J_m2_12 = [0.0, 1000000000.0]
+E_BIO_J_m2_01 = [0.0, 1000000000.0]
+E_BIO_J_m2_02 = [0.0, 1000000000.0]
+E_BIO_J_m2_03 = [0.0, 1000000000.0]
+E_BIO_J_m2_04 = [0.0, 1000000000.0]
+E_BIO_J_m2_05 = [0.0, 1000000000.0]
+E_BIO_J_m2_06 = [0.0, 1000000000.0]
+E_BIO_J_m2_07 = [0.0, 1000000000.0]
+E_BIO_J_m2_08 = [0.0, 1000000000.0]
+E_BIO_J_m2_09 = [0.0, 1000000000.0]
+E_BIO_J_m2_10 = [0.0, 1000000000.0]
+E_BIO_J_m2_11 = [0.0, 1000000000.0]
+E_BIO_J_m2_12 = [0.0, 1000000000.0]
+d_days_01 = [1.0, 31.0]
+d_days_02 = [1.0, 31.0]
+d_days_03 = [1.0, 31.0]
+d_days_04 = [1.0, 31.0]
+d_days_05 = [1.0, 31.0]
+d_days_06 = [1.0, 31.0]
+d_days_07 = [1.0, 31.0]
+d_days_08 = [1.0, 31.0]
+d_days_09 = [1.0, 31.0]
+d_days_10 = [1.0, 31.0]
+d_days_11 = [1.0, 31.0]
+d_days_12 = [1.0, 31.0]
 [equation.code]
 python = { symbol = 'eemt_core.equations:eemt_annual', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21864,11 +22534,11 @@ docs_locations = [
   'notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 16 (divergent/unsourced: f_bio = 0.7 - 0.2*EEMT/70 below 70, 0.5*exp(-(EEMT - 70)/100) above; hard-wires F_BIO = 0.5 at EEMT = 70, the relation regime_threshold says must not be planned; see npp_eemt.f_bio_synthetic_nb)',
 ]
 property = [
-  { kind = 'W', statement = 'Well defined for EEMT > 0. At EEMT = 0 Real division gives 0 and Float gives NaN: keep EEMT = 0 out of vectors.' },
-  { kind = 'B', statement = 'For E_BIO >= 0, E_PPT >= 0 and E_BIO + E_PPT > 0: 0 <= fBio <= 1.' },
-  { kind = 'L', statement = 'fBio = 1/2 iff E_BIO = E_PPT; fBio > 1/2 iff E_BIO > E_PPT (given EEMT > 0).' },
-  { kind = 'M', statement = 'For fixed E_BIO > 0, fBio is strictly decreasing in E_PPT on E_PPT >= 0; for fixed E_PPT > 0 it is strictly increasing in E_BIO on E_BIO >= 0.' },
-  { kind = 'U', statement = 'Dimensionless: fBio (k*a) (k*b) = fBio a b for k != 0, so the value is the same in W m-2 and in MJ m-2 yr-1.' },
+  { kind = 'W', statement = 'Well defined for EEMT > 0. At EEMT = 0 Real division gives 0 and Float gives NaN: keep EEMT = 0 out of vectors.', status = 'restated', lean = 'EEMT.fBio_mul_denom', reason = 'Proved: for EEMT > 0 the division is a true division (fBio * EEMT = E_BIO), and over the reals the totalised value at EEMT = 0 is 0. The Float NaN at EEMT = 0 is not a theorem; vectors do not emit (0, 0).' },
+  { kind = 'B', statement = 'For E_BIO >= 0, E_PPT >= 0 and E_BIO + E_PPT > 0: 0 <= fBio <= 1.', status = 'proved', lean = 'EEMT.fBio_bounds' },
+  { kind = 'L', statement = 'fBio = 1/2 iff E_BIO = E_PPT; fBio > 1/2 iff E_BIO > E_PPT (given EEMT > 0).', status = 'proved', lean = 'EEMT.fBio_half' },
+  { kind = 'M', statement = 'For fixed E_BIO > 0, fBio is strictly decreasing in E_PPT on E_PPT >= 0; for fixed E_PPT > 0 it is strictly increasing in E_BIO on E_BIO >= 0.', status = 'proved', lean = 'EEMT.fBio_mono' },
+  { kind = 'U', statement = 'Dimensionless: fBio (k*a) (k*b) = fBio a b for k != 0, so the value is the same in W m-2 and in MJ m-2 yr-1.', status = 'proved', lean = 'EEMT.fBio_scale' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -21880,11 +22550,32 @@ key = 'Rasmussen2011'
 locator = "doi:10.1007/s10533-010-9476-8 p. 23 ('F_BIO = E_BIO/EEMT'); doi:10.5194/hess-16-725-2012 p. 733 sec. 3.3; doi:10.5194/hess-17-3389-2013 Eq. 8 p. 3392"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.FBio'
+kernel = 'EEMT.fBio'
+bridges = [
+  "EEMT.fBio_real'",
+  'EEMT.fBio_real',
+]
+theorems = [
+  'EEMT.fBio_mul_denom',
+  'EEMT.fBio_bounds',
+  'EEMT.fBio_half',
+  'EEMT.fBio_mono',
+  'EEMT.fBio_scale',
+]
+unit_bridges = []
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'EEMT.Kernel.fBio'
+planned_kernel = 'EEMT.Kernel.fBio'
+[equation.lean.refvec]
+inputs = ['E_BIO', 'E_PPT']
+outputs = ['F_BIO']
+domain = { E_BIO = [0.0, 1000000000.0], E_PPT = [0.0, 1000000000.0] }
+tolerance = { rel = 1e-12, abs = 1e-15 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result. The point (0, 0) (EEMT = 0, NaN in Float) is not emitted.'
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -21955,6 +22646,7 @@ domain = 'Annual EEMT >= 0 in MJ m-2 yr-1'
 decision = 'SDR-024'
 related_decisions = [
   'SDR-023',
+  'SDR-070',
 ]
 source_notes = "The break point is read from a global scatter plot (Fig. 2b); it is an observation, not a derived constant. The paper says 'near'; which side the value 70 itself falls on is a repo convention. Rasmussen2012 p. 733-734 places the F_BIO = 0.5 transition at 1-4 W m-2 (31.5-126 MJ m-2 yr-1), a band, not a point. The aridity cut-offs 1.5 and 0.7 and the sub-classes < 10 ('hyperarid') and > 150 ('humid tropical') in docs/algorithms/eemt-calculations.md:393-412 have no source; that page cites 'Rasmussen et al. (2014)' for a threshold that is in the 2011 paper."
 inventory = [
@@ -21975,9 +22667,9 @@ docs_locations = [
   "notebooks/gordon_gulch_eemt_report.ipynb cell 20 ('the Lean 4 verified threshold of 70 MJ/m2/yr')",
 ]
 property = [
-  { kind = 'U', statement = 'Threshold unit bridge: for x in W m-2, 31.536*x < 70 iff x < 70/31.536; i.e. the classification is the same in either unit when the threshold is converted.' },
-  { kind = 'L', statement = 'Honest scope note, not a theorem: Lean can state the predicate but cannot establish the value 70. The existing regime_partition and regime_exclusive are instances of lt_or_ge and of irreflexivity for an arbitrary constant; keep them as helpers only and do not present them as verification of the threshold.' },
-  { kind = 'X', statement = "Do NOT plan 'EEMT = 70 iff F_BIO = 0.5': it is false as a mathematical statement (F_BIO depends on the split, not on the total); a witness is E_BIO = 60, E_PPT = 10 (EEMT = 70, F_BIO = 6/7)." },
+  { kind = 'U', statement = 'Threshold unit bridge: for x in W m-2, 31.536*x < 70 iff x < 70/31.536; i.e. the classification is the same in either unit when the threshold is converted.', status = 'proved', lean = 'EEMT.regimeLow_units', lean_also = ['EEMT.NppEemt.wPerM2_in_mjPerM2PerYr'] },
+  { kind = 'L', statement = 'Honest scope note, not a theorem: Lean can state the predicate but cannot establish the value 70. The existing regime_partition and regime_exclusive are instances of lt_or_ge and of irreflexivity for an arbitrary constant; keep them as helpers only and do not present them as verification of the threshold.', status = 'not-applicable', reason = 'Scope note, not a theorem: Lean states the rule (EEMT.regimeLow) but cannot establish the value 70. No regime_partition / regime_exclusive helpers were ported (they hold for any constant).' },
+  { kind = 'X', statement = "Do NOT plan 'EEMT = 70 iff F_BIO = 0.5': it is false as a mathematical statement (F_BIO depends on the split, not on the total); a witness is E_BIO = 60, E_PPT = 10 (EEMT = 70, F_BIO = 6/7).", status = 'proved', lean = 'EEMT.regime_fBio_witness' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -21989,11 +22681,32 @@ key = 'Rasmussen2011'
 locator = "doi:10.1007/s10533-010-9476-8 p. 22 ('a transition in the relative dominance of exergy partitioning to carbon and water near an EEMT value of 70 MJ m-2 yr-1 (Fig. 2b)'; 'grouped into two sets using the 70 MJ m-2 yr-1 break point ... (i) low EEMT dominated by E_BIO; and (ii) high EEMT dominated by E_PPT. Low EEMT ... represents water-limited systems'), p. 23 (high EEMT 'energy-limited')"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.FBio'
+kernel = 'EEMT.regimeLow'
+bridges = [
+  "EEMT.regimeLow_real'",
+  'EEMT.regimeLow_real',
+]
+theorems = [
+  'EEMT.regime_fBio_witness',
+]
+unit_bridges = [
+  'EEMT.regimeLow_units',
+  'EEMT.NppEemt.wPerM2_in_mjPerM2PerYr',
+]
 existing_module = 'EEMTVerify.EEMT.EEMTCore'
 existing_decl = 'EEMTVerify.EEMT.isWaterLimited / isEnergyLimited (constant: EEMTVerify.Constants.eemtRegimeThreshold)'
 existing_matches = 'yes'
 existing_note = "The predicates match the documented rule. regime_partition and regime_exclusive hold for any real constant and say nothing about 70; downstream text calls 70 a 'Lean 4 verified threshold', which is not what is proved."
-kernel = 'EEMT.Kernel.isLowEEMT'
+planned_kernel = 'EEMT.Kernel.isLowEEMT'
+[equation.lean.refvec]
+inputs = ['EEMT_MJ_m2_yr']
+outputs = ['is_low']
+domain = { EEMT_MJ_m2_yr = [0.0, 10000.0] }
+tolerance = { rel = 0.0, abs = 0.0 }
+tolerance_note = 'Indicator (0 or 1) with one comparison: exact, tolerance 0.'
+float_note = "Float vs Real: regimeLow(NaN) = 0, i.e. a nodata cell is classified 'not low' instead of NaN. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [equation.code]
 python = { symbol = 'eemt_core.equations:eemt_regime', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -22145,8 +22858,8 @@ docs_locations = [
   'docs/background/index.md:42-50 (Eq. 1 and the magnitude table)',
 ]
 property = [
-  { kind = 'U', statement = 'Qty-level: all six terms and the result have dimension M T-3 (energy flux).' },
-  { kind = 'L', statement = "No identity links Eq. 1 to EEMT (Eq. 3) without the extra hypothesis E_PPT = E_ePPT, which the source contradicts (Eq. 1 uses the heat of all precipitation, Eq. 2-4 the effective part). Witness: E_PPT = 10, E_ePPT = 4, E_BIO = 3 W m-2 gives E_PPT + E_BIO = 13 != EEMT = 7. The former planned identity 'E_Total - E_ET - E_ELEV - E_GEO - sum E_i = E_PPT + E_BIO = EEMT' is withdrawn; the true rearrangement is stated on Eq. 2 (npp_eemt.energy_subsurface). Tier 2: no theorem planned for this row." },
+  { kind = 'U', statement = 'Qty-level: all six terms and the result have dimension M T-3 (energy flux).', status = 'proved', lean = 'EEMT.energyTotal_units' },
+  { kind = 'L', statement = "No identity links Eq. 1 to EEMT (Eq. 3) without the extra hypothesis E_PPT = E_ePPT, which the source contradicts (Eq. 1 uses the heat of all precipitation, Eq. 2-4 the effective part). Witness: E_PPT = 10, E_ePPT = 4, E_BIO = 3 W m-2 gives E_PPT + E_BIO = 13 != EEMT = 7. The former planned identity 'E_Total - E_ET - E_ELEV - E_GEO - sum E_i = E_PPT + E_BIO = EEMT' is withdrawn; the true rearrangement is stated on Eq. 2 (npp_eemt.energy_subsurface). Tier 2: no theorem planned for this row.", status = 'restated', lean = 'EEMT.energyTotal_eemt_iff', reason = "'No identity links Eq. 1 to EEMT' quantifies over all identities and is not a Lean statement. Restated for the one identity the docs planned, for all real values of every term: E_Total - E_ET - E_ELEV - E_GEO - sum E_i = E_ePPT + E_BIO (EEMT) iff E_PPT = E_ePPT, and E_Total - E_ET = E_Subsurface (Eq. 2) iff E_PPT = E_ePPT; the 10/4/3 witness is an instance (13 != 7). The former declaration EEMT.energyTotal_not_eemt evaluated two literal sums (13 and 7) and did not mention EEMT or quantify over anything (B3b review, 2026-11-15); it is removed." },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -22154,11 +22867,31 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 Eq. 1 p. 3 (E_Total, J m-2 s-1; 'E_PPT is the heat energy associated with precipitation energy and mass transfer'; re-read 2026-11-15 in the owner's copy)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Energy'
+kernel = 'EEMT.energyTotal'
+bridges = [
+  "EEMT.energyTotal_real'",
+  'EEMT.energyTotal_real',
+]
+theorems = [
+  'EEMT.energyTotal_eemt_iff',
+]
+unit_bridges = [
+  'EEMT.energyTotal_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'Mentioned only in a comment (EEMTCore.lean:152-160).'
-kernel = 'none (documentation-only relation)'
+planned_kernel = 'none (documentation-only relation)'
+kernel_note = 'Documentation-only relation (no pipeline); the kernel exists for the quantity-level statement and the vectors.'
+[equation.lean.refvec]
+inputs = ['E_ET', 'E_PPT', 'E_BIO', 'E_ELEV', 'E_GEO', 'E_I']
+outputs = ['E_Total']
+domain = { E_ET = [0.0, 10000.0], E_PPT = [0.0, 10000.0], E_BIO = [0.0, 10000.0], E_ELEV = [0.0, 10000.0], E_GEO = [-10000.0, 10000.0], E_I = [-10000.0, 10000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result. W m-2; E_GEO and E_I may be negative (sign convention not stated).'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -22219,9 +22952,9 @@ legacy = []
 legacy_notes = 'Not implemented in any pipeline.'
 docs_locations = []
 property = [
-  { kind = 'U', statement = 'Qty-level: all terms and the result have dimension M T-3.' },
-  { kind = 'L', statement = 'Rearrangement (a ring identity, rfl after unfolding; list as a helper, not as a headline theorem): E_Subsurface - E_ELEV - E_GEO - sum E_i = E_ePPT + E_BIO = EEMT.' },
-  { kind = 'B', statement = 'If E_ELEV, E_GEO and every E_i are >= 0 then EEMT <= E_Subsurface.' },
+  { kind = 'U', statement = 'Qty-level: all terms and the result have dimension M T-3.', status = 'proved', lean = 'EEMT.energySubsurface_units' },
+  { kind = 'L', statement = 'Rearrangement (a ring identity, rfl after unfolding; list as a helper, not as a headline theorem): E_Subsurface - E_ELEV - E_GEO - sum E_i = E_ePPT + E_BIO = EEMT.', status = 'not-applicable', reason = 'The row asks for a helper, not a headline theorem: proved as EEMT.energySubsurface_sub (audit kind helper, not counted).' },
+  { kind = 'B', statement = 'If E_ELEV, E_GEO and every E_i are >= 0 then EEMT <= E_Subsurface.', status = 'proved', lean = 'EEMT.energySubsurface_ge' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -22229,11 +22962,31 @@ key = 'Rasmussen2015VZJ'
 locator = "doi:10.2136/vzj2014.07.0102 Eq. 2 p. 3 ('Equation [1] may thus be restated in terms of energy and mass transferred to the subsurface (E_Subsurface, J m-2 s-1)'; 'the precipitation term, E_ePPT, denotes effective precipitation'; read 2026-11-15)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Energy'
+kernel = 'EEMT.energySubsurface'
+bridges = [
+  "EEMT.energySubsurface_real'",
+  'EEMT.energySubsurface_real',
+]
+theorems = [
+  'EEMT.energySubsurface_ge',
+]
+unit_bridges = [
+  'EEMT.energySubsurface_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'none (documentation-only relation)'
+planned_kernel = 'none (documentation-only relation)'
+kernel_note = 'Documentation-only relation (no pipeline).'
+[equation.lean.refvec]
+inputs = ['E_ePPT', 'E_BIO', 'E_ELEV', 'E_GEO', 'E_I']
+outputs = ['E_Subsurface']
+domain = { E_ePPT = [0.0, 10000.0], E_BIO = [0.0, 10000.0], E_ELEV = [0.0, 10000.0], E_GEO = [-10000.0, 10000.0], E_I = [-10000.0, 10000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result. W m-2.'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -22293,8 +23046,8 @@ docs_locations = [
   "EEMT.md:108-118 ('K = ... + zeta')",
 ]
 property = [
-  { kind = 'U', statement = 'Qty-level: all terms have dimension M T-3.' },
-  { kind = 'L', statement = 'With E_PPT (2011) = E_ePPT (VZJ) and xi = sum E_i: Lambda = E_ET + E_Subsurface (rfl helper; the hypothesis is a notational identification across papers, stated explicitly).' },
+  { kind = 'U', statement = 'Qty-level: all terms have dimension M T-3.', status = 'proved', lean = 'EEMT.energyLambda2011_units' },
+  { kind = 'L', statement = 'With E_PPT (2011) = E_ePPT (VZJ) and xi = sum E_i: Lambda = E_ET + E_Subsurface (rfl helper; the hypothesis is a notational identification across papers, stated explicitly).', status = 'not-applicable', reason = 'The row asks for an rfl helper: proved as EEMT.energyLambda2011_eq (audit kind helper, not counted); the identification E_PPT (2011) = E_ePPT (VZJ), xi = sum E_i is by argument passing.' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -22306,11 +23059,29 @@ key = 'Rasmussen2011'
 locator = "doi:10.1007/s10533-010-9476-8 Eq. 6 p. 21 ('The balance of energy and mass flux involved in critical zone development (Lambda) ... (Volobuyev 1964)'; xi 'encompasses net energy flux associated with any additional material flux into the system such as dust, atmospheric solutes, or anthropogenic inputs'; text re-read by the reconciler)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Energy'
+kernel = 'EEMT.energyLambda2011'
+bridges = [
+  "EEMT.energyLambda2011_real'",
+  'EEMT.energyLambda2011_real',
+]
+theorems = []
+unit_bridges = [
+  'EEMT.energyLambda2011_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'none (documentation-only relation)'
+planned_kernel = 'none (documentation-only relation)'
+kernel_note = 'Documentation-only relation (no pipeline).'
+[equation.lean.refvec]
+inputs = ['E_ET', 'E_PPT', 'E_BIO', 'E_ELV', 'E_GEO', 'xi']
+outputs = ['Lambda']
+domain = { E_ET = [0.0, 10000.0], E_PPT = [0.0, 10000.0], E_BIO = [0.0, 10000.0], E_ELV = [0.0, 10000.0], E_GEO = [-10000.0, 10000.0], xi = [-10000.0, 10000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result. W m-2.'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -22418,8 +23189,8 @@ docs_locations = [
   'docs/background/index.md:42-50 (term listed, no formula)',
 ]
 property = [
-  { kind = 'U', statement = 'Unit bridge: (kg m-2 s-1) * (J kg-1) = W m-2; with h_v = 2.45e6 J kg-1, 1 mm of water evaporated corresponds to 2.45 MJ m-2.' },
-  { kind = 'M', statement = 'Linear and non-decreasing in ET for h_v > 0.' },
+  { kind = 'U', statement = 'Unit bridge: (kg m-2 s-1) * (J kg-1) = W m-2; with h_v = 2.45e6 J kg-1, 1 mm of water evaporated corresponds to 2.45 MJ m-2.', status = 'proved', lean = 'EEMT.eEt_units' },
+  { kind = 'M', statement = 'Linear and non-decreasing in ET for h_v > 0.', status = 'proved', lean = 'EEMT.eEt_mono' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -22431,11 +23202,31 @@ key = 'Rasmussen2011'
 locator = "doi:10.1007/s10533-010-9476-8 p. 20 ('E_ET = ET x h_v [W m-2], where ET is mass flux of precipitation to evapotranspiration [kg m-2 s-1], and h_v is latent heat of vaporization [J kg-1]')"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Energy'
+kernel = 'EEMT.eEt'
+bridges = [
+  "EEMT.eEt_real'",
+  'EEMT.eEt_real',
+]
+theorems = [
+  'EEMT.eEt_mono',
+]
+unit_bridges = [
+  'EEMT.eEt_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'none (documentation-only formula; waive kernel)'
+planned_kernel = 'none (documentation-only formula; waive kernel)'
+kernel_note = 'Documentation-only formula (no pipeline).'
+[equation.lean.refvec]
+inputs = ['ET_kg_m2_s', 'h_v_J_kg']
+outputs = ['E_ET_W_m2']
+domain = { ET_kg_m2_s = [0.0, 0.0001], h_v_J_kg = [2200000.0, 2600000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -22515,8 +23306,8 @@ docs_locations = [
   'EEMT.md:108-118 (term listed)',
 ]
 property = [
-  { kind = 'U', statement = 'Unit bridge: (kg m-3 * m) * (m s-2) * (m s-1) = kg s-3 = W m-2.' },
-  { kind = 'B', statement = 'E_ELV >= 0 when rho, H_S, U >= 0.' },
+  { kind = 'U', statement = 'Unit bridge: (kg m-3 * m) * (m s-2) * (m s-1) = kg s-3 = W m-2.', status = 'proved', lean = 'EEMT.eElv_units' },
+  { kind = 'B', statement = 'E_ELV >= 0 when rho, H_S, U >= 0.', status = 'proved', lean = 'EEMT.eElv_nonneg' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -22528,11 +23319,31 @@ key = 'Rasmussen2011'
 locator = "doi:10.1007/s10533-010-9476-8 p. 20 ('E_ELV = m x g x U [W m-2], where m is mass of sediment per unit area [kg m-2], g is the gravitational constant [9.81 m s-2], and U is uplift rate [m s-1]'; 'm = rho x H_S'; Phillips 2009)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Energy'
+kernel = 'EEMT.eElv'
+bridges = [
+  "EEMT.eElv_real'",
+  'EEMT.eElv_real',
+]
+theorems = [
+  'EEMT.eElv_nonneg',
+]
+unit_bridges = [
+  'EEMT.eElv_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'none (documentation-only formula; waive kernel)'
+planned_kernel = 'none (documentation-only formula; waive kernel)'
+kernel_note = 'Documentation-only formula (no pipeline).'
+[equation.lean.refvec]
+inputs = ['rho_kg_m3', 'H_S_m', 'U_m_s']
+outputs = ['E_ELV_W_m2']
+domain = { rho_kg_m3 = [0.0, 3500.0], H_S_m = [0.0, 100.0], U_m_s = [0.0, 1e-09] }
+tolerance = { rel = 1e-12, abs = 1e-15 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -22625,7 +23436,7 @@ docs_locations = [
   'EEMT.md:108-118 (term listed)',
 ]
 property = [
-  { kind = 'U', statement = 'Unit bridge: (mol m-2 s-1) * (J mol-1) = W m-2.' },
+  { kind = 'U', statement = 'Unit bridge: (mol m-2 s-1) * (J mol-1) = W m-2.', status = 'restated', lean = 'EEMT.eGeo_units', reason = 'Units.Dim has no amount-of-substance exponent, so the mole is read as a pure number (it cancels in N * Delta G_R); proved at that reading.' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 sources_additional = [
@@ -22637,11 +23448,29 @@ key = 'Rasmussen2011'
 locator = "doi:10.1007/s10533-010-9476-8 p. 20 ('E_GEO = N Delta G_R [W m-2], where N, the mass flux per unit area [mol m-2 s-1], is a function of reaction rate and a stoichiometric coefficient'; Bejan 2006)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.Energy'
+kernel = 'EEMT.eGeo'
+bridges = [
+  "EEMT.eGeo_real'",
+  'EEMT.eGeo_real',
+]
+theorems = []
+unit_bridges = [
+  'EEMT.eGeo_units',
+]
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'none (documentation-only formula; waive kernel)'
+planned_kernel = 'none (documentation-only formula; waive kernel)'
+kernel_note = 'Documentation-only formula (no pipeline).'
+[equation.lean.refvec]
+inputs = ['N_mol_m2_s', 'dG_J_mol']
+outputs = ['E_GEO_W_m2']
+domain = { N_mol_m2_s = [0.0, 1e-06], dG_J_mol = [-1000000.0, 1000000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'Rational kernel (no libm call): the bits are reproducible on any platform (exact = true). rel 1e-12 lets a consumer use a different operation order (design tolerance table, short elementary kernels). Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'doc-only' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
@@ -22712,8 +23541,8 @@ legacy = []
 legacy_notes = 'Not implemented in any pipeline or document.'
 docs_locations = []
 property = [
-  { kind = 'U', statement = 'The source labels the result [unitless]; that holds only if (F_BIO-ref)_T carries the unit (W m-2)^(-c_T), or EEMT is first divided by 1 W m-2. With c_T = -1: F_BIO-T * EEMT = (F_BIO-ref)_T, i.e. the fit implies E_BIO = (F_BIO-ref)_T in W m-2, constant within a temperature bin.' },
-  { kind = 'M', statement = 'For (F_BIO-ref)_T > 0 and c_T < 0 the fit is strictly decreasing in EEMT on EEMT > 0.' },
+  { kind = 'U', statement = 'The source labels the result [unitless]; that holds only if (F_BIO-ref)_T carries the unit (W m-2)^(-c_T), or EEMT is first divided by 1 W m-2. With c_T = -1: F_BIO-T * EEMT = (F_BIO-ref)_T, i.e. the fit implies E_BIO = (F_BIO-ref)_T in W m-2, constant within a temperature bin.', status = 'restated', lean = 'EEMT.fBioTemp_neg_one', reason = 'The first sentence is a remark about units: Qty has integer exponents only, so (W m-2)^(-c_T) with real c_T cannot be typed. Proved: with c_T = -1, F_BIO-T * EEMT = (F_BIO-ref)_T for EEMT > 0.' },
+  { kind = 'M', statement = 'For (F_BIO-ref)_T > 0 and c_T < 0 the fit is strictly decreasing in EEMT on EEMT > 0.', status = 'proved', lean = 'EEMT.fBioTemp_strictAnti' },
 ]
 origin = 'npp-eemt.final.registry.toml'
 [equation.source]
@@ -22721,11 +23550,30 @@ key = 'Rasmussen2012'
 locator = "doi:10.5194/hess-16-725-2012 Eq. 8 p. 734 ('F_BIO-T = (F_BIO-ref)_T EEMT^(c_T) [unitless]'; 'c_T was relatively constant at a value of -1.0 across all temperatures except for temperatures less than 275 K where c_T increased to values near -0.7'; text re-read by the reconciler)"
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.NppEemt.FBio'
+kernel = 'EEMT.fBioTemp'
+bridges = [
+  "EEMT.fBioTemp_real'",
+  'EEMT.fBioTemp_real',
+]
+theorems = [
+  'EEMT.fBioTemp_neg_one',
+  'EEMT.fBioTemp_strictAnti',
+]
+unit_bridges = []
 existing_module = ''
 existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
-kernel = 'none (source-only relation; waive kernel)'
+planned_kernel = 'none (source-only relation; waive kernel)'
+kernel_note = 'Source-only relation (no pipeline).'
+[equation.lean.refvec]
+inputs = ['F_BIO_ref', 'c_T', 'EEMT_W_m2']
+outputs = ['F_BIO_T']
+domain = { F_BIO_ref = [0.01, 100.0], c_T = [-1.5, -0.5], EEMT_W_m2 = [0.01, 100.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = 'One pow call: rel 1e-12 (design tolerance table). The source gives the fitted (F_BIO-ref, c_T) only as a figure, so the vectors use illustrative parameter values; they test the formula, not the fit.'
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }

@@ -5981,6 +5981,11 @@ equations = [
   "time.monthly_mean",
   "support.daymet_grid_index",
   "npp_eemt.npp_topo",
+  "npp_eemt.lieth_miami_min",
+  "npp_eemt.npp_trad_annual",
+  "npp_eemt.delta_t",
+  "npp_eemt.e_ppt_trad_month",
+  "npp_eemt.regime_threshold",
   "water.twi",
 ]
 evidence = [
@@ -5997,6 +6002,7 @@ evidence = [
   { family = "area-c", text = "rsun-core-11, rsun-gpu-cuda-13 (rsun/rsun-core/src/horizon.rs:56,98-102,133-137; rsun/rsun-cuda/src/kernels/horizon.cu:28,53): nodata cells are treated as elevation 0 in the horizon search (false horizons below sea level); the WGSL shader skips them (verified)." },
   { family = "area-c", text = "rsun-frontends-V2 (rsun/rsun-py/src/lib.rs:14-25,80-93): the Python array API hard-codes NaN as nodata, so a finite sentinel (-9999) is computed as terrain (verified)." },
   { family = "area-c", text = "daymet-pinaleno-11 (pinaleno/scripts/eemt_pinaleno_year.py:109-113,234): northness is built from sentinel values on the border ring (verified)." },
+  { family = "npp-eemt", text = "Canonical Lean Float kernels substitute a value for NaN instead of propagating it (Float comparisons with NaN are false, and fmax/fmin/branches are written as 'if a < b'): nppTopo(NaN, 0) = nppTopo(0, NaN) = 100; deltaT(NaN) = 0; ePptTradMonth gives 0 when any one input is NaN; nppTradMonth(15, NaN, 10, 31) = nppTradMonth(15, 50, NaN, 31) = 0, so a NaN-PPT or NaN-PET period adds 0 to nppTradAnnual and EEMT_TRAD; regimeLow(NaN) = 0 (classified not low); nppMiami(NaN, 800) = 1236.302798 but nppMiami(15, NaN) = NaN. This reproduces the smoke-test-8 symptom (NaN cells silently get EEMT_Trad = 0) inside the specification itself, and NumPy consumers using np.maximum/np.minimum (NaN-propagating) disagree with it on nodata. Observed with lake env lean --run in eemt-work/lean:v4.35.0 (2026-11-15, B3b review of branch area-b/fam-npp-eemt). Recorded in the kernel docstrings (lean4-verification/EEMTKernel/NppEemt.lean) and the rows' lean.refvec.float_note; behaviour unchanged until this decision. Under option A the kernels gain explicit NaN propagation (an isNaN test through an Elem predicate) and NaN guard cases in the vectors (verified)." },
   { family = "area-b", text = "Existing approved decisions this policy must stay consistent with: SDR-041 (period totals with missing days), SDR-009 (S_i reference), SDR-013 (NPP_topo floor), SDR-037 (rsun horizon nodata), SDR-046 (1 km reference elevation), SDR-064 (Daymet window)." },
 ]
 options = [
