@@ -46971,7 +46971,11 @@
    "lean": {
     "bridges": [
      "EEMT.aetBudyko_real'",
-     "EEMT.aetBudyko_real"
+     "EEMT.aetBudyko_real",
+     "EEMT.Legacy.Python.aetBudyko_real",
+     "EEMT.Legacy.Python.aetBudyko_real'",
+     "EEMT.aetBudykoW_real",
+     "EEMT.aetBudykoW_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.budykoAET",
     "existing_matches": "partial",
@@ -46998,6 +47002,7 @@
       "outputs": [
        "AET_mm"
       ],
+      "source": "scripts/eemt_smoke_test.py:632-634",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-09
@@ -47215,7 +47220,9 @@
    "lean": {
     "bridges": [
      "EEMT.aetGated_real'",
-     "EEMT.aetGated_real"
+     "EEMT.aetGated_real",
+     "EEMT.Legacy.Reemt.aetZb_real",
+     "EEMT.Legacy.Reemt.aetZb_real'"
     ],
     "existing_decl": "",
     "existing_matches": "none",
@@ -47247,6 +47254,7 @@
       "outputs": [
        "AET_zb_mm"
       ],
+      "source": "eemt/eemt/reemt.sh:190",
       "tolerance": {
        "abs": 1e-09,
        "rel": 1e-09
@@ -47538,7 +47546,9 @@
    "lean": {
     "bridges": [
      "EEMT.aridity_real'",
-     "EEMT.aridity_real"
+     "EEMT.aridity_real",
+     "EEMT.Legacy.Python.petRatio_real",
+     "EEMT.Legacy.Python.petRatio_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.aridityIndex",
     "existing_matches": "yes",
@@ -47565,6 +47575,7 @@
       "outputs": [
        "pet_ratio"
       ],
+      "source": "scripts/eemt_smoke_test.py:630-631",
       "tolerance": {
        "abs": 0.0,
        "rel": 0.0
@@ -47873,7 +47884,9 @@
     "bridges": [
      "EEMT.budykoRatio_real'",
      "EEMT.budykoRatio_real",
-     "EEMT.budykoRatio_eq_reemt"
+     "EEMT.budykoRatio_eq_reemt",
+     "EEMT.Legacy.Reemt.budykoInline_real",
+     "EEMT.Legacy.Reemt.budykoInline_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.budykoRatio",
     "existing_matches": "yes",
@@ -48412,7 +48425,19 @@
    "lean": {
     "bridges": [
      "EEMT.mcwiAlpha_real'",
-     "EEMT.mcwiAlpha_real"
+     "EEMT.mcwiAlpha_real",
+     "EEMT.Legacy.Python.mcwiAlphaMedian_real",
+     "EEMT.Legacy.Python.mcwiAlphaMedian_real'",
+     "EEMT.Legacy.Reemt.mcwiAlpha_real",
+     "EEMT.Legacy.Reemt.mcwiAlpha_real'",
+     "EEMT.mcwiAlphaEq9_real",
+     "EEMT.mcwiAlphaEq9_real'",
+     "EEMT.mcwiMean_real",
+     "EEMT.mcwiMean_real'",
+     "EEMT.Water.listSum_real",
+     "EEMT.Water.listSum_real'",
+     "EEMT.Water.listLen_real",
+     "EEMT.Water.listLen_real'"
     ],
     "existing_decl": "EEMTVerify.Topographic.mcwiScale",
     "existing_matches": "no",
@@ -48434,6 +48459,7 @@
       "outputs": [
        "alpha"
       ],
+      "source": "eemt/eemt/reemt.sh:186,188",
       "tolerance": {
        "abs": 0.0,
        "rel": 0.0
@@ -48458,6 +48484,7 @@
       "outputs": [
        "alpha"
       ],
+      "source": "scripts/eemt_smoke_test.py:625-628",
       "tolerance": {
        "abs": 0.0,
        "rel": 0.0
@@ -48820,7 +48847,9 @@
    "lean": {
     "bridges": [
      "EEMT.peffBudyko_real'",
-     "EEMT.peffBudyko_real"
+     "EEMT.peffBudyko_real",
+     "EEMT.peffBudykoW_real",
+     "EEMT.peffBudykoW_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.effectivePrecip",
     "existing_matches": "yes",
@@ -49112,7 +49141,11 @@
    "lean": {
     "bridges": [
      "EEMT.peffTopoVeg_real'",
-     "EEMT.peffTopoVeg_real"
+     "EEMT.peffTopoVeg_real",
+     "EEMT.Legacy.Docs.peffTopoVeg_real",
+     "EEMT.Legacy.Docs.peffTopoVeg_real'",
+     "EEMT.Water.minOf_real",
+     "EEMT.Water.minOf_real'"
     ],
     "existing_decl": "",
     "existing_matches": "none",
@@ -49139,6 +49172,7 @@
       "outputs": [
        "P_eff_mm"
       ],
+      "source": "docs/workflows/index.md:686-687; docs/algorithms/eemt-calculations.md:351-355",
       "tolerance": {
        "abs": 0.0,
        "rel": 0.0
@@ -49309,7 +49343,11 @@
    "lean": {
     "bridges": [
      "EEMT.peffTrad_real'",
-     "EEMT.peffTrad_real"
+     "EEMT.peffTrad_real",
+     "EEMT.Legacy.Reemt.peffTrad_real",
+     "EEMT.Legacy.Reemt.peffTrad_real'",
+     "EEMT.Water.pos_real",
+     "EEMT.Water.pos_real'"
     ],
     "existing_decl": "",
     "existing_matches": "none",
@@ -49336,6 +49374,7 @@
       "outputs": [
        "P_eff_mm"
       ],
+      "source": "eemt/eemt/reemt.sh:197",
       "tolerance": {
        "abs": 0.0,
        "rel": 0.0
@@ -49771,7 +49810,11 @@
    "lean": {
     "bridges": [
      "EEMT.rainSnowAmounts_real'",
-     "EEMT.rainSnowAmounts_real"
+     "EEMT.rainSnowAmounts_real",
+     "EEMT.rainAmount_real",
+     "EEMT.rainAmount_real'",
+     "EEMT.snowAmount_real",
+     "EEMT.snowAmount_real'"
     ],
     "existing_decl": "EEMTVerify.Climate.rain",
     "existing_matches": "yes",
@@ -50033,7 +50076,9 @@
    "lean": {
     "bridges": [
      "EEMT.redistributedFlux_real'",
-     "EEMT.redistributedFlux_real"
+     "EEMT.redistributedFlux_real",
+     "EEMT.Legacy.Reemt.fGuarded_real",
+     "EEMT.Legacy.Reemt.fGuarded_real'"
     ],
     "existing_decl": "",
     "existing_matches": "none",
@@ -50065,6 +50110,7 @@
       "outputs": [
        "F_mm"
       ],
+      "source": "eemt/eemt/reemt.sh:193",
       "tolerance": {
        "abs": 0.0,
        "rel": 0.0
@@ -50405,7 +50451,7 @@
     "unit_bridges": []
    },
    "legacy": [
-    "eemt/eemt/twi.sh:17-34",
+    "eemt/eemt/twi.sh:13-30",
     "eemt/eemt/run-workflow:138-142, 148-149 (twi.tif, slope_rad.tif, aspect_rad.tif are inputs of every reemt rule; no rule produces them), :273 (twi.sh only checked for existence)"
    ],
    "legacy_notes": "twi.sh cannot run in any current image: 'command -v saga_cmd' is empty in eemt:legacy-e7637f45c202 (executed), and the new conda environment has no SAGA.",
@@ -50517,7 +50563,9 @@
    "lean": {
     "bridges": [
      "EEMT.specificCatchmentArea_real'",
-     "EEMT.specificCatchmentArea_real"
+     "EEMT.specificCatchmentArea_real",
+     "EEMT.Legacy.Smoke.area_real",
+     "EEMT.Legacy.Smoke.area_real'"
     ],
     "existing_decl": "",
     "existing_matches": "none",
@@ -50544,6 +50592,7 @@
       "outputs": [
        "A_m2"
       ],
+      "source": "scripts/eemt_smoke_test.py:49; scripts/eemt_smoke_test.py:294-297",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-15
@@ -50721,7 +50770,11 @@
    "lean": {
     "bridges": [
      "EEMT.twi_real'",
-     "EEMT.twi_real"
+     "EEMT.twi_real",
+     "EEMT.Legacy.Precompute.twi_real",
+     "EEMT.Legacy.Precompute.twi_real'",
+     "EEMT.Legacy.Smoke.twi_real",
+     "EEMT.Legacy.Smoke.twi_real'"
     ],
     "existing_decl": "EEMTVerify.Topographic.twi",
     "existing_matches": "yes",
@@ -50748,6 +50801,7 @@
       "outputs": [
        "lambda"
       ],
+      "source": "scripts/eemt_smoke_test.py:294-297",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -50772,6 +50826,7 @@
       "outputs": [
        "lambda"
       ],
+      "source": "pinaleno/scripts/precompute_twi.sh:31",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12
@@ -50957,7 +51012,11 @@
    "lean": {
     "bridges": [
      "EEMT.twiFloored_real'",
-     "EEMT.twiFloored_real"
+     "EEMT.twiFloored_real",
+     "EEMT.Legacy.Docs.twiAngleFloor_real",
+     "EEMT.Legacy.Docs.twiAngleFloor_real'",
+     "EEMT.Water.maxOf_real",
+     "EEMT.Water.maxOf_real'"
     ],
     "existing_decl": "",
     "existing_matches": "none",
@@ -50984,6 +51043,7 @@
       "outputs": [
        "lambda"
       ],
+      "source": "docs/algorithms/topographic-analysis.md:57-58",
       "tolerance": {
        "abs": 1e-12,
        "rel": 1e-12

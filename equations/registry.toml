@@ -18510,6 +18510,8 @@ kernel = 'EEMT.aridity'
 bridges = [
   "EEMT.aridity_real'",
   'EEMT.aridity_real',
+  'EEMT.Legacy.Python.petRatio_real',
+  "EEMT.Legacy.Python.petRatio_real'",
 ]
 theorems = [
   'EEMT.aridity_wellDefined',
@@ -18524,7 +18526,7 @@ existing_decl = 'EEMTVerify.Climate.aridityIndex'
 existing_matches = 'yes'
 existing_note = "aridityIndex pet precip := pet / precip (BudykoAET.lean:41-42). The docstring at lines 39-40 labels the regimes backwards ('AI > 1: arid (energy-limited regime); AI < 1: humid (water-limited regime)'); the paper (p. 9) and standard usage have AI > 1 water-limited and AI < 1 energy-limited. No theorems use it."
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Python.petRatio', inputs = ['PPT_mm', 'PET_mm'], outputs = ['pet_ratio'], domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
+  { kernel = 'EEMT.Legacy.Python.petRatio', inputs = ['PPT_mm', 'PET_mm'], outputs = ['pet_ratio'], domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'scripts/eemt_smoke_test.py:630-631' },
 ]
 [equation.lean.refvec]
 inputs = ['PET_mm', 'PPT_mm']
@@ -18612,6 +18614,8 @@ bridges = [
   "EEMT.budykoRatio_real'",
   'EEMT.budykoRatio_real',
   'EEMT.budykoRatio_eq_reemt',
+  'EEMT.Legacy.Reemt.budykoInline_real',
+  "EEMT.Legacy.Reemt.budykoInline_real'",
 ]
 theorems = [
   'EEMT.budykoRatio_wellDefined',
@@ -18727,6 +18731,10 @@ kernel = 'EEMT.aetBudyko'
 bridges = [
   "EEMT.aetBudyko_real'",
   'EEMT.aetBudyko_real',
+  'EEMT.Legacy.Python.aetBudyko_real',
+  "EEMT.Legacy.Python.aetBudyko_real'",
+  'EEMT.aetBudykoW_real',
+  "EEMT.aetBudykoW_real'",
 ]
 theorems = [
   'EEMT.aetBudykoW_wellDefined',
@@ -18753,7 +18761,7 @@ existing_decl = 'EEMTVerify.Climate.budykoAET'
 existing_matches = 'partial'
 existing_note = "budykoAET precip pet omega := precip * budykoRatio (pet / precip) omega (BudykoAET.lean:51-52): the unguarded form. At precip = 0 it evaluates to 0 only through Lean's x/0 = 0 convention, which Float does not share. The module's 'Structural Correspondence' (lines 117-130) quotes reemt.sh without its if(tmean_topo > 0, ..., 0) wrapper. No bound on budykoAET itself is stated."
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Python.aetBudyko', inputs = ['PPT_mm', 'PET_mm'], outputs = ['AET_mm'], domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 1e-09, abs = 1e-09 } },
+  { kernel = 'EEMT.Legacy.Python.aetBudyko', inputs = ['PPT_mm', 'PET_mm'], outputs = ['AET_mm'], domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 1e-09, abs = 1e-09 }, source = 'scripts/eemt_smoke_test.py:632-634' },
 ]
 [equation.lean.refvec]
 inputs = ['PPT_mm', 'PET_mm']
@@ -18834,6 +18842,8 @@ kernel = 'EEMT.aetGated'
 bridges = [
   "EEMT.aetGated_real'",
   'EEMT.aetGated_real',
+  'EEMT.Legacy.Reemt.aetZb_real',
+  "EEMT.Legacy.Reemt.aetZb_real'",
 ]
 theorems = [
   'EEMT.aetGated_bounds',
@@ -18848,7 +18858,7 @@ existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration; BudykoAET.lean models the ungated form only.'
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.aetZb', inputs = ['T_topo_degC', 'PPT_mm', 'PET_mm'], outputs = ['AET_zb_mm'], domain = { T_topo_degC = [-60.0, 60.0], PPT_mm = [0.001, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 1e-09, abs = 1e-09 } },
+  { kernel = 'EEMT.Legacy.Reemt.aetZb', inputs = ['T_topo_degC', 'PPT_mm', 'PET_mm'], outputs = ['AET_zb_mm'], domain = { T_topo_degC = [-60.0, 60.0], PPT_mm = [0.001, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 1e-09, abs = 1e-09 }, source = 'eemt/eemt/reemt.sh:190' },
 ]
 [equation.lean.refvec]
 inputs = ['T_topo_degC', 'AET_mm']
@@ -18931,6 +18941,8 @@ kernel = 'EEMT.peffBudyko'
 bridges = [
   "EEMT.peffBudyko_real'",
   'EEMT.peffBudyko_real',
+  'EEMT.peffBudykoW_real',
+  "EEMT.peffBudykoW_real'",
 ]
 theorems = [
   'EEMT.peffBudyko_bounds',
@@ -19033,6 +19045,10 @@ kernel = 'EEMT.peffTrad'
 bridges = [
   "EEMT.peffTrad_real'",
   'EEMT.peffTrad_real',
+  'EEMT.Legacy.Reemt.peffTrad_real',
+  "EEMT.Legacy.Reemt.peffTrad_real'",
+  'EEMT.Water.pos_real',
+  "EEMT.Water.pos_real'",
 ]
 theorems = [
   'EEMT.peffTrad_bounds',
@@ -19049,7 +19065,7 @@ existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration. EEMT/EPpt.lean takes pEff as an input and its ePpt_nonneg assumes pEff >= 0, which reemt.sh:201 does not guarantee.'
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.peffTrad', inputs = ['PPT_mm', 'PET_mm'], outputs = ['P_eff_mm'], domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
+  { kernel = 'EEMT.Legacy.Reemt.peffTrad', inputs = ['PPT_mm', 'PET_mm'], outputs = ['P_eff_mm'], domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'eemt/eemt/reemt.sh:197' },
 ]
 [equation.lean.refvec]
 inputs = ['PPT_mm', 'PET_mm']
@@ -19129,6 +19145,8 @@ kernel = 'EEMT.specificCatchmentArea'
 bridges = [
   "EEMT.specificCatchmentArea_real'",
   'EEMT.specificCatchmentArea_real',
+  'EEMT.Legacy.Smoke.area_real',
+  "EEMT.Legacy.Smoke.area_real'",
 ]
 theorems = [
   'EEMT.sca_pos',
@@ -19144,7 +19162,7 @@ existing_decl = ''
 existing_matches = 'none'
 existing_note = "Topographic/TWI.lean takes 'area' as a bare real; its docstring says specific contributing area [m2/m] but nothing ties it to a cell count."
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Smoke.area', inputs = ['n_cells', 'c_m'], outputs = ['A_m2'], domain = { n_cells = [1.0, 10000000.0], c_m = [0.1, 1000.0] }, tolerance = { rel = 1e-15, abs = 1e-12 } },
+  { kernel = 'EEMT.Legacy.Smoke.area', inputs = ['n_cells', 'c_m'], outputs = ['A_m2'], domain = { n_cells = [1.0, 10000000.0], c_m = [0.1, 1000.0] }, tolerance = { rel = 1e-15, abs = 1e-12 }, source = 'scripts/eemt_smoke_test.py:49; scripts/eemt_smoke_test.py:294-297' },
 ]
 [equation.lean.refvec]
 inputs = ['n_cells', 'cx_m', 'cy_m', 'w_m']
@@ -19242,6 +19260,10 @@ kernel = 'EEMT.twi'
 bridges = [
   "EEMT.twi_real'",
   'EEMT.twi_real',
+  'EEMT.Legacy.Precompute.twi_real',
+  "EEMT.Legacy.Precompute.twi_real'",
+  'EEMT.Legacy.Smoke.twi_real',
+  "EEMT.Legacy.Smoke.twi_real'",
 ]
 theorems = [
   'EEMT.twi_wellDefined',
@@ -19261,8 +19283,8 @@ existing_decl = 'EEMTVerify.Topographic.twi'
 existing_matches = 'yes'
 existing_note = "twi area slope := Real.log (area / Real.tan slope) (TWI.lean:34-35) is the canonical form. The 'Structural Correspondence' (lines 93-103) says 'saga_cmd ta_hydrology 15' computes ln(specific_catchment_area / tan(slope)); tool 15 is the SAGA Wetness Index, which does not."
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Smoke.twi', inputs = ['n_cells', 'beta_rad'], outputs = ['lambda'], domain = { n_cells = [1.0, 10000000.0], beta_rad = [0.0, 1.5] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
-  { kernel = 'EEMT.Legacy.Precompute.twi', inputs = ['n_cells', 'beta_rad'], outputs = ['lambda'], domain = { n_cells = [1.0, 10000000.0], beta_rad = [0.0, 1.5] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
+  { kernel = 'EEMT.Legacy.Smoke.twi', inputs = ['n_cells', 'beta_rad'], outputs = ['lambda'], domain = { n_cells = [1.0, 10000000.0], beta_rad = [0.0, 1.5] }, tolerance = { rel = 1e-12, abs = 1e-12 }, source = 'scripts/eemt_smoke_test.py:294-297' },
+  { kernel = 'EEMT.Legacy.Precompute.twi', inputs = ['n_cells', 'beta_rad'], outputs = ['lambda'], domain = { n_cells = [1.0, 10000000.0], beta_rad = [0.0, 1.5] }, tolerance = { rel = 1e-12, abs = 1e-12 }, source = 'pinaleno/scripts/precompute_twi.sh:31' },
 ]
 [equation.lean.refvec]
 inputs = ['a_m', 'beta_rad']
@@ -19336,6 +19358,10 @@ kernel = 'EEMT.twiFloored'
 bridges = [
   "EEMT.twiFloored_real'",
   'EEMT.twiFloored_real',
+  'EEMT.Legacy.Docs.twiAngleFloor_real',
+  "EEMT.Legacy.Docs.twiAngleFloor_real'",
+  'EEMT.Water.maxOf_real',
+  "EEMT.Water.maxOf_real'",
 ]
 theorems = [
   'EEMT.twiFloored_wellDefined',
@@ -19350,7 +19376,7 @@ existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration.'
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Docs.twiAngleFloor', inputs = ['a_m', 'beta_rad'], outputs = ['lambda'], domain = { a_m = [0.5, 10000000.0], beta_rad = [0.0, 1.5] }, tolerance = { rel = 1e-12, abs = 1e-12 } },
+  { kernel = 'EEMT.Legacy.Docs.twiAngleFloor', inputs = ['a_m', 'beta_rad'], outputs = ['lambda'], domain = { a_m = [0.5, 10000000.0], beta_rad = [0.0, 1.5] }, tolerance = { rel = 1e-12, abs = 1e-12 }, source = 'docs/algorithms/topographic-analysis.md:57-58' },
 ]
 [equation.lean.refvec]
 inputs = ['a_m', 'beta_rad', 't_min']
@@ -19403,7 +19429,7 @@ inventory = [
   'math-code:twi.saga',
 ]
 legacy = [
-  'eemt/eemt/twi.sh:17-34',
+  'eemt/eemt/twi.sh:13-30',
   'eemt/eemt/run-workflow:138-142, 148-149 (twi.tif, slope_rad.tif, aspect_rad.tif are inputs of every reemt rule; no rule produces them), :273 (twi.sh only checked for existence)',
 ]
 legacy_notes = "twi.sh cannot run in any current image: 'command -v saga_cmd' is empty in eemt:legacy-e7637f45c202 (executed), and the new conda environment has no SAGA."
@@ -19537,6 +19563,18 @@ kernel = 'EEMT.mcwiAlpha'
 bridges = [
   "EEMT.mcwiAlpha_real'",
   'EEMT.mcwiAlpha_real',
+  'EEMT.Legacy.Python.mcwiAlphaMedian_real',
+  "EEMT.Legacy.Python.mcwiAlphaMedian_real'",
+  'EEMT.Legacy.Reemt.mcwiAlpha_real',
+  "EEMT.Legacy.Reemt.mcwiAlpha_real'",
+  'EEMT.mcwiAlphaEq9_real',
+  "EEMT.mcwiAlphaEq9_real'",
+  'EEMT.mcwiMean_real',
+  "EEMT.mcwiMean_real'",
+  'EEMT.Water.listSum_real',
+  "EEMT.Water.listSum_real'",
+  'EEMT.Water.listLen_real',
+  "EEMT.Water.listLen_real'",
 ]
 theorems = [
   'EEMT.mcwiAlpha_wellDefined',
@@ -19556,8 +19594,8 @@ existing_decl = 'EEMTVerify.Topographic.mcwiScale'
 existing_matches = 'no'
 existing_note = 'TWI.lean:79-84 defines mcwiScale meanPrecip meanTWI := meanPrecip / meanTWI and mcwi twiVal meanPrecip meanTWI := twiVal * mcwiScale .., i.e. the docs quantity (water.mcwi_docs_scaled), with the means as free parameters; nothing represents a list of cells, so the conservation law announced in the docstring (lines 72-75) is neither stated nor proved. No declaration corresponds to Eq. 9.'
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.mcwiAlpha', inputs = ['lambda'], outputs = ['alpha'], domain = { lambda = [0.01, 25.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
-  { kernel = 'EEMT.Legacy.Python.mcwiAlphaMedian', inputs = ['lambda', 'median'], outputs = ['alpha'], domain = { lambda = [-5.0, 25.0], median = [-5.0, 25.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
+  { kernel = 'EEMT.Legacy.Reemt.mcwiAlpha', inputs = ['lambda'], outputs = ['alpha'], domain = { lambda = [0.01, 25.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'eemt/eemt/reemt.sh:186,188' },
+  { kernel = 'EEMT.Legacy.Python.mcwiAlphaMedian', inputs = ['lambda', 'median'], outputs = ['alpha'], domain = { lambda = [-5.0, 25.0], median = [-5.0, 25.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'scripts/eemt_smoke_test.py:625-628' },
 ]
 [equation.lean.refvec]
 inputs = ['lambda_1', 'lambda_2', 'lambda_3', 'lambda_4', 'lambda_5']
@@ -19643,6 +19681,8 @@ kernel = 'EEMT.redistributedFlux'
 bridges = [
   "EEMT.redistributedFlux_real'",
   'EEMT.redistributedFlux_real',
+  'EEMT.Legacy.Reemt.fGuarded_real',
+  "EEMT.Legacy.Reemt.fGuarded_real'",
 ]
 theorems = [
   'EEMT.redistributedFlux_nonneg',
@@ -19660,7 +19700,7 @@ existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration: the lean audit notes that F = a_i * P_eff (reemt.sh:197, 219) has no Lean counterpart.'
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Reemt.fGuarded', inputs = ['PPT_mm', 'alpha', 'P_eff_mm'], outputs = ['F_mm'], domain = { PPT_mm = [0.0, 2000.0], alpha = [0.0, 10.0], P_eff_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
+  { kernel = 'EEMT.Legacy.Reemt.fGuarded', inputs = ['PPT_mm', 'alpha', 'P_eff_mm'], outputs = ['F_mm'], domain = { PPT_mm = [0.0, 2000.0], alpha = [0.0, 10.0], P_eff_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'eemt/eemt/reemt.sh:193' },
 ]
 [equation.lean.refvec]
 inputs = ['alpha', 'P_eff_mm']
@@ -20129,6 +20169,10 @@ kernel = 'EEMT.rainSnowAmounts'
 bridges = [
   "EEMT.rainSnowAmounts_real'",
   'EEMT.rainSnowAmounts_real',
+  'EEMT.rainAmount_real',
+  "EEMT.rainAmount_real'",
+  'EEMT.snowAmount_real',
+  "EEMT.snowAmount_real'",
 ]
 theorems = [
   'EEMT.rainSnow_partition',
@@ -20262,6 +20306,10 @@ kernel = 'EEMT.peffTopoVeg'
 bridges = [
   "EEMT.peffTopoVeg_real'",
   'EEMT.peffTopoVeg_real',
+  'EEMT.Legacy.Docs.peffTopoVeg_real',
+  "EEMT.Legacy.Docs.peffTopoVeg_real'",
+  'EEMT.Water.minOf_real',
+  "EEMT.Water.minOf_real'",
 ]
 theorems = [
   'EEMT.peffTopoVeg_eq_clamp',
@@ -20278,7 +20326,7 @@ existing_decl = ''
 existing_matches = 'none'
 existing_note = 'No declaration. Kernel reuse: EEMT.Kernel.peffTrad (property E).'
 legacy_refvec = [
-  { kernel = 'EEMT.Legacy.Docs.peffTopoVeg', inputs = ['PPT_mm', 'AET_pm_mm'], outputs = ['P_eff_mm'], domain = { PPT_mm = [0.0, 2000.0], AET_pm_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 } },
+  { kernel = 'EEMT.Legacy.Docs.peffTopoVeg', inputs = ['PPT_mm', 'AET_pm_mm'], outputs = ['P_eff_mm'], domain = { PPT_mm = [0.0, 2000.0], AET_pm_mm = [0.0, 2000.0] }, tolerance = { rel = 0.0, abs = 0.0 }, source = 'docs/workflows/index.md:686-687; docs/algorithms/eemt-calculations.md:351-355' },
 ]
 [equation.lean.refvec]
 inputs = ['PPT_mm', 'AET_pm_mm']
