@@ -1,0 +1,144 @@
+{"schema": "eemt-refvec/1",
+ "generated_by": {"lean": "4.35.0", "exe": "refvec"},
+ "family": "biomass-support_legacy",
+ "equations":
+ [{"tolerance": {"rel": 0.0000000001e-2, "abs": 0.000000001},
+   "outputs": ["agb_kg"],
+   "lean_decl": "EEMT.Legacy.Biomass.juckerAgb",
+   "inputs": ["H_m", "CD_m"],
+   "id": "biomass.jucker_agb",
+   "exact": false,
+   "domain": {"H_m": [0, 40], "CD_m": [0, 15]},
+   "cases":
+   [{"out": {"agb_kg": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "zero_crown_guard",
+     "in":
+     {"H_m": {"repr": "10.000000", "bits": "0x4024000000000000"},
+      "CD_m": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "guard"},
+    {"out": {"agb_kg": {"repr": "71.234017", "bits": "0x4051cefa2098aa90"}},
+     "name": "census_mean_tree_sdr057",
+     "in":
+     {"H_m": {"repr": "8.600000", "bits": "0x4021333333333333"},
+      "CD_m": {"repr": "4.300000", "bits": "0x4011333333333333"}},
+     "class": "regression"},
+    {"out": {"agb_kg": {"repr": "819.978368", "bits": "0x40899fd3b2b3ddfd"}},
+     "name": "tall_20m_sdr057",
+     "in":
+     {"H_m": {"repr": "20.000000", "bits": "0x4034000000000000"},
+      "CD_m": {"repr": "7.240000", "bits": "0x401cf5c28f5c28f6"}},
+     "class": "regression"},
+    {"out": {"agb_kg": {"repr": "3151.451574", "bits": "0x40a89ee734b57be7"}},
+     "name": "tallest_32m",
+     "in":
+     {"H_m": {"repr": "32.000000", "bits": "0x4040000000000000"},
+      "CD_m": {"repr": "9.600000", "bits": "0x4023333333333333"}},
+     "class": "interior"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["P0"],
+   "lean_decl": "EEMT.Legacy.Biomass.soilProductionDocs",
+   "inputs": ["eemt_mj_m2_yr"],
+   "id": "biomass.soil_production_eemt",
+   "exact": false,
+   "domain": {"eemt_mj_m2_yr": [0, 200]},
+   "cases":
+   [{"out": {"P0": {"repr": "0.050000", "bits": "0x3fa999999999999a"}},
+     "name": "zero_eemt",
+     "in":
+     {"eemt_mj_m2_yr": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out": {"P0": {"repr": "0.027441", "bits": "0x3f9c196245bcd49f"}},
+     "name": "typical",
+     "in":
+     {"eemt_mj_m2_yr": {"repr": "30.000000", "bits": "0x403e000000000000"}},
+     "class": "interior"},
+    {"out": {"P0": {"repr": "0.012330", "bits": "0x3f894064362b38dc"}},
+     "name": "regression_vs_canonical_sign",
+     "in":
+     {"eemt_mj_m2_yr": {"repr": "70.000000", "bits": "0x4051800000000000"}},
+     "class": "regression"},
+    {"out": {"P0": {"repr": "0.000916", "bits": "0x3f4e0222c0352e54"}},
+     "name": "upper_bound",
+     "in":
+     {"eemt_mj_m2_yr": {"repr": "200.000000", "bits": "0x4069000000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["prcp_monmean_mm_per_day"],
+   "lean_decl": "EEMT.Legacy.Support.cdoMonmean",
+   "inputs": ["prcp_d1", "prcp_d2", "prcp_d3", "prcp_d4"],
+   "id": "support.daymet_monthly_cdo_monmean",
+   "exact": false,
+   "domain":
+   {"prcp_d4": [0, 500],
+    "prcp_d3": [0, 500],
+    "prcp_d2": [0, 500],
+    "prcp_d1": [0, 500]},
+   "cases":
+   [{"out":
+     {"prcp_monmean_mm_per_day":
+      {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "dry_anchor",
+     "in":
+     {"prcp_d4": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "prcp_d3": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "prcp_d2": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "prcp_d1": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out":
+     {"prcp_monmean_mm_per_day":
+      {"repr": "3.125000", "bits": "0x4009000000000000"}},
+     "name": "one_storm_sdr065",
+     "in":
+     {"prcp_d4": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "prcp_d3": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "prcp_d2": {"repr": "12.500000", "bits": "0x4029000000000000"},
+      "prcp_d1": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "regression"},
+    {"out":
+     {"prcp_monmean_mm_per_day":
+      {"repr": "1.325000", "bits": "0x3ff5333333333333"}},
+     "name": "showers",
+     "in":
+     {"prcp_d4": {"repr": "0.700000", "bits": "0x3fe6666666666666"},
+      "prcp_d3": {"repr": "3.400000", "bits": "0x400b333333333333"},
+      "prcp_d2": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "prcp_d1": {"repr": "1.200000", "bits": "0x3ff3333333333333"}},
+     "class": "interior"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["ndvi"],
+   "lean_decl": "EEMT.Legacy.Support.ndviUint16",
+   "inputs": ["nir_dn", "red_dn"],
+   "id": "support.ndvi",
+   "exact": true,
+   "domain": {"red_dn": [0, 65535], "nir_dn": [0, 65535]},
+   "cases":
+   [{"out": {"ndvi": {"repr": "0.379310", "bits": "0x3fd8469ee58469ee"}},
+     "name": "nir_above_red_no_wrap",
+     "in":
+     {"red_dn": {"repr": "9000.000000", "bits": "0x40c1940000000000"},
+      "nir_dn": {"repr": "20000.000000", "bits": "0x40d3880000000000"}},
+     "class": "interior"},
+    {"out": {"ndvi": {"repr": "3.796235", "bits": "0x400e5eb09c213ff8"}},
+     "name": "witness_8000_9000_sdr065",
+     "in":
+     {"red_dn": {"repr": "9000.000000", "bits": "0x40c1940000000000"},
+      "nir_dn": {"repr": "8000.000000", "bits": "0x40bf400000000000"}},
+     "class": "regression"},
+    {"out": {"ndvi": {"repr": "0.999939", "bits": "0x3fefff8064b08cb1"}},
+     "name": "wrap_with_red_above_32768",
+     "in":
+     {"red_dn": {"repr": "32769.000000", "bits": "0x40e0002000000000"},
+      "nir_dn": {"repr": "100.000000", "bits": "0x4059000000000000"}},
+     "class": "guard"},
+    {"out": {"ndvi": {"repr": "1.000061", "bits": "0x3ff0003fcea62b7a"}},
+     "name": "wrap_with_red_32767",
+     "in":
+     {"red_dn": {"repr": "32767.000000", "bits": "0x40dfffc000000000"},
+      "nir_dn": {"repr": "100.000000", "bits": "0x4059000000000000"}},
+     "class": "guard"},
+    {"out": {"ndvi": {"repr": "2.240143", "bits": "0x4001ebd04967af41"}},
+     "name": "sum_wraps_above_65535",
+     "in":
+     {"red_dn": {"repr": "30000.000000", "bits": "0x40dd4c0000000000"},
+      "nir_dn": {"repr": "40000.000000", "bits": "0x40e3880000000000"}},
+     "class": "guard"}]}]}

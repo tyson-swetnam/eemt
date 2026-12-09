@@ -1,0 +1,104 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Lean proofs, axiom audit, reference vectors and the equation registry.
+#
+# Local equivalent (in a container, see lean4-verification/README.md):
+#   lake build --wfail; lake env lean --run scripts/Audit.lean ...; lake exe refvec ...
+#   python3 -m tools.eqreg check; pytest tests/eqreg tests/refvec
+name: Lean and equations
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lean:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      # lean-action's README advises a bounded thread count for Mathlib projects.
+      LEAN_NUM_THREADS: "4"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # eqreg resolves legacy path:line citations at meta.legacy_base (an old commit).
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.14"
+
+      - name: Registry, findings and generated index
+        run: |
+          python3 -m tools.eqreg build-index --check
+          python3 -m tools.eqreg render-findings --check
+          python3 -m tools.eqreg check
+
+      - name: Cache elan and the Lake workspace
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.elan
+            lean4-verification/.lake
+          key: lean-${{ runner.os }}-${{ hashFiles('lean4-verification/lean-toolchain', 'lean4-verification/lake-manifest.json') }}-${{ hashFiles('lean4-verification/**/*.lean') }}
+          restore-keys: |
+            lean-${{ runner.os }}-${{ hashFiles('lean4-verification/lean-toolchain', 'lean4-verification/lake-manifest.json') }}-
+
+      - name: Build with warnings as errors (Mathlib from its cache, never from source)
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          lake-package-directory: lean4-verification
+          build: "true"
+          build-args: "--wfail"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          # elan and .lake are cached by the step above.
+          use-github-cache: "false"
+          # scripts/Audit.lean below is the audit of record (also sorry, vacuity, orphans).
+          axiom-audit: "false"
+
+      - name: Axiom audit (must equal the committed audit)
+        working-directory: lean4-verification
+        run: |
+          lake env lean --run scripts/Audit.lean ../equations/audit/lean-audit.json \
+            EEMTKernel EEMTVerify --registry ../equations/generated/registry.json
+          git diff --exit-code -- ../equations/audit/lean-audit.json
+
+      - name: Reference vectors (regenerate; compare within each equation's tolerance)
+        run: |
+          cp -r equations/refvec "$RUNNER_TEMP/refvec-committed"
+          (cd lean4-verification && lake exe refvec ../equations/generated/registry.json ../equations/refvec)
+          python3 tests/refvec/refvec_drift.py "$RUNNER_TEMP/refvec-committed" equations/refvec
+          git diff --stat -- equations/refvec || true
+
+      - name: Status section of lean4-verification/README.md is current
+        run: python3 lean4-verification/generate_report.py --readme --check
+
+      - name: eqreg and reference-vector tests
+        run: |
+          python3 -m pip install --require-hashes -r requirements-dev.txt -r tests/refvec/requirements.txt
+          python3 -m pytest -p no:cacheprovider tests/eqreg tests/refvec -ra
+
+      - name: Lint the equation tooling
+        run: |
+          python3 -m ruff check --no-cache tools/eqreg tests/eqreg tests/refvec \
+            tests/fixtures/grass lean4-verification/generate_report.py
+          python3 -m ruff format --check --no-cache tools/eqreg tests/eqreg tests/refvec \
+            tests/fixtures/grass lean4-verification/generate_report.py

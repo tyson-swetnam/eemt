@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# EEMTKernel: Mathlib-free kernels generic over the Elem class, the Float instance and the
+#             reference-vector case tables (built by `lake exe refvec` in seconds).
+# EEMTVerify: Mathlib; the Real instance, bridges, theorems and the units layer.
+name = "eemt"
+version = "0.2.0"
+defaultTargets = ["EEMTKernel", "EEMTVerify", "refvec"]
+# Mathlib v4.35.0 uses the module system; these files do not (S1: required for --wfail).
+allowNonModules = true
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
+
+[[lean_lib]]
+name = "EEMTKernel"
+
+[[lean_lib]]
+name = "EEMTVerify"
+
+[[lean_exe]]
+name = "refvec"
+root = "RefVec.Main"

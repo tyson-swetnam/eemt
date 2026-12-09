@@ -1,0 +1,2301 @@
+{
+ "legacy_commit": "1bc6e9d183343d95580f279c8b1b6865f3da9e72",
+ "mappings": {
+  "EEMT.Climate.Legacy.esGuarded": "tmean_loc, es_tmin, es_tmax, e_s statements with tmin_loc = T_min_degC, tmax_loc = T_max_degC, in compute_eemt_month (smoke) and compute_eemt_streaming (seaz).",
+  "EEMT.Climate.Legacy.solarIndexProxy": "S_i statements (where then clip) with total_sun = S_topo_Wh_m2, flat_sun_mean = S_topo_domain_mean_Wh_m2 and the function's eps, in compute_eemt_month (smoke) and compute_eemt_streaming (seaz, module eps).",
+  "EEMT.Climate.Legacy.svpGuarded": "es_tmin with tmin_loc = T_degC and es_tmax with tmax_loc = T_degC, in compute_eemt_month (smoke) and compute_eemt_streaming (seaz).",
+  "EEMT.Climate.Legacy.tmeanTopoSeaz": "tmean_topo statement with tmin_loc = T_min_loc_degC, tmax_loc = T_max_loc_degC, S_i = S_i in compute_eemt_streaming (seaz) and compute_eemt_multiband (pinaleno).",
+  "EEMT.Climate.Legacy.vpLocPython": "vp_loc statement with the function's eps: tmin_topo = T_min_degC in compute_eemt_month (smoke); tmin_loc = T_min_degC in compute_eemt_streaming (seaz) and compute_eemt_multiband (pinaleno, eps = st.eps).",
+  "EEMT.Legacy.Python.aetBudyko": "prcp_safe, pet_ratio and AET_zb statements with prcp = PPT_mm, PET_topo = PET_mm, tmean_topo = 1 (temperature gate open), in compute_eemt_month (smoke) and compute_eemt_streaming (seaz).",
+  "EEMT.Legacy.Python.mcwiAlphaMedian": "the 'if twi_median == 0' statement and a_i = twi / twi_median, with twi = lambda and twi_median = median (a Python float, as np.nanmedian returns), in compute_eemt_month (smoke), compute_eemt_streaming (seaz) and compute_eemt_multiband (pinaleno).",
+  "EEMT.Legacy.Python.petRatio": "prcp_safe and pet_ratio statements with prcp = PPT_mm, PET_topo = PET_mm and the function's eps, in compute_eemt_month (smoke) and compute_eemt_streaming (seaz).",
+  "EEMT.Legacy.Smoke.area": "compute_twi statement contributing_area = flow_acc * CELL_AREA with flow_acc = n_cells; the code's CELL_AREA = 100 m2 is c_m = 10 m, so only cases with c_m = 10 are run.",
+  "EEMT.Legacy.Smoke.twi": "compute_twi statements tan_slope (both), contributing_area and twi with flow_acc = n_cells, slope_rad = beta_rad, CELL_AREA = 100 from the module (smoke).",
+  "EEMT.Legacy.Terrain.northnessPython": "N = cos(slope_rad) * cos(aspect_rad) with slope_rad = beta_rad, aspect_rad = c_rad, in compute_eemt_month, compute_eemt_daily_to_monthly (smoke), compute_eemt_streaming (seaz) and compute_eemt_multiband (pinaleno).",
+  "EEMT.Legacy.ePptTradPython": "E_ppt_trad statement with prcp = PPT_mm, PET_Trad = PET_Trad_cm, tmean_loc = T_degC and the module's C_WATER, in compute_eemt_month (smoke), compute_eemt_streaming (seaz), compute_eemt_multiband (pinaleno, st.C_WATER).",
+  "EEMT.Legacy.nppMiamiHybridPinaleno": "compute_eemt_multiband (pinaleno): NPP_P_annual with prcp_annual = P_mm_yr, then the daily NPP_T, NPP_trad and E_bio_trad with tmean_loc = T_dayN_degC for the three days, E_bio_trad accumulated; npp = total / (st.H_BIO / 1000).",
+  "EEMT.Legacy.nppTopoReemt": "NPP_topo = 0.39 * dem + 346.0 * N - 187.0 with dem = z_m, N = northness, in compute_eemt_month (smoke), compute_eemt_streaming (seaz), compute_eemt_multiband (pinaleno).",
+  "EEMT.Legacy.nppTradNoMask": "compute_eemt_streaming (seaz) daily statements NPP_trad and E_bio_trad with tmean_loc = T_degC_mm, run once per day of each record (d_days_mm days), the daily E_bio_trad accumulated in code order; npp = total / (H_BIO / 1000) (PPT and PET do not enter the code).",
+  "EEMT.Time.Legacy.dayToMonthNonLeap": "compute_eemt_daily_to_monthly (smoke): day_to_month = [], the loop extending it over MONTH_DAYS, and mi = day_to_month[d] with d = doy - 1; month = mi + 1."
+ },
+ "not_run": [],
+ "not_run_kernels": {
+  "EEMT.Climate.Legacy.svpBase10": "the Python copies add eps = 1e-10 to the denominator; their oracle is EEMT.Climate.Legacy.vpLocPython, which is run",
+  "EEMT.Time.Legacy.flatProxyMean": "composite of the sol/sol/run-workflow day table (time.monthly_sum) and smoke:748; the monthly flat sum is read from rasters in the code, so there is no statement to run on the vector inputs (a, b, month)",
+  "EEMT.Time.Legacy.jToMJTwice": "describes the daily-mode composition (components already divided by 1e6, then divided again at smoke:962); running the single statement would only restate the kernel"
+ },
+ "python": {
+  "numpy": "2.5.4",
+  "sources": {
+   "pinaleno/scripts/eemt_pinaleno_year.py": {
+    "sha256": "3634e29348aedd910fc43aa022fa11084df85b5ecc74abfd634ab8a21b15d2d4"
+   },
+   "scripts/eemt_smoke_test.py": {
+    "sha256": "778ccbb73b7966f0a76cbb6bffd87b5907ef23f30b94439412199a392b91a1cf"
+   },
+   "scripts/seaz_eemt_streaming.py": {
+    "sha256": "4fddfa9ee9de4a4d6ad016a17de68bc2396ffcdb1a490378a01cc5623db6897c"
+   }
+  },
+  "version": "3.14.10"
+ },
+ "results": [
+  {
+   "case": "both_frozen",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "both_frozen",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "fao56_example3",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x40031eb7155e0820",
+     "repr": "2.389997641498681"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "fao56_example3",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x40031eb7155e0820",
+     "repr": "2.389997641498681"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_guard_above",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3fd86bd0f92e3755",
+     "repr": "0.38158058485065754"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_guard_above",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3fd86bd0f92e3755",
+     "repr": "0.38158058485065754"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_guard_below",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_guard_below",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr044_m5_9",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3fe25e74a9ebf019",
+     "repr": "0.5740302389890558"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr044_m5_9",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3fe25e74a9ebf019",
+     "repr": "0.5740302389890558"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "tmin_guard_above",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3ff049a09bb1aa6c",
+     "repr": "1.0179754335209976"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "tmin_guard_above",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3ff049a09bb1aa6c",
+     "repr": "1.0179754335209976"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "tmin_guard_below",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3fe670e6d0d49ab8",
+     "repr": "0.7012819365234781"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "tmin_guard_below",
+   "lean_decl": "EEMT.Climate.Legacy.esGuarded",
+   "outputs": {
+    "e_s_kPa": {
+     "bits": "0x3fe670e6d0d49ab8",
+     "repr": "0.7012819365234781"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "clip_low",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3f847ae147ae147b",
+     "repr": "0.01"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "clip_low",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3f847ae147ae147b",
+     "repr": "0.01"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "equal_to_mean",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "equal_to_mean",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "just_above_clip_low",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3f84801f75104d55",
+     "repr": "0.01001"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "just_above_clip_low",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3f84801f75104d55",
+     "repr": "0.01001"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_above_eps_clip_high",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x4059000000000000",
+     "repr": "100.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_above_eps_clip_high",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x4059000000000000",
+     "repr": "100.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_at_eps_branch",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_at_eps_branch",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_zero_branch",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "mean_zero_branch",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr009_south_slope",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff3333333333333",
+     "repr": "1.2"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr009_south_slope",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3ff3333333333333",
+     "repr": "1.2"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "shaded_zero",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3f847ae147ae147b",
+     "repr": "0.01"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "shaded_zero",
+   "lean_decl": "EEMT.Climate.Legacy.solarIndexProxy",
+   "outputs": {
+    "S_proxy": {
+     "bits": "0x3f847ae147ae147b",
+     "repr": "0.01"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "above_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x3fe444b4cd1d7440",
+     "repr": "0.633386993995039"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "above_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x3fe444b4cd1d7440",
+     "repr": "0.633386993995039"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "above_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x3fe444b4cd1d7440",
+     "repr": "0.633386993995039"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "above_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x3fe444b4cd1d7440",
+     "repr": "0.633386993995039"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "below_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "below_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "below_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "below_zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr044_frozen_m10",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr044_frozen_m10",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr044_frozen_m10",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr044_frozen_m10",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr047_20C",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x4002b4cccf9bdc90",
+     "repr": "2.338281270927446"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr047_20C",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x4002b4cccf9bdc90",
+     "repr": "2.338281270927446"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr047_20C",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x4002b4cccf9bdc90",
+     "repr": "2.338281270927446"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr047_20C",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x4002b4cccf9bdc90",
+     "repr": "2.338281270927446"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "zero_guard",
+   "lean_decl": "EEMT.Climate.Legacy.svpGuarded",
+   "outputs": {
+    "e0_kPa": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "flat_equivalent",
+   "lean_decl": "EEMT.Climate.Legacy.tmeanTopoSeaz",
+   "outputs": {
+    "T_mean_topo_degC": {
+     "bits": "0x4029000000000000",
+     "repr": "12.5"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "flat_equivalent",
+   "lean_decl": "EEMT.Climate.Legacy.tmeanTopoSeaz",
+   "outputs": {
+    "T_mean_topo_degC": {
+     "bits": "0x4029000000000000",
+     "repr": "12.5"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "order_reversal_s0_3",
+   "lean_decl": "EEMT.Climate.Legacy.tmeanTopoSeaz",
+   "outputs": {
+    "T_mean_topo_degC": {
+     "bits": "0x4011eeeeeeeeeeef",
+     "repr": "4.483333333333333"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "order_reversal_s0_3",
+   "lean_decl": "EEMT.Climate.Legacy.tmeanTopoSeaz",
+   "outputs": {
+    "T_mean_topo_degC": {
+     "bits": "0x4011eeeeeeeeeeef",
+     "repr": "4.483333333333333"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "topo_south",
+   "lean_decl": "EEMT.Climate.Legacy.tmeanTopoSeaz",
+   "outputs": {
+    "T_mean_topo_degC": {
+     "bits": "0x4029af8af8af8af9",
+     "repr": "12.842857142857143"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "topo_south",
+   "lean_decl": "EEMT.Climate.Legacy.tmeanTopoSeaz",
+   "outputs": {
+    "T_mean_topo_degC": {
+     "bits": "0x4029af8af8af8af9",
+     "repr": "12.842857142857143"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "equal_20C",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x403763ace3db8876",
+     "repr": "23.389356843087135"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "equal_20C",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x403763ace3db8876",
+     "repr": "23.389356843087135"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "equal_20C",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x403763ace3db8876",
+     "repr": "23.389356843087135"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "lower_bound",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x3fc796fc7045b373",
+     "repr": "0.1842952297405663"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "lower_bound",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x3fc796fc7045b373",
+     "repr": "0.1842952297405663"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "lower_bound",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x3fc796fc7045b373",
+     "repr": "0.1842952297405663"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr008c_5C",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x402173a35cb9be4b",
+     "repr": "8.725855729745623"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr008c_5C",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x402173a35cb9be4b",
+     "repr": "8.725855729745623"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "sdr008c_5C",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x402173a35cb9be4b",
+     "repr": "8.725855729745623"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "upper_bound",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x405271858a6785ff",
+     "repr": "73.77377567395887"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "upper_bound",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x405271858a6785ff",
+     "repr": "73.77377567395887"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "upper_bound",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x405271858a6785ff",
+     "repr": "73.77377567395887"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "zero",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x401870a3d70a3d71",
+     "repr": "6.11"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "zero",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x401870a3d70a3d71",
+     "repr": "6.11"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "zero",
+   "lean_decl": "EEMT.Climate.Legacy.vpLocPython",
+   "outputs": {
+    "vp_loc_hPa": {
+     "bits": "0x401870a3d70a3d71",
+     "repr": "6.11"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "climate_legacy.json"
+  },
+  {
+   "case": "T_just_above_zero",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x406a28cccccccccd",
+     "repr": "209.275"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "T_just_above_zero",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x406a28cccccccccd",
+     "repr": "209.275"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "T_just_above_zero",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x406a28cccccccccd",
+     "repr": "209.275"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "T_zero",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "T_zero",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "T_zero",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "dry_15C_negative",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "dry_15C_negative",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "dry_15C_negative",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "no_rain",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "no_rain",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "no_rain",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "ppt_eq_pet",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "ppt_eq_pet",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "ppt_eq_pet",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_corner",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x41c673e8d8000000",
+     "repr": "753390000.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_corner",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x41c673e8d8000000",
+     "repr": "753390000.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_corner",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x41c673e8d8000000",
+     "repr": "753390000.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "wet_15C",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x4147f31a80000000",
+     "repr": "3139125.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "wet_15C",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x4147f31a80000000",
+     "repr": "3139125.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "wet_15C",
+   "lean_decl": "EEMT.Legacy.ePptTradPython",
+   "outputs": {
+    "E_PPT_J_m2": {
+     "bits": "0x4147f31a80000000",
+     "repr": "3139125.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "all_frozen",
+   "lean_decl": "EEMT.Legacy.nppMiamiHybridPinaleno",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "mixed_guard",
+   "lean_decl": "EEMT.Legacy.nppMiamiHybridPinaleno",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x3ffd295d4ee660b0",
+     "repr": "1.8225987512615056"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "warm_P_limited",
+   "lean_decl": "EEMT.Legacy.nppMiamiHybridPinaleno",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x4011d0613a751e06",
+     "repr": "4.453495896719238"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "warm_T_limited",
+   "lean_decl": "EEMT.Legacy.nppMiamiHybridPinaleno",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x4027342f53054849",
+     "repr": "11.601923555750675"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "above_floor_edge_737m",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x40591b851eb851ec",
+     "repr": "100.43"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "above_floor_edge_737m",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x40591b851eb851ec",
+     "repr": "100.43"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "above_floor_edge_737m",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x40591b851eb851ec",
+     "repr": "100.43"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "below_floor_edge_735m",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4058e9999999999c",
+     "repr": "99.65000000000003"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "below_floor_edge_735m",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4058e9999999999c",
+     "repr": "99.65000000000003"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "below_floor_edge_735m",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4058e9999999999c",
+     "repr": "99.65000000000003"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "floor_low_south",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc080a80000000000",
+     "repr": "-533.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "floor_low_south",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc080a80000000000",
+     "repr": "-533.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "floor_low_south",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc080a80000000000",
+     "repr": "-533.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "floor_origin",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc067600000000000",
+     "repr": "-187.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "floor_origin",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc067600000000000",
+     "repr": "-187.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "floor_origin",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc067600000000000",
+     "repr": "-187.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "high_2800m_n1",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x40938c0000000000",
+     "repr": "1251.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "high_2800m_n1",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x40938c0000000000",
+     "repr": "1251.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "high_2800m_n1",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x40938c0000000000",
+     "repr": "1251.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "mid_1500m_n05",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4081d80000000000",
+     "repr": "571.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "mid_1500m_n05",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4081d80000000000",
+     "repr": "571.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "mid_1500m_n05",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4081d80000000000",
+     "repr": "571.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "sdr013_negative_legacy",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc069800000000000",
+     "repr": "-204.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "sdr013_negative_legacy",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc069800000000000",
+     "repr": "-204.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "sdr013_negative_legacy",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0xc069800000000000",
+     "repr": "-204.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_4500m_north",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x409de80000000000",
+     "repr": "1914.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_4500m_north",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x409de80000000000",
+     "repr": "1914.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_4500m_north",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x409de80000000000",
+     "repr": "1914.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_4500m_south",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4093180000000000",
+     "repr": "1222.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_4500m_south",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4093180000000000",
+     "repr": "1222.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "upper_4500m_south",
+   "lean_decl": "EEMT.Legacy.nppTopoReemt",
+   "outputs": {
+    "npp_g_m2_yr": {
+     "bits": "0x4093180000000000",
+     "repr": "1222.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "all_dry",
+   "lean_decl": "EEMT.Legacy.nppTradNoMask",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x409cd89ae64e64dd",
+     "repr": "1846.1512691735327"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "all_wet_const_15C",
+   "lean_decl": "EEMT.Legacy.nppTradNoMask",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x409cd89ae64e64dd",
+     "repr": "1846.1512691735327"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "catalina_2000m",
+   "lean_decl": "EEMT.Legacy.nppTradNoMask",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x4096618fac9276d5",
+     "repr": "1432.3903067479162"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "daily_records_d1",
+   "lean_decl": "EEMT.Legacy.nppTradNoMask",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x40471e5234af8f2d",
+     "repr": "46.23688372204047"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "extreme_bounds",
+   "lean_decl": "EEMT.Legacy.nppTradNoMask",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x40972d2a5b5192ab",
+     "repr": "1483.2913639779824"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "mask_guard_ppt_eq_pet",
+   "lean_decl": "EEMT.Legacy.nppTradNoMask",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x409cd89ae64e64dd",
+     "repr": "1846.1512691735327"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "sdr002_frozen_wet_months",
+   "lean_decl": "EEMT.Legacy.nppTradNoMask",
+   "outputs": {
+    "npp_g_m2": {
+     "bits": "0x408d43d0471dd53a",
+     "repr": "936.4766981440255"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "npp_eemt_legacy.json"
+  },
+  {
+   "case": "flat_gdaldem_sentinel_sdr012",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "flat_gdaldem_sentinel_sdr012",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "flat_gdaldem_sentinel_sdr012",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "flat_gdaldem_sentinel_sdr012",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3febb67ae8584cab",
+     "repr": "0.8660254037844387"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3febb67ae8584cab",
+     "repr": "0.8660254037844387"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3febb67ae8584cab",
+     "repr": "0.8660254037844387"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3febb67ae8584cab",
+     "repr": "0.8660254037844387"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_45deg_agrees",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3fe6a09e667f3bcd",
+     "repr": "0.7071067811865476"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_45deg_agrees",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3fe6a09e667f3bcd",
+     "repr": "0.7071067811865476"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_45deg_agrees",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3fe6a09e667f3bcd",
+     "repr": "0.7071067811865476"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "north_45deg_agrees",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0x3fe6a09e667f3bcd",
+     "repr": "0.7071067811865476"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "south_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0xbfebb67ae8584cab",
+     "repr": "-0.8660254037844387"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "south_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0xbfebb67ae8584cab",
+     "repr": "-0.8660254037844387"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "south_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0xbfebb67ae8584cab",
+     "repr": "-0.8660254037844387"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "south_30deg",
+   "lean_decl": "EEMT.Legacy.Terrain.northnessPython",
+   "outputs": {
+    "N": {
+     "bits": "0xbfebb67ae8584cab",
+     "repr": "-0.8660254037844387"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "terrain-horizon_legacy.json"
+  },
+  {
+   "case": "doy59",
+   "lean_decl": "EEMT.Time.Legacy.dayToMonthNonLeap",
+   "outputs": {
+    "month": {
+     "bits": "0x4000000000000000",
+     "repr": "2.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "time_legacy.json"
+  },
+  {
+   "case": "first_day",
+   "lean_decl": "EEMT.Time.Legacy.dayToMonthNonLeap",
+   "outputs": {
+    "month": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "time_legacy.json"
+  },
+  {
+   "case": "last_day",
+   "lean_decl": "EEMT.Time.Legacy.dayToMonthNonLeap",
+   "outputs": {
+    "month": {
+     "bits": "0x4028000000000000",
+     "repr": "12.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "time_legacy.json"
+  },
+  {
+   "case": "leap_doy335",
+   "lean_decl": "EEMT.Time.Legacy.dayToMonthNonLeap",
+   "outputs": {
+    "month": {
+     "bits": "0x4028000000000000",
+     "repr": "12.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "time_legacy.json"
+  },
+  {
+   "case": "leap_doy60_sdr018",
+   "lean_decl": "EEMT.Time.Legacy.dayToMonthNonLeap",
+   "outputs": {
+    "month": {
+     "bits": "0x4008000000000000",
+     "repr": "3.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_daily_to_monthly",
+   "vectors": "time_legacy.json"
+  },
+  {
+   "case": "pet_zero",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "pet_zero",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_below_eps",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x3da5fd72230977a9",
+     "repr": "9.999904632568359e-12"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_below_eps",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x3da5fd72230977a9",
+     "repr": "9.999904632568359e-12"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_zero",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_zero",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "scenario_500_350",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x4071b1761127fdab",
+     "repr": "283.09132495519106"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "scenario_500_350",
+   "lean_decl": "EEMT.Legacy.Python.aetBudyko",
+   "outputs": {
+    "AET_mm": {
+     "bits": "0x4071b1761127fdab",
+     "repr": "283.09132495519106"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "at_median",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "at_median",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "at_median",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "median_zero_replaced",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x4014000000000000",
+     "repr": "5.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "median_zero_replaced",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x4014000000000000",
+     "repr": "5.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "median_zero_replaced",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x4014000000000000",
+     "repr": "5.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "negative_median",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0xc004000000000000",
+     "repr": "-2.5"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "negative_median",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0xc004000000000000",
+     "repr": "-2.5"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "negative_median",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0xc004000000000000",
+     "repr": "-2.5"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "typical",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x3ff16ece540f4899",
+     "repr": "1.0895522388059702"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "typical",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x3ff16ece540f4899",
+     "repr": "1.0895522388059702"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "typical",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x3ff16ece540f4899",
+     "repr": "1.0895522388059702"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "witness_4_over_1",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x4010000000000000",
+     "repr": "4.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "witness_4_over_1",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x4010000000000000",
+     "repr": "4.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "witness_4_over_1",
+   "lean_decl": "EEMT.Legacy.Python.mcwiAlphaMedian",
+   "outputs": {
+    "alpha": {
+     "bits": "0x4010000000000000",
+     "repr": "4.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_at_eps",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x4202a05f20000000",
+     "repr": "10000000000.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_at_eps",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x4202a05f20000000",
+     "repr": "10000000000.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_below_eps",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x4202a05f20000000",
+     "repr": "10000000000.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_below_eps",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x4202a05f20000000",
+     "repr": "10000000000.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_zero",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "ppt_zero",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "scenario_500_350",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x3fe6666666666666",
+     "repr": "0.7"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "scenario_500_350",
+   "lean_decl": "EEMT.Legacy.Python.petRatio",
+   "outputs": {
+    "pet_ratio": {
+     "bits": "0x3fe6666666666666",
+     "repr": "0.7"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "hundred_cells_10m",
+   "lean_decl": "EEMT.Legacy.Smoke.area",
+   "outputs": {
+    "A_m2": {
+     "bits": "0x40c3880000000000",
+     "repr": "10000.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_twi",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "single_cell_10m",
+   "lean_decl": "EEMT.Legacy.Smoke.area",
+   "outputs": {
+    "A_m2": {
+     "bits": "0x4059000000000000",
+     "repr": "100.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_twi",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "many_cells",
+   "lean_decl": "EEMT.Legacy.Smoke.twi",
+   "outputs": {
+    "lambda": {
+     "bits": "0x40281bdc67d314cd",
+     "repr": "12.054415936009173"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_twi",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "single_cell_0_1",
+   "lean_decl": "EEMT.Legacy.Smoke.twi",
+   "outputs": {
+    "lambda": {
+     "bits": "0x401b9e1ebdeb4eac",
+     "repr": "6.904414145934123"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_twi",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "single_cell_flat",
+   "lean_decl": "EEMT.Legacy.Smoke.twi",
+   "outputs": {
+    "lambda": {
+     "bits": "0x4027069e2aa2aa5b",
+     "repr": "11.512925464970229"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_twi",
+   "vectors": "water_legacy.json"
+  },
+  {
+   "case": "steep",
+   "lean_decl": "EEMT.Legacy.Smoke.twi",
+   "outputs": {
+    "lambda": {
+     "bits": "0x3fff57a1f4e21eb7",
+     "repr": "1.958894688201253"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_twi",
+   "vectors": "water_legacy.json"
+  }
+ ],
+ "schema": "eemt-legacy-capture/1"
+}

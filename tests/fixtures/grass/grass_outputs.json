@@ -1,0 +1,415 @@
+{
+ "fixtures": {
+  "centre_lat_deg": 32.510246936326084,
+  "centre_lon_deg": -110.99994676802949,
+  "cols": 200,
+  "epsg": 32612,
+  "float32_sha256": {
+   "plane_E": "924f535d6d46a2d20d62561b730ff444832067862de453a90d21795a0ff9cce8",
+   "plane_N": "c65a7315204bd43d7f72a55509cfedc216c2981ec18b46e20be65a97ca731ae7",
+   "plane_S": "069493b3847defeb7c4c8142e82200ac1f479f0e49beeceb2804c93d441dbce7",
+   "plane_W": "4b182bd24ddd7ad5cfee18d706da3066dcc316ad23991ef553b4176771dc3c53",
+   "wall_E": "cd143cb7acdab8d3982956547c94c7514f1ad857e77d86c915b9bcf13f29efd5",
+   "wall_N": "c1e7dd2fec0483788f717f5d834ae6ffdf76773b943a257e04405cbc69b87403",
+   "wall_S": "f6b2dc955d8f8005251029a59582a9236f76e8e332749b337abda77b86d3b974",
+   "wall_W": "90c91f125d44804800922b509a63175db810df85a112d835c88c9a846e5abfc5"
+  },
+  "gdal": "3.12.3",
+  "near_cells": 9,
+  "north": 3598000.0,
+  "note": "plane_X faces X (downslope towards X); wall_X has the wall on side X",
+  "numpy": "2.5.4",
+  "planes": [
+   "plane_E",
+   "plane_N",
+   "plane_S",
+   "plane_W"
+  ],
+  "probes": {
+   "centre": {
+    "col": 100,
+    "row": 100,
+    "x": 500005.0,
+    "y": 3596995.0
+   },
+   "near_E": {
+    "col": 190,
+    "row": 100,
+    "x": 500905.0,
+    "y": 3596995.0
+   },
+   "near_N": {
+    "col": 100,
+    "row": 9,
+    "x": 500005.0,
+    "y": 3597905.0
+   },
+   "near_S": {
+    "col": 100,
+    "row": 190,
+    "x": 500005.0,
+    "y": 3596095.0
+   },
+   "near_W": {
+    "col": 9,
+    "row": 100,
+    "x": 499095.0,
+    "y": 3596995.0
+   }
+  },
+  "res": 10.0,
+  "rows": 200,
+  "slope_deg": 30.0,
+  "wall_cells": 3,
+  "wall_height": 150.0,
+  "walls": [
+   "wall_N",
+   "wall_E",
+   "wall_S",
+   "wall_W"
+  ],
+  "west": 499000.0,
+  "z_plain": 1000.0,
+  "z_plane_centre": 1500.0
+ },
+ "g_version_rge": [
+  "version=8.5.0",
+  "date=2026",
+  "revision=exported",
+  "build_date=2026-05-16",
+  "build_platform=x86_64",
+  "build_off_t_size=8",
+  "libgis_revision=8.5.0",
+  "libgis_date=2026-05-16T17:57:41+00:00",
+  "proj=9.7.1",
+  "gdal=3.12.3",
+  "geos=3.14.1",
+  "sqlite=3.53.1"
+ ],
+ "image_id": "sha256:0dad6e1a46c33e60862e081522bec170b58d7367de9bfcba0a44064478c618c9",
+ "image_tag": "eemt-work/eemt:3.0.0",
+ "params": {
+  "albedo_value": 0.2,
+  "days": [
+   80,
+   172,
+   355
+  ],
+  "linke_value": 1.9,
+  "nprocs": 1,
+  "times_h": [
+   9.0,
+   12.0,
+   15.0
+  ]
+ },
+ "planes": {
+  "plane_E": {
+   "aspect_deg_grass": 360.0,
+   "mode1": {
+    "d172_t0900": {
+     "beam_Wm2": 1049.03,
+     "glob_Wm2": 1134.074,
+     "incid_deg": 79.52136
+    },
+    "d172_t1200": {
+     "beam_Wm2": 950.7172,
+     "glob_Wm2": 1018.432,
+     "incid_deg": 58.78136
+    },
+    "d172_t1500": {
+     "beam_Wm2": 356.9225,
+     "glob_Wm2": 401.7544,
+     "incid_deg": 19.54617
+    },
+    "d355_t0900": {
+     "beam_Wm2": 582.3958,
+     "glob_Wm2": 655.8884,
+     "incid_deg": 37.81009
+    },
+    "d355_t1200": {
+     "beam_Wm2": 521.0714,
+     "glob_Wm2": 582.0654,
+     "incid_deg": 29.00704
+    },
+    "d355_t1500": {
+     "beam_Wm2": 0.0,
+     "glob_Wm2": 39.20797,
+     "incid_deg": null
+    },
+    "d80_t0900": {
+     "beam_Wm2": 927.1226,
+     "glob_Wm2": 1014.589,
+     "incid_deg": 60.68361
+    },
+    "d80_t1200": {
+     "beam_Wm2": 828.4014,
+     "glob_Wm2": 897.9203,
+     "incid_deg": 47.07774
+    },
+    "d80_t1500": {
+     "beam_Wm2": 175.2569,
+     "glob_Wm2": 210.8184,
+     "incid_deg": 9.486986
+    }
+   },
+   "slope_deg": 30.00024
+  },
+  "plane_N": {
+   "aspect_deg_grass": 90.0,
+   "mode1": {
+    "d172_t0900": {
+     "beam_Wm2": 695.9292,
+     "glob_Wm2": 760.4581,
+     "incid_deg": 40.71819
+    },
+    "d172_t1200": {
+     "beam_Wm2": 863.0953,
+     "glob_Wm2": 926.9376,
+     "incid_deg": 50.93009
+    },
+    "d172_t1500": {
+     "beam_Wm2": 695.9292,
+     "glob_Wm2": 760.4581,
+     "incid_deg": 40.71819
+    },
+    "d355_t0900": {
+     "beam_Wm2": 0.0,
+     "glob_Wm2": 39.20797,
+     "incid_deg": null
+    },
+    "d355_t1200": {
+     "beam_Wm2": 75.91307,
+     "glob_Wm2": 104.9235,
+     "incid_deg": 4.051085
+    },
+    "d355_t1500": {
+     "beam_Wm2": 0.0,
+     "glob_Wm2": 39.20797,
+     "incid_deg": null
+    },
+    "d80_t0900": {
+     "beam_Wm2": 351.0435,
+     "glob_Wm2": 398.7404,
+     "incid_deg": 19.27759
+    },
+    "d80_t1200": {
+     "beam_Wm2": 526.4228,
+     "glob_Wm2": 580.0049,
+     "incid_deg": 27.73221
+    },
+    "d80_t1500": {
+     "beam_Wm2": 351.0435,
+     "glob_Wm2": 398.7404,
+     "incid_deg": 19.27759
+    }
+   },
+   "slope_deg": 30.00024
+  },
+  "plane_S": {
+   "aspect_deg_grass": 270.0,
+   "mode1": {
+    "d172_t0900": {
+     "beam_Wm2": 710.0229,
+     "glob_Wm2": 775.3707,
+     "incid_deg": 41.72453
+    },
+    "d172_t1200": {
+     "beam_Wm2": 1038.339,
+     "glob_Wm2": 1109.926,
+     "incid_deg": 69.06942
+    },
+    "d172_t1500": {
+     "beam_Wm2": 710.0229,
+     "glob_Wm2": 775.3707,
+     "incid_deg": 41.72453
+    },
+    "d355_t0900": {
+     "beam_Wm2": 599.1862,
+     "glob_Wm2": 674.2247,
+     "incid_deg": 39.10327
+    },
+    "d355_t1200": {
+     "beam_Wm2": 966.2296,
+     "glob_Wm2": 1059.207,
+     "incid_deg": 64.05157
+    },
+    "d355_t1500": {
+     "beam_Wm2": 599.1862,
+     "glob_Wm2": 674.2247,
+     "incid_deg": 39.10327
+    },
+    "d80_t0900": {
+     "beam_Wm2": 751.3359,
+     "glob_Wm2": 826.6668,
+     "incid_deg": 44.95956
+    },
+    "d80_t1200": {
+     "beam_Wm2": 1130.38,
+     "glob_Wm2": 1215.836,
+     "incid_deg": 87.7327
+    },
+    "d80_t1500": {
+     "beam_Wm2": 751.3359,
+     "glob_Wm2": 826.6668,
+     "incid_deg": 44.95956
+    }
+   },
+   "slope_deg": 30.00024
+  },
+  "plane_W": {
+   "aspect_deg_grass": 180.0,
+   "mode1": {
+    "d172_t0900": {
+     "beam_Wm2": 356.9225,
+     "glob_Wm2": 401.7544,
+     "incid_deg": 19.54617
+    },
+    "d172_t1200": {
+     "beam_Wm2": 950.7172,
+     "glob_Wm2": 1018.432,
+     "incid_deg": 58.78136
+    },
+    "d172_t1500": {
+     "beam_Wm2": 1049.03,
+     "glob_Wm2": 1134.074,
+     "incid_deg": 79.52136
+    },
+    "d355_t0900": {
+     "beam_Wm2": 0.0,
+     "glob_Wm2": 39.20797,
+     "incid_deg": null
+    },
+    "d355_t1200": {
+     "beam_Wm2": 521.0714,
+     "glob_Wm2": 582.0654,
+     "incid_deg": 29.00704
+    },
+    "d355_t1500": {
+     "beam_Wm2": 582.3958,
+     "glob_Wm2": 655.8884,
+     "incid_deg": 37.81009
+    },
+    "d80_t0900": {
+     "beam_Wm2": 175.2569,
+     "glob_Wm2": 210.8184,
+     "incid_deg": 9.486986
+    },
+    "d80_t1200": {
+     "beam_Wm2": 828.4014,
+     "glob_Wm2": 897.9203,
+     "incid_deg": 47.07774
+    },
+    "d80_t1500": {
+     "beam_Wm2": 927.1226,
+     "glob_Wm2": 1014.589,
+     "incid_deg": 60.68361
+    }
+   },
+   "slope_deg": 30.00024
+  }
+ },
+ "schema": "eemt-grass-fixture/1",
+ "walls": {
+  "wall_E": {
+   "noon_beam_Wm2": {
+    "d172": {
+     "centre": 1088.204,
+     "near_E": 1088.204,
+     "near_N": 1088.176,
+     "near_S": 1088.233,
+     "near_W": 1088.204
+    },
+    "d355": {
+     "centre": 594.1844,
+     "near_E": 594.1844,
+     "near_N": 594.0316,
+     "near_S": 594.3356,
+     "near_W": 594.1844
+    },
+    "d80": {
+     "centre": 947.2891,
+     "near_E": 947.2891,
+     "near_N": 947.1891,
+     "near_S": 947.388,
+     "near_W": 947.2891
+    }
+   }
+  },
+  "wall_N": {
+   "noon_beam_Wm2": {
+    "d172": {
+     "centre": 1088.204,
+     "near_E": 1088.204,
+     "near_N": 1088.176,
+     "near_S": 1088.233,
+     "near_W": 1088.204
+    },
+    "d355": {
+     "centre": 594.1844,
+     "near_E": 594.1844,
+     "near_N": 594.0316,
+     "near_S": 594.3356,
+     "near_W": 594.1844
+    },
+    "d80": {
+     "centre": 947.2891,
+     "near_E": 947.2891,
+     "near_N": 947.1891,
+     "near_S": 947.388,
+     "near_W": 947.2891
+    }
+   }
+  },
+  "wall_S": {
+   "noon_beam_Wm2": {
+    "d172": {
+     "centre": 1088.204,
+     "near_E": 1088.204,
+     "near_N": 1088.176,
+     "near_S": 1088.233,
+     "near_W": 1088.204
+    },
+    "d355": {
+     "centre": 594.1844,
+     "near_E": 594.1844,
+     "near_N": 594.0316,
+     "near_S": 0.0,
+     "near_W": 594.1844
+    },
+    "d80": {
+     "centre": 947.2891,
+     "near_E": 947.2891,
+     "near_N": 947.1891,
+     "near_S": 0.0,
+     "near_W": 947.2891
+    }
+   }
+  },
+  "wall_W": {
+   "noon_beam_Wm2": {
+    "d172": {
+     "centre": 1088.204,
+     "near_E": 1088.204,
+     "near_N": 1088.176,
+     "near_S": 1088.233,
+     "near_W": 1088.204
+    },
+    "d355": {
+     "centre": 594.1844,
+     "near_E": 594.1844,
+     "near_N": 594.0316,
+     "near_S": 594.3356,
+     "near_W": 594.1844
+    },
+    "d80": {
+     "centre": 947.2891,
+     "near_E": 947.2891,
+     "near_N": 947.1891,
+     "near_S": 947.388,
+     "near_W": 947.2891
+    }
+   }
+  }
+ }
+}

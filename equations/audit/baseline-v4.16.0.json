@@ -1,0 +1,5186 @@
+{
+ "counts": {
+  "constants": 379,
+  "defs": 123,
+  "theorems_with_range": 212,
+  "theorems_with_range_sorry": 8,
+  "theorems_with_range_type_true": 2
+ },
+ "declarations": [
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 42,
+   "module": "EEMTVerify.Foundation.RealAnalysis",
+   "name": "EEMTVerify.Analysis.comp_monotone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 18,
+   "module": "EEMTVerify.Foundation.RealAnalysis",
+   "name": "EEMTVerify.Analysis.exp_pos'",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 21,
+   "module": "EEMTVerify.Foundation.RealAnalysis",
+   "name": "EEMTVerify.Analysis.exp_strictMono",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 32,
+   "module": "EEMTVerify.Foundation.RealAnalysis",
+   "name": "EEMTVerify.Analysis.logistic_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 24,
+   "module": "EEMTVerify.Foundation.RealAnalysis",
+   "name": "EEMTVerify.Analysis.one_plus_exp_gt_one",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 28,
+   "module": "EEMTVerify.Foundation.RealAnalysis",
+   "name": "EEMTVerify.Analysis.one_plus_exp_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 47,
+   "module": "EEMTVerify.Foundation.RealAnalysis",
+   "name": "EEMTVerify.Analysis.scale_monotone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 36,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.agb",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 41,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.agb_eq",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 55,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.agb_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 47,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.agb_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 76,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.agb_strictMono_crown",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 65,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.agb_strictMono_height",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 29,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.energyDensity",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 69,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.energyDensity_double_area",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 63,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.energyDensity_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 25,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.landscapeEnergy",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 35,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.landscapeEnergy_cons",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 77,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.landscapeEnergy_eq_hhv_times_total_agb",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 57,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.landscapeEnergy_monotone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 41,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.landscapeEnergy_nil",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 45,
+   "module": "EEMTVerify.Biomass.LandscapeEnergy",
+   "name": "EEMTVerify.Biomass.landscapeEnergy_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 92,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.treeEnergy",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 103,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.treeEnergy_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 97,
+   "module": "EEMTVerify.Biomass.Allometric",
+   "name": "EEMTVerify.Biomass.treeEnergy_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 89,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.all_rain_warm",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 98,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.all_snow_cold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 37,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.aridityIndex",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 49,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.budykoAET",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 44,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.budykoRatio",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 101,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.budykoRatio_at_zero",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 89,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.budykoRatio_le_ai",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 69,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.budykoRatio_le_one",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 79,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.budykoRatio_nonneg",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 54,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.effectivePrecip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 109,
+   "module": "EEMTVerify.Climate.BudykoAET",
+   "name": "EEMTVerify.Climate.effectivePrecip_nonneg_of_aet_le_precip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 28,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.lapseAdjust",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 40,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.lapseAdjust_antitone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 34,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.lapseAdjust_at_ref",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 47,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.lapseAdjust_decreasing",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 53,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.lapseAdjust_diff",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 81,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.lapse_mean_commute",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 59,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.lapse_per_km",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 32,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnus",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 40,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnusExponent",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 76,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnusExponent_neg_of_neg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 68,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnusExponent_pos_of_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 63,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnusExponent_zero",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 58,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnus_at_zero",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 106,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnus_denominator_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 111,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnus_gt_ref_for_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 53,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnus_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 46,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnus_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 86,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.magnus_strictMono_on",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 72,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.meanTemp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.meanTemp.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 75,
+   "module": "EEMTVerify.Climate.LapseRate",
+   "name": "EEMTVerify.Climate.meanTemp_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 120,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.midpoint_equal_split",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 50,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.partition_conserves",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 40,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.rain",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 27,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.rainFraction",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 58,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.rainFraction_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 77,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.rain_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 126,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.relativeHumidity",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.relativeHumidity.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 130,
+   "module": "EEMTVerify.Climate.MagnusFormula",
+   "name": "EEMTVerify.Climate.rh_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 44,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.snow",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 35,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.snowFraction",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 70,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.snowFraction_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 82,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.snow_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 106,
+   "module": "EEMTVerify.Climate.PrecipPartition",
+   "name": "EEMTVerify.Climate.transition_zone_linear",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 118,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.budykoOmega",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 45,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.cWater",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.cWater.eq_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 125,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.cWater_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 37,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.defaultAlbedo",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 34,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.defaultLinke",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 17,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.eccentricityMax",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 20,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.eccentricityMin",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 99,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.eemtMax",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 96,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.eemtMin",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 93,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.eemtRegimeThreshold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 48,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hBio",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hBio.eq_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 126,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hBio_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 104,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hhvPinus",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hhvPinus.eq_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 128,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hhvPinus_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 26,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hourAngle",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.hourAngle.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 107,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.juckerAlpha",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 110,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.juckerBeta",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 59,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.lapseRate",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.lapseRate.eq_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 129,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.lapseRate_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 51,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.latentHeatVap",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 88,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.liethPrecipCoeff",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 82,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.liethTempCoeff",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 85,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.liethTempIntercept",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 62,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.magnusA",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 65,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.magnusB",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 68,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.magnusRef",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 79,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.nppMax",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.nppMax.eq_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 127,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.nppMax_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 23,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.obliquity",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 54,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.psychrometricConst",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 42,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.rhoWater",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.rhoWater.eq_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 124,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.rhoWater_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 31,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.scaleHeight",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 113,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.snowdonBias",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 14,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.solarConstant",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.solarConstant.eq_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 123,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.solarConstant_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 71,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.tempRainThreshold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 74,
+   "module": "EEMTVerify.Foundation.Constants",
+   "name": "EEMTVerify.Constants.tempSnowThreshold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 80,
+   "module": "EEMTVerify.CrossImpl.RustWGSLConsistency",
+   "name": "EEMTVerify.CrossImpl.brad_rust_wgsl_equiv_clear_sky",
+   "sorry": false,
+   "type_true": true
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 90,
+   "module": "EEMTVerify.CrossImpl.RustWGSLConsistency",
+   "name": "EEMTVerify.CrossImpl.drad_rust_wgsl_equiv_clear_sky",
+   "sorry": false,
+   "type_true": true
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 70,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.bio_dominates_cold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 84,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.bio_only_dry",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 93,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.biomassAccum",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.biomassAccum.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.biomassAccum.proof_2",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 108,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.biomassAccum_at_threshold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 102,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.biomassAccum_lt_carrying",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 97,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.biomassAccum_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 61,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.chemDenudation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.chemDenudation.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 65,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.chemDenudation_baseline",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 73,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.chemDenudation_monotone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 69,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.chemDenudation_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 78,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.chemDenudation_strictMono",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 32,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBio",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 37,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBioMJ",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 48,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBio_eq",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 67,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBio_lieth_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 43,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBio_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 52,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBio_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 61,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBio_strictMono",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 57,
+   "module": "EEMTVerify.EEMT.EBio",
+   "name": "EEMTVerify.EEMT.eBio_zero",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 36,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.ePpt",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 41,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.ePptMJ",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 105,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.ePpt_monotone_precip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 95,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.ePpt_monotone_temp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 72,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.ePpt_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 82,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.ePpt_zero_frozen",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 90,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.ePpt_zero_no_precip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 38,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.eemt",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 43,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.eemtMJ",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 49,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.eemt_decomposition",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 93,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.eemt_monotone_npp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 100,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.eemt_monotone_temp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 55,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.eemt_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 62,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.eemt_pos_of_bio_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 118,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.isEnergyLimited",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 115,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.isWaterLimited",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 44,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppLieth",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 111,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppLieth_le_precip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 107,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppLieth_le_temp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 114,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppLieth_lt_max",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 39,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppPrecip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 100,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppPrecip_at_zero",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 94,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppPrecip_lt_max",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 86,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppPrecip_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 150,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppReemtBuggy",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 34,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppTemp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 67,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppTemp_in_range",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 59,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppTemp_lt_max",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 51,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppTemp_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 73,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.nppTemp_strictMono",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 77,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.ppt_only_barren",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 156,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.reemt_npp_exceeds_max",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 163,
+   "module": "EEMTVerify.EEMT.NPPLieth",
+   "name": "EEMTVerify.EEMT.reemt_npp_ne_correct",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 127,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.regime_exclusive",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 0,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.regime_exclusive.match_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 121,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.regime_partition",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 29,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.soilProductionRate",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 38,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.soilProduction_antitone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 46,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.soilProduction_le_max",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 33,
+   "module": "EEMTVerify.EEMT.ProcessRates",
+   "name": "EEMTVerify.EEMT.soilProduction_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 32,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.tempDelta",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 58,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.tempDelta_eq_of_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 64,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.tempDelta_monotone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 47,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.tempDelta_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 52,
+   "module": "EEMTVerify.EEMT.EPpt",
+   "name": "EEMTVerify.EEMT.tempDelta_zero_frozen",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 136,
+   "module": "EEMTVerify.EEMT.EEMTCore",
+   "name": "EEMTVerify.EEMT.validEEMTRange",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 33,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validAlbedo",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 50,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validAlbedo_le_one",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 49,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validAlbedo_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 39,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validEEMT",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validEEMT.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 24,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validElevation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validElevation.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validElevation.proof_2",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 30,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validLinke",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 21,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validPrecip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validPrecip.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 27,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validRadiation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validRadiation.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 36,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validSlope",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validSlope.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 18,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validTemp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validTemp.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 44,
+   "module": "EEMTVerify.Foundation.Interval",
+   "name": "EEMTVerify.Interval.validTemp_mean",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 123,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.biomass_at_threshold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 119,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.biomass_carrying_capacity",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 136,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.eemt_cold",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 41,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.eemt_energy_decomposition",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 70,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.eemt_nonneg'",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 52,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.eemt_regime_exclusive",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 47,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.eemt_regime_exhaustive",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 132,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.eppt_zero_frozen",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 102,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.more_eemt_less_soil_production",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 98,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.more_eemt_more_weathering",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 94,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.more_npp_more_ebio",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 111,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.npp_upper_bound",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 23,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.precip_mass_conservation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 35,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.radiation_decomposition",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 62,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.rain_nonneg'",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 75,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.reflected_nonneg'",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 140,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.reflected_zero_flat",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 66,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.snow_nonneg'",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 115,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.soil_production_upper",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 80,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.total_radiation_nonneg'",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 29,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.view_factor_conservation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 90,
+   "module": "EEMTVerify.Properties.ConservationLaws",
+   "name": "EEMTVerify.Properties.warmer_more_npp",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 54,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.amplitude_bound",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 58,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.amplitude_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 61,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.arcsin_arg_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 73,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.arcsin_arg_mem_range",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 38,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamHorizontal",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 123,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamHorizontal_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 43,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamTilted",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 52,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamTiltedSimplified",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 93,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamTiltedSimplified_le_gExt",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 105,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamTiltedSimplified_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 59,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamTilted_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 79,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamTilted_zero_facing_away",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 85,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beamTilted_zero_night",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 153,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.beamTransmittance",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 174,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.beamTransmittance_antitone_linke",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 163,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.beamTransmittance_le_one",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 158,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.beamTransmittance_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 114,
+   "module": "EEMTVerify.Solar.BeamRadiation",
+   "name": "EEMTVerify.Solar.beam_antitone_transmittance",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 127,
+   "module": "EEMTVerify.Solar.CosIncidence",
+   "name": "EEMTVerify.Solar.beam_zero_when_facing_away",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 40,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.correctedSolarConstant",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 100,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.correctedSolarConstant_bounded_by_input",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 94,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.correctedSolarConstant_default_range",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 73,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.correctedSolarConstant_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 79,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.correctedSolarConstant_range",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 78,
+   "module": "EEMTVerify.Solar.CosIncidence",
+   "name": "EEMTVerify.Solar.cosIncidence",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 117,
+   "module": "EEMTVerify.Solar.CosIncidence",
+   "name": "EEMTVerify.Solar.cosIncidence_bounded",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 42,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.dailyRadiation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 47,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.dailyRadiation_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 34,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.dayAngle",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.dayAngle.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 128,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.dayAngle_monotone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 114,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.dayAngle_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 123,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.dayAngle_zero",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 98,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.dayLength",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 111,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.dayLength_eq",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 141,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.dayLength_le_24",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 116,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.dayLength_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 45,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.declination",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 39,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.declinationArg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 82,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.declination_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 108,
+   "module": "EEMTVerify.Solar.Declination",
+   "name": "EEMTVerify.Solar.declination_january_negative",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 137,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.diffuseTransmission",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 35,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.eccentricityFactor",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 53,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.eccentricityFactor_lower",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 67,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.eccentricityFactor_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 60,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.eccentricityFactor_upper",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 50,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.eccentricity_coeff_lt_one",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 47,
+   "module": "EEMTVerify.Solar.SolarConstant",
+   "name": "EEMTVerify.Solar.eccentricity_coeff_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 51,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.elevationCorrection",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 68,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.elevationCorrection_antitone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 61,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.elevationCorrection_le_one",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 56,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.elevationCorrection_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 76,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.elevationCorrection_zero",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 156,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.equinox_twelve_hours",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 95,
+   "module": "EEMTVerify.Solar.CosIncidence",
+   "name": "EEMTVerify.Solar.flat_surface_eq_altitude",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 28,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.hourToTimeAngle",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.hourToTimeAngle.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 48,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.hourToTimeAngle_afternoon",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 40,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.hourToTimeAngle_morning",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 36,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.hourToTimeAngle_noon",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 96,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.insolation_le_dayLength",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 102,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.insolation_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 167,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.isPolarDay",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 172,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.isPolarNight",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 63,
+   "module": "EEMTVerify.Solar.CosIncidence",
+   "name": "EEMTVerify.Solar.jencoLongEquiv",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 57,
+   "module": "EEMTVerify.Solar.CosIncidence",
+   "name": "EEMTVerify.Solar.jencoQ1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 47,
+   "module": "EEMTVerify.Solar.CosIncidence",
+   "name": "EEMTVerify.Solar.jencoSinLatEquiv",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 96,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.noon_altitude_eq",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 104,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.noon_altitude_max",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 94,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.opticalAirMass",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.opticalAirMass.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 67,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.radiationRatio",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 77,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.radiationRatio_flat",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 71,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.radiationRatio_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 122,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.rayleighHigh",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 139,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.rayleighHigh_antitone_on",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 132,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.rayleighHigh_pos",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 118,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.rayleighLow",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 126,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.rayleighThickness",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.rayleighThickness.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 84,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.reflectedRadiation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 98,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.reflectedRadiation_flat",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 114,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.reflectedRadiation_le",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 105,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.reflectedRadiation_monotone_albedo",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 89,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.reflectedRadiation_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 41,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.refractedAltitude",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 33,
+   "module": "EEMTVerify.Solar.AirMass",
+   "name": "EEMTVerify.Solar.refractionCorrection",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 37,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.sinSolarAltitude",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 66,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.sinSolarAltitude_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 30,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.skyViewFactor",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.skyViewFactor.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 46,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.skyViewFactor_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 62,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.skyViewFactor_flat",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 43,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.solarAltitude",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 59,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.solarAltitude_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 48,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.sunDirX",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 52,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.sunDirY",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 118,
+   "module": "EEMTVerify.Solar.SolarPosition",
+   "name": "EEMTVerify.Solar.sun_direction_unit_vector",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 77,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunriseArg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 84,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunriseHour",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunriseHour.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunriseHour.proof_2",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunriseHour.proof_3",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunriseHour.proof_4",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 104,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunrise_sunset_sum",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 91,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunsetHour",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunsetHour.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunsetHour.proof_2",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunsetHour.proof_3",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.SunriseSunset",
+   "name": "EEMTVerify.Solar.sunsetHour.proof_4",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 35,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.terrainViewFactor",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.terrainViewFactor.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 54,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.terrainViewFactor_bounded",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 67,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.terrainViewFactor_flat",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 31,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.timeStepContribution",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 36,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.timeStepContribution_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 148,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.totalRadiation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 153,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.totalRadiation_decomposition",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 158,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.totalRadiation_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 113,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.validAnnualRadiation",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.validAnnualRadiation.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Solar.TotalRadiation",
+   "name": "EEMTVerify.Solar.validAnnualRadiation.proof_2",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 40,
+   "module": "EEMTVerify.Solar.DiffuseRadiation",
+   "name": "EEMTVerify.Solar.view_factors_sum_one",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 77,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornAspect",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 38,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDx",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDx.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDx.proof_2",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDx.proof_3",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 43,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDy",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDy.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDy.proof_2",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornDzDy.proof_3",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 48,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornSlope",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 69,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornSlope_flat",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 63,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornSlope_lt_pi_div_two",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 55,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.hornSlope_nonneg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 84,
+   "module": "EEMTVerify.Topographic.HornSlope",
+   "name": "EEMTVerify.Topographic.horn_kernel_weight_sum",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 82,
+   "module": "EEMTVerify.Topographic.TWI",
+   "name": "EEMTVerify.Topographic.mcwi",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 78,
+   "module": "EEMTVerify.Topographic.TWI",
+   "name": "EEMTVerify.Topographic.mcwiScale",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 86,
+   "module": "EEMTVerify.Topographic.TWI",
+   "name": "EEMTVerify.Topographic.mcwi_monotone",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 32,
+   "module": "EEMTVerify.Topographic.TWI",
+   "name": "EEMTVerify.Topographic.twi",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 44,
+   "module": "EEMTVerify.Topographic.TWI",
+   "name": "EEMTVerify.Topographic.twi_decreasing_slope",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 59,
+   "module": "EEMTVerify.Topographic.TWI",
+   "name": "EEMTVerify.Topographic.twi_increasing_area",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 37,
+   "module": "EEMTVerify.Topographic.TWI",
+   "name": "EEMTVerify.Topographic.twi_well_defined",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 17,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.abs_mul_sin_le",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 27,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.abs_mul_sin_lt_one",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "sorryAx",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 39,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.arcsin_mul_sin_bounded",
+   "sorry": true,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 50,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.degToRad",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.degToRad.proof_1",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "theorem",
+   "line": 56,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.deg_rad_roundtrip",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+   ],
+   "internal": false,
+   "kind": "def",
+   "line": 53,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.radToDeg",
+   "sorry": false,
+   "type_true": false
+  },
+  {
+   "axioms": [],
+   "internal": false,
+   "kind": "theorem",
+   "line": 0,
+   "module": "EEMTVerify.Foundation.Trigonometry",
+   "name": "EEMTVerify.Trig.radToDeg.proof_1",
+   "sorry": false,
+   "type_true": false
+  }
+ ],
+ "lean": "4.16.0",
+ "schema": "eemt-lean-audit-baseline/1",
+ "sorry_theorems": [
+  "EEMTVerify.Climate.budykoRatio_le_one",
+  "EEMTVerify.Climate.budykoRatio_nonneg",
+  "EEMTVerify.Solar.cosIncidence_bounded",
+  "EEMTVerify.Solar.dayLength_le_24",
+  "EEMTVerify.Solar.declination_january_negative",
+  "EEMTVerify.Solar.flat_surface_eq_altitude",
+  "EEMTVerify.Solar.noon_altitude_max",
+  "EEMTVerify.Trig.arcsin_mul_sin_bounded"
+ ],
+ "source": "S1 experiment lean-legacy-build: lean4-verification at master, Lean v4.16.0, Mathlib v4.16.0 (a6276f4c6097675b1cf5ebd49b1146b735f38c02), built in a digest-pinned ubuntu 24.04 container; table written by audit/Audit.lean (collectAxioms over every constant in modules under EEMTVerify). Converted unchanged to JSON; 'line' 0 means no declaration range (auto-generated)."
+}
