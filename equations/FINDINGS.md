@@ -94,7 +94,7 @@ Status counts: approved 77, pending-measurement 1, proposed 1.
 
 ## Findings
 
-Status counts: confirmed 66, deferred 2, fixed 11, suspected 2.
+Status counts: confirmed 67, deferred 3, fixed 17, suspected 1.
 
 ### Area A: Containers, locks, SBOM, licensing
 
@@ -104,10 +104,12 @@ Status counts: confirmed 66, deferred 2, fixed 11, suspected 2.
 | F-A-013 | high | fixed | The old workflow image set GISBASE to /usr/lib/grass84, a directory that did not exist, so `grass` crashed in the image's default environment |  |
 | F-A-024 | high | fixed | The web image was built FROM eemt-test:minimal, a tag that nothing in the repository builds, so eemt-web only built on a host that still had that local image |  |
 | F-A-025 | high | confirmed | GET / and GET /monitor return 500 with Starlette 1.x: both TemplateResponse calls use the removed (name, context) signature |  |
-| F-A-003 | medium | confirmed | The sample DEM sol/examples/mcn_10m.tif has no recorded source, author or terms of use |  |
+| F-A-037 | high | fixed | rsun-py pinned PyO3 0.23.5, which carries three security advisories (Dependabot alerts 19-24) and cannot build for Python 3.14 |  |
+| F-A-039 | high | confirmed | The web app ignores EEMT_WORKFLOW_IMAGE and launches eemt:ubuntu24.04, which no script builds any more, so a job submitted after rebuild-container.sh and docker-compose up fails |  |
+| F-A-003 | medium | fixed | The sample DEM sol/examples/mcn_10m.tif has no recorded source, author or terms of use |  |
 | F-A-004 | medium | confirmed | rsun is a port of GRASS GIS r.sun but carries none of the upstream copyright notices |  |
 | F-A-005 | medium | confirmed | Browser assets are loaded from public CDNs without integrity hashes, one at a floating version, and appear in no dependency inventory |  |
-| F-A-008 | medium | confirmed | Three environment files install daymetpy (AGPL-3), which no code imports; one of them demands a version that does not exist |  |
+| F-A-008 | medium | fixed | Three environment files install daymetpy (AGPL-3), which no code imports; one of them demands a version that does not exist |  |
 | F-A-010 | medium | confirmed | Three uploaded third-party DEMs of unknown origin, a job database and a Work Queue password file remain in the public git history |  |
 | F-A-012 | medium | confirmed | Image builds had no context filter, so the existing local images contain the Work Queue password file, the job database, uploaded DEMs and logs |  |
 | F-A-014 | medium | fixed | The old workflow image mixed two ABIs: apt GRASS 8.3.2 built against apt GDAL 3.8.4 and Python 3.12, next to a conda GDAL 3.11.5 and Python 3.11 that came first on PATH |  |
@@ -121,17 +123,22 @@ Status counts: confirmed 66, deferred 2, fixed 11, suspected 2.
 | F-A-028 | medium | confirmed | Kubernetes manifests, the Helm chart and Area C scripts still name the old image tags eemt-web:2.0, eemt-web:latest and eemt:ubuntu24.04 instead of eemt-web:<docker/VERSION> and eemt:<docker/VERSION> |  |
 | F-A-030 | medium | fixed | Neither notebook environment file could be solved: they named packages that are not on conda-forge or defaults, a daymetpy release that does not exist, and lacked four packages the notebooks import |  |
 | F-A-031 | medium | confirmed | lean4-verification/lake-manifest.json is git-ignored, so the Lean dependency revisions (Mathlib and its dependencies) are not locked |  |
+| F-A-033 | medium | fixed | syft attaches a Python requirement to one of several same-named dists at random, so two scans of one image gave different dependency edges |  |
+| F-A-038 | medium | fixed | rsun/Cargo.lock pinned crossbeam-epoch 0.9.18, affected by RUSTSEC-2026-0204 |  |
 | F-A-001 | low | confirmed | rsun-cli declares no licence in its Cargo.toml, unlike the other five rsun crates |  |
 | F-A-006 | low | confirmed | The Helm chart advertises the MIT licence; the repository is BSD-3-Clause |  |
 | F-A-007 | low | confirmed | File headers name one copyright holder, but two workflow scripts were also written by another contributor and pre-2017 authorship is not in the history |  |
 | F-A-009 | low | confirmed | The CC BY 4.0 licence of the documentation is stated only inside docs/license.md |  |
-| F-A-011 | low | suspected | notebooks/install_grass.sh says it is based on a GRASS wiki page whose licence is not recorded |  |
+| F-A-011 | low | fixed | notebooks/install_grass.sh says it is based on a GRASS wiki page whose licence is not recorded |  |
 | F-A-018 | low | fixed | The old workflow image was 6.9 GB, most of it unused (a 3.9 GB conda environment with Jupyter, dask and plotting stacks, plus QGIS) |  |
 | F-A-021 | low | confirmed | makeflow --batch-type=dryrun (CCTools 7.17.6) never exits: it treats every rule as failed because no outputs appear, then spins at full CPU |  |
 | F-A-022 | low | deferred | scripts/eemt_zscore_animation.py cannot run in the workflow image: it needs opencv, matplotlib, Pillow and an ffmpeg binary |  |
 | F-A-023 | low | confirmed | The conda-forge GCC runtime packages in the image ship only the GCC runtime-library exception, not the GPL-3.0 text it modifies |  |
 | F-A-029 | low | suspected | Compose eemt-master runs 'python scripts/start-master.py' from /app, where no scripts/ directory exists, and eemt-cleanup reads a different jobs.db than the web app writes |  |
 | F-A-032 | low | confirmed | rsun/rsun-py/pyproject.toml leaves its build backend and runtime dependency unpinned (maturin>=1.0,<2.0; numpy) |  |
+| F-A-034 | low | confirmed | The eemt-web image ships the Docker CLI binary (Apache-2.0) without its licence text, and its SBOM entry has version UNKNOWN and no licence |  |
+| F-A-035 | low | deferred | Lock-derived SBOMs have licences only where a package record carries them: none for the pip locks, partial for the notebook conda locks |  |
+| F-A-036 | low | confirmed | The new workflow image changes GDAL-side numbers (bilinear gdalwarp of Float64 rasters in the last digits; gdal_translate -projwin extent by one row or column versus GDAL 3.8.4); all GRASS outputs are bit-identical | SDR-025 (pending-measurement) |
 
 ### Area B: Equations and Lean
 

@@ -109,16 +109,16 @@ id = "F-A-003"
 title = "The sample DEM sol/examples/mcn_10m.tif has no recorded source, author or terms of use"
 location = ["sol/examples/mcn_10m.tif"]
 severity = "medium"
-status = "confirmed"
+status = "fixed"
 evidence = """`tiffinfo sol/examples/mcn_10m.tif`: 228 x 211 cells, 64-bit float, 10 m pixels, tie point \
 352120 E / 3964370 N, "NAD83 / UTM zone 13N"; no Software, Artist, Copyright or ImageDescription tag. \
 First commit 8c23929 (2017-09-12, "attempting fix for solar") gives no source. `git grep -i mcn_10m -- '*.md'` \
 finds usage examples only, no provenance statement. Annotated LicenseRef-unknown-provenance in REUSE.toml \
-until the owner states where it came from (a USGS 3DEP product would be public domain)."""
-test = ""
+until the owner states where it came from (a USGS 3DEP product would be public domain). Resolved 2026-11-15: the owner stated "the sample DEM mcn_10m is from USGS 3DEP". Fix a6f01a3 annotates it in REUSE.toml as LicenseRef-USGS-public-domain (new LICENSES/LicenseRef-USGS-public-domain.txt quoting the USGS "Copyrights and Credits" policy), holder "U.S. Geological Survey, 3D Elevation Program (3DEP)", and removes the now unused LicenseRef-unknown-provenance. reuse lint 6.3.0 on a git-archive export: 345/345, compliant."""
+test = "reuse lint (fsfe/reuse 6.3.0, .github/workflows/reuse.yml); reuse spdx lists mcn_10m.tif with LicenseRef-USGS-public-domain"
 changes_scientific_output = false
 sdr = ""
-fix_commit = ""
+fix_commit = "a6f01a3"
 reason = ""
 
 [[finding]]
@@ -220,7 +220,7 @@ location = [
     "notebooks/environment-minimal.yml:37",
 ]
 severity = "medium"
-status = "confirmed"
+status = "fixed"
 evidence = """PyPI JSON API for daymetpy: latest version 1.0.0, license "AGPL-3", classifier "GNU Affero General \
 Public License v3". notebooks/environment.yml:82 asks for `daymetpy>=1.1`, which cannot be satisfied. \
 `git grep -n -E 'import +daymetpy|from +daymetpy'` over the whole tree returns nothing: the package is installed \
@@ -275,7 +275,7 @@ id = "F-A-011"
 title = "notebooks/install_grass.sh says it is based on a GRASS wiki page whose licence is not recorded"
 location = ["notebooks/install_grass.sh:8"]
 severity = "low"
-status = "suspected"
+status = "fixed"
 evidence = """Line 8: "# Based on https://grasswiki.osgeo.org/wiki/Compile_and_Install". How much of the script \
 is copied from that page, and under what terms the wiki text is published, was not checked. The file carries the \
 repository header (BSD-3-Clause) like every other script. The approved plan deletes this script in favour of the \
@@ -420,7 +420,7 @@ evidence = """`docker image inspect eemt:legacy-e7637f45c202` -> 6,876,862,733 b
 calls QGIS, pandas, xarray, rasterio, geopandas, jupyter or dask (`git grep` of imports and commands in sol/, \
 eemt/, container scripts, scripts/ and pinaleno/scripts). eemt:3.0.0 (sha256:04159cfc...) is 1,572,411,569 bytes; \
 the conda environment layer is 1.47 GB."""
-test = ""
+test = "docker/workflow/Dockerfile runs scripts/locks/assert-conda-env.sh, which fails the build unless the installed conda packages equal docker/workflow/conda-lock.yml; git grep -n -i -E 'qgis|jupyter|dask' -- docker/workflow/conda-lock.yml (no output)"
 changes_scientific_output = false
 sdr = ""
 fix_commit = "c5843c4"
@@ -700,6 +700,152 @@ reason = ""
 # 'divergence', statement mentions the legacy form) and, where noted, by a harness that
 # runs the real legacy code. Locations are the registry's legacy citations, which refer to
 # master commit 1bc6e9d (equations/registry.toml meta.legacy_base). Lean build and audit at c64315e.
+
+[[finding]]
+id = "F-A-033"
+title = "syft attaches a Python requirement to one of several same-named dists at random, so two scans of one image gave different dependency edges"
+location = ["scripts/sbom/normalize.py:331", "scripts/sbom/normalize.py:350"]
+severity = "medium"
+status = "fixed"
+evidence = """Two runs of `scripts/sbom/generate.sh all --no-build` on the unchanged image eemt-work/eemt:3.0.0 \
+(0dad6e1a46c3) differed only in sbom/image-eemt.{cdx,spdx}.json (and the aggregate/manifest hashes): run 2 had \
+tomli 2.5.0 as a dependency of setuptools, pytest and sip, run 1 did not. The image has two python dists named \
+tomli (site-packages/tomli-2.5.0 from the conda package tomli, and setuptools/_vendor/tomli-2.4.0); syft resolves \
+the requirement "tomli" to either. The normaliser merged both into their conda packages and carried the edge \
+along, so the committed SBOM would have drifted between runs. Fix: edges of merged duplicates are dropped and \
+conda packages take their edges from their own conda-meta "depends". After the fix three consecutive runs gave \
+identical trees (`diff -r` empty)."""
+test = "tests/sbom/test_normalize.py::test_dependencies_of_merged_component_are_dropped; tests/sbom/test_normalize.py::test_conda_meta_depends_become_edges"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "ca8a653"
+reason = ""
+
+[[finding]]
+id = "F-A-034"
+title = "The eemt-web image ships the Docker CLI binary (Apache-2.0) without its licence text, and its SBOM entry has version UNKNOWN and no licence"
+location = ["docker/web-interface/Dockerfile:16", "docker/web-interface/Dockerfile:33", "sbom/image-eemt-web.cdx.json"]
+severity = "low"
+status = "confirmed"
+evidence = """`COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker` copies only the binary. syft 1.57.1 \
+reads its Go build info as main module github.com/docker/cli/cmd/docker version "UNKNOWN" with no licence \
+(sbom/image-eemt-web.cdx.json; the Go stdlib go1.26.10 is BSD-3-Clause). The image carries no LICENSE/NOTICE for \
+the Docker CLI. Fix (Area A, web Dockerfile): copy the CLI's licence text from the docker:29.9.3-cli image or the \
+docker/cli source tag into /usr/share/doc/docker-cli/, and record the CLI version (29.9.3) as an OCI label or in a \
+declared component."""
+test = ""
+changes_scientific_output = false
+sdr = ""
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-A-035"
+title = "Lock-derived SBOMs have licences only where a package record carries them: none for the pip locks, partial for the notebook conda locks"
+location = ["sbom/env-pip-web.cdx.json", "sbom/env-pip-docs.cdx.json", "sbom/env-pip-dev.cdx.json", "sbom/env-conda-notebooks.cdx.json", "sbom/env-conda-notebooks-minimal.cdx.json"]
+severity = "low"
+status = "deferred"
+evidence = """Components with a licence (counted from the documents committed in 7f0c998): \
+env-pip-web 0/29, env-pip-docs 0/11, env-pip-dev 0/55, env-conda-notebooks 209/567, env-conda-notebooks-minimal \
+197/429; env-conda-workflow 225/225, image-eemt-web 117/127, cargo-rsun 195/196 (rsun-cli, F-A-001). conda-lock \
+files and hashed requirements files carry no licence field; `cyclonedx-py requirements` does not resolve one; \
+notebook conda packages get a licence only when the workflow image has the identical build (conda-meta). The \
+web image SBOM has the licences of the same pip packages, read from their installed metadata."""
+test = ""
+changes_scientific_output = false
+sdr = ""
+fix_commit = ""
+reason = "Filling them needs every package file (or the conda-forge repodata and PyPI JSON) at generation time, i.e. multi-GB downloads in every CI run; NTIA minimum elements do not require licences. Revisit if licence compliance reporting for the notebooks or the docs toolchain is needed."
+
+[[finding]]
+id = "F-A-036"
+title = "The new workflow image changes GDAL-side numbers (bilinear gdalwarp of Float64 rasters in the last digits; gdal_translate -projwin extent by one row or column versus GDAL 3.8.4); all GRASS outputs are bit-identical"
+location = ["docker/workflow/conda-lock.yml", "sol/sol/Tiff.py:157", "sol/sol/parser.py:180", "eemt/eemt/metget.sh:24", "sol/sol/read_meta.py:334"]
+severity = "low"
+status = "confirmed"
+evidence = """Recorded run of scripts/validation/toolchain_delta/run.sh (report: validation/toolchain-delta.md) with \
+legacy eemt:legacy-e7637f45c202 (GRASS 8.3.2, apt GDAL 3.8.4 / PROJ 9.4.0, plus a conda GDAL 3.11.5 / PROJ 9.7.1 \
+first on PATH) and new eemt-work/a7-eemt:3.0.0 (rev 08dd73e; GRASS 8.5.0, GDAL 3.12.3, PROJ 9.7.1), identical \
+explicit commands, on mcn_10m, the Gordon Gulch 3DEP DEM and the eight S1 convention fixtures. GRASS: 1290/1290 \
+rasters bit-identical (r.slope.aspect; r.sun mode 2 glob/insol/beam/diff/refl on days 1, 80, 172, 266, 355 with \
+step=0.25 linke_value=3.0 albedo_value=0.2 nprocs=4; r.sun mode 1 at 09/12/15 h on days 80 and 355; r.horizon \
+8 directions; 31 daily sums and the r.series monthly sum); NULL masks, geotransforms and CRS equal; same-image \
+repeat runs also identical. GDAL: gdalwarp -r bilinear to the Daymet LCC of the Float64 mcn_10m differs in \
+6615/48019 pixels, max |d| 7.6e-10 m (rel 3.1e-13); the EPSG:3857 warp in 6144/48060, max 1.6e-10 m; NULL masks \
+equal; Float32 DEMs identical. GDAL 3.8.4/PROJ 9.4.0 and GDAL 3.11.5/PROJ 9.7.1 give identical warps, so the \
+change lies in GDAL 3.11.5 -> 3.12.3 with PROJ unchanged (nearest-neighbour warp identical: same source pixels). \
+gdal_translate -projwin with window edges inside pixels returns one more row/column than GDAL 3.8.4 (mcn_10m \
+114x106 -> 114x107, Gordon Gulch 217x148 -> 218x148; same origin, overlapping pixels identical); GDAL 3.11.5, \
+which the legacy image's scripts called first on PATH, already behaves like the new image. Point transforms \
+differ by <= 2.8e-9 m at a few points. Severity is set only to fill the field: whether these changes are \
+acceptable is the owner's sign-off on SDR-025."""
+test = ""
+changes_scientific_output = true
+sdr = "SDR-025"
+fix_commit = ""
+reason = ""
+
+[[finding]]
+id = "F-A-037"
+title = "rsun-py pinned PyO3 0.23.5, which carries three security advisories (Dependabot alerts 19-24) and cannot build for Python 3.14"
+location = ["rsun/rsun-py/Cargo.toml:19", "rsun/Cargo.lock"]
+severity = "high"
+status = "fixed"
+evidence = """osv-scanner 2.7.1 (ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde) \
+on rsun/Cargo.lock before the fix: pyo3 0.23.5 with GHSA-pph8-gcv7-4qj5 / RUSTSEC-2025-0020 (fixed 0.24.1), \
+GHSA-36hh-v3qg-5jq4 / RUSTSEC-2026-0176 (CVSS 8.7, fixed 0.29.0) and GHSA-chgr-c6px-7xpp / RUSTSEC-2026-0177 \
+(fixed 0.29.0). In a rust 1.100.0 + python:3.14-slim container, `cargo build --locked -p rsun-py` failed in the \
+pyo3-ffi 0.23.5 build script: "the configured Python interpreter version (3.14) is newer than PyO3's maximum \
+supported version (3.13)". Fix 78ab8f9 (cherry-picked from 8a89033) moves to pyo3 0.30.1 and numpy 0.30.0; after it, osv-scanner 2.7.1 and \
+cargo audit 0.22.0 report no pyo3 advisory, rsun-py and the workspace (minus rsun-cuda) build on Python 3.14 and \
+3.13, rsun-core tests 40/40, and a behaviour probe of every exported function gives 13600 float32 outputs \
+bit-identical to the 0.23 wheel; an independent 173-case probe agrees on 172 cases (97299 float32 values \
+bit-identical). The module docstring is unchanged ('rsun Python module'). Exception message texts changed \
+(types unchanged), and DayResult.day.__doc__ is None instead of ''. Known behaviour change: a C-contiguous but \
+unaligned float32 dem/lat/lon array (e.g. np.frombuffer(buf, np.float32, offset=1, ...)) now raises \
+PanicException "called `Result::unwrap()` on an `Err` value: AsSliceError" from numpy_to_grid's \
+`.as_slice().unwrap()` (rsun/rsun-py/src/lib.rs:22), because rust-numpy 0.30.0's as_slice also checks \
+is_aligned() (numpy-0.30.0 src/array.rs:765). 0.23 checked contiguity only (numpy-0.23.0 src/array.rs:866) and \
+built an unaligned &[f32], which is undefined behaviour in Rust, so it returned results. Returning a Python \
+ValueError instead of panicking (which would also change today's strided-input panic) is left to the rsun-py \
+owner. Evidence: eemt-validation-inputs/deps/pyo3.md, deps/pyo3-evidence/ and deps/pyo3-review/ (outside the \
+repository)."""
+test = "scripts/locks/check.sh vulns (blocking in containers.yml; master's rsun/Cargo.lock reports RUSTSEC-2025-0020, RUSTSEC-2026-0176, RUSTSEC-2026-0177 for pyo3 0.23.5, this branch none)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "78ab8f9"
+reason = ""
+
+[[finding]]
+id = "F-A-038"
+title = "rsun/Cargo.lock pinned crossbeam-epoch 0.9.18, affected by RUSTSEC-2026-0204"
+location = ["rsun/Cargo.lock"]
+severity = "medium"
+status = "fixed"
+evidence = """osv-scanner 2.7.1 (ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde) on master's rsun/Cargo.lock: crossbeam-epoch 0.9.18, RUSTSEC-2026-0204 (invalid pointer dereference in the fmt::Pointer impl of Atomic/Shared), fixed 0.9.20; cargo audit 0.22.0 exits 1 on it (deps/pyo3 report). It is pulled in by rayon-core through crossbeam-deque. Not one of the Dependabot alerts. Fix 52b997c: `cargo update -p crossbeam-epoch --precise 0.9.20` (only that entry moved). After it, in Rust 1.100.0 / Python 3.14.10: cargo build -p rsun-py and --workspace --exclude rsun-cuda exit 0, cargo test -p rsun-core 40 passed."""
+test = "scripts/locks/check.sh vulns (blocking in containers.yml; reports RUSTSEC-2026-0204 on master's rsun/Cargo.lock, nothing on this branch)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "52b997c"
+reason = ""
+
+[[finding]]
+id = "F-A-039"
+title = "The web app ignores EEMT_WORKFLOW_IMAGE and launches eemt:ubuntu24.04, which no script builds any more, so a job submitted after rebuild-container.sh and docker-compose up fails"
+location = [
+    "web-interface/containers/workflow_manager.py:41",
+    "web-interface/static/app.js:95",
+    "docker-compose.yml:53",
+    "rebuild-container.sh:47",
+]
+severity = "high"
+status = "confirmed"
+evidence = """ContainerConfig.image defaults to "eemt:ubuntu24.04" (workflow_manager.py:41) and nothing in web-interface/ reads EEMT_WORKFLOW_IMAGE (`grep -n 'EEMT_WORKFLOW_IMAGE' web-interface -r`: empty); the page shows "ubuntu24.04" (app.js:95). On master rebuild-container.sh built eemt:ubuntu24.04, so the path worked. On this branch docker/build.sh, rebuild-container.sh and test-deployment.sh build only eemt:<docker/VERSION> (eemt:3.0.0), and docker-compose.yml passes EEMT_WORKFLOW_IMAGE=eemt:${EEMT_VERSION:-3.0.0}. Run in eemt-work/eemt-web:3.0.0 (--network none, --user 12345:12345) with EEMT_WORKFLOW_IMAGE=eemt-work/eemt:3.0.0: `WorkflowManager(Path('/tmp/w'), NodeType.LOCAL).container_config.image` -> 'eemt:ubuntu24.04'. On a clean host the documented path (rebuild-container.sh, docker-compose up, submit a job) therefore ends in "Docker image not found". F-A-028 lists the stale default among other old tags; this entry records the end-to-end break. web-interface/** belongs to Area C: ContainerConfig must take EEMT_WORKFLOW_IMAGE (default eemt:<docker/VERSION>). This is a merge blocker for the Area A pull request: it must not merge before that Area C change, and its description must say so. A legacy alias tag is not built (decision of the plan)."""
+test = ""
+changes_scientific_output = false
+sdr = ""
+fix_commit = ""
+reason = ""
 
 [[finding]]
 id = "F-B-001"
