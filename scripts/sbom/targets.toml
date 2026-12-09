@@ -124,6 +124,13 @@ root_type = "application"
 description = "Test, lint and SBOM tools, from the hashed lock requirements-dev.txt."
 
 [[target]]
+name = "env-pip-refvec"
+kind = "pip"
+inputs = ["tests/refvec/requirements.txt"]
+root_type = "application"
+description = "NumPy for the reference-vector tests in CI (lean.yml), from the hashed lock tests/refvec/requirements.txt; installed together with requirements-dev.txt."
+
+[[target]]
 name = "cargo-rsun"
 kind = "cargo"
 root_name = "rsun"

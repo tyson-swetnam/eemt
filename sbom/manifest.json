@@ -13,6 +13,13 @@
       "sha256": "1a9a50a6b9dd3d832930fb0af3e006ce99ff8d0da10e118011040340d5be8b9d"
     },
     {
+      "path": "lean4-verification/lake-manifest.json",
+      "sbom": [
+        "lean-eemtverify"
+      ],
+      "sha256": "f37780dd2b18b5e0a46236443fd1956bfbe71ec6c08e36f2ba55b16d0f19f668"
+    },
+    {
       "path": "notebooks/conda-lock.yml",
       "sbom": [
         "env-conda-notebooks"
@@ -54,6 +61,13 @@
       "sha256": "645e3cc94393a8ab2f6bae76cf53cb649ef46cd31dc2bddb609e3162f534f574"
     },
     {
+      "path": "tests/refvec/requirements.txt",
+      "sbom": [
+        "env-pip-refvec"
+      ],
+      "sha256": "368dfba11d0dd01b6958d760c449ecfe738c671fe32c0571199c2b0b829dcc70"
+    },
+    {
       "path": "web-interface/requirements.txt",
       "sbom": [
         "env-pip-web",
@@ -68,6 +82,89 @@
     "spdx": "SPDX-2.3"
   },
   "targets": [
+    {
+      "components": 1,
+      "cyclonedx": {
+        "path": "sbom/env-pip-refvec.cdx.json",
+        "sha256": "da9c50e6b7e705d7358b04cf0782ff291f73e42d4039d0671be7221cd7bebe2a",
+        "spec": "1.7"
+      },
+      "inputs": [
+        {
+          "path": "tests/refvec/requirements.txt",
+          "sha256": "368dfba11d0dd01b6958d760c449ecfe738c671fe32c0571199c2b0b829dcc70"
+        }
+      ],
+      "kind": "pip",
+      "name": "env-pip-refvec",
+      "parent": "eemt",
+      "producers": {
+        "cdx2spdx": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "path": "scripts/sbom/cdx2spdx.py",
+          "sha256": "2a8fcf15e3a42cf754e77c70169c0304dc307c302758682357d5db88f94c36e0"
+        },
+        "cyclonedx-py": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "lock": "requirements-dev.txt",
+          "lock_sha256": "bee7945b9ee727d0e6f771786f6cc6786c993c8b5e98616f73ae76d25eb1dd4e",
+          "version": "8.0.1"
+        },
+        "normalize": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "path": "scripts/sbom/normalize.py",
+          "sha256": "1bcb32bdc5804eb91a711003abcdca344f8756a15f1e66cb56e3881e4c0475ef"
+        }
+      },
+      "spdx": {
+        "path": "sbom/env-pip-refvec.spdx.json",
+        "sha256": "e39abd10957b6fcfa27b23b9bc06a06ef640da68f29f3404e3f91bbecaf019f0",
+        "spec": "SPDX-2.3"
+      }
+    },
+    {
+      "components": 10,
+      "cyclonedx": {
+        "path": "sbom/lean-eemtverify.cdx.json",
+        "sha256": "9974fbd2f4870047c5248414aa14e6749ad9e683efe9d78ee32b35b59911af10",
+        "spec": "1.7"
+      },
+      "inputs": [
+        {
+          "path": "lean4-verification/lake-manifest.json",
+          "sha256": "f37780dd2b18b5e0a46236443fd1956bfbe71ec6c08e36f2ba55b16d0f19f668"
+        },
+        {
+          "path": "lean4-verification/lean-toolchain",
+          "sha256": "ca5f1f601d34c49079e38d7e7041eb0f2a9c227fbc1df0f404820069a052330c"
+        }
+      ],
+      "kind": "lean",
+      "name": "lean-eemtverify",
+      "parent": "eemt",
+      "producers": {
+        "cdx2spdx": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "path": "scripts/sbom/cdx2spdx.py",
+          "sha256": "2a8fcf15e3a42cf754e77c70169c0304dc307c302758682357d5db88f94c36e0"
+        },
+        "lock2cdx": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "path": "scripts/sbom/lock2cdx.py",
+          "sha256": "fe72a5d58f925e859561e9bace81d604a9086b0bc36ac8074b32385ac1d90009"
+        },
+        "normalize": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "path": "scripts/sbom/normalize.py",
+          "sha256": "1bcb32bdc5804eb91a711003abcdca344f8756a15f1e66cb56e3881e4c0475ef"
+        }
+      },
+      "spdx": {
+        "path": "sbom/lean-eemtverify.spdx.json",
+        "sha256": "0b6b6406d032b14346fe81689f5404dc1696cca17b38887853b5a367870fef47",
+        "spec": "SPDX-2.3"
+      }
+    },
     {
       "components": 11,
       "cyclonedx": {

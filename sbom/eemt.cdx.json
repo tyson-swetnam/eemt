@@ -192,6 +192,43 @@
       "version": "3.0.0"
     },
     {
+      "bom-ref": "env-pip-refvec",
+      "description": "NumPy for the reference-vector tests in CI (lean.yml), from the hashed lock tests/refvec/requirements.txt; installed together with requirements-dev.txt.",
+      "externalReferences": [
+        {
+          "comment": "sbom/env-pip-refvec.cdx.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "da9c50e6b7e705d7358b04cf0782ff291f73e42d4039d0671be7221cd7bebe2a"
+            }
+          ],
+          "type": "bom",
+          "url": "urn:cdx:c0d6825c-0048-509f-a8cb-739e820babad/1"
+        }
+      ],
+      "licenses": [],
+      "name": "env-pip-refvec",
+      "properties": [
+        {
+          "name": "eemt:component-count",
+          "value": "1"
+        },
+        {
+          "name": "eemt:sbom-target",
+          "value": "env-pip-refvec"
+        }
+      ],
+      "supplier": {
+        "name": "EEMT project",
+        "url": [
+          "https://github.com/tyson-swetnam/eemt"
+        ]
+      },
+      "type": "application",
+      "version": "3.0.0"
+    },
+    {
       "bom-ref": "image-eemt",
       "components": [
         {
@@ -342,6 +379,47 @@
       },
       "type": "container",
       "version": "3.0.0"
+    },
+    {
+      "bom-ref": "lean-eemtverify",
+      "description": "Lean 4 verification project: toolchain and Lake packages from lean4-verification/lake-manifest.json.",
+      "externalReferences": [
+        {
+          "comment": "sbom/lean-eemtverify.cdx.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "9974fbd2f4870047c5248414aa14e6749ad9e683efe9d78ee32b35b59911af10"
+            }
+          ],
+          "type": "bom",
+          "url": "urn:cdx:d4756052-b759-54f2-9215-2242457b5583/1"
+        }
+      ],
+      "licenses": [
+        {
+          "expression": "BSD-3-Clause"
+        }
+      ],
+      "name": "lean-eemtverify",
+      "properties": [
+        {
+          "name": "eemt:component-count",
+          "value": "10"
+        },
+        {
+          "name": "eemt:sbom-target",
+          "value": "lean-eemtverify"
+        }
+      ],
+      "supplier": {
+        "name": "EEMT project",
+        "url": [
+          "https://github.com/tyson-swetnam/eemt"
+        ]
+      },
+      "type": "application",
+      "version": "3.0.0"
     }
   ],
   "dependencies": [
@@ -352,8 +430,10 @@
         "env-conda-notebooks-minimal",
         "env-pip-dev",
         "env-pip-docs",
+        "env-pip-refvec",
         "image-eemt",
-        "image-eemt-web"
+        "image-eemt-web",
+        "lean-eemtverify"
       ],
       "ref": "eemt@3.0.0"
     },
@@ -388,7 +468,13 @@
       "ref": "env-pip-docs"
     },
     {
+      "ref": "env-pip-refvec"
+    },
+    {
       "ref": "env-pip-web"
+    },
+    {
+      "ref": "lean-eemtverify"
     }
   ],
   "metadata": {
@@ -422,7 +508,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:47f2d05b-23ab-5ce2-aa0b-cc10371e73f9",
+  "serialNumber": "urn:uuid:4ad68263-ef73-5c88-82c4-ab7d24ebc04d",
   "specVersion": "1.7",
   "version": 1
 }

@@ -8,8 +8,16 @@
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/eemt-6a8c4f1f-bd57-5edc-a7dc-9aa64ef6fd51",
+  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/eemt-32ea201f-8c71-5f02-8c11-83039d246dec",
   "externalDocumentRefs": [
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "235193d322a49598ae024a9be363e5eeb35eddfa"
+      },
+      "externalDocumentId": "DocumentRef-lean-eemtverify",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/lean-eemtverify-595170ac-a4e5-5a8b-83ff-22b0b8d7652f"
+    },
     {
       "checksum": {
         "algorithm": "SHA1",
@@ -81,6 +89,14 @@
       },
       "externalDocumentId": "DocumentRef-env-pip-docs",
       "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-docs-97bf0a55-bbac-591c-ac71-6b93e14b77b1"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "f40124968118fa7edf092364e60294fd88870172"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-refvec",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-refvec-bc093ea0-b5b5-572f-a821-12883003ba72"
     }
   ],
   "name": "eemt",
@@ -183,6 +199,20 @@
       "versionInfo": "3.0.0"
     },
     {
+      "SPDXID": "SPDXRef-Member-env-pip-refvec",
+      "comment": "Described by sbom/env-pip-refvec.spdx.json (1 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "NumPy for the reference-vector tests in CI (lean.yml), from the hashed lock tests/refvec/requirements.txt; installed together with requirements-dev.txt.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-pip-refvec",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
       "SPDXID": "SPDXRef-Member-env-pip-web",
       "comment": "Described by sbom/env-pip-web.spdx.json (29 packages).",
       "copyrightText": "NOASSERTION",
@@ -223,6 +253,20 @@
       "primaryPackagePurpose": "CONTAINER",
       "supplier": "Organization: EEMT project",
       "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-lean-eemtverify",
+      "comment": "Described by sbom/lean-eemtverify.spdx.json (10 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Lean 4 verification project: toolchain and Lake packages from lean4-verification/lake-manifest.json.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "name": "lean-eemtverify",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
     }
   ],
   "relationships": [
@@ -257,6 +301,11 @@
       "spdxElementId": "SPDXRef-Member-env-pip-docs"
     },
     {
+      "relatedSpdxElement": "DocumentRef-env-pip-refvec:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-pip-refvec"
+    },
+    {
       "relatedSpdxElement": "DocumentRef-env-pip-web:SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBED_BY",
       "spdxElementId": "SPDXRef-Member-env-pip-web"
@@ -270,6 +319,11 @@
       "relatedSpdxElement": "DocumentRef-image-eemt:SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBED_BY",
       "spdxElementId": "SPDXRef-Member-image-eemt"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-lean-eemtverify:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-lean-eemtverify"
     },
     {
       "relatedSpdxElement": "SPDXRef-DocumentRoot",
@@ -307,6 +361,11 @@
       "spdxElementId": "SPDXRef-DocumentRoot"
     },
     {
+      "relatedSpdxElement": "SPDXRef-Member-env-pip-refvec",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
       "relatedSpdxElement": "SPDXRef-Member-env-pip-web",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-Member-image-eemt-web"
@@ -318,6 +377,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Member-image-eemt-web",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-lean-eemtverify",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-DocumentRoot"
     }
