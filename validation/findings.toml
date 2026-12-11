@@ -7411,11 +7411,11 @@ location = ["rsun/rsun-gpu/src/lib.rs:3-5", "rsun/rsun-cuda/src/lib.rs:4", "rsun
 severity = "low"
 status = "fixed"
 evidence = "Area C audit unit rsun-gpu-cuda (rsun-gpu-cuda-17): Code reading (lines quoted); wgpu-hal-24.0.4/src/vulkan/adapter.rs:1075-1082 for the value of max_buffer_size. S1's `rsun info` output shows 'max_buffer=2047MB' for llvmpipe. Not executed here. Verifier: Executed (wgpu_rerun.log, adapters): list_adapters()/with_index(0)/new() on the T4 report vram_bytes=18446744073709551615; test output prints 'Max buffer: 17592186044415 MB'. Comments in rsun-gpu/src/lib.rs:3-5, rsun-cuda/src/lib.rs:4, horizon.cu:4 (vs the 1-D launch at lib.rs:73-74 and the per-direction loop at :82-91) and Cargo.toml:5 read and confirmed."
-test = "doc comments only"
+test = "rsun-py/tests/test_gpu_info.py::GpuInfoTests::test_adapter_entries_name_the_buffer_limit; rsun-gpu/tests/gpu_tests.rs::test_create_gpu_context; rsun-cuda/tests/horizon_validation_tests.rs::context_reports_the_device_memory"
 changes_scientific_output = false
 sdr = ""
-fix_commit = "d92ae67"
-reason = ""
+fix_commit = "d92ae67, ca61678"
+reason = "Reopened by closing audit part 1 (vram_bytes was still the wgpu maximum buffer size); fixed in ca61678: reported as max_buffer_bytes, CUDA reports the device memory."
 
 [[finding]]
 id = "F-C-457"
@@ -7515,11 +7515,11 @@ location = ["rsun/rsun-cli/src/main.rs:40-42", "rsun/rsun-cli/src/main.rs:233-31
 severity = "high"
 status = "fixed"
 evidence = "Area C audit unit rsun-frontends (rsun-frontends-4): S1 execution on the plane fixtures (day 355, step 0.5, no horizons, plane_N centre): CPU 6273.83 Wh/m2 / 9.5 h, wgpu (Tesla T4, Vulkan) 6304.53 / 10.0 h, CUDA (Tesla T4) 647.95 / 0.0 h; plane_E: CPU 676.14 / 4.5 h, CUDA 647.95 / 0.0 h; day 80 plane_N: CPU 8310.86 / 12.5 h, CUDA 937.09 / 1.0 h. Backend selection logic read in full (quoted above). Python attribute list from my run: `DayResult attrs: ['day', 'glob_rad', 'insol_time']` (area-c/audit/rsun-frontends.evidence/py_exp.log). Verifier: All verifier runs: sources = `git archive HEAD rsun` of /home/tswetnam/github/eemt-validation (1bc6e9d), `diff -r` against the work clone empty; image eemt-work/rsun-verify:rust1.100-gdal, --network none, host uid, no GPU and no libcuda; fresh target dirs; D = default-feature (cuda) build, N = --no-default-features build (area-c/audit/rsun-frontends.verify/build.log); fixtures s1-artifacts/conventions/fixtures (plane_*/wall_*, 200x200, 10 m, EPSG:32612). Selection logic re-read (main.rs:233-311, rsun-py lib.rs:121-140, 203-216): backend chosen by hardware presence; DayResult exposes only day/…"
-test = "RSUN_BACKEND metadata; rsun-py test_result_records_the_backend"
+test = "RSUN_BACKEND metadata; rsun-py test_result_records_the_backend; rsun-cli/tests/monthly_metadata.rs::monthly_sums_carry_the_backend_and_version; rsun-core/tests/io_tests.rs roundtrip reads RSUN_BACKEND"
 changes_scientific_output = true
 sdr = ""
-fix_commit = "33f6ada"
-reason = ""
+fix_commit = "33f6ada, 4773a88"
+reason = "Reopened by closing audit part 1 (rsun-cli monthly sums carried no backend metadata); fixed in 4773a88: monthly sums carry RSUN_BACKEND and RSUN_VERSION."
 
 [[finding]]
 id = "F-C-465"
@@ -8535,3 +8535,342 @@ changes_scientific_output = true
 sdr = ""
 fix_commit = ""
 reason = "Needs an owner decision (clip PET at 0, gate on VPD, or keep NaN). No approved option covers it."
+
+
+[[finding]]
+id = "F-C-543"
+title = "Every Work Queue run advertises the manager (project, port, output directory path) to the public Notre Dame catalog server, because the CLI always sets a project name"
+location = ["src/eemt_workflow/cli.py:752-755", "src/eemt_workflow/cli.py:451-452", "docker-compose.yml:148"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (wq-public-catalog-advertisement). main() sets args.project_name = f\"eemt-{job_id}\" whenever --batch-type wq is used without --project-name, and makeflow_command() turns it into --project-name=...; compose passes --project-name eemt-compose. In eemt-work/c-int-eemt:3.0.0 (CCTools 7.17.6, --network none), `makeflow --batch-type=wq --password=pw -N x -d wq` logs 'Advertising manager status to the catalog server(s) at catalog.cse.nd.edu,backup-catalog.cse.nd.edu' every ~15-60 s; the same command without -N logs 0 advertise lines. Captured content (CATALOG_HOST pointed at a local TCP listener on 9098, eemt-workflow solar --batch-type wq --test-days 1): a type=wq_master record with project 'eemt-6ec8c8203275', port 1024, working_dir '/data/work/out' (the absolute output path, which on a host run contains the user's home path), version and start time; plus type=makeflow records with job counts. The catalog server also records the sender's IP. Workers in this design (compose, Helm chart, loopback test) connect by host:port, so the project name buys nothing and only publishes the manager to a third party; F-C-373 removed the catalog lookup on the worker side but the manager side still advertises. Failure scenario: a user runs `eemt-workflow eemt --batch-type wq --password-file ~/.config/eemt/wq-password --output /home/<name>/runs/site-x` on a networked host; their host IP, open WQ port and /home/<name>/runs/site-x are published on catalog.cse.nd.edu for the run's duration. Verifier: At ce95e58, cli.py:752-755 sets args.project_name = f\"eemt-{job_id}\" whenever --batch-type wq is used without --project-name, makeflow_command (cli.py:451-452) appends --project-name=..., and docker-compose.yml:148 passes --project-name eemt-compose. Reproduced in eemt-work/c-int-eemt:3.0.0 (--network none, container eemt-c3-au-pipeline-a/b, trivial one-rule .mf, 40 s timeout): `makeflow --batch-type=wq --password=pw --port=0 -N eemt-test -d wq x.mf` logged 2 lines 'wq: Advertising manager status to the catalog server(s) at catalog.cse.nd.edu,backup-catalog.cse.nd.edu ...'; the same command without -N logged 0. Nothing in the design uses catalog discovery: the Helm values.yaml:90, wq-worker-deployment.yaml:11 and helm README:93 say workers connect by address only, with no catalog and no project name, so the default project name serves no purpose and publishes the manager. No ledger entry covers manager-side advertisement. F-C-373 (worker-side catalog lookup) is a different issue. I did not capture the record content myself. The fields the finding lists (project, port, working_dir) are the standard wq_master catalog fields. I keep medium: the password still protects the port, but by default the run sends the host IP, the open port and the absolute output path (which can include the user's home path) to a third party."
+test = "tests/workflow/test_cli_run.py::test_wq_default_command_advertises_nothing, ::test_project_name_is_opt_in_and_announced, ::test_project_name_warning_names_every_catalog_server[default and $CATALOG_HOST cases]; tests/workflow/test_wq_compose.py::test_nothing_is_advertised_to_a_catalog"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "0d37b47, 6e6158f, a444fbe"
+reason = ""
+
+[[finding]]
+id = "F-C-544"
+title = "sol/sol/run-workflow --engine gpu writes rsun rasters into an existing (GRASS) output tree with no provenance check, silently mixing products"
+location = ["sol/sol/run-workflow:44-59", "src/eemt_workflow/cli.py:689-728"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (gpu-engine-bypasses-provenance). Both engines default to the same output directory sol_<dem stem>. The makeflow engine goes through provenance.check_reuse; the GPU branch only does output.mkdir(exist_ok=True) and runs `rsun compute --output-dir <same tree>`, whose write_outputs (rsun/rsun-cli/src/main.rs, write_outputs) writes <out>/global/daily/total_sun_day_{d}.tif, the same path layout.daily_total() uses. Reproduced in eemt-work/c-int-eemt:3.0.0 with a stub rsun that writes that path: after a GRASS run (eemt-workflow solar --test-days 1,2, step 15 min, sidecar status complete, step_hours 0.25), `python /opt/eemt/sol/sol/run-workflow --engine gpu --step-minutes 30 -O out1 mcn_10m.tif` exits 0, total_sun_day_1.tif changes (sha256 9453bcf9... -> 25cf54c6...), and eemt-provenance.json still says status complete with step_hours 0.25; beam/diff dailies, monthly sums and the sidecar stay from the GRASS run. With the real rsun the overwritten dailies are also unshaded (F-C-032) at another step. This violates CONTRACT-W2 'Pre-fix and post-fix products must never be mixed silently'; it is not covered by F-C-012 (monthly sums, threads) or F-C-032 (no horizons). Verifier: sol/sol/run-workflow:44-59: both engines default to sol_<dem stem>. The gpu branch only does output.mkdir(exist_ok=True) and runs cli.gpu_rsun_command(... --output-dir output), with no provenance call. The makeflow branch goes through cli.main and its provenance check. rsun-cli main.rs:415 writes {out}/global/daily/total_sun_day_{day}.tif (unpadded day), which is exactly layout.daily_total(day) = global/daily/total_sun_day_{d}.tif. Reproduced in eemt-work/c-int-eemt:3.0.0 (--network none) with the HEAD tree from git archive and a stub rsun on PATH. I seeded out1/global/daily/total_sun_day_1.tif='GRASS' and out1/eemt-provenance.json={status: complete, step_hours: 0.25}, then ran `/opt/eemt/env/bin/python /s/tree/sol/sol/run-workflow --engine gpu --step-minutes 30 -O out1 mcn_10m.tif`. It exited rc=0, the daily file became 'GPU', and the sidecar was unchanged (still complete, step_hours 0.25). This is a silent mix of products, which CONTRACT-W2:145-146 forbids. The ledger has F-C-012-type entries (monthly sums, threads) and the --horizons entry (line ~1897), but neither covers mixing. Mitigating point: rsun is not on PATH in the workflow image (`command -v rsun` -> none), so this needs a host install of rsun. It does change scientific output, so I keep medium."
+test = "tests/workflow/test_cli_run.py::test_gpu_engine_refuses_a_grass_tree, ::test_gpu_tree_has_its_own_provenance, ::test_gpu_engine_refuses_files_of_unknown_origin, ::test_gpu_run_without_every_output_is_not_complete[nothing], ::test_gpu_run_without_every_output_is_not_complete[day 1], ::test_gpu_expected_outputs_are_the_pipeline_layout, ::test_shim_gpu_engine_writes_the_pipeline_layout (GDAL; now asserts status complete)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "744399d, f1e9e38"
+reason = "The GPU engine writes eemt-provenance.json (workflow solar-gpu), refuses GRASS or unknown trees (exit 2) and marks the run complete only when all 754 outputs exist. The sidecar does not record which backend rsun --gpu auto picks."
+
+[[finding]]
+id = "F-C-545"
+title = "EEMT in fetch mode (no --daymet-dir, which is how the web app submits) always fails for DEMs whose Daymet window exceeds 121 cells (about 6 km x 6 km), after downloading all four variables"
+location = ["src/eemt_workflow/makeflow.py:240-254", "src/eemt_workflow/makeflow.py:307-308", "src/eemt_workflow/task_cli.py:204-224"]
+severity = "medium"
+status = "confirmed"
+evidence = "Closing audit part 1 (eemt-fetch-needs-single-pixel). The first year's daymet-fetch rule always declares daymet/elevation.nc (--elevation). daymet.fetch(backend='auto') switches to the earthdata backend above MAX_SINGLE_PIXEL_CELLS = 121 (daymet.py:331, 917-918), and only _single_pixel calls write_elevation (daymet.py:822); _earthdata (daymet.py:826-857) writes only the variable file. task_cli.daymet_fetch fetches all four variables first and only then returns 1 with 'the Daymet backend wrote no elevation.nc'. Computed in the image with the CLI's own dem_bbox_lcc + daymet._buffered: mcn_10m -> 49 cells, Gordon Gulch -> 72 cells (single-pixel), a 6 km box -> 121, a 10 km box -> 225 (earthdata). web-interface/containers/workflow_manager.py:112-114 never passes --daymet-dir, so every web EEMT job on a DEM larger than about 6 km fails (after the 4 downloads, Makeflow retries the LOCAL rule, and the whole DAG stops); the earthdata path also needs EARTHDATA_TOKEN, which nothing passes into the workflow container. Verifier: makeflow.py:307-308 gives the first year's daymet_fetch_rule elevation=True, and the rule then declares daymet/elevation.nc. daymet.fetch (daymet.py:917-918) picks earthdata when ncell > MAX_SINGLE_PIXEL_CELLS = 121. Only _single_pixel calls write_elevation (daymet.py:822). In the image, inspect.getsource(daymet._earthdata) contains no write_elevation. task_cli.daymet_fetch (task_cli.py:206-224) fetches every variable in the loop first and only then returns 1 with 'the Daymet backend wrote no elevation.nc'. I computed window sizes in the image with the HEAD sources (dem_bbox_lcc + daymet._buffered(window_for_bbox_lcc, 2)): mcn_10m 49 cells; centred boxes of 5 km 100, 6 km 121, 7 km 144, 8 km 169, 10 km 225. So any DEM wider than about 6-7 km takes the earthdata path and fails the rule. workflow_manager.py:100-114 never passes --daymet-dir or EARTHDATA_TOKEN, so web EEMT jobs use fetch mode. No ledger entry covers this. The only related one, line 2686, is about staging elevation.nc. I did not run a live download (no network, no credentials); the failure follows deterministically from the code. Severity medium: a functional failure with a clear error, not silent wrong science."
+test = "tests/workflow/test_cli_run.py (daymet_fetch_problem tests, 118b970)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "118b970"
+reason = "Fetch mode now refuses windows over 121 Daymet cells at generation time with a clear message (118b970); no approved source exists for the SDR-046 A cell elevations of larger windows. Owner decision: per-cell single-pixel elevation requests, or another source."
+
+[[finding]]
+id = "F-C-546"
+title = "Under Work Queue the rasters are computed by whatever eemt-task the worker image has, but the sidecar records only the manager's code version"
+location = ["src/eemt_workflow/makeflow.py:108-111", "src/eemt_workflow/provenance.py:103-132", "src/eemt_workflow/cli.py:604-629"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (worker-code-not-in-provenance). Rule commands are plain `eemt-task rsun-day ...` resolved on the worker's PATH (rendered workflow.mf shows no version or digest); code_version() hashes the manager's installed sources and toolchain lock only. The compose/Helm/README setups allow workers from another image or host ('workers on other hosts need an explicit, firewalled publish of port 9123'). Failure scenario: manager on eemt:3.0.1, workers still on eemt:3.0.0 (or a resumed tree where part of the days ran on older workers): the tree's sidecar claims 3.0.1 sources and check_reuse accepts it, but the daily rasters were produced by other code/GRASS builds. Not executed (needs two images); established from the generated rule text and provenance code. Verifier: Rule.text() (makeflow.py:108-111) emits plain shlex-joined commands such as `eemt-task rsun-day ...`, with no version or digest. task_cli has no code_version or --expect-code check (grep finds none). provenance.code_version() (provenance.py:103-132) hashes only the importing process's eemt_core/eemt_workflow sources and the local conda lock, i.e. the manager's. So a worker running another build of eemt-task, or another GRASS build, is invisible in the sidecar. Compose (docker-compose.yml:126/164) and Helm default the manager and workers to the same image variable, which narrows the scenario. Still, tags are mutable local builds, and compose:41-42 and the Helm README explicitly allow workers on other hosts, so version skew is possible and check_reuse would accept the tree. Not executed (needs two differing images); established by reading. Low: it needs a heterogeneous deployment."
+test = "tests/workflow/test_tasks.py::test_expect_code_mismatch_refuses_before_running, ::test_expect_code_match_runs, ::test_every_task_accepts_expect_code[6 tasks]; tests/workflow/test_provenance.py::test_code_digest_covers_every_component; tests/workflow/test_cli_run.py::test_every_task_checks_the_managers_code, ::test_wq_without_toolchain_lock_warns_the_check_is_partial[wq-no-lock, wq-lock, local-no-lock]"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "947d0d0, 24cbda7"
+reason = "Every eemt-task rule carries --expect-code (sha256 of the eemt sources and the image's conda lock); a mismatch exits 78. Outside the image (no conda lock) the toolchain is not covered: the manager warns and the limit is documented."
+
+[[finding]]
+id = "F-C-547"
+title = "The new password file name 'wq-password' is not covered by .gitignore, .dockerignore or the Dockerfile's in-image password scan"
+location = ["docker/workflow/Dockerfile:156", "src/eemt_workflow/cli.py:213-216"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (wq-password-name-unignored). The helper's default name is wq-password and the Helm README instructs `eemt-workflow wq-password init ./wq-password` (in the working directory, typically the checkout). .gitignore lists only .eemt-makeflow-password, .env, *.env.local; .dockerignore the same; the Dockerfile's build-time guard searches for '.eemt-makeflow-password' or '*.password', which does not match 'wq-password'. Failure scenario: a user follows the README in the repo root and later `git add -A` commits the secret (the history of F-C-023/F-A-010), or creates it under sol/ or eemt/ (both COPYed into the image) and the build guard does not catch it. Verifier: `git check-ignore -v --no-index` on wq-password, sol/wq-password and eemt/wq-password reports all three NOT ignored. .gitignore covers only .eemt-makeflow-password, .env and *.env.local; .dockerignore covers only **/.eemt-makeflow-password, **/.env and **/*.env.local. The guard in docker/workflow/Dockerfile:156 is find -name '.eemt-makeflow-password' -o -name '*.password', and 'wq-password' matches neither, while the Dockerfile does COPY sol/ and eemt/ (lines 119-120). docker/kubernetes/helm/eemt/README.md:83 tells users to run `eemt-workflow wq-password init ./wq-password`, i.e. in the current directory, which may be the checkout. The CLI default itself is safe (default_password_path = ~/.config/eemt/wq-password, cli.py:213-216). A repo-root file would not be copied into the image (no root COPY), but it would be sent in the build context and could be committed with `git add -A`. Low."
+test = "tests/workflow/test_wq_secrets.py::test_password_files_are_gitignored[*], ::test_password_files_stay_out_of_every_build_context[*], ::test_git_itself_ignores_the_password_files (skips without git), ::test_image_guard_searches_for_the_password_names, ::test_helper_default_is_covered_and_outside_the_checkout"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "bbc5afa, a444fbe"
+reason = ""
+
+[[finding]]
+id = "F-C-548"
+title = "The Web interface CI workflow fails at HEAD three ways: ruff check (3 x E501), ruff format --check (2 files), and pytest tests/web/test_topology.py::test_legacy_startup_script_is_gone"
+location = ["tests/web/test_topology.py:48", "tests/web/test_image_licences.py:21", "tests/web/test_image_licences.py:29", "tests/web/test_workflow_cli.py:182", ".github/workflows/web.yml:58"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (web-ci-red-at-head). I extracted ce95e58 with git archive into scratch and ran it in the pinned python image with the c-web venv. (1) `ruff check web-interface tests/web src/eemt_workflow/cli.py` reports `Found 3 errors.` and exits 1: E501 at test_image_licences.py:21 (93>88) and :29, and test_workflow_cli.py:182 (99>88). (2) `ruff format --check` on the same paths reports `2 files would be reformatted` and exits 1. (3) `pytest tests/web tests/kubernetes` gives `1 failed, 309 passed, 34 skipped`. The failing test is test_legacy_startup_script_is_gone, which asserts that docker/web-interface holds only ['Dockerfile']. The listing has one more item, 'third-party'. 952e4a1 (the F-A-034 licence fix) added docker/web-interface/third-party/docker-cli/{LICENSE,NOTICE} and test_image_licences.py without formatting it or updating the topology test. test_workflow_cli.py:182 comes from 0052c1e, also inside PR-C. The Ruff step at web.yml:58-61 runs first, so the web job is red before pytest even starts. The F-A-034 fix itself is in place (the Dockerfile copies both files). Verifier: I ran this on a git archive of ce95e58 in the pinned python:3.14.10 image with the c-web venv (ruff 0.17.5, the version requirements-dev.txt pins). `ruff check web-interface tests/web src/eemt_workflow/cli.py` reports E501 at tests/web/test_image_licences.py:21 (100>88) and :29 (93>88) and at tests/web/test_workflow_cli.py:182 (99>88), then 'Found 3 errors.' with rc=1. `ruff format --check` reports '2 files would be reformatted', rc=1. `pytest tests/web tests/kubernetes` gives '1 failed, 309 passed, 34 skipped'. The failure is test_topology.py::test_legacy_startup_script_is_gone: assert ['Dockerfile', 'third-party'] == ['Dockerfile']. git log fa0c7b7..ce95e58 shows that 952e4a1 (third-party/ and test_image_licences.py) and 0052c1e (test_workflow_cli.py) are both inside PR-C. web.yml runs the Ruff step before pytest, so the job is red. Nothing in the ledger covers this. I lowered it to medium: it blocks merge and the CI signal, but no product code is wrong. The failing test is stale and the lint is cosmetic."
+test = "tests/web/test_topology.py; web.yml ruff steps"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "6f6f8d7"
+reason = "Integrator regression from 952e4a1 (topology test, ruff E501/format); also covers audit key web-topology-test-fails."
+
+[[finding]]
+id = "F-C-549"
+title = "Blocking work in the default asyncio executor (one thread per running Kubernetes job, one per anonymous ZIP build) starves /health; the liveness probe then restarts the web pod and the start-up reconcile fails and deletes every running job"
+location = ["web-interface/containers/kubernetes_backend.py:611", "web-interface/app.py:461", "web-interface/app.py:615", "docker/kubernetes/helm/eemt/templates/web-deployment.yaml:102"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (k8s-executor-starvation-kills-jobs). KubernetesJobBackend.follow reads each running job's log with `await asyncio.to_thread(next, lines, None)`, which blocks one default-executor thread inside the socket read for up to LOG_READ_TIMEOUT=300 s, for as long as the job is silent. /health runs `await asyncio.to_thread(...)` on the same executor, which has min(32, cpus+4) threads. Probe probe_k8s_threads.py: app plus Kubernetes backend against tests/kubernetes/fake_api.py, container limited to `--cpuset-cpus 0` (5 executor workers). With 3 held jobs `/health: 200 after 0.00s`. With 6 held jobs `/health: no answer within 5 s`. The anonymous route GET /api/jobs/{id}/results also holds a thread for each parallel ZIP build. Probe probe_zip_health.py, 5 workers: with 5 downloads in flight `/health gave no answer within 1 s`. The chart's livenessProbe sets no timeoutSeconds (default 1 s) and uses failureThreshold 3, periodSeconds 30. So after about 90 s of starvation the kubelet restarts the pod, and create_app -> reconcile -> store.fail_interrupted() + backend.cancel/remove marks every running job failed and deletes its Kubernetes Job. Uploads, cancel (try_stop) and submit queue on the same executor too. Related to, but not the same as, the deferred F-C-338 (no admission control). Verifier: I reproduced the mechanism with my own probe (sk_k8s.py: the real app plus KubernetesJobBackend against tests/kubernetes/fake_api.py, with held pods that are running and silent). With --cpuset-cpus 0 the default executor has 5 workers: 3 held jobs gave '/health 200 after 0.00s' and 6 gave 'no answer within 5 s'. On the full host the executor has 32 workers: 30 held jobs gave 200 and 33 gave no answer. Anonymous ZIP builds alone (sk_web.py zip, 1 CPU, 6 concurrent first downloads) also left /health with 'no answer within 0.8 s'. The chart's liveness probe has no timeoutSeconds (default 1 s), failureThreshold 3 and period 30. reconcile() at restart fails every active row and deletes every listed Job, so the claimed chain holds. I lowered the severity to medium because the job-follower path is hard to reach with the default chart. With ReadWriteOnce, Job pods are pinned to the web node and each requests at least 1 CPU and 8Gi, while the executor has min(32, node CPUs + 4) workers, because process_cpu_count is the node's CPU count when no cpuset is set. Running followers therefore cannot exceed the worker count unless the node has more than 28 CPUs and at least 32 jobs run at once, or ReadWriteMany spreads 32 or more running jobs across nodes. The realistic trigger is the unauthenticated ZIP route: at least 32 concurrent first downloads of a large completed job, whose ids are listed publicly. The default Service is ClusterIP. This overlaps with, but is distinct from, the deferred F-C-338."
+test = "tests/kubernetes/test_kubernetes_backend.py::test_running_jobs_do_not_starve_the_server; tests/web/test_app.py::test_health_does_not_queue_behind_the_default_executor; tests/kubernetes/test_chart.py::test_web_pod_security_and_start; tests/web/test_results_zip.py::test_builds_are_bounded_and_off_the_default_executor"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "c9591d1, 8c27f4d"
+reason = ""
+
+[[finding]]
+id = "F-C-550"
+title = "An anonymous request can start any number of concurrent full ZIP builds of the same completed job, each writing a full temporary copy of the results to the data volume"
+location = ["web-interface/app.py:613", "web-interface/app.py:213"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (zip-builds-unbounded-duplicated). download_results takes no token and checks only `if not dest.is_file()` before `await asyncio.to_thread(_dir_zip, src, dest)`. No lock or single-flight guard prevents a second build while the first is still running. Each _dir_zip writes its own mkstemp copy next to the results before os.replace. Probe probe_web.py P1 (8 concurrent GETs on one completed job, httpx ASGITransport): `[200 x 8] zip builds=8 peak parallel builds=8`. For a multi-GB EEMT result, N anonymous requests need N x the result size in temporary disk on the shared PVC or data directory, plus N CPU-bound deflate threads. These threads also drive the /health starvation in finding k8s-executor-starvation-kills-jobs. The ledger entry F-C-280 (event-loop blocking, rebuild on every request) is fixed. This is a different defect. Verifier: The code at app.py:613-615 only checks `if not dest.is_file()` before `await asyncio.to_thread(_dir_zip, src, dest)`, with no lock or single-flight. My probe (sk_web.py zip, FakeBackend, _dir_zip wrapped to count calls and sleep 1 s, 8 concurrent anonymous GETs with no token) printed `[200 x 8] builds=8 peak=8`. Each _dir_zip writes its own mkstemp temp file in results/ before os.replace. Ledger F-C-280 (event-loop blocking, rebuild on every request) is fixed and covers a different defect. Medium is fair: an anonymous caller can use N times the result size in temporary disk and N deflate threads, which also feeds the /health starvation."
+test = "tests/web/test_results_zip.py::test_concurrent_downloads_build_one_zip; tests/web/test_results_zip.py::test_builds_are_bounded_and_off_the_default_executor"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "8c27f4d"
+reason = ""
+
+[[finding]]
+id = "F-C-551"
+title = "Kubernetes Job pods get none of the chart's image.pullSecrets, web tolerations or nodeSelector, yet they run the workflow image from the same registry and with ReadWriteOnce are pinned to the web pod's node"
+location = ["web-interface/containers/kubernetes_backend.py:297", "docker/kubernetes/helm/eemt/templates/web-deployment.yaml:30", "docker/kubernetes/helm/eemt/README.md:27"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (k8s-job-pods-ignore-pull-secrets-and-scheduling). probe_k8s.py K1 printed the Job pod spec keys: ['affinity', 'automountServiceAccountToken', 'containers', 'enableServiceLinks', 'restartPolicy', 'securityContext', 'shareProcessNamespace', 'terminationGracePeriodSeconds', 'volumes'], with `imagePullSecrets: None | tolerations: None | serviceAccountName: None`. No EEMT_K8S_* variable carries pull secrets or tolerations (grep over web-interface/ and the chart). The chart README:27 tells users to push both images to a registry and to 'add image.pullSecrets if it is private'. That setting reaches only the web Deployment (web-deployment.yaml:30), so every Job pod of a private-registry install stays in ImagePullBackOff and every job fails. In the same way, when web.tolerations is set to let the web pod onto a tainted node, the ReadWriteOnce node pin (nodeAffinity on spec.nodeName) sends Job pods to that node without the toleration. They stay unschedulable and fail after the start timeout. Verifier: job_manifest() at ce95e58 (my probe sk_k8s.py manifest) gives pod spec keys ['affinity', 'automountServiceAccountToken', 'containers', 'enableServiceLinks', 'restartPolicy', 'securityContext', 'shareProcessNamespace', 'terminationGracePeriodSeconds', 'volumes'], with imagePullSecrets, tolerations, nodeSelector and serviceAccountName all None. KubernetesConfig.from_env reads no pull-secret or toleration variable. web-deployment.yaml:30-35 applies image.pullSecrets only to the web pod, and :131-134 does the same for web.tolerations. The chart README tells users with a private registry to set image.registry and image.pullSecrets. Its values table does say '(web pod)', but nothing tells the user that Job pods need the namespace's default ServiceAccount to carry the secret. So in that documented setup every Job pod reaches ImagePullBackOff, a FATAL_WAITING reason, and its job fails. With ReadWriteOnce, nodeAffinity pins Job pods to the web pod's node without its tolerations, so on a tainted node they stay unschedulable until the start timeout. Not in the ledger: F-C-398 concerns the old worker nodeSelector. Two workarounds exist (patching the default SA, or node-level registry credentials), so medium rather than high."
+test = "tests/kubernetes/test_chart.py::test_job_pods_get_pull_secrets_tolerations_and_placement, ::test_job_pods_by_default, ::test_readme_documents_job_pod_settings; tests/kubernetes/test_kubernetes_backend.py::test_config_reads_pull_secrets_and_scheduling, ::test_config_rejects_malformed_scheduling, ::test_manifest_carries_pull_secrets_and_scheduling"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "8342dda"
+reason = "Job pod resources unchanged (jobs.maxCpus capped at the thread count, jobs.memory; requests equal limits)."
+
+[[finding]]
+id = "F-C-552"
+title = "The kind end-to-end CI still treats a failed job as success and keeps the completed-with-outputs step continue-on-error, although the wave-2 eemt-workflow CLI now exists"
+location = [".github/workflows/kubernetes.yml:200", ".github/workflows/kubernetes.yml:207", ".github/workflows/kubernetes.yml:225"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (kind-ci-completion-check-cannot-fail). The workflow comment says to 'drop continue-on-error once the CLI exists'. The CLI does exist: pyproject.toml:20 has `eemt-workflow = \"eemt_workflow.cli:main\"`, and `docker run --rm ... eemt-work/c-int-eemt:3.0.0 sh -c 'command -v eemt-workflow; eemt-workflow solar --help'` prints /opt/eemt/env/bin/eemt-workflow and the usage text. The terminal-state step accepts `completed|failed|cancelled`, and the only step that requires `completed` plus GeoTIFFs in the ZIP is `continue-on-error: true`. So a Kubernetes regression that fails every job, for example a broken subPath mount or permissions, still passes the kind job. Verifier: In kubernetes.yml at ce95e58, the terminal-state step accepts `completed|failed|cancelled` (lines 200 and 206-207). The only step that requires STATUS == completed and GeoTIFFs in the ZIP (line 220 on) has `continue-on-error: true` at line 225, and its comment says to drop that 'once the CLI exists'. The CLI exists: pyproject.toml:20 declares eemt-workflow, and `docker run --rm --network none eemt-work/c-int-eemt:3.0.0 sh -c 'command -v eemt-workflow; eemt-workflow solar --help'` printed /opt/eemt/env/bin/eemt-workflow and the solar usage. As a result, a regression that makes every Kubernetes job fail still passes the kind job. The contracts forbid running kind on this host, so I settled this from the workflow logic, not from an actual kind run. Kept at medium because this is the only end-to-end Kubernetes check."
+test = "tests/kubernetes/test_kind_workflow.py (test_no_kind_step_is_continue_on_error, test_a_failed_or_cancelled_job_fails_the_step_after_its_logs[failed|cancelled], test_a_completed_job_passes_the_step, test_a_completed_job_with_an_empty_log_fails, test_outputs_step_requires_completed_and_geotiffs, test_header_has_no_stale_wave_note)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "8faab05"
+reason = "Also covers audit key kind-job-accepts-failed-run. Exercised with stub curl/kubectl only; the kind job itself has not run (no cluster on this host)."
+
+[[finding]]
+id = "F-C-553"
+title = "POST /api/cleanup (and the cleanup CLI) deletes the results, upload and row of a cancelled job whose container is still running; DELETE /api/jobs refuses the same job with 409"
+location = ["web-interface/cleanup_jobs.py:150", "web-interface/app.py:684", "web-interface/app.py:661"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (cleanup-deletes-running-cancelled-job). probe_cleanup.py: a FakeBackend job held running, with a cancel that raises BackendError (stop failed). The steps print: C1 `cancel: 502 ... the server keeps trying`; C2 `DELETE while container still runs: 409 The job's container has not stopped yet`; C3 `cleanup(failed_retention_hours=0): 200 ... results_removed: [job], jobs_deleted: [job], uploads_deleted: [upload]`; C4 `results dir exists: False | upload exists: False | run still followed: True | container running in backend: True`; C5 `cancel again: 404`. cleanup() judges only status and completed_at and never consults app.state.runs. The user then loses the job row and can no longer re-send cancel while the workflow keeps running. The CLI does the same after the retention period, for example on rows failed by a restart whose orphan container could not be stopped. Verifier: My probe (sk_web.py cleanup) used a FakeBackend held running whose cancel() raises BackendError. Results: cancel 502; DELETE 409 'The job's container has not stopped yet'; POST /api/cleanup?failed_retention_hours=0&dry_run=false gave 200 with results_removed=[job], jobs_deleted=[job] and uploads_deleted=[upload]. After that the results dir and the upload were both gone while the run was still followed and the backend container still running, and a second cancel returned 404. cleanup_jobs.cleanup() judges rows only by status and completed_at (cleanup_jobs.py:150 on) and never consults app.state.runs. It stays low: cleanup needs the token, the admin must choose a short retention, and the default is 12 h of a stop that keeps failing."
+test = "tests/web/test_cleanup.py::test_cleanup_skips_a_cancelled_job_whose_container_still_runs, ::test_cli_skips_rows_whose_container_was_never_confirmed_gone, ::test_cli_on_a_database_the_new_app_has_not_opened; tests/kubernetes/test_kubernetes_backend.py::test_remove_waits_until_the_pod_has_stopped, ::test_remove_of_a_finished_job_is_immediate, ::test_app_keeps_a_cancelled_job_while_its_pod_terminates, ::test_app_start_up_waits_for_a_terminating_pod_of_an_earlier_process; tests/web/test_docker_backend.py::test_remove_reports_a_failed_docker_rm"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "c154350, caa0dd9, 48d3ed6, 7b4f108, 63496a3"
+reason = "63496a3 (integrator, after an automated security review): a submit that failed late may have started the container; the job is marked container_gone only after the backend confirms removal (tests/web/test_submit_failure.py)."
+
+[[finding]]
+id = "F-C-554"
+title = "If the backend cannot be listed at start-up, reconcile gives up for good: leftover workflow containers or Jobs keep running untracked, their rows show failed, and the job can be deleted while its container still writes"
+location = ["web-interface/app.py:276", "web-interface/app.py:294"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (reconcile-no-retry). probe_restart.py: a row in running state plus a surviving container; the backend's list_jobs raises once at create_app and then recovers. Output: `could not list leftover job containers`, R1 `row: failed`, R2 `container still running, never stopped: True`, R3 `cancel: 409`, R4 `delete while it runs: 200 | results dir exists: False | container still running: True`. reconcile runs once, has no retry, and the failed rows have no _Run entry, so neither keep_stopping nor the delete guard applies. Verifier: My probe (sk_web.py reconcile) left a running row from a first app instance, then started a second create_app whose backend's list_jobs raised BackendError once and the orphan container was still alive. Output: 'could not list leftover job containers: API unreachable', row failed, list_jobs called once, orphan stopped False, cancel 409, then delete 200 with the results dir removed while the orphan was still running. reconcile() returns at app.py:279, and its only caller is create_app, so nothing retries. This is distinct from the fixed F-C-273, which added reconcile. Low, because it needs the API to fail exactly at start-up."
+test = "tests/web/test_restart.py::test_reconciliation_is_retried_until_the_backend_answers, ::test_unconfirmed_rows_survive_a_second_restart, ::test_database_of_an_earlier_version_gains_the_column, ::test_upgrade_restart_that_cannot_list_protects_old_rows"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "c154350, 64a68b0"
+reason = "64a68b0: the upgrade migration sets container_gone = 0 for every old row that is not completed, in one BEGIN IMMEDIATE transaction."
+
+[[finding]]
+id = "F-C-555"
+title = "Deleting a job while its results ZIP is being built leaves a full <job>.zip on disk that nothing ever removes"
+location = ["web-interface/app.py:669", "web-interface/app.py:235"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (delete-during-zip-leaves-orphan-zip). probe_web.py P2: start GET /results (slow build), then DELETE the job. Result: `delete 200 {'status': 'deleted'} | download 200 | row: None | left in results/: ['<job>.zip']`. delete_job unlinks zip_path before _dir_zip's os.replace creates it. cleanup() iterates only database rows, so the archive, a full copy of results the user deleted, stays until someone removes it by hand. Verifier: My probe (sk_web.py delzip) used a _dir_zip slowed by 1 s: GET /results, then DELETE at 0.3 s. Result: delete 200 {'status': 'deleted'}, download 200, the row then 404, and results/ holding ['<job>.zip']. After cleanup(settings, 0, 0, apply=True) the file was still there, because cleanup iterates only database rows (cleanup_jobs.py). delete_job unlinks zip_path at app.py:670 before os.replace at app.py:235 creates it. F-C-275 (fixed) dealt with ZIPs of jobs that still have rows, so this is a different case."
+test = "tests/web/test_results_zip.py::test_delete_during_a_build_leaves_no_zip; tests/web/test_results_zip.py::test_cleanup_removes_results_without_a_job_row"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "a74e841"
+reason = "A download whose FileResponse was already created just before a DELETE can still fail while sending; no orphan ZIP remains."
+
+[[finding]]
+id = "F-C-556"
+title = "A Kubernetes Job pod that never starts fails its job only after twice EEMT_K8S_START_TIMEOUT_SECONDS, and the error message states the single timeout"
+location = ["web-interface/containers/kubernetes_backend.py:552", "web-interface/containers/kubernetes_backend.py:636"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (k8s-start-timeout-doubled). probe_k8s.py K2, start_timeout=2 s, unschedulable pod: `follow returned after 2.0s (0 lines), wait failed after a further 2.1s -> job failed 4.1s after submit: workflow pod did not start within 2 s`. follow()._started_pod and wait() each start their own start-timeout clock. With the chart default of 900 s, an unschedulable job stays pending for 30 minutes, contrary to the README's 'a Job pod not started by then fails its job'. Verifier: My probe (sk_k8s.py timeout, start_timeout=2 s, unschedulable fake pod): 'follow returned 2.00s (0 lines); wait raised after further 2.10s; total 4.10s: workflow pod did not start within 2 s (Unschedulable: ...)'. _started_pod (kubernetes_backend.py:552) and wait() (line 636) each start their own time.monotonic() clock, and run_job calls them one after the other. With the chart's default of 900 s, the job fails after about 30 minutes, while the message and README say 900 s. Fatal waiting reasons still fail at once, so only unscheduled or no-progress pods are affected."
+test = "tests/kubernetes/test_kubernetes_backend.py::test_start_timeout_is_counted_once_from_submit, ::test_start_timeout_does_not_apply_once_the_pod_ran"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "74e20aa, 6944d34"
+reason = ""
+
+[[finding]]
+id = "F-C-557"
+title = "EEMT_API_TOKEN is not stripped, so a token Secret created from a file that ends in a newline makes every authenticated endpoint return 401"
+location = ["web-interface/settings.py:140", "web-interface/app.py:306"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (api-token-trailing-newline). probe_token.py: Settings.from_env({'EEMT_DATA_DIR': ..., 'EEMT_API_TOKEN': 's3cret-token\\n'}). POST /api/cleanup returns 401 with 'Bearer s3cret-token' and also 401 with a literal backslash-n. require_token strips the presented value but compares it with the unstripped expected value, and an HTTP header cannot carry a newline. `kubectl create secret generic --from-file=token=FILE` keeps the file's trailing newline, so the install fails closed: no upload, submit, cancel or delete is possible. The generated token file path already strips. Verifier: My probe (sk_web.py token): Settings.from_env({'EEMT_API_TOKEN': 's3cret-token\\n', ...}) followed by POST /api/cleanup with 'Bearer s3cret-token' returned 401, and the control without the newline returned 200. settings.py:140 passes env.get('EEMT_API_TOKEN') through unstripped, and require_token (app.py:306) compares given.strip() with the raw expected bytes. A Secret created with --from-file keeps the trailing newline in the env var. The README itself uses --from-literal with $(...), which strips it, so only users who create the Secret from a file are hit. The install fails closed, so low."
+test = "tests/web/test_auth.py::test_environment_token_from_a_file_with_a_trailing_newline; tests/web/test_auth.py::test_blank_environment_token_is_refused"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "99b9534"
+reason = ""
+
+[[finding]]
+id = "F-C-558"
+title = "GET /api/jobs/{id}/logs (unauthenticated, polled every 3 s by the page) reads and decodes the whole log to return its tail; tail<=0 returns all of it"
+location = ["web-interface/app.py:200", "web-interface/app.py:600"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (log-tail-reads-whole-file). _tail does `fh.read().decode(...).splitlines(True)`. probe_web.py P3 on a 47 MiB log with tail=200: `returned 20000 chars, peak traced allocation 119 MiB, 0.44 s`. Each concurrent viewer or anonymous caller repeats this. The web pod's memory limit is 1Gi in the chart. Workflow log sizes in real runs were not measured, so this is a scaling risk, not a demonstrated outage. Verifier: _tail (app.py:200-206) does fh.read().decode().splitlines(True). My probe on a 44.8 MiB log with tail=200 gave 18800 chars with a 113 MiB peak traced allocation in 0.42 s, and tail=0 returned all 47,000,000 chars. The route at app.py:599-603 is unauthenticated and accepts any tail value. Real workflow log sizes are unmeasured and probably small (makeflow and task stdout), so this is a scaling and abuse risk, not a demonstrated outage. Low."
+test = "tests/web/test_log_tail.py (test_tail_reads_only_the_end_of_a_large_log, test_tail_is_capped_and_never_the_whole_file, test_logs_endpoint_tail_zero_is_the_default, test_byte_cap_never_returns_a_partial_first_line, plus correctness tests)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "18f77ac, 4a778e8"
+reason = ""
+
+[[finding]]
+id = "F-C-559"
+title = "cell_size_metres refuses only the pseudo-Mercator method name. Ellipsoidal Mercator (EPSG:3395, ESRI:54004), spherical merc without nadgrids and Plate Carree (eqc) have the same 1/cos(lat) cell inflation and are accepted silently"
+location = ["rsun/rsun-core/src/io.rs:173-217", "rsun/rsun-core/src/io.rs:224-239"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (rsun-mercator-family-accepted). Scratch probe rsun-core/tests/audit_crs.rs called cell_size_metres on several CRSs. EPSG:3857, ESRI:102100, the merc+nadgrids string and +proj=webmerc are refused. EPSG:3395, EPSG:3994, ESRI:54004, '+proj=merc +R=6378137 +units=m' (numerically Web Mercator without the datum shift), '+proj=merc +datum=WGS84' and '+proj=eqc +datum=WGS84' all return ACCEPTED (10.0, 10.0). End-to-end test: sol/examples/mcn_10m.tif warped with gdalwarp -t_srs EPSG:3395 -tr 10 10. `rsun terrain` and `rsun compute --gpu cpu` accept it and exit 0. The mean slope is 0.2604 rad against 0.3144 rad on the UTM original (-17%, about cos 35.8). That is the same error as the EPSG:3857 case e4b324e fixed (0.2599 rad, from its commit body). The 3857 copy is refused. Slopes, aspects, horizons and therefore radiation are distorted for any Mercator-family or equirectangular DEM, with no warning. The doc comment says the scale factor 'should be close to 1', but nothing checks it. Verifier: I reproduced this on a fresh git archive of ce95e58 in my own scratch, using eemt-work/c-rsun-rust:1.100.0 with --network none. A probe test called io::cell_size_metres. EPSG:3857 returns Err (Web Mercator). EPSG:3395, ESRI:54004, '+proj=merc +R=6378137 +units=m', '+proj=merc +datum=WGS84' and '+proj=eqc +datum=WGS84' all return Ok((10.0, 10.0)). End to end: I warped sol/examples/mcn_10m.tif with gdalwarp -t_srs EPSG:3395 -tr 10 10 -r bilinear. `rsun terrain` (HEAD release build) exits 0 on it, with mean slope 0.26038 rad (gdalinfo -stats). The UTM original gives 0.31441 rad, so slope is 17% low. The same file relabelled EPSG:3857 is refused. `rsun compute --day 172 --gpu cpu` on the 3395 file also exits 0. The acceptance was a choice, not an oversight: e4b324e's commit body says 'World Mercator (EPSG:3395) and UTM stay accepted', and georef_tests.rs:246-251 asserts that 3395 gives (10, 10). That keeps the scientific error F-C-426 describes, which the ledger marks fixed (f459361, e4b324e, 8cb941c). No other ledger entry or SDR covers 3395 or eqc. Ellipsoidal Mercator has the same 1/cos(lat) scale as pseudo-Mercator. Medium is right: the error is silent, near 17% at 36 N, and comes from an ordinary-looking CRS."
+test = "rsun-core/tests/georef_tests.rs::point_scale_factor_must_be_close_to_one, ::point_scale_factor_is_checked_at_the_corners, ::world_mercator_geotiff_is_refused; rsun-cli/tests/cli_georef.rs::world_mercator_dem_is_refused_with_a_message; rsun-py/tests/test_from_file.py::FromFileTests::test_crs_without_ground_metres_is_a_value_error"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "f1801b3, e7eb0fb"
+reason = "rsun refuses DEMs whose point scale factor at the centre or a corner differs from 1 by more than 1 % (MAX_SCALE_ERROR). The limit has no SDR: it also refuses the Daymet LCC grid near mcn_10m (k = 0.9615) and CONUS-wide conic/Albers DEMs, which the GRASS engine accepts. Owner decision on the limit."
+
+[[finding]]
+id = "F-C-560"
+title = "CudaHorizonContext::compute_horizons does not validate the cell size: NaN makes the kernel loop forever, 0 silently returns all-zero horizons (CPU panics and WGSL returns Err for the same input)"
+location = ["rsun/rsun-cuda/src/lib.rs:111-207", "rsun/rsun-cuda/src/kernels/horizon.cu:66-80"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (cuda-horizons-no-cellsize-validation). Scratch probe rsun-cuda/tests/audit_nan.rs (5x5 DEM, 8 directions, Tesla T4, --gpus device=2). ew_res=10 returns real angles. ew_res=0 returns Ok([0.0; 8]), with no error. ew_res=NaN never returns: 'calling compute_horizons with ew_res NaN', then rc=124 after the 20 s timeout. march_steps gives dcol = NaN, so cell_offset returns NaN, the bounds test `r < 0 || r >= rows || c < 0 || c >= cols` is false for NaN and the march never breaks. On a headless T4 with no watchdog, the kernel hangs the process. The same inputs make rsun_core::horizon::compute_horizons panic (assert at horizon.rs:157), and HorizonPipeline::compute returns Err (pipeline.rs:354). The CLI cannot reach this path (cell_size_metres guarantees finite positive sizes). It is reachable through the public rsun-cuda API. Verifier: In rsun-cuda/src/lib.rs:111-207 compute_horizons has no check on ew_res, ns_res or n_directions. I ran a scratch probe test, rsun-cuda/tests/sk_nan.rs (5x5 DEM, 8 directions, Tesla T4 via --gpus device=2, release build). ew_res=10 gives real angles [0,0,0.291,0.743,0.785,0.460,0,0]. ew_res=0 gives Ok with 8 zeros, while CPU rsun_core::horizon::compute_horizons panics at horizon.rs:157 on the same input. ew_res=NaN never returned: it was killed by a 30 s timeout after printing 'calling compute_horizons with ew_res NaN'. The cause, from reading the kernel: march_steps makes s=NaN, so dcol and drow are NaN. cell_offset returns floor(NaN)=NaN (fr and e are NaN, so it takes the `return fl` branch). The bounds test is false for NaN, so the `for (int k = 1;; ++k)` loop never breaks. HorizonPipeline::compute (pipeline.rs:354) returns Err for these inputs. Neither the CLI nor rsun-py can reach this path: cell_size_metres and check_cell_size reject such sizes first. Only direct users of the crate API can. The ledger has no matching entry; F-C-447 covers the step, not the cell size."
+test = "rsun-cuda/tests/horizon_validation_tests.rs::invalid_cell_size_or_direction_count_is_an_error (RSUN_GPU_TESTS=1); rsun-cuda src/lib.rs tests::horizon_inputs_are_checked"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "4a6d415"
+reason = ""
+
+[[finding]]
+id = "F-C-561"
+title = "WGSL and CUDA advance the sample time with `t += step` in f32, so at small steps they gain or lose samples relative to the CPU beyond the project's own parity tolerance"
+location = ["rsun/rsun-gpu/src/shaders/radiation.wgsl:297-300", "rsun/rsun-cuda/src/kernels/radiation.cu:294-295"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (gpu-f32-sample-time-accumulation). Scratch probe rsun-cli/tests/audit_parity.rs compares CPU, WGSL and CUDA on mcn_10m, day 172, Tesla T4. At step 1/60 h (valid: the CLI accepts (0, 1]), WGSL shows 176 one-step flips (0.374%) and pixel 23335 has insol 13.3666 vs 13.3333 (2 steps). CUDA shows 174 flips and the same pixel. CUDA with CPU horizons shows 340 flips (0.722%). backend_parity.rs sets the limits at <= 0.5% flips and no pixel more than one step apart. At step 0.1 h, CUDA with horizons has 19 flips and maxrel 1.5e-5. Root cause confirmed: in the scratch copy of radiation.cu, `t += step_h` was replaced by `t = t0 + k*step_h`. CUDA flips at step 1/60 then drop from 174/340 to 4/2, step 0.1 goes to 0 flips, and maxrel falls from 1.57e-5 to 2.1e-6. Steps of 0.25 and 0.5 h (exact in binary) are unaffected, which is why backend_parity passes. Verifier: radiation.cu:295 has `t += step_h` and radiation.wgsl:300 has `t += step_hours`, both in f32. I ran a scratch copy of backend_parity.rs on mcn_10m, day 172 only, with the step from an env var, on a Tesla T4. Step 0.25: all ok (WGSL 1 flip, CUDA 0). Step 0.1: WGSL 6 flips, CUDA 6, CUDA with horizons 19 (all max 1.11e-2), still within tolerance. Step 1/60 h: WGSL 176 one-step flips plus 1 pixel off by more than one step, so FAIL. CUDA has 174 flips plus 1 more, FAIL. CUDA with horizons has 340 flips (0.72% > 0.5%), FAIL. Then, in scratch only, I replaced the accumulation in radiation.cu with `t = t0 + (float)kk*step_h`. CUDA flips fell to 4 and 2 at 1/60 and to 0 and 0 at 0.1. The step-0.1 median relative difference fell from 3.0e-6 to 1.95e-7. Step 0.25 was unchanged. That isolates the cause. The CPU also accumulates, but in f64, and GRASS does the same in double. The ledger has nothing on this: F-C-445 covers f32 ray positions in horizons, not sample times. The CLI accepts these steps, and a 1-minute step (1/60 h) is inside the pipeline's --step-minutes contract of 1-60. The size is small (about 1e-5 relative, a few hundred pixels off by one sample) and the GPU engine is not used by the pipeline, so I grade it low."
+test = "rsun-cli/tests/backend_parity.rs::cpu_wgsl_cuda_agree (RSUN_GPU_TESTS=1; before: FAILED in 4 comparisons at step 1/60; after: ok, re-run now at e7eb0fb: d172 1/60 WGSL 3 one-step flips, CUDA 4, CUDA+hz 2; d355 WGSL 7, CUDA 3, CUDA+hz 8; 0 beyond tolerance)"
+changes_scientific_output = true
+sdr = "SDR-030"
+fix_commit = "477f6f2"
+reason = "GPU numbers change only at steps that are not binary fractions (0.1 h, 1/60 h); 0.25 and 0.5 h are unchanged. Parity at 1/60 h after the fix: day 172 WGSL 3 one-step flips, CUDA 4; day 355 WGSL 7, CUDA 3; 0 beyond tolerance (before: up to 176 flips, two-step differences)."
+
+[[finding]]
+id = "F-C-562"
+title = "check_inputs and the Python and WASM bindings accept latitudes outside [-pi/2, pi/2]: a latitude in degrees silently gives zero radiation"
+location = ["rsun/rsun-core/src/lib.rs:220-273", "rsun/rsun-py/src/lib.rs:183-228", "rsun/rsun-wasm/src/lib.rs:51-61"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (latitude-range-not-validated). With the wheel built from the HEAD scratch tree (maturin 1.16.0, py314), rsun.compute_day(dem, lat=np.full(..., 35.8), lon, 172, ew_res=10, ns_res=10, gpu=False) returns glob_rad 0.0 and insol_time 0.0 at the centre cell, with no error. The same call with np.radians(35.8) returns 9829.0 Wh m-2 and 13.5 h. The docstring says radians, but nothing enforces it. The same unit confusion for the step became F-C-421/F-C-447 and is now validated; latitude is not. The WASM binding takes a single latitude f32 with the same gap. Verifier: check_inputs (rsun-core/src/lib.rs:217-273) checks only params and grid shapes, never latitude values. I ran scratch probes. rsun-core: check_inputs with a latitude grid of 35.8 returns Ok(()), and compute_day then gives glob 0, insol 0 at the centre cell. With 35.8 deg in radians (0.6248) it gives glob 9745.83 Wh m-2 and insol 14 h. rsun-wasm compute_day_grid (run natively): lat 35.8 gives glob 0, insol 0; lat 0.6248 gives 9745.83 and 14. Lat -100 gives a plausible-looking 9654.7 and 13.5 with no error, which is an even quieter wrong answer. rsun-py compute_day passes `lat` straight to run_day and check_inputs: read, not run, because I built no wheel. The CLI derives latitude from the CRS and is not affected. The ledger has no latitude-range entry. Low: misuse of the API, which is documented as radians."
+test = "rsun-core/tests/validation_tests.rs::check_inputs_rejects_latitudes_outside_plus_minus_pi_over_2, ::compute_day_rejects_a_latitude_in_degrees; rsun-wasm src/lib.rs tests::latitude_outside_plus_minus_pi_over_2_is_an_error; rsun-gpu/tests/buffer_tests.rs::latitude_in_degrees_is_an_error and ::nodata_latitude_cell_is_nodata_as_on_the_cpu (RSUN_GPU_TESTS=1; before c841c71: FAILED 'wgpu (2, 2) with nodata latitude: glob 0, insol 0 (CPU: NaN)'); rsun-cuda/tests/radiation_nodata_tests.rs::nodata_latitude_cell_is_nodata_as_on_the_cpu (RSUN_GPU_TESTS=1; before: FAILED 'CUDA cell 8 with nodata latitude: glob 0, insol 0'); rsun-py/tests/test_array_input.py::ArrayInputTests::test_latitude_in_degrees_raises_value_error (now also gpu=True when an adapter exists; pre-fix wheel on T4: FAILED '0.0')"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "8ec2d08, c841c71"
+reason = "c841c71: wgpu and CUDA write NaN where the latitude is nodata, as the CPU does (they wrote 0). rsun-wasm sunrise_sunset still takes an unvalidated scalar latitude."
+
+[[finding]]
+id = "F-C-563"
+title = "cell_size_metres checks only the horizontal linear unit: a CRS whose vertical unit is US survey feet is accepted, and elevations in feet are used as metres"
+location = ["rsun/rsun-core/src/io.rs:198-216"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (compound-vertical-feet-accepted). Scratch probe audit_crs.rs: '+proj=utm +zone=13 +datum=WGS84 +units=m +vunits=us-ft' gives ACCEPTED (10.0, 10.0). The error text for non-metre horizontal units says 'rsun reads elevations as metres', but a vertical unit in feet is never examined. For such a DEM, Horn slopes and horizon tangents come out 3.28 times too steep. Verifier: Scratch probe of cell_size_metres: '+proj=utm +zone=13 +datum=WGS84 +units=m +vunits=us-ft', '+vunits=ft', 'EPSG:32613+6360' (NAVD88 height ftUS) and 'EPSG:26913+5703' all return Ok((10.0, 10.0)). End to end: `gdal_translate -a_srs EPSG:26913+6360 mcn_10m.tif` gives a file that gdalinfo shows with VERTCRS 'NAVD88 height (ftUS)' and LENGTHUNIT 'US survey foot'. `rsun terrain` exits 0 on it, with mean slope identical to the metre DEM (0.31441). So the vertical unit is never read, and elevations in feet would be taken as metres, making slopes and horizon tangents about 3.28 times too steep. No code in rsun reads vertical units (grep for VERT, unit_type and vertical: none). The ledger has nothing on this. F-C-426 covers horizontal feet only. Low: a DEM has to carry an explicit vertical CRS for this check to be possible at all, and a feet DEM without one cannot be detected."
+test = "rsun-core/tests/georef_tests.rs::vertical_unit_must_be_metres, ::geotiff_with_vertical_feet_is_refused, ::geotiff_1_0_with_vertical_feet_is_refused; rsun-core io::projjson::tests; rsun-py/tests/test_from_file.py"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "f924d6a"
+reason = "A DEM in feet that declares no vertical unit cannot be detected."
+
+[[finding]]
+id = "F-C-564"
+title = "The Ruff steps of tests.yml and web.yml fail at HEAD, so the Tests job stops before pytest runs and the Web job fails"
+location = [".github/workflows/tests.yml:70-73", ".github/workflows/web.yml:58-61", "pyproject.toml:50", "tests/legacy_oracles/eemt_smoke_test.py", "tests/legacy_oracles/eemt_pinaleno_year.py", "tests/legacy_oracles/seaz_eemt_streaming.py", "tests/web/test_image_licences.py:21", "tests/web/test_workflow_cli.py:182"]
+severity = "high"
+status = "fixed"
+evidence = "Closing audit part 1 (ruff-steps-red). I ran ruff 0.17.5 (the requirements-dev.txt pin) with the repository's pyproject.toml, in the pinned python:3.14.10 runner with the worktree mounted read-only. tests.yml's `ruff check src tests tools` reports 62 errors (F841, F541, F401, B007, E501). 59 are in the frozen legacy copies under tests/legacy_oracles/ (added in e8c4290, part of PR-C). The other 3 are E501 in tests/web/test_image_licences.py:21,29 (952e4a1) and tests/web/test_workflow_cli.py:182 (0052c1e). `ruff format --check src tests tools` reports 5 files it would reformat: the three legacy_oracles files plus those two web tests. web.yml's `ruff check web-interface tests/web src/eemt_workflow/cli.py` reports the same 3 E501 errors, and its format check reports 2 files. Effect: on every PR and every push to master, the Tests job fails at the Ruff step and the pytest step never runs. The Web job also fails. The kubernetes.yml and lean.yml Ruff invocations pass. Verifier: Ran ruff 0.17.5 (the requirements-dev.txt:705 pin) in the pinned python:3.14.10-slim-trixie runner on a git-archive copy of ce95e58 (diff -rq against a fresh archive is clean). `ruff check src tests tools --statistics` gives 62 errors: 39 E501, 11 F541, 7 F841, 3 B007, 2 F401. Without tests/legacy_oracles, 3 remain: tests/web/test_image_licences.py:21,29 and tests/web/test_workflow_cli.py:182 (E501). `ruff format --check src tests tools` reports 5 files: the 3 legacy_oracles files and those 2 web tests. The web.yml invocation `ruff check web-interface tests/web src/eemt_workflow/cli.py` gives the same 3 errors (rc=1), and its format check reports 2 files. pyproject extend-exclude is only [site, rsun/target, lean4-verification/.lake]. tests.yml runs Ruff before pytest in the same job with no continue-on-error, so the pytest step never runs. All of the files are new since fa0c7b7 (legacy_oracles e8c4290; tests.yml did not exist at fa0c7b7). None of this is in validation/findings.toml."
+test = "tests/sbom/test_ci_coverage.py::test_no_nested_ruff_configuration, ::test_frozen_legacy_oracles_are_excluded_in_pyproject, ::test_ruff_settings_for_the_oracle_harness_come_from_pyproject (before: 3 failed; after: passed). Follow-up to 9dfe695, which had already made the CI Ruff steps green."
+changes_scientific_output = false
+sdr = ""
+fix_commit = "9dfe695, 851048c"
+reason = ""
+
+[[finding]]
+id = "F-C-565"
+title = "The in-image test step of containers.yml exits 2 because two new PR-C test modules import yaml at module level and the workflow image has no PyYAML"
+location = [".github/workflows/containers.yml:177-194", "tests/web/test_compose.py:12", "tests/kubernetes/test_chart.py:19"]
+severity = "high"
+status = "fixed"
+evidence = "Closing audit part 1 (containers-inimage-collection-error). I ran the step's exact command in eemt-work/c-int-eemt:3.0.0 with the worktree mounted read-only: `python -m pytest -m grass -p no:cacheprovider tests`. Result: `ERROR tests/kubernetes/test_chart.py` and `ERROR tests/web/test_compose.py` (ModuleNotFoundError: No module named 'yaml'), `Interrupted: 2 errors during collection`, rc=2. The step accepts only rc 0 or 5, so the images-sbom job fails whenever the images are built (every push to master, and every PR that touches src/, tests/ or docker/). The next step, 'Regenerate the SBOMs', has no if: and is skipped after a failure. 'Committed SBOMs are current' requires steps.generate.outcome == 'success', and the grype report needs it too, so the SBOM drift gate is never evaluated either. Both modules were added in PR-C (0a60ecc, 052b6a7). tests/workflow/test_wq_compose.py already uses `pytest.importorskip(\"yaml\")`. With `--ignore=tests/web --ignore=tests/kubernetes` the same command gives 37 passed, 1 skipped, so the grass tests themselves are fine. Verifier: Ran the step's exact command in eemt-work/c-int-eemt:3.0.0 (the workflow image's inputs are unchanged at HEAD: 4481195..ce95e58 touches only the web Dockerfile, docs, ledger and tests). `python -m pytest -m grass -p no:cacheprovider tests` gives ERROR tests/kubernetes/test_chart.py and ERROR tests/web/test_compose.py (ModuleNotFoundError: No module named 'yaml'). The run ends 'Interrupted: 2 errors during collection', rc=2. test_compose.py:12 and test_chart.py:19 use a bare `import yaml`; tests/workflow/test_wq_compose.py:16 uses importorskip and is skipped instead. containers.yml:186-194 accepts only rc 0 or 5. 'Regenerate the SBOMs' (id generate) has no if:, so it is skipped after a failure, and drift (always() && generate.outcome=='success') and grype are skipped as well. The scope step builds on every push and on any PR touching paths outside the skip regex, which includes tests/. Both modules are new in PR-C (0a60ecc, 052b6a7). Not in the ledger."
+test = "tests: containers.yml in-image step (pytest -m grass) collects without PyYAML: 54 passed, 3 skipped in eemt-work/c-int-eemt:3.0.0 at 54b75d0"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "2c07db3"
+reason = ""
+
+[[finding]]
+id = "F-C-566"
+title = "85 tests that importorskip GDAL, netCDF4 or matplotlib and lack the grass marker run in no workflow"
+location = [".github/workflows/tests.yml:10-14", ".github/workflows/tests.yml:79-81", ".github/workflows/containers.yml:187-189", "tests/workflow/test_dem.py:17", "tests/workflow/test_raster.py:16", "tests/workflow/test_daymet_io.py:19", "tests/workflow/test_daymet_scripts.py:18", "tests/workflow/test_daymet_access_script.py:15", "tests/workflow/test_drivers_run.py:20", "tests/workflow/test_scripts.py:23", "tests/workflow/test_twi.py:19", "tests/reports/test_zscore_animation.py:118"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (gdal-tests-never-run). tests.yml installs only requirements-dev.txt and the refvec NumPy lock. In that environment the tests.yml selection gives 1353 passed and 33 skipped, and 8 whole modules are skipped at import: test_daymet_access_script, test_daymet_io, test_daymet_scripts (netCDF4), and test_dem, test_drivers_integration, test_drivers_run, test_raster, test_scripts, test_twi (osgeo). containers.yml runs only `-m grass` in the image. Collection in eemt-work/c-int-eemt:3.0.0 shows these deselected there: test_daymet_access_script 3/3, test_daymet_io 28/28, test_daymet_scripts 4/4, test_dem 11/11, test_drivers_run 9/9, test_raster 16/16, test_scripts 7/7, test_twi 3/7, test_zscore_animation 11/11. test_drivers_integration is grass-marked and runs. That leaves 81 workflow tests, plus the 4 zscore tests that tests.yml skips, that no workflow executes. These cover the GDAL raster I/O, DEM checks, Daymet I/O and the driver runs. tests.yml's own header says such tests 'must carry the grass marker'; they do not. In the image they pass (109 passed, 14 skipped when run explicitly), so CI is not hiding a current failure, but it would not catch a regression in this layer. Verifier: Ran tests.yml's selection in the dev runner: 1353 passed, 33 skipped. The module-level skips are test_daymet_access_script, test_daymet_io, test_daymet_scripts (netCDF4) and test_dem, test_drivers_integration, test_drivers_run, test_raster, test_scripts, test_twi (osgeo). Four test_zscore_animation tests are skipped (matplotlib/osgeo). In eemt-work/c-int-eemt:3.0.0, `--collect-only -m 'not grass'` on those modules deselects daymet_access_script 3, daymet_io 28, daymet_scripts 4, dem 11, drivers_run 9, raster 16, scripts 7, twi 3, zscore_animation 11. That is 81 workflow tests plus 4 zscore tests that neither tests.yml nor containers.yml (-m grass) executes. Only test_drivers_integration (pytestmark grass) and 4 of test_twi's tests are grass-marked. No other workflow (integration, web, kubernetes, lean, rsun) names these modules. This contradicts tests.yml's own header, lines 10-14. It is a coverage gap, not a hidden failure."
+test = "aad73df: ::test_gdal_marker_is_declared, ::test_in_image_step_selects_grass_and_gdal. 4d349b0 is the review follow-up: ::test_image_import_guard_sees_function_level_skips[12 cases] (4 failed under the old module-level logic, all pass now) and ::test_tests_needing_gdal_or_netcdf_are_marked_for_the_image (renamed from test_modules_...). 1195f73 is the review follow-up: ::test_in_image_step_fails_when_gdal_or_netcdf_is_missing[7 cases] (2 failed with the old step, 7 pass now). Also checked with a real negative run in the image."
+changes_scientific_output = false
+sdr = ""
+fix_commit = "aad73df, 4d349b0, 1195f73"
+reason = "The in-image step can still stay green if GRASS or CCTools vanish from the image (GRASS tests skip through skipif with free-form reasons)."
+
+[[finding]]
+id = "F-C-567"
+title = "tests/sbom (61 tests) and tests/notebooks (28 tests) are run by no workflow"
+location = [".github/workflows/tests.yml:81", ".github/workflows/containers.yml:187-189", "tests/sbom/test_secret_scan.py", "tests/notebooks/nbcheck.py:198"]
+severity = "medium"
+status = "fixed"
+evidence = "Closing audit part 1 (test-dirs-no-workflow). `grep -rn 'tests/sbom\\|tests/notebooks'` over .github/, scripts/sbom/*.sh and scripts/locks/*.sh finds nothing. tests.yml lists tests/core, tests/workflow, tests/refvec, tests/eqreg and tests/reports. web.yml, kubernetes.yml, integration.yml, lean.yml and rsun.yml each name their own directories. containers.yml's `-m grass tests` deselects all 61 tests/sbom and all 28 tests/notebooks tests (collect-only in the workflow image). tests/sbom passes when run (61 passed in the python runner). It includes the regression tests for the secret_scan.py root-dotfile fix (fix/secret-scan-paths), which therefore have no CI guard. The tests/notebooks checks (nbformat/nbclient execution, energetics helpers) never run anywhere either. Verifier: I grepped every pytest invocation in .github/workflows/*.yml. tests.yml runs tests/core, tests/workflow, tests/refvec, tests/eqreg and tests/reports. web.yml runs tests/web, kubernetes.yml runs tests/kubernetes, lean.yml runs tests/eqreg and tests/refvec, integration.yml runs tests/integration and rsun.yml runs rsun-py. containers.yml runs `-m grass tests`: in the workflow image, collect-only of tests/sbom plus tests/notebooks gives 'no tests collected (89 deselected)'. In the runner, tests/sbom passes (61 passed), and tests/notebooks collects 28 tests. No script under .github, scripts or tools references either directory. The tests/sbom gap already existed at fa0c7b7 (no workflow ran it there either), but tests.yml is new in PR-C and left it out. tests/notebooks is new in PR-C, and many ledger entries name its tests as their fix tests."
+test = "tests/sbom/test_ci_coverage.py::test_every_test_directory_is_named_by_a_workflow[tests/sbom], ::test_tests_python_job_runs_the_sbom_tests (before: 2 failed; after: passed). tests/notebooks was already covered by the notebooks job from 5c300b9; the same parametrized test confirms it."
+changes_scientific_output = false
+sdr = ""
+fix_commit = "5c300b9, 3af59ea"
+reason = ""
+
+[[finding]]
+id = "F-C-568"
+title = "The documented regeneration command for rsun-py's CI lock does not update scripts/locks/inputs.sha256, so following it fails check.sh locks"
+location = ["rsun/scripts/lock_rsun_py.sh:33-41", ".github/workflows/rsun.yml:17-19", "rsun/rsun-py/requirements-ci.txt:1-2", "scripts/locks/lib.sh:40"]
+severity = "low"
+status = "fixed"
+evidence = "Closing audit part 1 (rsun-py-lock-helper-skips-manifest). rsun.yml (lines 18-19) and the lock header both tell maintainers to regenerate requirements-ci.txt with rsun/scripts/lock_rsun_py.sh. That script runs `uv pip compile` only and never writes INPUTS_MANIFEST. Since 4481195, lib.sh lists the lock in PIP_LOCKS, and check.sh check_input compares sha256(requirements-ci.in) against inputs.sha256. Scenario: a maintainer edits requirements-ci.in and runs lock_rsun_py.sh as documented. The next `scripts/locks/check.sh all` (the Containers 'locks' job) then fails with 'changed since its last refresh; run scripts/locks/refresh.sh pip'. Conversely, `refresh.sh pip` rewrites the lock with `--custom-compile-command \"scripts/locks/refresh.sh pip\"`, so the two tools fight over the header line. Verifier: rsun/scripts/lock_rsun_py.sh runs only `uv pip compile ... --custom-compile-command rsun/scripts/lock_rsun_py.sh`, with no update_manifest call. lib.sh PIP_LOCKS includes the rsun-py lock, and inputs.sha256:6 records sha256 d192e963... of requirements-ci.in, which matches HEAD. Reproduced in a scratch git copy of HEAD: `scripts/locks/check.sh locks` passes ('locks check: ok'). After a one-line edit to requirements-ci.in, which is the state the documented helper leaves since it never rewrites the manifest, it fails with 'rsun/rsun-py/requirements-ci.in:0: changed since its last refresh; run scripts/locks/refresh.sh pip', 1 violation. refresh.sh:131 compiles every pip lock with --custom-compile-command 'scripts/locks/refresh.sh pip'. The committed lock header names lock_rsun_py.sh, so the two tools disagree on the header. Not run: the helper itself, which needs PyPI access."
+test = "tests/sbom/test_ci_coverage.py::test_pip_lock_header_names_the_refresh_command[rsun/rsun-py/requirements-ci.txt], ::test_no_separate_rsun_py_lock_helper, ::test_rsun_workflow_documents_the_refresh_command, ::test_rsun_py_lock_is_in_the_refresh_tooling (before: 3 failed; after: passed)"
+changes_scientific_output = false
+sdr = ""
+fix_commit = "d90b01a, a444fbe"
+reason = ""

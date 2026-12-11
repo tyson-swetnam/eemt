@@ -94,7 +94,7 @@ Status counts: approved 77, pending-measurement 1, proposed 1.
 
 ## Findings
 
-Status counts: confirmed 19, deferred 20, fixed 586, refuted 4, suspected 1.
+Status counts: confirmed 20, deferred 20, fixed 611, refuted 4, suspected 1.
 
 ### Area A: Containers, locks, SBOM, licensing
 
@@ -305,6 +305,8 @@ Status counts: confirmed 19, deferred 20, fixed 586, refuted 4, suspected 1.
 | F-C-514 | high | fixed | The 'Lean 4 Formal Verification Results' table in the Gordon Gulch report is a literal list of 'PASS' strings and the '8/8 checks: PASS' line is printed unconditionally. |  |
 | F-C-536 | high | fixed | Energetics tree segmentation turns every pixel of a flat CHM plateau into a tree: 47 % of the published census (119,627 of 253,476 'trees') are adjacent equal-height duplicates carrying 25 % of the reported energy. | SDR-060 (approved) |
 | F-C-540 | high | fixed | CCTools makeflow 7.17.6 exits 0 after giving up on a failed rule, so a run with a failed task looked successful |  |
+| F-C-564 | high | fixed | The Ruff steps of tests.yml and web.yml fail at HEAD, so the Tests job stops before pytest runs and the Web job fails |  |
+| F-C-565 | high | fixed | The in-image test step of containers.yml exits 2 because two new PR-C test modules import yaml at module level and the workflow image has no PyYAML |  |
 | F-C-004 | medium | fixed | The generated resource requests (MEMORY=threads*1000 MB, DISK=threads*2000 MB, CORES=threads) make Makeflow silently run nothing and exit 0 on hosts that cannot satisfy them. |  |
 | F-C-006 | medium | fixed | --step, --linke_value and --albedo_value have no defaults, so omitting them writes the literal string 'None' into all 365 r.sun commands. |  |
 | F-C-007 | medium | fixed | Re-running into an existing output directory with different parameters recomputes nothing: Makeflow reports 'nothing left to do' and the old rasters remain beside a workflow.mf that states the new parameters. |  |
@@ -509,6 +511,17 @@ Status counts: confirmed 19, deferred 20, fixed 586, refuted 4, suspected 1.
 | F-C-537 | medium | fixed | 02_solar_topography cells 12, 14 and 16 raise plotly ValueErrors on every plotly the environment allows (range() as heatmap x; 'terrain' is not a plotly colorscale), independent of the np.trapz problem. |  |
 | F-C-541 | medium | fixed | Creating wgpu instances and devices from several threads at once hangs or segfaults the NVIDIA Vulkan driver |  |
 | F-C-542 | medium | confirmed | Where Daymet vp exceeds the lapse-cooled saturation and radiation is small, the canonical Penman PET is negative and that month's EEMT_TOPO is NaN |  |
+| F-C-543 | medium | fixed | Every Work Queue run advertises the manager (project, port, output directory path) to the public Notre Dame catalog server, because the CLI always sets a project name |  |
+| F-C-544 | medium | fixed | sol/sol/run-workflow --engine gpu writes rsun rasters into an existing (GRASS) output tree with no provenance check, silently mixing products |  |
+| F-C-545 | medium | confirmed | EEMT in fetch mode (no --daymet-dir, which is how the web app submits) always fails for DEMs whose Daymet window exceeds 121 cells (about 6 km x 6 km), after downloading all four variables |  |
+| F-C-548 | medium | fixed | The Web interface CI workflow fails at HEAD three ways: ruff check (3 x E501), ruff format --check (2 files), and pytest tests/web/test_topology.py::test_legacy_startup_script_is_gone |  |
+| F-C-549 | medium | fixed | Blocking work in the default asyncio executor (one thread per running Kubernetes job, one per anonymous ZIP build) starves /health; the liveness probe then restarts the web pod and the start-up reconcile fails and deletes every running job |  |
+| F-C-550 | medium | fixed | An anonymous request can start any number of concurrent full ZIP builds of the same completed job, each writing a full temporary copy of the results to the data volume |  |
+| F-C-551 | medium | fixed | Kubernetes Job pods get none of the chart's image.pullSecrets, web tolerations or nodeSelector, yet they run the workflow image from the same registry and with ReadWriteOnce are pinned to the web pod's node |  |
+| F-C-552 | medium | fixed | The kind end-to-end CI still treats a failed job as success and keeps the completed-with-outputs step continue-on-error, although the wave-2 eemt-workflow CLI now exists |  |
+| F-C-559 | medium | fixed | cell_size_metres refuses only the pseudo-Mercator method name. Ellipsoidal Mercator (EPSG:3395, ESRI:54004), spherical merc without nadgrids and Plate Carree (eqc) have the same 1/cos(lat) cell inflation and are accepted silently |  |
+| F-C-566 | medium | fixed | 85 tests that importorskip GDAL, netCDF4 or matplotlib and lack the grass marker run in no workflow |  |
+| F-C-567 | medium | fixed | tests/sbom (61 tests) and tests/notebooks (28 tests) are run by no workflow |  |
 | F-C-013 | low | fixed | The GRASS scripts never set or check GISBASE/PATH/LD_LIBRARY_PATH, although the project documentation says each script sets them; in the legacy image every rule exits 127. |  |
 | F-C-016 | low | fixed | The default output directory is built by string-concatenating the DEM argument, so a DEM given with a path yields './sol_../examples/mcn_10m' or './sol_/abs/path/...'. |  |
 | F-C-017 | low | fixed | run-workflow accepts only a lower-case '.tif' suffix while the web interface accepts '.tiff' and any letter case, so such uploads are accepted and then fail. |  |
@@ -740,3 +753,16 @@ Status counts: confirmed 19, deferred 20, fixed 586, refuted 4, suspected 1.
 | F-C-535 | low | fixed | Running generate_report.py overwrites the tracked PDF in the source tree with a date-stamped build and leaves a temp directory of rendered equations behind. |  |
 | F-C-538 | low | fixed | Gordon Gulch report credits its numbers to GPU r.sun solar radiation and 10 m topographic modelling, but every value it reports is EEMT_Trad, which uses no radiation, and the CSVs come from the legacy smoke-test pipeline. |  |
 | F-C-539 | low | suspected | Report's 'Lean 4 verified' NPP panel plots monthly NPP 18-21 % above the Lieth curve at the plotted temperature in summer, which averaging cannot explain; the panel is still presented as a passed check. |  |
+| F-C-546 | low | fixed | Under Work Queue the rasters are computed by whatever eemt-task the worker image has, but the sidecar records only the manager's code version |  |
+| F-C-547 | low | fixed | The new password file name 'wq-password' is not covered by .gitignore, .dockerignore or the Dockerfile's in-image password scan |  |
+| F-C-553 | low | fixed | POST /api/cleanup (and the cleanup CLI) deletes the results, upload and row of a cancelled job whose container is still running; DELETE /api/jobs refuses the same job with 409 |  |
+| F-C-554 | low | fixed | If the backend cannot be listed at start-up, reconcile gives up for good: leftover workflow containers or Jobs keep running untracked, their rows show failed, and the job can be deleted while its container still writes |  |
+| F-C-555 | low | fixed | Deleting a job while its results ZIP is being built leaves a full <job>.zip on disk that nothing ever removes |  |
+| F-C-556 | low | fixed | A Kubernetes Job pod that never starts fails its job only after twice EEMT_K8S_START_TIMEOUT_SECONDS, and the error message states the single timeout |  |
+| F-C-557 | low | fixed | EEMT_API_TOKEN is not stripped, so a token Secret created from a file that ends in a newline makes every authenticated endpoint return 401 |  |
+| F-C-558 | low | fixed | GET /api/jobs/{id}/logs (unauthenticated, polled every 3 s by the page) reads and decodes the whole log to return its tail; tail<=0 returns all of it |  |
+| F-C-560 | low | fixed | CudaHorizonContext::compute_horizons does not validate the cell size: NaN makes the kernel loop forever, 0 silently returns all-zero horizons (CPU panics and WGSL returns Err for the same input) |  |
+| F-C-561 | low | fixed | WGSL and CUDA advance the sample time with `t += step` in f32, so at small steps they gain or lose samples relative to the CPU beyond the project's own parity tolerance | SDR-030 (approved) |
+| F-C-562 | low | fixed | check_inputs and the Python and WASM bindings accept latitudes outside [-pi/2, pi/2]: a latitude in degrees silently gives zero radiation |  |
+| F-C-563 | low | fixed | cell_size_metres checks only the horizontal linear unit: a CRS whose vertical unit is US survey feet is accepted, and elevations in feet are used as metres |  |
+| F-C-568 | low | fixed | The documented regeneration command for rsun-py's CI lock does not update scripts/locks/inputs.sha256, so following it fails check.sh locks |  |
