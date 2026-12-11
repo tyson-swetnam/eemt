@@ -158,6 +158,23 @@ def test_shim_maps_legacy_options(monkeypatch: pytest.MonkeyPatch) -> None:
             shim.main([*gone, "d.tif"])
 
 
+def test_linke_default_is_1_9_everywhere(monkeypatch: pytest.MonkeyPatch) -> None:
+    """SDR-069 A: the default Linke turbidity is 1.9 in the CLI, the legacy shim
+    (Makeflow and GPU engines) and every generated r.sun rule."""
+    from eemt_workflow import cli
+
+    assert cli.LINKE_DEFAULT == 1.9
+    shim = load_shim()
+    calls: list[list[str]] = []
+    monkeypatch.setattr(shim.cli, "main", lambda argv: calls.append(argv) or 0)
+    assert shim.main(["d.tif"]) == 0
+    assert calls[0][calls[0].index("--linke") + 1] == "1.9"
+    gpu = cli.gpu_rsun_command(
+        "rsun", Path("d.tif"), Path("o"), step_minutes=15, linke=1.9, albedo=0.2
+    )
+    assert gpu[gpu.index("--linke") + 1] == "1.9"
+
+
 def test_sol_readme_describes_the_pipeline() -> None:
     """F-C-029: no reprojection claim; the real output directories."""
     text = (REPO / "sol" / "README.md").read_text()

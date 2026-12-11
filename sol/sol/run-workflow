@@ -24,15 +24,13 @@ except ImportError:  # running from a checkout without the package installed
     sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
     from eemt_workflow import cli
 
-LEGACY_LINKE_DEFAULT = 3.0
-
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="run-workflow", allow_abbrev=False)
     p.add_argument("-O", dest="output", type=Path)
     p.add_argument("--step-minutes", default=str(cli.STEP_MINUTES_DEFAULT))
     p.add_argument("--step", nargs="?", action=cli._RemovedStep, help=argparse.SUPPRESS)
-    p.add_argument("--linke_value", default=str(LEGACY_LINKE_DEFAULT))
+    p.add_argument("--linke_value", default=str(cli.LINKE_DEFAULT))  # 1.9, SDR-069
     p.add_argument("--albedo_value", default=str(cli.ALBEDO_DEFAULT))
     p.add_argument("--num_threads", default="4")
     p.add_argument("--engine", choices=("makeflow", "gpu"), default="makeflow")
