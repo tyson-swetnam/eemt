@@ -198,7 +198,7 @@ async function updateActiveWorkflows() {
                     <div class="workflow-progress-bar" style="width: ${job.progress || 0}%"></div>
                 </div>
                 <div class="text-muted small mt-1">
-                    ${job.dem_filename} • Started ${getRelativeTime(job.started_at)}
+                    ${job.dem_name} • Started ${getRelativeTime(job.started_at)}
                 </div>
             </div>
         `).join('');
@@ -260,7 +260,7 @@ function setupWorkflowTypeHandlers() {
             updateWorkflowInfo('eemt');
         } else {
             eemtParams.style.display = 'none';
-            updateWorkflowInfo('sol');
+            updateWorkflowInfo('solar');
         }
     }
     
@@ -442,9 +442,6 @@ async function handleFileUpload(event) {
     try {
         console.log('EEMT: Starting file upload process');
         // Create FormData for upload
-        const formData = new FormData();
-        formData.append('file', file);
-        console.log('EEMT: FormData created');
         
         // Upload with progress tracking
         const xhr = new XMLHttpRequest();
@@ -501,7 +498,7 @@ async function handleFileUpload(event) {
                 uploadSpeed.textContent = `Completed in ${totalTime.toFixed(1)}s • Avg: ${formatSize(avgSpeed)}/s`;
                 
                 // Store uploaded filename for job submission
-                document.getElementById('dem_file').dataset.uploadedFile = response.filename || file.name;
+                document.getElementById('dem_file').dataset.uploadedFile = response.upload_id;
                 
                 // Hide progress after success
                 setTimeout(() => {
@@ -526,8 +523,11 @@ async function handleFileUpload(event) {
         };
         
         // Send the request
-        xhr.open('POST', '/api/upload-file', true);
-        xhr.send(formData);
+        // The body is the file itself; the name is display-only (the server
+        // stores the upload under a random id).
+        xhr.open('POST', '/api/upload-file?filename=' + encodeURIComponent(file.name), true);
+        xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+        xhr.send(file);
         
     } catch (error) {
         console.error('EEMT: Upload error:', error);
@@ -621,7 +621,7 @@ async function handleJobSubmission(event) {
         // Create new FormData without the file, using uploaded filename instead
         const jobFormData = new FormData();
         jobFormData.append('workflow_type', formData.get('workflow_type'));
-        jobFormData.append('uploaded_filename', uploadedFilename);
+        jobFormData.append('upload_id', uploadedFilename);
         jobFormData.append('step', formData.get('step'));
         jobFormData.append('linke_value', formData.get('linke_value'));
         jobFormData.append('albedo_value', formData.get('albedo_value'));
@@ -719,8 +719,8 @@ async function handleJobSubmission(event) {
             
             // Reset form
             form.reset();
-            document.getElementById('workflow_sol').checked = true;
-            updateWorkflowSelection('sol');
+            document.getElementById('workflow_solar').checked = true;
+            updateWorkflowSelection('solar');
             
             // Clear file upload status and uploaded file reference
             document.getElementById('upload_status').textContent = 'No file selected';
@@ -997,7 +997,7 @@ async function loadRecentJobs() {
                             <span class="text-muted small ms-2">${job.id.substring(0, 8)}</span>
                         </div>
                         <div class="small text-muted mt-1">
-                            ${job.dem_filename} • ${new Date(job.created_at).toLocaleString()}
+                            ${job.dem_name} • ${new Date(job.created_at).toLocaleString()}
                         </div>
                         ${progressBar}
                     </div>

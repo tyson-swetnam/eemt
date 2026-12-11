@@ -133,8 +133,8 @@ function createJobRow(job) {
                 <span class="badge bg-primary">${job.workflow_type.toUpperCase()}</span>
             </td>
             <td>
-                <span class="text-truncate d-inline-block" style="max-width: 150px;" title="${job.dem_filename}">
-                    ${job.dem_filename}
+                <span class="text-truncate d-inline-block" style="max-width: 150px;" title="${job.dem_name}">
+                    ${job.dem_name}
                 </span>
             </td>
             <td>
@@ -216,7 +216,7 @@ async function showJobDetails(jobId) {
                     <table class="table table-sm">
                         <tr><td><strong>Job ID:</strong></td><td><code>${job.id}</code></td></tr>
                         <tr><td><strong>Type:</strong></td><td><span class="badge bg-primary">${job.workflow_type.toUpperCase()}</span></td></tr>
-                        <tr><td><strong>DEM File:</strong></td><td>${job.dem_filename}</td></tr>
+                        <tr><td><strong>DEM File:</strong></td><td>${job.dem_name}</td></tr>
                         <tr><td><strong>Status:</strong></td><td><span class="badge ${getStatusClass(job.status)}">${job.status}</span></td></tr>
                         <tr><td><strong>Progress:</strong></td><td>${job.progress || 0}%</td></tr>
                         <tr><td><strong>Created:</strong></td><td>${new Date(job.created_at).toLocaleString()}</td></tr>

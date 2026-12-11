@@ -50,7 +50,7 @@ RUN groupadd --gid "${EEMT_GID}" eemt \
 # Only what the web app needs: the FastAPI app, its workflow manager, templates and
 # static files, the cleanup tool, and the master/worker launchers (on PATH).
 WORKDIR /app
-COPY web-interface/app.py web-interface/cleanup_jobs.py /app/
+COPY web-interface/app.py web-interface/cleanup_jobs.py web-interface/settings.py web-interface/store.py /app/
 COPY web-interface/containers/ /app/containers/
 COPY web-interface/templates/ /app/templates/
 COPY web-interface/static/ /app/static/
