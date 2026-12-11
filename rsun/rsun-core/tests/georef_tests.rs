@@ -214,6 +214,61 @@ fn cell_size_must_be_metres() {
     assert!(e.contains("no coordinate reference system"), "{e}");
 }
 
+/// Web Mercator metres are ground metres only on the equator (scale 1/cos(latitude)): a
+/// 10 m EPSG:3857 cell at 40 N is 7.66 m on the ground, and its slopes came out too low.
+/// Every alias of the pseudo-Mercator CRS is refused; compound CRSs are judged by their
+/// horizontal part; World Mercator (EPSG:3395, a different method) and UTM are accepted.
+#[test]
+fn web_mercator_cell_size_is_not_ground_metres() {
+    let geo = |def: &str| GeoTransform {
+        x_origin: -11_700_000.0,
+        y_origin: 4_860_000.0,
+        x_res: 10.0,
+        y_res: 10.0,
+        crs_wkt: SpatialRef::from_definition(def).unwrap().to_wkt().unwrap(),
+    };
+    for def in [
+        "EPSG:3857",
+        "EPSG:900913",
+        "ESRI:102100",
+        "ESRI:102113",
+        "EPSG:3857+5703",
+        "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m \
+         +nadgrids=@null +wktext +no_defs",
+    ] {
+        let e = io::cell_size_metres(&geo(def)).unwrap_err();
+        assert!(
+            e.contains("Web Mercator") && e.contains("metres"),
+            "{def}: {e}"
+        );
+    }
+    for def in [
+        "EPSG:3395",
+        "EPSG:26913",
+        "EPSG:26913+5703",
+        "EPSG:6342+5703",
+    ] {
+        assert_eq!(io::cell_size_metres(&geo(def)), Ok((10.0, 10.0)), "{def}");
+    }
+}
+
+/// A GeoTIFF in EPSG:3857 read back from disk is refused as well.
+#[test]
+fn web_mercator_geotiff_is_refused() {
+    let dir = scratch("webmerc");
+    let path = dir.join("dem_3857.tif");
+    let path = path.to_str().unwrap();
+    write_raw(
+        path,
+        [-11_700_000.0, 10.0, 0.0, 4_860_000.0, 0.0, -10.0],
+        &wkt(3857),
+    );
+    let (_, geo) = io::read_geotiff(path).unwrap();
+    let e = io::cell_size_metres(&geo).unwrap_err();
+    assert!(e.contains("Web Mercator"), "{e}");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
 // --- F-C-439: the source CRS is read in east, north order --------------------------------
 
 /// Latitude and longitude [degrees] of the centre of cell (0, 0) for a GeoTransform with

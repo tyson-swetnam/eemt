@@ -162,6 +162,13 @@ pub fn write_geotiff_with_metadata(
 /// unit is the metre. A geographic CRS (cell size in degrees), a projected CRS in another
 /// unit (e.g. US survey feet) and a raster without a CRS are errors that say to reproject
 /// the DEM; rsun does not convert them.
+///
+/// Web Mercator (EPSG:3857 and its aliases 900913, 3785, ESRI:102100 and 102113: the
+/// "Popular Visualisation Pseudo Mercator" method) is refused too: its metres are ground
+/// metres only on the equator and grow as 1/cos(latitude), so a 10 m cell at 40 N is 7.66 m
+/// on the ground and slopes and horizon angles come out too low. rsun otherwise takes the
+/// CRS's metres as ground metres; for any projection the scale factor at the DEM should be
+/// close to 1 (UTM and State Plane are within 0.1 %).
 #[cfg(feature = "io")]
 pub fn cell_size_metres(geo: &GeoTransform) -> Result<(f64, f64), String> {
     use gdal::spatial_ref::SpatialRef;
@@ -189,6 +196,13 @@ pub fn cell_size_metres(geo: &GeoTransform) -> Result<(f64, f64), String> {
         ));
     }
     let metres_per_unit = srs.linear_units();
+    if is_pseudo_mercator(&srs) {
+        return Err(format!(
+            "the raster's CRS is Web Mercator (pseudo-Mercator, e.g. EPSG:3857): its metres \
+             are ground metres only on the equator and grow as 1/cos(latitude), but slope and \
+             horizons need the cell size in ground metres: {REPROJECT}"
+        ));
+    }
     if metres_per_unit != 1.0 {
         let unit = srs
             .linear_units_name()
@@ -200,6 +214,28 @@ pub fn cell_size_metres(geo: &GeoTransform) -> Result<(f64, f64), String> {
         ));
     }
     Ok((geo.x_res, geo.y_res))
+}
+
+/// Whether `srs` (or the horizontal part of a compound CRS) uses the "Popular Visualisation
+/// Pseudo Mercator" method (EPSG method 1024): EPSG:3857 and its aliases. PROJ names the
+/// method in the PROJJSON of all of them; the PROJ string of a CRS built from a proj4
+/// definition is checked as well.
+#[cfg(feature = "io")]
+fn is_pseudo_mercator(srs: &gdal::spatial_ref::SpatialRef) -> bool {
+    let by_method = srs
+        .to_projjson()
+        .map(|j| j.contains("Popular Visualisation Pseudo Mercator"))
+        .unwrap_or(false);
+    let by_proj4 = srs
+        .to_proj4()
+        .map(|p| {
+            p.contains("+proj=merc")
+                && p.contains("+a=6378137 ")
+                && p.contains("+b=6378137 ")
+                && p.contains("+nadgrids=@null")
+        })
+        .unwrap_or(false);
+    by_method || by_proj4
 }
 
 /// Parse `wkt` and set it as the CRS of `dataset` (written to `path`); `Err` when it cannot
