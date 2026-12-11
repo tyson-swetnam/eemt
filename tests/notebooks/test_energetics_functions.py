@@ -99,7 +99,7 @@ def test_searched_area_excludes_edges_and_filled_cells(fns) -> None:
     assert not fill[0, 5]  # the input mask is not modified
 
 
-# --- characterisation against the notebook's former detector (SciPy) -------------------
+# --- characterisation against the notebook's former detector (SciPy) ------------------
 
 
 def _legacy_detect_tree_tops(chm_smooth, nd, windows, edge_px=4, exclude=None):

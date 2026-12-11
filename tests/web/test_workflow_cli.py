@@ -179,7 +179,15 @@ def test_main_refuses_a_missing_dem(tmp_path: Path) -> None:
     not exist is a usage error (exit 2), not a pretend run."""
     from eemt_workflow.cli import main
 
-    rc = main(["solar", "--dem", str(tmp_path / "missing.tif"), "--output", str(tmp_path / "out")])
+    rc = main(
+        [
+            "solar",
+            "--dem",
+            str(tmp_path / "missing.tif"),
+            "--output",
+            str(tmp_path / "out"),
+        ]
+    )
     assert rc == 2
 
 
