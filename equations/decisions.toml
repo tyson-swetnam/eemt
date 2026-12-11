@@ -1633,6 +1633,7 @@ equations = [
   'horizon.shadow_line_of_sight',
   'horizon.curvature_drop',
   'horizon.height',
+  'climate.s_topo',
 ]
 evidence = [
   { family = 'climate', text = 'code: eemt/eemt/reemt.sh:157 S_i = total_sun/flat_total_sun (monthly sums, no guard); :159 tmax_topo = tmax_loc+(S_i-(1/S_i))', part = 'climate' },
@@ -2777,6 +2778,7 @@ equations = [
   'npp_eemt.eemt_sum',
   'npp_eemt.eemt_annual',
   'npp_eemt.regime_threshold',
+  'npp_eemt.eemt_annual_from_monthly_totals',
 ]
 evidence = [
   { side = 'docs', loc = 'EEMT.md:12', note = 'EEMT = E_BIO + E_PPT [W m-2] (also line 5)', family = 'time', part = 'time' },

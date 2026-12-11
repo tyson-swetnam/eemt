@@ -299,7 +299,8 @@
     "radiation.slope_flat_ratio",
     "horizon.shadow_line_of_sight",
     "horizon.curvature_drop",
-    "horizon.height"
+    "horizon.height",
+    "climate.s_topo"
    ],
    "id": "SDR-009",
    "output_change": "numeric",
@@ -549,7 +550,8 @@
     "time.j_to_mj",
     "npp_eemt.eemt_sum",
     "npp_eemt.eemt_annual",
-    "npp_eemt.regime_threshold"
+    "npp_eemt.regime_threshold",
+    "npp_eemt.eemt_annual_from_monthly_totals"
    ],
    "id": "SDR-023",
    "output_change": "docs-only",
@@ -1400,8 +1402,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:backtransform_correction"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -1670,8 +1672,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:crown_diameter_from_height"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -1894,8 +1896,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:energy_density_mj_per_ha"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -2337,8 +2339,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:energy_density"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -2721,8 +2723,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:jucker_agb"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -3157,8 +3159,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:landscape_energy_sum"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -3713,8 +3715,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:pixel_centre"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -4306,8 +4308,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.biomass:tree_energy"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -4463,8 +4465,8 @@
      "status": "n/a"
     },
     "python": {
-     "reason": "analysis-only",
-     "status": "n/a"
+     "status": "pending",
+     "symbol": "eemt_core.biomass:treetop_local_maxima"
     },
     "rust": {
      "reason": "not-in-rsun",
@@ -4479,13 +4481,13 @@
    "docs_link": {
     "status": "pending"
    },
-   "domain": "C = 0.5 m canopy height model with -9999 set to 0 (cell 11 line 8); window w in pixels by smoothed-height class; 4-pixel border excluded. Tree height is then read from the RAW CHM at the detected pixel (cell 11 line 41), so reported heights can fall below the 3 m detection floor (census minimum 2.018 m). Every pixel of a flat plateau satisfies the equality, so a plateau of k pixels yields k detections.",
+   "domain": "C = 0.5 m canopy height model with nodata set to 0; the smoothed CHM must be finite (the core raises otherwise). Window w in pixels by smoothed-height class, covering offsets -floor(w/2) .. w-1-floor(w/2) with half-sample symmetric extension at the raster edge (SciPy maximum_filter, mode reflect). M excludes the 4-pixel edge strip and the cells the CHM step filled (fill mask, owner Q8). Each 8-connected component K of candidates keeps the single member nearest its centroid, the first in row-major order on a tie. In the notebook the tree height is then read from the RAW CHM at the top, so reported heights can fall below the 3 m detection floor (published census minimum 2.018 m).",
    "family": "biomass",
    "id": "biomass.treetop_local_maxima",
    "inventory": [
     "review:biomass-support.review.json missing_equations[4]"
    ],
-   "latex": "\\mathrm{top}(p) \\iff \\tilde C(p) = \\max_{q\\in W_{w(\\tilde C(p))}(p)} \\tilde C(q)\\ \\wedge\\ 3 \\le \\tilde C(p) < 35\\ \\wedge\\ p \\notin \\partial_4,\\quad \\tilde C = G_{\\sigma=2\\,px} * C,\\quad w = 6,10,14,18,22\\ px\\ \\text{for}\\ \\tilde C \\in [3,6),[6,10),[10,15),[15,20),[20,35)\\ \\mathrm{m}",
+   "latex": "\\mathrm{cand}(p) \\iff \\tilde C(p) = \\max_{q\\in W_{w(\\tilde C(p))}(p)} \\tilde C(q)\\ \\wedge\\ 3 \\le \\tilde C(p) < 35\\ \\wedge\\ p \\in M,\\quad M = \\{p : p \\notin \\partial_4 \\wedge \\neg\\,\\mathrm{fill}(p)\\},\\quad \\mathrm{top} = \\{\\operatorname{arg\\,min}_{p\\in K} \\lVert p - \\bar p_K \\rVert^2 : K \\text{ an 8-connected component of cand}\\},\\quad \\tilde C = G_{\\sigma=2\\,px} * C,\\quad w = 6,10,14,18,22\\ px\\ \\text{for}\\ \\tilde C \\in [3,6),[6,10),[10,15),[15,20),[20,35)\\ \\mathrm{m}",
    "lean_existing": {
     "exists": false
    },
@@ -4509,7 +4511,8 @@
     "notebooks/energetics.ipynb cell 11 lines 40-41 (heights from the unsmoothed chm)",
     "CyVerse public folder https://data.cyverse.org/dav-anon/iplant/home/tswetnam/projects/eemt/ gordongulch_tree_census_05m.csv (published output; first four rows are adjacent pixels at the same height 3.092 m)"
    ],
-   "name": "Tree-top detection: variable-window local maxima of the smoothed CHM (plateau ties not handled)",
+   "name": "Tree-top detection: variable-window local maxima of the smoothed CHM, one top per 8-connected plateau of equal maxima (SDR-060 A)",
+   "notes": "Rule of eemt_core.biomass.treetop_local_maxima (wave 3, lane consolidate), which implements SDR-060 A (1). The legacy notebook rule (cell 11) kept every candidate. Every pixel of a flat plateau satisfies the equality, so a plateau of k pixels gave k detections: 47 % of the published census (F-C-536). Property X below proves that divergence of the candidate rule; the plateau rule removes it, leaving one top per component. Pure NumPy: a separable van Herk/Gil-Werman running maximum, equal to scipy.ndimage.maximum_filter on random fields (tests/notebooks/test_energetics_functions.py::test_running_maximum_equals_scipy), and its own 8-connected labelling. Fixture tests (constant plateau, diagonal plateau, single peak, border peak, filled cells, height classes, window growth) are in tests/core/test_biomass.py. The result equals the wave-2 SciPy detector of the notebook (821e23d, 00e780c) on seeded canopies with plateaus (test_detector_equals_the_former_notebook_detector). No reference vectors: an image filter, as planned.",
    "origin": "biomass-support.final.registry.toml",
    "property": [
     {
@@ -7621,6 +7624,89 @@
     }
    ],
    "tier": 2
+  },
+  {
+   "claim": "model",
+   "code": {
+    "grass": {
+     "reason": "replaced-by-python-core",
+     "status": "n/a"
+    },
+    "python": {
+     "status": "pending",
+     "symbol": "eemt_core.equations:s_topo"
+    },
+    "rust": {
+     "reason": "not-in-rsun",
+     "status": "n/a"
+    }
+   },
+   "decision": "SDR-009",
+   "docs": {
+    "status": "pending"
+   },
+   "docs_locations": [],
+   "domain": "S_beam >= 0 and S_diff >= 0, r.sun beam_rad and diff_rad on the real slope and aspect with cast shadows, summed over the same period and in the same unit (Wh m-2 per period).",
+   "family": "climate",
+   "id": "climate.s_topo",
+   "inventory": [
+    "math-code:topo.Si"
+   ],
+   "latex": "S_{topo} = S_{beam} + S_{diff}",
+   "lean": {
+    "existing_note": "No Lean declaration exists.",
+    "planned_kernel": "EEMT.Climate.sTopo",
+    "status": "planned",
+    "status_note": "Not ported: new row (wave 3). The kernel is a single addition of two period sums; a port would be EEMT.Climate.sTopo with the two properties above."
+   },
+   "legacy": [],
+   "name": "Topographic shortwave radiation S_topo (numerator of the solar index): r.sun beam plus diffuse",
+   "notes": "Component definition of climate.solar_index (SDR-009 A): S_topo excludes the ground-reflected part that r.sun glob_rad adds (alb gh (1 - cos slope)/2, OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:573; glob = beam + diff + refl, main.c:2003-2004). The pipeline writes beam_sun and diff_sun daily and monthly sums (eemt_workflow.layout); eemt_workflow.drivers forms S_topo from them with this function (before wave 3 a bare sum, eemt_workflow.drivers.s_topo, with no registry row). S_flat is flat_total_sun (on a horizontal surface r.sun's reflected part is 0, so its glob_rad is beam + diffuse).",
+   "origin": "area-c wave 3 (lane consolidate)",
+   "property": [
+    {
+     "kind": "bounds",
+     "reason": "Open: no kernel is ported for this row (lean.status planned). Checked by hypothesis in tests/core/test_s_topo.py.",
+     "statement": "forall b >= 0, d >= 0: sTopo b d >= 0, sTopo b d >= b and sTopo b d >= d.",
+     "status": "planned"
+    },
+    {
+     "kind": "unit_bridge",
+     "reason": "Open: no kernel is ported for this row (lean.status planned). Checked by hypothesis in tests/core/test_s_topo.py.",
+     "statement": "Additive in one unit: forall k, sTopo (k * b) (k * d) = k * sTopo b d (Wh m-2 versus J m-2 per period).",
+     "status": "planned"
+    }
+   ],
+   "related_decisions": [
+    "SDR-015",
+    "SDR-017"
+   ],
+   "source": {
+    "key": "Rasmussen2015VZJ",
+    "locator": "doi:10.2136/vzj2014.07.0102 p. 6, section 'Solar Radiation': 'Total incoming shortwave solar radiation (direct and diffuse) was calculated on a monthly basis'; the r.sun components (beam_rad + diff_rad, shadows on) are the approved option A of SDR-009",
+    "verification": "primary-read"
+   },
+   "term": [
+    {
+     "dimension": "M T-2",
+     "role": "input",
+     "symbol": "S_beam",
+     "unit": "Wh m-2 per period"
+    },
+    {
+     "dimension": "M T-2",
+     "role": "input",
+     "symbol": "S_diff",
+     "unit": "Wh m-2 per period"
+    },
+    {
+     "dimension": "M T-2",
+     "role": "output",
+     "symbol": "S_topo",
+     "unit": "Wh m-2 per period"
+    }
+   ],
+   "tier": 1
   },
   {
    "claim": "model",
@@ -15844,6 +15930,83 @@
     }
    ],
    "tier": 1
+  },
+  {
+   "claim": "identity",
+   "code": {
+    "grass": {
+     "reason": "replaced-by-python-core",
+     "status": "n/a"
+    },
+    "python": {
+     "status": "pending",
+     "symbol": "eemt_core.equations:eemt_annual_from_monthly_totals"
+    },
+    "rust": {
+     "reason": "not-in-rsun",
+     "status": "n/a"
+    }
+   },
+   "decision": "SDR-023",
+   "docs": {
+    "status": "pending"
+   },
+   "docs_locations": [],
+   "domain": "Exactly twelve monthly totals EEMT_m [MJ m-2 per month] of one Daymet year (every Daymet year has 365 days), finite; a NaN month gives NaN.",
+   "family": "npp_eemt",
+   "id": "npp_eemt.eemt_annual_from_monthly_totals",
+   "inventory": [],
+   "latex": "EEMT_{yr} = \\sum_{m=1}^{12} EEMT_m",
+   "lean": {
+    "existing_note": "No Lean declaration exists.",
+    "planned_kernel": "EEMT.Support.listSum",
+    "status": "planned",
+    "status_note": "Not ported: new row (wave 3). A port is a left-fold sum of twelve values (EEMT.Support.listSum) with the identity property against EEMT.NppEemt.eemtAnnual."
+   },
+   "legacy": [
+    "scripts/eemt_multiyear_report.py:82"
+   ],
+   "name": "Annual EEMT as the sum of the twelve monthly EEMT totals (MJ m-2 yr-1)",
+   "notes": "The multi-year report (eemt_workflow.report.annual_values) sums the twelve monthly spatial-mean EEMT totals of a run (the monthly_stats_<year>.csv columns eemt_<product>_mean_MJ_m2); before wave 3 it did so itself with math.fsum. Same quantity as npp_eemt.eemt_annual when each monthly total is E_PPT,m + E_BIO,m in MJ m-2 (bit-equal: same left-to-right order); this row takes the monthly totals, eemt_annual the components in J m-2. The mean over cells of the monthly totals summed over months equals the sum of the monthly means only over a fixed set of valid cells (NaN cells excluded per month by the drivers).",
+   "origin": "area-c wave 3 (lane consolidate)",
+   "property": [
+    {
+     "kind": "E",
+     "reason": "Open: no kernel is ported for this row (lean.status planned). Checked bit-equal by hypothesis in tests/core/test_eemt_annual_from_monthly.py.",
+     "statement": "forall E_PPT,m, E_BIO,m: eemtAnnualFromMonthly (E_PPT,1 + E_BIO,1) .. (E_PPT,12 + E_BIO,12) = eemtAnnual E_PPT,1 .. E_PPT,12 E_BIO,1 .. E_BIO,12 (same fold order).",
+     "status": "planned"
+    },
+    {
+     "kind": "B",
+     "reason": "Open: no kernel is ported for this row (lean.status planned).",
+     "statement": "All EEMT_m >= 0 implies EEMT_yr >= EEMT_m for every m.",
+     "status": "planned"
+    }
+   ],
+   "related_decisions": [
+    "SDR-063",
+    "SDR-039"
+   ],
+   "source": {
+    "key": "Rasmussen2005",
+    "locator": "doi:10.2136/sssaj2003.0283 p. 1268 ('These values were then summed for months of P_eff, to yield E_ppt') and p. 1269 (monthly NPP 'then summed to obtain an annual value'), as quoted by the primary-read row npp_eemt.eemt_annual; not re-read for this row (the source PDF is not available to the wave-3 lane). Unit and period convention SDR-023 A (report MJ m-2 per period; the monthly totals sum to MJ m-2 yr-1)",
+    "verification": "secondary-read"
+   },
+   "term": [
+    {
+     "dimension": "M T-2",
+     "role": "input",
+     "symbol": "EEMT_m",
+     "unit": "MJ m-2 month-1"
+    },
+    {
+     "dimension": "M T-2",
+     "role": "output",
+     "symbol": "EEMT_{yr}",
+     "unit": "MJ m-2 yr-1"
+    }
+   ],
+   "tier": 2
   },
   {
    "claim": "model",
@@ -33925,8 +34088,8 @@
      "symbol": "r.sun rsunlib.c:com_sol_const / main.c:com_declin (inline d1)"
     },
     "python": {
-     "reason": "external-tool",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.equations:day_angle"
     },
     "rust": {
      "status": "pending",
@@ -34407,8 +34570,8 @@
      "symbol": "r.sun main.c:com_declin"
     },
     "python": {
-     "reason": "external-tool",
-     "status": "n/a"
+     "status": "linked",
+     "symbol": "eemt_core.equations:declination"
     },
     "rust": {
      "status": "pending",
