@@ -152,3 +152,10 @@ description = "Lean 4 verification project: toolchain and Lake packages from lea
 [[lock_without_sbom]]
 path = "scripts/locks/tools/locktool-lock.yml"
 reason = "conda-lock tool environment used only by scripts/locks/refresh.sh; nothing built from it is shipped"
+
+[[target]]
+name = "env-pip-rsun-py-ci"
+kind = "pip"
+inputs = ["rsun/rsun-py/requirements-ci.txt", "rsun/rsun-py/requirements-ci.in"]
+root_type = "application"
+description = "Build and test tools of the rsun-py CI job (rsun.yml: maturin, NumPy, pytest), from the hashed lock rsun/rsun-py/requirements-ci.txt."

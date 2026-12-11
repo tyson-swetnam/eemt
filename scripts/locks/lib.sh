@@ -37,6 +37,7 @@ PIP_LOCKS=(
     "web-interface/requirements.in|web-interface/requirements.txt"
     "requirements-docs.in|requirements-docs.txt"
     "requirements-dev.in|requirements-dev.txt"
+    "rsun/rsun-py/requirements-ci.in|rsun/rsun-py/requirements-ci.txt"
 )
 
 # sha256 of every lock input above, written by refresh.sh after it regenerated the
