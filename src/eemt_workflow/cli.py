@@ -80,6 +80,7 @@ __all__ = [
     "DemError",
     "DemInfo",
     "gpu_rsun_command",
+    "run_gpu_engine",
     "inspect_dem",
     "makeflow_command",
     "run_workflow",
@@ -838,6 +839,74 @@ def gpu_monthly_sums(output: Path, *, block_cells: int = 1 << 16) -> list[Path]:
             target.parent.mkdir(parents=True, exist_ok=True)
             written.append(raster.write(target, total, grid))
     return written
+
+
+def run_gpu_engine(
+    rsun: str,
+    dem: Path,
+    output: Path,
+    *,
+    step_minutes: float,
+    linke: float,
+    albedo: float,
+    num_threads: int,
+    job_id: str | None = None,
+) -> int:
+    """Run ``rsun compute`` into ``output`` under the same provenance rule as the
+    Makeflow pipeline; return the exit status (rsun's, or 2 when refused).
+
+    The sidecar (:mod:`eemt_workflow.provenance`) names the workflow ``solar-gpu``
+    and records the step, Linke turbidity and albedo, the DEM sha256, and, with the
+    package code version, the sha256 of the ``rsun`` executable that computes the
+    rasters. Both engines write ``global/daily/total_sun_day_{d}.tif``, so a GPU
+    run into a GRASS tree, a GRASS run into a GPU tree, a GPU rerun with other
+    parameters or another rsun build, and a run into a non-empty directory without
+    a sidecar are refused before anything is written (F-C-544; CONTRACT-W2: pre-fix
+    and post-fix products are never mixed silently). ``rsun --gpu auto`` chooses its
+    backend at run time; the choice is not part of the sidecar.
+    """
+    cmd = gpu_rsun_command(
+        rsun, dem, output, step_minutes=step_minutes, linke=linke, albedo=albedo
+    )
+    env = gpu_environment(num_threads)
+    out = output.absolute()
+    if out.exists() and not out.is_dir():
+        print(f"run-workflow: output {out} is not a directory", file=sys.stderr)
+        return 2
+    if not dem.is_file():
+        print(f"run-workflow: DEM not found: {dem}", file=sys.stderr)
+        return 2
+    step_hours = float(step_minutes_to_hours(float(step_minutes)))
+    prov = provenance.Provenance(
+        workflow="solar-gpu",
+        parameters={
+            "engine": "rsun",
+            "step_minutes": float(step_minutes),
+            "step_hours": step_hours,
+            "linke": float(linke),
+            "albedo": float(albedo),
+            "days": "all",
+        },
+        inputs={"dem": provenance.sha256_file(dem)},
+        code={
+            **provenance.code_version(),
+            "rsun_sha256": provenance.sha256_file(Path(rsun)),
+        },
+        job_id=job_id,
+    )
+    try:
+        provenance.check_reuse(out, prov)
+    except provenance.ProvenanceMismatch as exc:
+        print(f"run-workflow: {exc}", file=sys.stderr)
+        return 2
+    out.mkdir(parents=True, exist_ok=True)
+    provenance.write(out, prov)
+    rc = subprocess.run(cmd, check=False, env=env).returncode
+    if rc == 0:
+        written = gpu_monthly_sums(out)
+        print(f"run-workflow: {len(written)} monthly sums in {out}")
+    provenance.write(out, replace(prov, status="complete" if rc == 0 else "failed"))
+    return rc
 
 
 # --- entry point ------------------------------------------------------------------

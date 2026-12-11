@@ -399,6 +399,94 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     assert args[args.index("--step") + 1] == "0.05"
 
 
+# A stub rsun that writes the day-1 global raster where `rsun compute` writes it
+# (rsun-cli write_outputs: <out>/global/daily/total_sun_day_{d}.tif, the path of
+# layout.daily_total) and leaves a marker that it ran.
+GPU_STUB = """#!/bin/sh
+while [ $# -gt 0 ]; do
+    [ "$1" = --output-dir ] && out="$2"
+    shift
+done
+mkdir -p "$out/global/daily"
+printf GPU > "$out/global/daily/total_sun_day_1.tif"
+: > "$RSUN_RAN"
+exit 0
+"""
+
+
+def gpu_env(tmp_path: Path) -> dict[str, str]:
+    bindir = tmp_path / "gpu-bin"
+    bindir.mkdir(exist_ok=True)
+    rsun = bindir / "rsun"
+    rsun.write_text(GPU_STUB)
+    rsun.chmod(0o755)
+    return dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+        RSUN_RAN=str(tmp_path / "rsun-ran"),
+    )
+
+
+def test_gpu_engine_refuses_a_grass_tree(stub: Path, dem: Path) -> None:
+    """F-C-544: --engine gpu checks the provenance sidecar like the pipeline, so it
+    can never overwrite the dailies of a GRASS (Makeflow) tree."""
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    sidecar = (out / layout.PROVENANCE).read_text()
+    day1 = out / layout.daily_total(1)
+    before = day1.read_bytes()
+    env = gpu_env(stub)
+    step30 = ["--engine", "gpu", "--step-minutes", "30", "-O", str(out), str(dem)]
+    res = shim(step30, env)
+    assert res.returncode == 2, res.stderr
+    assert "refusing" in res.stderr and "workflow" in res.stderr
+    assert not (stub / "rsun-ran").exists()  # refused before rsun runs
+    assert day1.read_bytes() == before
+    assert (out / layout.PROVENANCE).read_text() == sidecar
+
+
+def test_gpu_tree_has_its_own_provenance(stub: Path, dem: Path) -> None:
+    """F-C-544: the GPU engine writes a sidecar (workflow solar-gpu, step, Linke,
+    albedo, DEM sha256, rsun binary sha256); the Makeflow pipeline then refuses to
+    write into that tree, and a GPU rerun with other parameters is refused."""
+    out = stub / "gpu"
+    env = gpu_env(stub)
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    assert res.returncode == 0, res.stderr
+    assert (out / layout.daily_total(1)).read_text() == "GPU"
+    side = json.loads((out / layout.PROVENANCE).read_text())
+    assert side["workflow"] == "solar-gpu" and side["status"] == "complete"
+    assert side["parameters"]["step_hours"] == 0.25
+    assert side["parameters"]["linke"] == 1.9
+    assert side["inputs"]["dem"] == cli.provenance.sha256_file(dem)
+    rsun = Path(env["PATH"].split(os.pathsep)[0]) / "rsun"
+    assert side["code"]["rsun_sha256"] == cli.provenance.sha256_file(rsun)
+    # the same run again resumes (same key)
+    assert shim(["--engine", "gpu", "-O", str(out), str(dem)], env).returncode == 0
+    # the Makeflow pipeline refuses the GPU tree
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 2
+    assert not (out / layout.WORK_MAKEFLOW).exists()
+    # another step is refused, and rsun does not run
+    (stub / "rsun-ran").unlink()
+    step30 = ["--engine", "gpu", "--step-minutes", "30", "-O", str(out), str(dem)]
+    res = shim(step30, env)
+    assert res.returncode == 2 and "parameters" in res.stderr
+    assert not (stub / "rsun-ran").exists()
+
+
+def test_gpu_engine_refuses_files_of_unknown_origin(tmp_path: Path) -> None:
+    out = tmp_path / "o"
+    (out / "global" / "daily").mkdir(parents=True)
+    (out / "global" / "daily" / "total_sun_day_1.tif").write_text("OLD")
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], gpu_env(tmp_path))
+    assert res.returncode == 2
+    assert (out / "global" / "daily" / "total_sun_day_1.tif").read_text() == "OLD"
+    assert not (tmp_path / "rsun-ran").exists()
+
+
 @pytest.mark.parametrize(
     ("bad", "message"),
     [
