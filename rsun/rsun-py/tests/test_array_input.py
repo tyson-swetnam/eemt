@@ -105,6 +105,21 @@ class ArrayInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "day"):
             rsun.compute_day(self.dem, self.lat, self.lon, 0, **CPU_10M)
 
+    def test_latitude_in_degrees_raises_value_error(self) -> None:
+        """F-C-562: latitudes are radians; 35.8 (degrees) used to give zero radiation and
+        -100 a plausible-looking day, with no error. NaN stays nodata."""
+        for bad in (35.8, -100.0, np.inf):
+            lat = self.lat.copy()
+            lat[3, 4] = bad
+            with self.assertRaisesRegex(ValueError, "latitude.*radians"):
+                rsun.compute_day(self.dem, lat, self.lon, 172, **CPU_10M)
+        lat = self.lat.copy()
+        lat[3, 4] = np.nan
+        res = rsun.compute_day(self.dem, lat, self.lon, 172, **CPU_10M)
+        self.assertTrue(np.isnan(res.glob_rad[3, 4]))
+        pole = np.full_like(self.lat, np.float32(np.pi / 2))
+        rsun.compute_day(self.dem, pole, self.lon, 172, **CPU_10M)
+
     def test_non_2d_input_raises_value_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "dem must be a 2-D array"):
             rsun.compute_day(self.dem.ravel(), self.lat, self.lon, 172, **CPU_10M)

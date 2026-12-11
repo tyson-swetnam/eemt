@@ -170,3 +170,20 @@ fn misuse_is_an_error_not_a_panic() {
     hp.compute(&ctx, &buffers, &hbuf, 10.0, 10.0).unwrap();
     assert_eq!(hp.readback(&ctx, &hbuf).unwrap().len(), 16 * 8);
 }
+
+/// F-C-562: GpuBuffers::new takes latitudes in radians and refuses any outside
+/// [-pi/2, pi/2] (a grid in degrees gave zero radiation), as rsun_core::check_inputs does.
+#[test]
+fn latitude_in_degrees_is_an_error() {
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let [dem, slope, aspect, mut lat, _] = inputs(4, 4);
+    lat.set(1, 2, 40.0);
+    let e = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat)
+        .err()
+        .expect("a latitude of 40 radians was accepted");
+    assert!(e.contains("latitude") && e.contains("radians"), "{e}");
+    lat.set(1, 2, f32::NAN);
+    assert!(GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).is_ok());
+}

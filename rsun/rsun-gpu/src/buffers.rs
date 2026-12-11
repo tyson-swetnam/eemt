@@ -62,6 +62,8 @@ impl GpuBuffers {
                 ));
             }
         }
+        // Latitudes in radians only (F-C-562): degrees gave zero radiation silently.
+        rsun_core::check_latitudes(lat).map_err(|e| format!("GpuBuffers::new: {e}"))?;
         let n_pixels = u32::try_from(dem.rows * dem.cols).map_err(|_| {
             format!(
                 "GpuBuffers::new: {} x {} cells exceed the shaders' u32 pixel index",

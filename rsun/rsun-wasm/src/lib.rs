@@ -37,7 +37,8 @@ pub const MAX_CELLS: usize = 1_000_000;
 /// * `dem_data` - elevation values [meters], length = rows * cols
 /// * `rows` - number of rows
 /// * `cols` - number of columns
-/// * `latitude` - latitude in radians (single value, applied to all pixels)
+/// * `latitude` - latitude in radians, in [-pi/2, pi/2] (single value, applied to all
+///   pixels; anything else, including NaN, is an error)
 /// * `longitude` - longitude in radians (single value)
 /// * `day` - day of year (1-366)
 /// * `step` - time step in decimal hours (e.g., 0.5)
@@ -98,6 +99,13 @@ pub fn compute_day_grid(
                 "{name} must be a positive cell size in metres, got {v}"
             ));
         }
+    }
+    // One latitude for every cell, so NaN is not nodata here but no latitude at all
+    // (F-C-562); rsun_core::check_inputs checks the range again on the grid.
+    if !(-std::f32::consts::FRAC_PI_2..=std::f32::consts::FRAC_PI_2).contains(&latitude) {
+        return Err(format!(
+            "latitude {latitude} is outside [-pi/2, pi/2]: the latitude is in radians"
+        ));
     }
 
     let dem = Grid {
@@ -221,5 +229,24 @@ mod tests {
         assert!(compute_day_grid(&dem, 21, 21, 0.5, 0.0, 355, 0.5, 0.0, 10.0).is_err());
         assert!(compute_day_grid(&dem, 21, 21, 0.5, 0.0, 355, 0.0, 10.0, 10.0).is_err());
         assert!(compute_day_grid(&[], 0, 0, 0.5, 0.0, 355, 0.5, 10.0, 10.0).is_ok());
+    }
+
+    /// F-C-562: the latitude is in radians. 35.8 (degrees passed as radians) gave zero
+    /// radiation and -100 a plausible-looking day, with no error.
+    #[test]
+    fn latitude_outside_plus_minus_pi_over_2_is_an_error() {
+        let dem = south_plane();
+        for lat in [35.8f32, -100.0, f32::INFINITY, f32::NAN] {
+            let e = compute_day_grid(&dem, 21, 21, lat, 0.0, 172, 0.5, 10.0, 10.0)
+                .err()
+                .unwrap_or_else(|| panic!("latitude {lat} accepted"));
+            assert!(
+                e.contains("latitude") && e.contains("radians"),
+                "{lat}: {e}"
+            );
+        }
+        let pole = std::f32::consts::FRAC_PI_2;
+        assert!(compute_day_grid(&dem, 21, 21, pole, 0.0, 172, 0.5, 10.0, 10.0).is_ok());
+        assert!(compute_day_grid(&dem, 21, 21, -pole, 0.0, 172, 0.5, 10.0, 10.0).is_ok());
     }
 }

@@ -133,7 +133,8 @@ slope, aspect = rsun.compute_terrain(dem, ew_res=10.0, ns_res=10.0)
 print(rsun.gpu_info())
 ```
 
-The functions release the GIL while they compute, so Python threads can run several days at
+Latitudes are radians: a finite latitude outside [-pi/2, pi/2] (for example one in degrees)
+raises `ValueError`, and NaN marks a nodata cell. The functions release the GIL while they compute, so Python threads can run several days at
 once. With `gpu=True` the process keeps one wgpu device, and its GPU computations run one at
 a time (wgpu's error scopes belong to the device, not to the thread).
 

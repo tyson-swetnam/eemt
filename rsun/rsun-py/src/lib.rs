@@ -168,7 +168,8 @@ fn check_cell_size(ew_res: f64, ns_res: f64) -> PyResult<()> {
 ///
 /// Args:
 ///     dem: 2D numpy array of elevation [meters] (row 0 = north edge)
-///     lat: 2D numpy array of latitude [radians]
+///     lat: 2D numpy array of latitude [radians], in [-pi/2, pi/2] (NaN = nodata; other
+///         values, e.g. degrees, raise ValueError)
 ///     lon: 2D numpy array of longitude [radians]
 ///     day: Day of year (1-366)
 ///     ew_res: East-west cell size [meters], keyword-only and required (SDR-034)
