@@ -16,8 +16,11 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-import yaml
 from k8s_helpers import REPO_DIR, WEB_DIR
+
+# PyYAML is in the dev lock, not in the workflow image, whose in-image step
+# (containers.yml: pytest -m grass tests) collects this file too.
+yaml = pytest.importorskip("yaml")
 
 CHART = REPO_DIR / "docker" / "kubernetes" / "helm" / "eemt"
 VERSION = (REPO_DIR / "docker" / "VERSION").read_text().strip()
