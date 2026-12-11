@@ -1,5 +1,6 @@
 # SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
 # SPDX-License-Identifier: BSD-3-Clause
+# shellcheck shell=bash
 #
 # Sourced by the Pinaleno runners: input and output paths from PINALENO_ROOT (the data
 # root) unless set individually; no checkout or data volume is hard-wired.
