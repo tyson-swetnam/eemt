@@ -91,10 +91,15 @@ async function checkSystemStatus() {
         }
         const ok = '<i class="bi bi-check-circle-fill text-success"></i> ';
         const bad = '<i class="bi bi-x-circle-fill text-danger"></i> ';
+        // image_exists is null when the backend cannot check it (Kubernetes pulls
+        // the image when a job starts; a pull failure fails that job).
+        const unknown = '<i class="bi bi-question-circle text-secondary"></i> ';
+        const image = st.image_exists === null ? unknown : (st.image_exists ? ok : bad);
+        const backend = st.backend === 'kubernetes' ? 'Kubernetes' : 'Docker';
         const rows = [
-            statusRow('bi-box', 'Docker', st.docker_available ? ok + 'available' : bad + 'unavailable'),
+            statusRow('bi-box', backend, st.docker_available ? ok + 'available' : bad + 'unavailable'),
             statusRow('bi-layers', 'Workflow image',
-                (st.image_exists ? ok : bad) + `<code>${escapeHtml(st.image_name)}</code>`),
+                image + `<code>${escapeHtml(st.image_name)}</code>`),
             statusRow('bi-cpu', 'Server CPUs', `${num(st.server_cpus)}`),
             statusRow('bi-activity', 'Active jobs', `${num(st.active_jobs)}`),
         ];

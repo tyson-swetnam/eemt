@@ -33,9 +33,15 @@ def test_every_route_is_documented_and_every_documented_route_exists(client) -> 
 def test_documented_variables_are_read_by_the_code() -> None:
     code = "".join(
         (WEB / name).read_text()
-        for name in ("settings.py", "cleanup_jobs.py", "app.py")
+        for name in (
+            "settings.py",
+            "cleanup_jobs.py",
+            "app.py",
+            "containers/workflow_manager.py",
+            "containers/kubernetes_backend.py",
+        )
     )
-    for var in set(re.findall(r"\bEEMT_[A-Z_]+\b", README)):
+    for var in set(re.findall(r"\bEEMT_[A-Z0-9_]+\b", README)):
         if var in ("EEMT_UID", "EEMT_GID", "EEMT_DOCKER_GID"):
             assert var in (REPO / "docker-compose.yml").read_text()
         else:

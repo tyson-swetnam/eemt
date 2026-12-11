@@ -7,7 +7,8 @@ its results.
 The app is built by :func:`create_app` from a :class:`settings.Settings` and an
 :class:`containers.workflow_manager.ExecutionBackend`; importing this module has no
 side effects. ``python app.py`` (and ``uvicorn --factory app:app_from_env``) build
-both from the environment and run the Docker CLI backend.
+both from the environment; ``EEMT_BACKEND`` picks the Docker CLI backend (default)
+or the Kubernetes Job backend.
 
 A job's status comes only from the workflow's exit status (0 = completed, anything
 else = failed). Its output is written to ``results/<job>/eemt-job.log``; lines of the
@@ -26,12 +27,14 @@ import secrets
 import shutil
 import tempfile
 import zipfile
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
 import uvicorn
 from cleanup_jobs import cleanup
+from containers.kubernetes_backend import SERVICE_ACCOUNT_DIR, kubernetes_backend
 from containers.workflow_manager import (
     BackendError,
     ExecutionBackend,
@@ -545,16 +548,34 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     return app
 
 
-def app_from_env() -> FastAPI:
-    """Factory for ``uvicorn --factory app:app_from_env``."""
-    settings = Settings.from_env()
-    backend = docker_backend(
+def build_backend(
+    settings: Settings,
+    env: Mapping[str, str] | None = None,
+    sa_dir: Path = SERVICE_ACCOUNT_DIR,
+) -> ExecutionBackend:
+    """The execution backend ``settings.backend`` names (EEMT_BACKEND)."""
+    if settings.backend == "kubernetes":
+        return kubernetes_backend(
+            settings.workflow_image,
+            settings.data_dir,
+            settings.db_path,
+            memory=settings.job_memory,
+            container_user=settings.container_user,
+            env=env,
+            sa_dir=sa_dir,
+        )
+    return docker_backend(
         settings.workflow_image,
         settings.db_path,
         user=settings.container_user,
         memory=settings.job_memory,
     )
-    return create_app(settings, backend)
+
+
+def app_from_env() -> FastAPI:
+    """Factory for ``uvicorn --factory app:app_from_env``."""
+    settings = Settings.from_env()
+    return create_app(settings, build_backend(settings))
 
 
 def main() -> None:

@@ -91,7 +91,7 @@ ARG EEMT_REVISION=unknown
 # reproducible.
 ARG EEMT_CREATED=unknown
 LABEL org.opencontainers.image.title="eemt-web" \
-      org.opencontainers.image.description="EEMT web interface: FastAPI job submission and monitoring; launches eemt workflow containers through the Docker socket" \
+      org.opencontainers.image.description="EEMT web interface: FastAPI job submission and monitoring; runs eemt workflow containers through the Docker CLI or as Kubernetes Jobs" \
       org.opencontainers.image.version="${EEMT_VERSION}" \
       org.opencontainers.image.revision="${EEMT_REVISION}" \
       org.opencontainers.image.created="${EEMT_CREATED}" \

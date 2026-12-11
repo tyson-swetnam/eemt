@@ -7,6 +7,10 @@ from __future__ import annotations
 
 import time
 from collections.abc import Callable
+from pathlib import Path
+
+REPO_DIR = Path(__file__).resolve().parents[2]
+WEB_DIR = REPO_DIR / "web-interface"
 
 NAMESPACE = "eemt"
 PVC = "eemt-data"

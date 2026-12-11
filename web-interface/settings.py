@@ -24,8 +24,11 @@ Environment variables (default in brackets):
 - ``EEMT_HOST``, ``EEMT_PORT``: address and port the server binds [127.0.0.1, 5000]
 - ``EEMT_MAX_UPLOAD_MB``: largest accepted DEM upload in MiB [2048]
 - ``EEMT_JOB_MEMORY``: ``docker run --memory`` of a workflow container [8g]
-- ``EEMT_CONTAINER_USER``: ``docker run --user`` of a workflow container
-  [the web process's own uid:gid]
+- ``EEMT_CONTAINER_USER``: ``docker run --user`` of a workflow container, or the
+  ``runAsUser``/``runAsGroup`` of a Kubernetes Job pod [the web process's own uid:gid]
+- ``EEMT_BACKEND``: how jobs run: ``docker`` (one ``docker run`` per job) or
+  ``kubernetes`` (one Kubernetes Job per job, see
+  ``containers/kubernetes_backend.py`` for its ``EEMT_K8S_*`` variables) [docker]
 
 The default data directory is ``$XDG_DATA_HOME/eemt-web`` (``~/.local/share/eemt-web``),
 never the source tree and never a shared ``/tmp`` path.
@@ -42,6 +45,7 @@ from pathlib import Path
 # docker/VERSION (tests/web/test_workflow_image.py checks it).
 EEMT_VERSION = "3.0.0"
 DEFAULT_WORKFLOW_IMAGE = f"eemt:{EEMT_VERSION}"
+BACKENDS = ("docker", "kubernetes")
 
 
 class SettingsError(ValueError):
@@ -75,9 +79,15 @@ class Settings:
     job_memory: str = "8g"
     container_user: str | None = None
     api_token: str | None = field(default=None, repr=False)
+    backend: str = "docker"
 
     def __post_init__(self) -> None:
         _bind_safe(self.data_dir, "EEMT_DATA_DIR")
+        if self.backend not in BACKENDS:
+            raise SettingsError(
+                f"EEMT_BACKEND must be one of {', '.join(BACKENDS)}, "
+                f"got {self.backend!r}"
+            )
         if not self.db_path.is_absolute():
             raise SettingsError(f"EEMT_DB_PATH must be absolute, got {self.db_path}")
 
@@ -128,4 +138,5 @@ class Settings:
             job_memory=env.get("EEMT_JOB_MEMORY") or "8g",
             container_user=env.get("EEMT_CONTAINER_USER") or None,
             api_token=env.get("EEMT_API_TOKEN") or None,
+            backend=(env.get("EEMT_BACKEND") or "docker").strip().lower(),
         )

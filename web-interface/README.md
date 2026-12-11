@@ -2,7 +2,8 @@
 
 A small FastAPI service for running the EEMT solar and EEMT workflows on an uploaded
 DEM. Each job runs as one container of the workflow image (`eemt:<docker/VERSION>`,
-or `EEMT_WORKFLOW_IMAGE`) started through the Docker command line.
+or `EEMT_WORKFLOW_IMAGE`), started through the Docker command line or, with
+`EEMT_BACKEND=kubernetes`, as one Kubernetes Job (see "Run on Kubernetes").
 
 What it does and does not do:
 
@@ -14,8 +15,9 @@ What it does and does not do:
 - Progress moves only when the workflow prints
   `::eemt-progress:: {"stage": ..., "done": n, "total": m}` lines; nothing else in the
   output is interpreted. The output is kept in `results/<job>/eemt-job.log`.
-- No Kubernetes, master/worker or Work Queue mode here. Distributed runs use the
-  workflow CLI's `--batch-type wq` directly.
+- No master/worker or Work Queue mode in the app itself: every job runs the
+  workflow in local batch mode. Distributed runs use the workflow CLI's
+  `--batch-type wq` directly (the Helm chart can run Work Queue workers for that).
 
 ## Run with Docker Compose
 
@@ -42,6 +44,22 @@ EEMT_DATA_DIR="$HOME/eemt-data" python web-interface/app.py
 The server binds 127.0.0.1:5000 unless `EEMT_HOST`/`EEMT_PORT` say otherwise. The
 `docker` CLI must be on `PATH` and able to reach a daemon.
 
+## Run on Kubernetes
+
+The Helm chart in `docker/kubernetes/helm/eemt` runs this app with
+`EEMT_BACKEND=kubernetes`. Each job is then a `batch/v1` Job in the release
+namespace, named `eemt-job-<job id>`, that runs the same `eemt-workflow` command. The
+web pod and the Job pods share one PersistentVolumeClaim: the web pod mounts it at
+`EEMT_DATA_DIR`; a Job pod mounts the uploaded DEM read-only at
+`/data/input/<file>` and its result directory at `/data/output` (`subPath`). The
+status is the exit code of the Job pod's `workflow` container; a pod that cannot
+start (image pull failure, bad configuration, not scheduled within the start
+timeout) fails the job with the reason Kubernetes gives. Cancel deletes the Job
+(`propagationPolicy: Background`). The web pod's service account needs `jobs`
+(create, get, list, delete), `pods` (get, list) and `pods/log` (get) in its
+namespace, which the chart grants. The workflow image cannot be checked in advance,
+so the status page shows it as "not checked".
+
 ## Configuration
 
 | Variable | Meaning | Default |
@@ -53,8 +71,23 @@ The server binds 127.0.0.1:5000 unless `EEMT_HOST`/`EEMT_PORT` say otherwise. Th
 | `EEMT_API_TOKEN` | token for the destructive endpoints | generated, see below |
 | `EEMT_MAX_UPLOAD_MB` | largest accepted upload (413 above) | `2048` |
 | `EEMT_JOB_MEMORY` | `docker run --memory` of a job | `8g` |
-| `EEMT_CONTAINER_USER` | `docker run --user` of a job | the app's own `uid:gid` |
+| `EEMT_CONTAINER_USER` | `docker run --user` (or Kubernetes `runAsUser:runAsGroup`) of a job | the app's own `uid:gid` |
+| `EEMT_BACKEND` | `docker` or `kubernetes` | `docker` |
 | `EEMT_SUCCESS_RETENTION_DAYS`, `EEMT_FAILED_RETENTION_HOURS` | defaults of `cleanup_jobs.py` | `7`, `12` |
+
+With `EEMT_BACKEND=kubernetes` (set by the Helm chart):
+
+| Variable | Meaning | Default |
+|---|---|---|
+| `EEMT_K8S_PVC` | claim mounted at `EEMT_DATA_DIR`, mounted into every Job pod | required |
+| `EEMT_K8S_NAMESPACE` | namespace of the Jobs | the service account's namespace |
+| `EEMT_K8S_NODE_NAME` | pin Job pods to this node (a ReadWriteOnce claim) | unset: any node |
+| `EEMT_K8S_MAX_CPUS` | CPU request and limit of a Job pod: `num_threads` capped at this | `4` |
+| `EEMT_K8S_JOB_TTL_SECONDS` | `ttlSecondsAfterFinished` of a Job | `3600` |
+| `EEMT_K8S_IMAGE_PULL_POLICY` | `imagePullPolicy` of the workflow container | `IfNotPresent` |
+| `EEMT_K8S_START_TIMEOUT_SECONDS` | how long a Job pod may stay unstarted | `900` |
+
+`EEMT_JOB_MEMORY` is the Job pod's memory request and limit (`8g` becomes `8Gi`).
 
 ### API token
 
@@ -85,14 +118,14 @@ field is refused too, because older clients sent minutes that r.sun read as hour
 |---|---|---|
 | `GET /`, `GET /monitor` | | submission page, job monitor |
 | `GET /health` | | 200 if the database and data directories are writable, else 503 |
-| `GET /api/system/status` | | Docker and workflow-image availability, server CPUs, active jobs |
+| `GET /api/system/status` | | backend (Docker or Kubernetes) and workflow-image availability, server CPUs, active jobs |
 | `POST /api/upload-file?filename=NAME` | yes | body = the GeoTIFF bytes; returns `upload_id` |
 | `POST /api/submit-job` | yes | form fields as above; returns `job_id` |
 | `GET /api/jobs[?status=&limit=]` | | job list (newest first) |
 | `GET /api/jobs/{id}` | | one job, with parameters, exit code and error |
 | `GET /api/jobs/{id}/logs?tail=N` | | last N lines of the job output, `text/plain` |
 | `GET /api/jobs/{id}/results` | | ZIP of the results of a completed job |
-| `POST /api/jobs/{id}/cancel` | yes | stop the job's container; status `cancelled` |
+| `POST /api/jobs/{id}/cancel` | yes | stop the job's container (delete its Kubernetes Job); status `cancelled` |
 | `DELETE /api/jobs/{id}` | yes | delete a finished job, its results and an unused upload |
 | `POST /api/cleanup[?dry_run=false]` | yes | retention clean-up (dry run by default) |
 
@@ -114,7 +147,9 @@ curl -s -H "Authorization: Bearer $TOKEN" -F workflow_type=solar -F upload_id="$
 On start-up the app marks jobs that were pending or running as `failed`
 ("interrupted by a restart of the web service") and stops and removes the job
 containers of this instance. Containers are selected only by the labels
-`org.eemt.managed-by=eemt-web` and `org.eemt.instance=<hash of the database path>`.
+`org.eemt.managed-by=eemt-web` and `org.eemt.instance=<hash of the database path>`;
+Kubernetes Jobs by `app.kubernetes.io/managed-by=eemt-web` and
+`org.eemt/instance=<hash of the namespace, claim and database path>`.
 
 ## Cleanup
 
@@ -133,4 +168,6 @@ scheduler; nothing in this directory installs a cron job.
 ## Tests
 
 `tests/web/` (FastAPI test client with a fake backend, a stub `docker` executable,
-all state in temporary directories); CI: `.github/workflows/web.yml`.
+all state in temporary directories); CI: `.github/workflows/web.yml`. The
+Kubernetes backend is tested in `tests/kubernetes/` against a fake API server, and
+on a kind cluster by `.github/workflows/kubernetes.yml`.
