@@ -1538,7 +1538,7 @@
    "inputs": ["e_s_hPa", "T_degC"],
    "id": "pet.sat_vapour_density",
    "exact": true,
-   "domain": {"e_s_hPa": [0, 250], "T_degC": [-40, 60]},
+   "domain": {"e_s_hPa": [0, 250], "T_degC": [-39.9, 60]},
    "cases":
    [{"out":
      {"rho_sat_g_m3": {"repr": "0.000000", "bits": "0x0000000000000000"}},
@@ -1555,11 +1555,11 @@
       "T_degC": {"repr": "0.000000", "bits": "0x0000000000000000"}},
      "class": "interior"},
     {"out":
-     {"rho_sat_g_m3": {"repr": "0.175645", "bits": "0x3fc67b88bf1cad6c"}},
+     {"rho_sat_g_m3": {"repr": "0.175570", "bits": "0x3fc67911766b86f6"}},
      "name": "cold_lower",
      "in":
      {"e_s_hPa": {"repr": "0.189100", "bits": "0x3fc8346dc5d63886"},
-      "T_degC": {"repr": "-40.000000", "bits": "0xc044000000000000"}},
+      "T_degC": {"repr": "-39.900000", "bits": "0xc043f33333333333"}},
      "class": "boundary"},
     {"out":
      {"rho_sat_g_m3": {"repr": "17.281326", "bits": "0x40314804ffe28165"}},

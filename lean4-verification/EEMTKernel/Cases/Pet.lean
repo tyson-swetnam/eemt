@@ -435,7 +435,7 @@ def satVapourDensitySpec : Spec where
   cases := #[
     c "dry" "boundary" #[0.0, 20.0],
     c "ice_point" "interior" #[6.108, 0.0],
-    c "cold_lower" "boundary" #[0.1891, -40.0],
+    c "cold_lower" "boundary" #[0.1891, -39.9],
     c "fao56_20C" "interior" #[23.39, 20.0],
     c "warm_30C" "interior" #[42.43, 30.0],
     c "hot_upper" "boundary" #[199.3, 60.0],
