@@ -29,6 +29,7 @@ SHELL = [
     PIN / "run_pinaleno_eemt_all.sh",
     PIN / "run_pinaleno_eemt_streaming.sh",
     PIN / "pinaleno_dispatcher.sh",
+    PIN / "precompute_twi.sh",
 ]
 
 
@@ -393,3 +394,26 @@ def test_solar_real_grass_one_day(tmp_path: Path) -> None:
     assert np.nanmax(h) == pytest.approx(14.5, abs=0.3)
     assert len(np.unique(h[np.isfinite(h)])) > 2
     assert np.all(f > 9000.0)
+
+
+def test_precompute_twi_calls_the_sdr016_module(tmp_path: Path) -> None:
+    """F-C-227, F-C-235 (SDR-016 A): precompute_twi.sh no longer computes the index
+    in r.mapcalc (degree tan of a radian slope, total area): it calls
+    python -m eemt_workflow.twi --reuse on the DEM."""
+    root = tmp_path / "pin"
+    (root / "dem").mkdir(parents=True)
+    (root / "dem" / "pinaleno_dem_10m.tif").write_bytes(b"x")
+    log = tmp_path / "py.log"
+    stub = _exe(tmp_path / "py", f'#!/usr/bin/env bash\necho "$*" >> {log}\n')
+    env = {
+        "PATH": os.environ["PATH"],
+        "PINALENO_ROOT": str(root),
+        "EEMT_PYTHON": str(stub),
+    }
+    r = _run(PIN / "precompute_twi.sh", env)
+    assert r.returncode == 0, r.stderr
+    call = log.read_text().split()
+    assert call[:2] == ["-m", "eemt_workflow.twi"] and "--reuse" in call
+    assert call[call.index("--out") + 1] == str(root / "eemt" / "inputs" / "twi.tif")
+    text = (PIN / "precompute_twi.sh").read_text()
+    assert "r.mapcalc" not in text and "tan(" not in text
