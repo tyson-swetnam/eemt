@@ -21,7 +21,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from eemt_core._arrays import floats, out
+from eemt_core._arrays import floats, out, value
 from eemt_core._registry import equation
 
 __all__ = [
@@ -55,8 +55,12 @@ LATENT_HEAT_MJ_KG = 2.45
 
 
 def _a(x: ArrayLike) -> Float:
-    """``x`` as a NumPy value; 0-d inputs become NumPy scalars."""
-    return np.asarray(x)[()]
+    """``x`` as a NumPy value; 0-d inputs become NumPy scalars.
+
+    A whole multi-output result (``HamonPet``, ``SunriseSunset``, ...) raises
+    ``TypeError`` instead of becoming an extra leading axis.
+    """
+    return value(x)
 
 
 # --- Temperature ---------------------------------------------------------------------

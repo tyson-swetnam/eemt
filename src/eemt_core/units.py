@@ -17,6 +17,7 @@ from __future__ import annotations
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import value
 from eemt_core._registry import equation
 
 __all__ = [
@@ -45,8 +46,12 @@ RHO_WATER_KG_M3 = 1000.0
 
 
 def _a(x: ArrayLike) -> Float:
-    """``x`` as a NumPy value; 0-d inputs become NumPy scalars."""
-    return np.asarray(x)[()]
+    """``x`` as a NumPy value; 0-d inputs become NumPy scalars.
+
+    A whole multi-output result (``HamonPet``, ``SunriseSunset``, ...) raises
+    ``TypeError`` instead of becoming an extra leading axis.
+    """
+    return value(x)
 
 
 @equation("time.seconds_per_period")
