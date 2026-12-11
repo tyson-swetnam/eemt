@@ -112,32 +112,118 @@ def _notebooks_job_paths() -> list[str]:
     return re.findall(r"(?<![\w./-])(tests/[\w./-]+)", runs[0])
 
 
-def _module_level(tree: ast.Module) -> tuple[set[str], set[str]]:
-    """(top-level packages importorskip'ed at module level, module pytestmark marks)."""
-    skips: set[str] = set()
-    marks: set[str] = set()
+_FUNC = (ast.FunctionDef, ast.AsyncFunctionDef)
+
+
+def _needs_image(nodes: list[ast.AST]) -> bool:
+    """Does any `*.importorskip("<IMAGE_ONLY_IMPORTS package>...")` occur in nodes?"""
+    for node in nodes:
+        for sub in ast.walk(node):
+            if (
+                isinstance(sub, ast.Call)
+                and isinstance(sub.func, ast.Attribute)
+                and sub.func.attr == "importorskip"
+                and sub.args
+                and isinstance(sub.args[0], ast.Constant)
+                and isinstance(sub.args[0].value, str)
+                and sub.args[0].value.split(".")[0] in IMAGE_ONLY_IMPORTS
+            ):
+                return True
+    return False
+
+
+def _marks(exprs: list[ast.expr], aliases: dict[str, set[str]]) -> set[str]:
+    """Mark names in decorator or pytestmark expressions (`pytest.mark.X`, or a name
+    bound at module level to one, such as test_daymet's `proj = pytest.mark.grass`)."""
+    out: set[str] = set()
+    for expr in exprs:
+        for sub in ast.walk(expr):
+            if (
+                isinstance(sub, ast.Attribute)
+                and isinstance(sub.value, ast.Attribute)
+                and sub.value.attr == "mark"
+            ):
+                out.add(sub.attr)
+            elif isinstance(sub, ast.Name) and sub.id in aliases:
+                out |= aliases[sub.id]
+    return out
+
+
+def _pytestmark(body: list[ast.stmt], aliases: dict[str, set[str]]) -> set[str]:
+    return _marks(
+        [
+            n.value
+            for n in body
+            if isinstance(n, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in n.targets)
+        ],
+        aliases,
+    )
+
+
+def _references(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
+    """Names a function uses, plus its parameters (fixtures it requests)."""
+    names = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name)}
+    args = fn.args
+    return names | {a.arg for a in [*args.posonlyargs, *args.args, *args.kwonlyargs]}
+
+
+def _unselected_image_tests(tree: ast.Module) -> list[str]:
+    """Tests that need an IMAGE_ONLY_IMPORTS package but carry no IN_IMAGE_MARKERS mark.
+
+    A test needs one when the module importorskips it at module level, or when the
+    test body, a module-level helper it calls or a fixture it requests (transitively)
+    does. Its marks are the module's pytestmark, its class's decorators and pytestmark,
+    and its own decorators.
+    """
+    aliases: dict[str, set[str]] = {}
     for node in tree.body:
-        value = node.value if isinstance(node, (ast.Expr, ast.Assign)) else None
         if (
-            isinstance(value, ast.Call)
-            and isinstance(value.func, ast.Attribute)
-            and value.func.attr == "importorskip"
-            and value.args
-            and isinstance(value.args[0], ast.Constant)
-            and isinstance(value.args[0].value, str)
+            isinstance(node, ast.Assign)
+            and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id != "pytestmark"
         ):
-            skips.add(value.args[0].value.split(".")[0])
-        if isinstance(node, ast.Assign) and any(
-            isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets
-        ):
-            for sub in ast.walk(node.value):
-                if (
-                    isinstance(sub, ast.Attribute)
-                    and isinstance(sub.value, ast.Attribute)
-                    and sub.value.attr == "mark"
-                ):
-                    marks.add(sub.attr)
-    return skips, marks
+            if marks := _marks([node.value], {}):
+                aliases[node.targets[0].id] = marks
+    module_needs = _needs_image(
+        [n for n in tree.body if not isinstance(n, (*_FUNC, ast.ClassDef))]
+    )
+    module_marks = _pytestmark(tree.body, aliases)
+
+    helpers = {n.name: n for n in tree.body if isinstance(n, _FUNC)}
+    needing = {name for name, fn in helpers.items() if _needs_image([fn])}
+    grew = True
+    while grew:
+        grew = False
+        for name, fn in helpers.items():
+            if name not in needing and _references(fn) & needing:
+                needing.add(name)
+                grew = True
+
+    tests: list[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef, set[str]]] = []
+    for node in tree.body:
+        if isinstance(node, _FUNC) and node.name.startswith("test"):
+            tests.append((node.name, node, module_marks))
+        elif isinstance(node, ast.ClassDef) and node.name.startswith("Test"):
+            inherited = (
+                module_marks
+                | _marks(node.decorator_list, aliases)
+                | _pytestmark(node.body, aliases)
+            )
+            tests += [
+                (f"{node.name}::{m.name}", m, inherited)
+                for m in node.body
+                if isinstance(m, _FUNC) and m.name.startswith("test")
+            ]
+
+    unselected = []
+    for label, fn, inherited in tests:
+        needs = module_needs or _needs_image([fn]) or bool(_references(fn) & needing)
+        marks = inherited | _marks(fn.decorator_list, aliases)
+        if needs and not marks & IN_IMAGE_MARKERS:
+            unselected.append(label)
+    return unselected
 
 
 def test_gdal_marker_is_declared() -> None:
@@ -155,18 +241,86 @@ def test_notebooks_job_paths_parsed() -> None:
     assert "tests/reports" in _notebooks_job_paths()
 
 
-def test_modules_needing_gdal_or_netcdf_are_marked_for_the_image() -> None:
-    """Such a module skips in the python job; it must be selected by the in-image step
-    (pytestmark grass or gdal) or live under a path the notebooks job runs."""
+GUARD_CASES = {
+    "function-level, unmarked": (
+        'def test_a():\n    pytest.importorskip("osgeo.gdal")\n',
+        ["test_a"],
+    ),
+    "function-level, decorated grass": (
+        '@pytest.mark.grass\ndef test_a():\n    pytest.importorskip("osgeo.gdal")\n',
+        [],
+    ),
+    "function-level, decorated gdal with other marks": (
+        "@pytest.mark.parametrize('x', [1])\n@pytest.mark.gdal\n"
+        'def test_a(x):\n    pytest.importorskip("netCDF4")\n',
+        [],
+    ),
+    "helper, unmarked caller": (
+        'def _h():\n    pytest.importorskip("netCDF4")\n\ndef test_b():\n    _h()\n',
+        ["test_b"],
+    ),
+    "helper, caller marked through a module alias (test_daymet)": (
+        "proj = pytest.mark.grass\n\n"
+        'def _h():\n    pytest.importorskip("osgeo.osr")\n\n'
+        "@proj\ndef test_b():\n    _h()\n\ndef test_pure():\n    pass\n",
+        [],
+    ),
+    "fixture, unmarked test requests it": (
+        '@pytest.fixture\ndef ds():\n    return pytest.importorskip("netCDF4")\n\n'
+        "def test_c(ds):\n    pass\n",
+        ["test_c"],
+    ),
+    "module-level skip and pytestmark gdal": (
+        'pytest.importorskip("osgeo.gdal")\npytestmark = pytest.mark.gdal\n\n'
+        "def test_d():\n    pass\n",
+        [],
+    ),
+    "module-level skip, unmarked": (
+        'gdal = pytest.importorskip("osgeo.gdal")\n\ndef test_d():\n    pass\n',
+        ["test_d"],
+    ),
+    "method of a class marked gdal": (
+        "@pytest.mark.gdal\nclass TestX:\n"
+        '    def test_e(self):\n        pytest.importorskip("osgeo.gdal")\n',
+        [],
+    ),
+    "method of an unmarked class": (
+        'class TestX:\n    def test_e(self):\n        pytest.importorskip("netCDF4")\n',
+        ["TestX::test_e"],
+    ),
+    "class-body pytestmark": (
+        "class TestX:\n    pytestmark = [pytest.mark.grass]\n\n"
+        '    def test_e(self):\n        pytest.importorskip("netCDF4")\n',
+        [],
+    ),
+    "unrelated importorskip": (
+        'def test_f():\n    pytest.importorskip("yaml")\n',
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize("case", sorted(GUARD_CASES))
+def test_image_import_guard_sees_function_level_skips(case: str) -> None:
+    """The guard must not stop at module level: a test that importorskips GDAL or
+    netCDF4 in its body, in a helper it calls or in a fixture it requests skips in the
+    python job just the same."""
+    source, expected = GUARD_CASES[case]
+    assert _unselected_image_tests(ast.parse(source)) == expected
+
+
+def test_tests_needing_gdal_or_netcdf_are_marked_for_the_image() -> None:
+    """Such a test skips in the python job; it must be selected by the in-image step
+    (a grass or gdal mark on the module, its class or the test) or live under a path
+    the notebooks job runs."""
     elsewhere = _notebooks_job_paths()
     unmarked = []
     for path in sorted(TESTS.rglob("test_*.py")):
         rel = path.relative_to(ROOT).as_posix()
         if any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in elsewhere):
             continue
-        skips, marks = _module_level(ast.parse(path.read_text(encoding="utf-8")))
-        if skips & set(IMAGE_ONLY_IMPORTS) and not marks & IN_IMAGE_MARKERS:
-            unmarked.append(rel)
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        unmarked += [f"{rel}::{name}" for name in _unselected_image_tests(tree)]
     assert unmarked == []
 
 
