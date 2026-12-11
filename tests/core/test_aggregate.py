@@ -179,6 +179,25 @@ def test_series_contract() -> None:
         monthly_sum(np.array([0, 1]), np.zeros(365), 1)
     with pytest.raises(TypeError):
         monthly_sum(0, 1.0, 1)
+
+
+@pytest.mark.parametrize("bad", [5.5, 4.999, np.inf, -np.inf])
+def test_non_integral_month_or_calendar_raises(bad: float) -> None:
+    # Before: int() truncated, so monthly_sum(0, x, 5.5) returned May.
+    x = np.arange(365.0)
+    with pytest.raises(ValueError, match="integer-valued"):
+        monthly_sum(0, x, bad)
+    with pytest.raises(ValueError, match="integer-valued"):
+        monthly_mean(0, x, bad)
+    with pytest.raises(ValueError, match="integer-valued"):
+        annual_sum(bad, x)
+    with pytest.raises(ValueError, match="must not be NaN"):
+        monthly_sum(0, x, np.nan)
+    with pytest.raises(TypeError):
+        monthly_sum(0, x, "5")
+    # Integer-valued floats are still indices, as in eemt_core.calendar.
+    assert monthly_sum(0.0, x, 5.0) == monthly_sum(0, x, 5)
+    assert monthly_sum(np.float32(0), x, np.int16(5)) == monthly_sum(0, x, 5)
     with np.errstate(all="raise"):
         annual_sum(1, np.linspace(0.0, 30.0, 366))
 
