@@ -30,7 +30,14 @@ SHELL = [
     PIN / "run_pinaleno_eemt_streaming.sh",
     PIN / "pinaleno_dispatcher.sh",
     PIN / "precompute_twi.sh",
+    PIN / "download_dem_10m.sh",
+    PIN / "download_dem_1m_lidar.sh",
 ]
+
+
+def test_every_runner_is_listed() -> None:
+    listed = sorted(SHELL)
+    assert listed == sorted(list(SCRIPTS.glob("run_*.sh")) + list(PIN.glob("*.sh")))
 
 
 STUB_PYTHON = r"""#!/usr/bin/env bash
@@ -417,3 +424,31 @@ def test_precompute_twi_calls_the_sdr016_module(tmp_path: Path) -> None:
     assert call[call.index("--out") + 1] == str(root / "eemt" / "inputs" / "twi.tif")
     text = (PIN / "precompute_twi.sh").read_text()
     assert "r.mapcalc" not in text and "tan(" not in text
+
+
+def test_dem_download_stops_on_a_failed_tile(tmp_path: Path) -> None:
+    """F-C-257: a failed tile stops the script (exit 1) before the mosaic; no partial
+    file is left under the tile name."""
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    log = tmp_path / "calls.log"
+    _exe(
+        bin_ / "curl",
+        f"""#!/usr/bin/env bash
+echo "curl $*" >> {log}
+out=""; url=""
+while [ $# -gt 0 ]; do case $1 in -o) out=$2; shift;; http*) url=$1;; esac; shift; done
+case $url in *n34w110*) echo partial > "$out"; exit 22;; esac
+echo tile > "$out"
+""",
+    )
+    for tool in ("gdalinfo", "gdalbuildvrt", "gdalwarp"):
+        _exe(bin_ / tool, f'#!/usr/bin/env bash\necho "{tool} $*" >> {log}\n')
+    env = {"PATH": f"{bin_}:{os.environ['PATH']}", "PINALENO_ROOT": str(tmp_path / "p")}
+    r = _run(PIN / "download_dem_10m.sh", env)
+    assert r.returncode == 1 and "download failed" in r.stderr
+    calls = log.read_text()
+    assert "gdalbuildvrt" not in calls and "gdalwarp" not in calls
+    tiles = tmp_path / "p" / "dem" / "tiles"
+    assert not (tiles / "USGS_13_n34w110.tif").exists()
+    assert not list(tiles.glob("*.part"))
