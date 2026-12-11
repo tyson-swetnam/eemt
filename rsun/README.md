@@ -111,9 +111,16 @@ projected CRS in feet, Web Mercator (EPSG:3857 and its aliases: its metres grow 
 1/cos(latitude), so they are not ground metres), any other projected CRS whose point scale
 factor at the DEM's centre or corners differs from 1 by more than 1 % (World Mercator
 EPSG:3395, other Mercator variants and Plate Carree away from the equator, UTM far outside
-its zone; CONUS Albers EPSG:5070 passes between about 26 N and 48 N), a raster without a
-CRS, and a south-up or rotated raster are errors; reproject or warp the DEM first (e.g.
-`gdalwarp -t_srs EPSG:<UTM zone>`). Elevations declared in another unit than the metre (a
+its zone; CONUS Albers EPSG:5070 passes between about 26 N and 48 N; the Daymet Lambert
+conformal conic grid, standard parallels 25 N and 60 N, has a scale factor of 0.9615 at
+35.8 N and is refused across most of North America), a raster without a CRS, and a south-up
+or rotated raster are errors; reproject or warp the DEM first (e.g.
+`gdalwarp -t_srs EPSG:<UTM zone>`). The 1 % limit is checked at the centre cell and the
+four corner cells, so a DEM that spans many degrees of latitude in a conic or Albers CRS can
+be refused although its centre is true to scale. The GRASS r.sun engine of the EEMT
+pipeline reads cell sizes in CRS units and accepts these DEMs, so a DEM refused here runs
+with `sol/sol/run-workflow --engine makeflow` but not with `--engine gpu`: warp it to UTM
+for either engine. Elevations declared in another unit than the metre (a
 vertical CRS in feet such as EPSG:26913+6360, `+vunits=us-ft`, or a band unit type such as
 "US survey foot") are errors too: convert them to metres first. A DEM in feet that declares
 no unit cannot be detected. The same holds for `rsun.compute_day_from_file` in Python
