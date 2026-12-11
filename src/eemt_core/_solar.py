@@ -23,7 +23,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from eemt_core._arrays import floats, out
+from eemt_core._arrays import floats, out, value
 from eemt_core._registry import equation
 
 __all__ = [
@@ -114,8 +114,8 @@ def sunrise_hour_angle(lat_rad: ArrayLike, decl_rad: ArrayLike) -> Float:
     Source: Hofierka & Suri 2002, p. 5, Eq. (19); FAO-56 ch. 3 Eq. 25 (clamp form,
     SDR-027 A). Lean: ``EEMT.Solar.sunriseHourAngle``.
     """
-    phi = np.asarray(lat_rad)[()]
-    delta = np.asarray(decl_rad)[()]
+    phi = value(lat_rad)
+    delta = value(decl_rad)
     c33 = np.sin(phi) * np.sin(delta)
     c31 = np.cos(phi) * np.cos(delta)
     return np.arccos(_clamp_unit(-(c33 / c31)))

@@ -21,6 +21,11 @@
 # Logs: $EEMT_OUTPUT_DIR/yearly_stats/dispatcher.log, $EEMT_OUTPUT_DIR/logs/eemt_<y>.log
 # Exit status: 0 when every year succeeded, 1 when a year failed, 2 bad arguments.
 #
+# Year CLI options (environment, as scripts/run_all_years.sh): EEMT_ZREF_SOURCE
+# (--zref-source: daymet, the default and approved option SDR-046 A, needs
+# elevation.nc in EEMT_DAYMET_DIR, which the Earthdata download of the Pinaleno window
+# does not write; dem-block-mean is the explicit fallback; F-C-545 is open) and
+# EEMT_EXTRA_ARGS (more year-CLI arguments, split on blanks).
 # Test hooks (environment): EEMT_PYTHON (python3), PROC_LOADAVG (/proc/loadavg),
 # PROC_MEMINFO (/proc/meminfo), EEMT_NPROC (nproc), MAX_TICKS (no limit).
 set -euo pipefail
@@ -37,6 +42,13 @@ for v in START_YEAR END_YEAR MAX_OWN MIN_FREE_CORES MIN_FREE_GB TICK; do
     [[ "${!v}" =~ ^[0-9]+$ ]] || die "$v must be a non-negative integer, got '${!v}'"
 done
 [ "$MAX_OWN" -ge 1 ] || die "MAX_OWN must be >= 1"
+ZREF=${EEMT_ZREF_SOURCE:-}
+case "$ZREF" in
+    "" | daymet | dem-block-mean) ;;
+    *) die "EEMT_ZREF_SOURCE must be daymet or dem-block-mean, got '$ZREF'" ;;
+esac
+read -r -a EXTRA_ARGS <<< "${EEMT_EXTRA_ARGS:-}"
+[ -z "$ZREF" ] || EXTRA_ARGS=(--zref-source "$ZREF" ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"})
 PYTHON=${EEMT_PYTHON:-python3}
 LOADAVG=${PROC_LOADAVG:-/proc/loadavg}
 MEMINFO=${PROC_MEMINFO:-/proc/meminfo}
@@ -69,7 +81,8 @@ launch_year() {
         "$PYTHON" "$EEMT_CLI" --dem "$EEMT_DEM" --solar-dir "$EEMT_SOLAR_DIR" \
             --daymet-dir "$EEMT_DAYMET_DIR" --output-dir "$OUT/$y" --year "$y" \
             --twi "$TWI" --mode "$EEMT_MODE" --label "$EEMT_LABEL" --skip-existing \
-            --quiet >> "$OUT/logs/eemt_${y}.log" 2>&1 || rc=$?
+            --quiet ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
+            >> "$OUT/logs/eemt_${y}.log" 2>&1 || rc=$?
         if [ "$rc" -eq 0 ]; then
             cp "$OUT/$y/monthly_stats_${y}.csv" "$STATS_DIR/stats_${y}.csv" || rc=1
         fi

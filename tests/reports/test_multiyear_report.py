@@ -559,3 +559,94 @@ def test_cli_mixed_exits_3_and_writes_nothing(tmp_path: Path) -> None:
     assert not out.exists()
     assert mod.main([*args, "--allow-mixed"]) == 0
     assert "WARNING" in (out / "multiyear_summary_report.txt").read_text()
+
+
+# ----------------------------------------------------- closing audit part 2 (F-C-581)
+
+
+def test_annual_csv_npp_column_names_its_unit(tree: Path, canon_tree: Path) -> None:
+    """F-C-581 (SDR-040 A: units in the column names): the NPP peak column is named
+    after the unit of the input schema, and every row names its schema."""
+    for base, schema, col in (
+        (canon_tree, "canonical", "npp_trad_peak_month_g_m2"),
+        (tree, "legacy", "npp_trad_peak_legacy_unit_not_recorded"),
+    ):
+        r = R.multiyear_report(base, start_year=1980, end_year=1991)
+        text = R.render_annual_csv(r)
+        header = text.splitlines()[0].split(",")
+        assert "npp_trad_mean_peak" not in header
+        assert header[:2] == ["year", "schema"]
+        assert [c for c in header if c.startswith("npp")] == [col]
+        rows = list(csv.DictReader(text.splitlines()))
+        assert {row["schema"] for row in rows} == {schema}
+        assert all(row[col] != "" for row in rows)
+    canon = list(
+        csv.DictReader(
+            R.render_annual_csv(
+                R.multiyear_report(canon_tree, start_year=1980, end_year=1991)
+            ).splitlines()
+        )
+    )
+    assert canon[0]["npp_trad_peak_month_g_m2"] == "111.00"  # max of 100 + m
+
+
+def test_annual_csv_mixed_schemas_never_share_the_npp_column(tmp_path: Path) -> None:
+    """F-C-581: with --allow-mixed, canonical monthly amounts and legacy values of
+    unrecorded unit go into separate columns; each row fills only its own."""
+    base = tmp_path / "in"
+    for y, a in ANNUAL.items():
+        (_write_year if y < 1986 else _write_year_canonical)(base, y, a)
+    r = R.multiyear_report(base, start_year=1980, end_year=1991, allow_mixed=True)
+    rows = list(csv.DictReader(R.render_annual_csv(r).splitlines()))
+    legacy_col = "npp_trad_peak_legacy_unit_not_recorded"
+    canon_col = "npp_trad_peak_month_g_m2"
+    for row in rows:
+        if int(row["year"]) < 1986:
+            assert row["schema"] == "legacy"
+            assert row[legacy_col] != "" and row[canon_col] == ""
+        else:
+            assert row["schema"] == "canonical"
+            assert row[canon_col] != "" and row[legacy_col] == ""
+
+
+def test_annual_csv_topo_has_no_npp_column(canon_tree: Path) -> None:
+    r = R.multiyear_report(canon_tree, start_year=1980, end_year=1991, product="topo")
+    header = R.render_annual_csv(r).splitlines()[0].split(",")
+    assert not [c for c in header if c.startswith("npp")]
+    assert header[1] == "schema"
+
+
+# ----------------------------------------------------- closing audit part 2 (F-C-577)
+
+
+def _set_topo_cells(path: Path, cells: list[int]) -> None:
+    rows = list(csv.reader(path.read_text().splitlines()))
+    i = rows[0].index("eemt_topo_valid_cells")
+    for r, c in zip(rows[1:], cells, strict=True):
+        r[i] = str(c)
+    path.write_text("\n".join(",".join(r) for r in rows) + "\n")
+
+
+def test_topo_report_flags_a_varying_cell_domain(tmp_path: Path) -> None:
+    """F-C-577 (left open: the fixed-domain annual value needs an owner choice): the
+    topo report reads eemt_topo_valid_cells and warns for each year whose monthly
+    means cover different cells; the numbers do not change."""
+    base = tmp_path / "in"
+    for y, a in ANNUAL.items():
+        p = _write_year_canonical(base, y, a)
+        if y == 1984:
+            _set_topo_cells(p, [2] * 6 + [1] + [2] * 5)
+    r = R.multiyear_report(base, start_year=1980, end_year=1991, product="topo")
+    assert R.varying_topo_domain(r.loaded.records) == {1984: (1, 2)}
+    text = R.render_report(r)
+    assert "WARNING: 1984: the monthly EEMT_TOPO means cover 1 to 2 cells" in text
+    assert "WARNING: 1985" not in text
+    assert r.annual[1984].eemt_mj_m2_yr == pytest.approx(20.0)  # unchanged: 40 * 0.5
+    trad = R.render_report(R.multiyear_report(base, start_year=1980, end_year=1991))
+    assert "EEMT_TOPO domain" not in trad
+
+
+def test_topo_report_states_unrecorded_domain_for_legacy(tree: Path) -> None:
+    r = R.multiyear_report(tree, start_year=1980, end_year=1991, product="topo")
+    text = R.render_report(r)
+    assert "cells per month not recorded" in text and "1980" in text

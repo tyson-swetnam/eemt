@@ -234,6 +234,9 @@ class MonthlyRecord:
     npp_unit: str = SCHEMAS["legacy"].npp_unit
     provenance_path: Path | None = None
     config: str | None = None
+    #: Canonical schema, product ``topo``: the monthly ``eemt_topo_valid_cells``
+    #: (cells over which each monthly EEMT_Topo mean was taken); else ``None``.
+    topo_cells: tuple[int, ...] | None = None
 
     @property
     def group(self) -> tuple[str, str | None]:
@@ -357,9 +360,38 @@ def read_monthly_csv(
     eemt = _column(rows, sc.eemt.format(p=prefix), path)
     tmean = _column(rows, sc.tmean, path)
     npp = _column(rows, sc.npp, path) if product == "trad" else None
+    topo_cells = None
+    if product == "topo" and sc.name == "canonical" and TOPO_CELLS in rows[0]:
+        topo_cells = tuple(int(round(v)) for v in _column(rows, TOPO_CELLS, path))
     return MonthlyRecord(
-        year, path, eemt, tmean, npp, sc.name, sc.npp_unit, prov_path, config
+        year,
+        path,
+        eemt,
+        tmean,
+        npp,
+        sc.name,
+        sc.npp_unit,
+        prov_path,
+        config,
+        topo_cells,
     )
+
+
+#: Canonical per-year CSV column: valid DEM cells with a finite EEMT_Topo that month.
+TOPO_CELLS = "eemt_topo_valid_cells"
+
+
+def varying_topo_domain(
+    records: Mapping[int, MonthlyRecord],
+) -> dict[int, tuple[int, int]]:
+    """Years whose monthly EEMT_Topo means were taken over different numbers of
+    cells: year -> (fewest, most). Their annual value (the sum of the twelve means)
+    is then not the annual EEMT of any fixed set of cells (finding F-C-577)."""
+    out = {}
+    for y, rec in sorted(records.items()):
+        if rec.topo_cells and min(rec.topo_cells) != max(rec.topo_cells):
+            out[y] = (min(rec.topo_cells), max(rec.topo_cells))
+    return out
 
 
 @dataclass
@@ -698,6 +730,23 @@ def render_report(r: MultiyearReport) -> str:
             f"WARNING: years of {len(groups)} different provenances are combined "
             "(allow_mixed); their differences may come from the code, not the climate."
         )
+    if r.product == "topo":
+        varying = varying_topo_domain(r.loaded.records)
+        unknown = sorted(y for y in ys if r.loaded.records[y].topo_cells is None)
+        L.append(
+            "EEMT_TOPO domain: each monthly mean is over the cells finite that month "
+            "(Penman PET < 0 leaves NaN cells); the annual value sums the 12 means."
+        )
+        for y, (lo, hi) in varying.items():
+            L.append(
+                f"WARNING: {y}: the monthly EEMT_TOPO means cover {lo} to {hi} cells; "
+                "its annual value is not the annual EEMT_TOPO of a fixed set of cells"
+            )
+        if unknown:
+            L.append(
+                "  cells per month not recorded (no eemt_topo_valid_cells): "
+                + ", ".join(map(str, unknown))
+            )
     L.append(f"ENSO classification: {r.enso_source}")
     L.append("")
     L.append("Conventions: annual EEMT = sum of the 12 monthly values (MJ m-2 yr-1);")
@@ -855,29 +904,52 @@ def render_report(r: MultiyearReport) -> str:
     return "\n".join(L) + "\n"
 
 
+#: Annual-CSV column of the largest monthly NPP, by the schema of the year's input:
+#: the unit is in the name (SDR-040 A). Canonical records hold the monthly amount
+#: (g m-2 month-1); the legacy CSVs recorded no unit.
+NPP_PEAK_COLUMNS = {
+    "canonical": "npp_trad_peak_month_g_m2",
+    "legacy": "npp_trad_peak_legacy_unit_not_recorded",
+}
+
+
 def render_annual_csv(r: MultiyearReport) -> str:
-    """The annual CSV: units in the column names, two decimals (SDR-040 A)."""
+    """The annual CSV: units in the column names, two decimals (SDR-040 A).
+
+    Each row names the schema of the year's input CSV (``schema``). The largest
+    monthly NPP goes into the column of that schema (:data:`NPP_PEAK_COLUMNS`), so a
+    run with ``--allow-mixed`` never writes canonical monthly amounts and legacy
+    values of unrecorded unit into one column."""
     prefix, _ = PRODUCTS[r.product]
+    records = r.loaded.records
     cols = [
         "year",
+        "schema",
         f"{prefix}_annual_mj_m2_yr",
         f"{prefix}_peak_month_mj_m2",
         "tmean_weighted_degc",
     ]
+    npp_schemas: list[str] = []
     if r.product == "trad":
-        cols.append("npp_trad_mean_peak")
+        present = {records[y].schema for y in r.annual}
+        npp_schemas = [s for s in NPP_PEAK_COLUMNS if s in present]
+        cols += [NPP_PEAK_COLUMNS[s] for s in npp_schemas]
     cols += ["enso_phase"] + [f"{prefix}_{m}_mj_m2" for m in MONTHS]
     lines = [",".join(cols)]
     for y in sorted(r.annual):
         a = r.annual[y]
+        schema = records[y].schema
         row = [
             str(y),
+            schema,
             f"{a.eemt_mj_m2_yr:.2f}",
             f"{a.eemt_peak_month_mj_m2:.2f}",
             f"{a.tmean_weighted_degc:.2f}",
         ]
-        if r.product == "trad":
-            row.append("" if a.npp_peak is None else f"{a.npp_peak:.2f}")
+        for s in npp_schemas:
+            row.append(
+                f"{a.npp_peak:.2f}" if s == schema and a.npp_peak is not None else ""
+            )
         row.append(r.phases.get(y, ""))
         row += [f"{v:.2f}" for v in r.loaded.records[y].eemt_mj_m2]
         lines.append(",".join(row))

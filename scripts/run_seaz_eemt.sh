@@ -17,7 +17,11 @@
 # grid-sized float64 arrays at peak on the daily basis and about 55 on the monthly
 # basis (file I/O and set-up included), plus up to about 1.3 GB of day-length
 # blocks; one 8004 x 9989 SEAZ grid array is 0.64 GB, so a year needs about 22-35 GB
-# and MAX_PARALLEL=4 about 90-140 GB.
+# and MAX_PARALLEL=4 about 90-140 GB. Not in those peaks: the input coverage check at
+# set-up warps one Daymet footprint at a time onto the DEM grid, a transient of about
+# 1.1 grid arrays (tracemalloc on mcn_10m; about 0.7 GB at SEAZ size) freed before
+# the next variable. It runs before the monthly arrays exist, so it should not raise
+# the peak (not measured at SEAZ scale).
 set -euo pipefail
 SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export EEMT_CLI=${EEMT_CLI:-$SCRIPT_DIR/seaz_eemt_streaming.py}

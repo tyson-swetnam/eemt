@@ -38,6 +38,7 @@ from eemt_workflow import daymet as D
 from eemt_workflow import raster
 
 __all__ = [
+    "TRANSFORM_BLOCK_CELLS",
     "block_average",
     "daylight_hours",
     "dem_1km",
@@ -47,11 +48,27 @@ __all__ = [
 ]
 
 
+#: Cells per ``TransformPoints`` call. The GDAL bindings return one Python tuple per
+#: point (about 385 bytes per cell at the peak), so a whole 80 M-cell grid in one call
+#: would hold about 31 GB transiently; 65536 cells hold about 25 MB.
+TRANSFORM_BLOCK_CELLS = 1 << 16
+
+
+def _row_blocks(grid: raster.Grid, block_cells: int) -> list[slice]:
+    step = max(1, int(block_cells) // max(grid.cols, 1))
+    return [slice(r, min(r + step, grid.rows)) for r in range(0, grid.rows, step)]
+
+
 # ------------------------------------------------------------------ solar geometry
 
 
-def pixel_latitude(grid: raster.Grid) -> NDArray[np.float64]:
-    """Geodetic latitude [degrees] of every cell centre of a projected grid."""
+def pixel_latitude(
+    grid: raster.Grid, *, block_cells: int = TRANSFORM_BLOCK_CELLS
+) -> NDArray[np.float64]:
+    """Geodetic latitude [degrees] of every cell centre of a projected grid.
+
+    Transformed in row blocks of about ``block_cells`` cells (the result is the same
+    for any block size: each point is transformed on its own)."""
     from osgeo import osr
 
     raster.require_gdal()
@@ -64,11 +81,13 @@ def pixel_latitude(grid: raster.Grid) -> NDArray[np.float64]:
         s.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     ct = osr.CoordinateTransformation(src, dst)
     x, y = grid.centres()
-    xx, yy = np.meshgrid(x, y)
-    pts = np.asarray(
-        ct.TransformPoints(np.column_stack([xx.ravel(), yy.ravel()]).tolist())
-    )
-    return pts[:, 1].reshape(grid.shape)
+    out = np.empty(grid.shape, dtype=np.float64)
+    for rows in _row_blocks(grid, block_cells):
+        xx, yy = np.meshgrid(x, y[rows])
+        pts = ct.TransformPoints(np.column_stack([xx.ravel(), yy.ravel()]))
+        out[rows] = np.asarray(pts, dtype=np.float64)[:, 1].reshape(xx.shape)
+        del pts
+    return out
 
 
 def daylight_hours(lat_deg: ArrayLike, yday: int) -> NDArray[np.float64]:
@@ -106,6 +125,8 @@ def monthly_daylight_hours(
 
 
 def _to_lcc(grid: raster.Grid, rows: slice) -> tuple[NDArray[np.float64], Any]:
+    """Daymet LCC ``(x, y)`` of the cell centres of ``rows`` (row-major, flattened),
+    transformed in pieces of about :data:`TRANSFORM_BLOCK_CELLS` cells."""
     from osgeo import osr
 
     src = osr.SpatialReference(wkt=grid.crs_wkt)
@@ -114,11 +135,18 @@ def _to_lcc(grid: raster.Grid, rows: slice) -> tuple[NDArray[np.float64], Any]:
         s.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     ct = osr.CoordinateTransformation(src, dst)
     x, y = grid.centres()
-    xx, yy = np.meshgrid(x, y[rows])
-    pts = np.asarray(
-        ct.TransformPoints(np.column_stack([xx.ravel(), yy.ravel()]).tolist())
-    )
-    return pts[:, 0], pts[:, 1]
+    ys = y[rows]
+    lx = np.empty((ys.size, grid.cols))
+    ly = np.empty((ys.size, grid.cols))
+    step = max(1, TRANSFORM_BLOCK_CELLS // max(grid.cols, 1))
+    for r0 in range(0, ys.size, step):
+        xx, yy = np.meshgrid(x, ys[r0 : r0 + step])
+        pts = ct.TransformPoints(np.column_stack([xx.ravel(), yy.ravel()]))
+        a = np.asarray(pts, dtype=np.float64)
+        del pts
+        lx[r0 : r0 + step] = a[:, 0].reshape(xx.shape)
+        ly[r0 : r0 + step] = a[:, 1].reshape(xx.shape)
+    return lx.ravel(), ly.ravel()
 
 
 def block_average(
@@ -132,6 +160,10 @@ def block_average(
     finite DEM cells whose centre, transformed to the Daymet LCC, lies in the 1 km cell
     (nearest Daymet centre, ``eemt_workflow.daymet.grid_index``). A cell the DEM covers
     only in part averages the covered part; a cell with no DEM centre is NaN.
+
+    The sums are accumulated per block of ``block_rows`` rows (the block fixes the
+    summation order); within a block the coordinates are transformed in pieces of
+    about :data:`TRANSFORM_BLOCK_CELLS` cells.
 
     Returns ``(values (ny, nx), x, y)`` with the Daymet cell centres."""
     raster.require_gdal()

@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from eemt_core._arrays import out as _out
+from eemt_core._arrays import reject_multi_output
 from eemt_core._registry import equation
 
 __all__ = ["EEMT_QC_MAX", "EEMT_QC_MIN", "eemt_in_range"]
@@ -35,6 +36,7 @@ def eemt_in_range(
     Rasmussen et al. 2011, doi:10.1007/s10533-010-9476-8 p. 22: global values "range
     from near zero to over 290 MJ m-2 yr-1".
     """
+    reject_multi_output(eemt_mj_m2_yr, lo, hi)
     x = np.asarray(eemt_mj_m2_yr)
     if not (np.issubdtype(x.dtype, np.floating) or np.issubdtype(x.dtype, np.integer)):
         raise TypeError(f"eemt_in_range needs numbers, got dtype {x.dtype}")

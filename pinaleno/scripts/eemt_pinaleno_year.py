@@ -11,7 +11,9 @@ Penman PET is computed (the former constant 1.0 is gone). Called directly it def
 to the daily basis; the Pinaleno runners pass ``--mode monthly`` (SDR-015 C default)
 unless ``EEMT_MODE=daily``. Paths come from the command
 line (or the environment variables the Pinaleno runners set); nothing points at a
-particular checkout or data volume.
+particular checkout or data volume. Arguments, outputs and exit statuses are those of
+``scripts/eemt_smoke_test.py`` (0, 2 a check failed, 3 other provenance, 4 input
+refused).
 
 Run with the ``eemt`` package installed (the workflow image) or ``PYTHONPATH=src``::
 

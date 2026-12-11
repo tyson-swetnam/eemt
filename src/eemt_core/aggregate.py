@@ -23,6 +23,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import reject_multi_output, value
 from eemt_core._registry import equation
 from eemt_core.calendar import days_in_year, month_days, month_ranges
 
@@ -39,6 +40,7 @@ Float = float | NDArray[np.floating]
 
 def _scalar_index(x: ArrayLike, name: str) -> int:
     """One integer-valued index (calendar code, month); never truncates a fraction."""
+    reject_multi_output(x)
     a = np.asarray(x)
     if a.ndim != 0:
         raise ValueError(f"{name} must be a single value here, got shape {a.shape}")
@@ -57,6 +59,7 @@ def _scalar_index(x: ArrayLike, name: str) -> int:
 def _days(calendar: ArrayLike, daily: ArrayLike, axis: int) -> tuple[int, NDArray[Any]]:
     """The calendar code and the daily series with its day axis first (a view)."""
     code = _scalar_index(calendar, "calendar")
+    reject_multi_output(daily)
     x = np.asarray(daily)
     if x.ndim == 0:
         raise TypeError("daily must be an array with a day axis, got a single value")
@@ -164,6 +167,7 @@ def annual_mean_weighted(calendar: ArrayLike, *monthly_means: ArrayLike) -> Floa
     Source: definition (day-weighted arithmetic mean).
     Lean: ``EEMT.Time.annualMeanWeighted``.
     """
+    reject_multi_output(calendar, *monthly_means)
     if len(monthly_means) == 1:
         stack = np.asarray(monthly_means[0])
         if stack.ndim == 0 or stack.shape[0] != 12:
@@ -172,7 +176,7 @@ def annual_mean_weighted(calendar: ArrayLike, *monthly_means: ArrayLike) -> Floa
             )
         months: list[Any] = list(stack)
     elif len(monthly_means) == 12:
-        months = [np.asarray(x)[()] for x in monthly_means]
+        months = [value(x) for x in monthly_means]
     else:
         raise TypeError(
             "expected 12 monthly means (or one stacked array), "
@@ -199,8 +203,4 @@ def annual_rate_to_period(
     Source: Rasmussen et al. 2005 doi:10.2136/sssaj2003.0283, Eq. 3 p.1269 (days/365).
     Lean: ``EEMT.Time.annualRateToPeriod``.
     """
-    return (
-        np.asarray(rate_per_year)[()]
-        * np.asarray(n_days)[()]
-        / np.asarray(days_per_year)[()]
-    )
+    return value(rate_per_year) * value(n_days) / value(days_per_year)

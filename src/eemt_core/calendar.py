@@ -26,6 +26,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import reject_multi_output
 from eemt_core._registry import equation
 
 __all__ = [
@@ -82,6 +83,7 @@ class _Index(NamedTuple):
 
 def _index(x: ArrayLike, name: str) -> _Index:
     """An integer index argument; NaN positions are recorded and replaced by 0."""
+    reject_multi_output(x)
     a = np.asarray(x)
     if a.dtype.kind in "iu":
         return _Index(a.astype(np.int64), np.zeros(a.shape, dtype=bool), None)

@@ -24,7 +24,8 @@ the elevation Daymet assigns to each cell (the reference elevation of the lapse-
 adjustment, SDR-046 A), when the source reports it (the single-pixel service does).
 
 Download (:func:`fetch`): the ``single-pixel`` backend queries the public Daymet
-single-pixel service cell by cell (no credentials; at most 121 cells) and checks each
+single-pixel service cell by cell (no credentials: its session never reads a netrc
+file, :func:`_session`; at most 121 cells) and checks each
 response's LCC coordinates against the requested cell; the ``earthdata`` backend reads
 an OPeNDAP subset of the NASA Earthdata Cloud granule with a bearer token
 (``EARTHDATA_TOKEN``) or, without one, whatever netrc entry the ``requests`` library
@@ -53,6 +54,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import reject_multi_output
 from eemt_core._registry import equation
 from eemt_core.aggregate import monthly_mean, monthly_sum
 from eemt_core.calendar import daymet_calendar
@@ -195,6 +197,7 @@ def grid_index(x: ArrayLike, y: ArrayLike, *, strict: bool = True) -> GridIndex:
     Source: SDR-064 A (fixed 1000 m step from the grid origin, nearest centre instead of
     truncation); S1 execution evidence (registry row support.daymet_grid_index).
     """
+    reject_multi_output(x, y)
     xa = np.asarray(x, dtype=np.float64)
     ya = np.asarray(y, dtype=np.float64)
     if not (np.all(np.isfinite(xa)) and np.all(np.isfinite(ya))):
@@ -634,8 +637,11 @@ def read_elevation(
     if not path.exists():
         raise FileNotFoundError(
             f"{path} not found: the reference elevation of the lapse adjustment is the "
-            "Daymet cell elevation (SDR-046 A); fetch with the single-pixel backend or "
-            "provide elevation.nc"
+            "Daymet cell elevation (SDR-046 A). Only the single-pixel backend writes "
+            f"elevation.nc (windows of at most {MAX_SINGLE_PIXEL_CELLS} cells; the "
+            "Earthdata files carry none): stage an elevation.nc covering the DEM, or "
+            "run the year scripts with --zref-source dem-block-mean (SDR-046 option B, "
+            "an explicit fallback; F-C-545)"
         )
     with netCDF4.Dataset(path) as nc:
         e = _masked_float(nc.variables["elevation"][:])
@@ -681,13 +687,32 @@ class _CellRecord(NamedTuple):
     values: dict[str, NDArray[np.float64]]
 
 
-def _session(session: Any) -> Any:
+def _session(session: Any, *, public: bool = False) -> Any:
+    """``session``, or a new ``requests.Session`` with the module's User-Agent.
+
+    ``public=True`` (the single-pixel service, which needs no credentials): the new
+    session does not trust the environment, so ``requests`` never looks up a netrc
+    entry. With ``trust_env`` left on, a netrc ``default`` entry (or one for
+    ``daymet.ornl.gov``) is sent as HTTP Basic credentials with every request and
+    every redirect. The proxy settings and CA bundle the environment would have
+    given are applied explicitly instead. The Earthdata backend keeps the default
+    (``public=False``): it authenticates with ``EARTHDATA_TOKEN`` or the netrc entry
+    ``requests`` finds. A caller's ``session`` is used as given.
+    """
     if session is not None:
         return session
     import requests
 
     s = requests.Session()
     s.headers["User-Agent"] = _USER_AGENT
+    if public:
+        s.trust_env = False
+        s.proxies.update(requests.utils.get_environ_proxies(_SINGLE_PIXEL_URL))
+        bundle = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get(
+            "CURL_CA_BUNDLE"
+        )
+        if bundle:
+            s.verify = bundle
     return s
 
 
@@ -778,7 +803,7 @@ def _single_pixel(
             if cached.exists():
                 text = cached.read_text()
             else:
-                s = s or _session(session)
+                s = s or _session(session, public=True)
                 lon, lat = lcc_inverse(x[i], y[j])
                 params = {
                     "lat": f"{lat:.6f}",
@@ -1094,11 +1119,30 @@ def download_main(
     else:
         w, s, e, n = args.bbox if args.bbox is not None else default_bbox
         win = bbox_window(w, s, e, n, buffer=args.buffer)
-    ncell = (win.row_max - win.row_min + 1) * (win.col_max - win.col_min + 1)
+    ncell = window_cells(win)
     print(
         f"Daymet window rows {win.row_min}..{win.row_max}, cols "
         f"{win.col_min}..{win.col_max} ({ncell} cells), years {years[0]}..{years[-1]}"
     )
+    chosen = args.backend
+    if chosen == "auto":
+        chosen = "single-pixel" if ncell <= MAX_SINGLE_PIXEL_CELLS else "earthdata"
+    if chosen not in ELEVATION_BACKENDS:
+        elev = Path(args.out_dir) / layout.DAYMET_ELEVATION_NAME
+        print(
+            f"WARNING: the {chosen} backend writes no {elev.name} (only the "
+            f"single-pixel service reports the Daymet cell elevation, for at most "
+            f"{MAX_SINGLE_PIXEL_CELLS} cells). The EEMT year scripts need it for "
+            "their default --zref-source daymet (SDR-046 A): stage an elevation.nc "
+            "covering this window, or run them with --zref-source dem-block-mean "
+            "(EEMT_ZREF_SOURCE=dem-block-mean for the runners; SDR-046 option B, an "
+            "explicit fallback; F-C-545)."
+            + (
+                f" The existing {elev} is kept; each run checks that it covers the DEM."
+                if elev.exists()
+                else ""
+            )
+        )
     failures = download(
         out_dir=args.out_dir,
         years=years,

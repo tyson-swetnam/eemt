@@ -37,7 +37,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from eemt_core._arrays import floats, out
+from eemt_core._arrays import floats, out, reject_multi_output
 from eemt_core._registry import equation
 
 __all__ = [
@@ -403,6 +403,7 @@ def treetop_local_maxima(
     Lean: no kernel (an image filter); plateau theorems in
     ``EEMTVerify.BiomassSupport.TreeTops``.
     """
+    reject_multi_output(chm_smooth_m, exclude)
     chm = np.asarray(chm_smooth_m, dtype=np.float64)
     if chm.ndim != 2:
         raise ValueError(f"the CHM must be 2-D, got shape {chm.shape}")
