@@ -52,7 +52,7 @@
       "sbom": [
         "cargo-rsun"
       ],
-      "sha256": "6e6af0690728fece5c22cbff5a01aae2b93b3a61cf13556fff8c99a2cffcc00b"
+      "sha256": "8d645e9cb26608c21e285a637f8cbf1ea56daaf4f301be7f560c171a9941add5"
     },
     {
       "path": "scripts/locks/tools/locktool-lock.yml",
@@ -247,20 +247,20 @@
       }
     },
     {
-      "components": 194,
+      "components": 190,
       "cyclonedx": {
         "path": "sbom/cargo-rsun.cdx.json",
-        "sha256": "e6493a9dbdfa3e5463b16d17b7dd740e45de285c6adf96c7ab9c82749538df31",
+        "sha256": "6400c3257563bf1f20d458df9a11d1b4a1b0fb71e4e446c3600924bede38e9e4",
         "spec": "1.7"
       },
       "inputs": [
         {
           "path": "rsun/Cargo.lock",
-          "sha256": "6e6af0690728fece5c22cbff5a01aae2b93b3a61cf13556fff8c99a2cffcc00b"
+          "sha256": "8d645e9cb26608c21e285a637f8cbf1ea56daaf4f301be7f560c171a9941add5"
         },
         {
           "path": "rsun/Cargo.toml",
-          "sha256": "edf01b306250a06febe20cff175df61801a11b50d6bc95b2056b6987f61825e8"
+          "sha256": "d3f4e4ef11120ef0cab8c2d209418fd2fd2b9e9bc03d1b295a62c1be7d588e30"
         }
       ],
       "kind": "cargo",
@@ -289,7 +289,7 @@
       },
       "spdx": {
         "path": "sbom/cargo-rsun.spdx.json",
-        "sha256": "d079f3659c3efa09f9e3e0dac4c1d9471d04c2b6d1fb793c79087adddf6f089d",
+        "sha256": "efba2ddca546ad21f6786917d34ef64a521c851c27e2ccedaebfa2533121ee1e",
         "spec": "SPDX-2.3"
       }
     },

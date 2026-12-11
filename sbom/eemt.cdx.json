@@ -11,11 +11,11 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "e6493a9dbdfa3e5463b16d17b7dd740e45de285c6adf96c7ab9c82749538df31"
+              "content": "6400c3257563bf1f20d458df9a11d1b4a1b0fb71e4e446c3600924bede38e9e4"
             }
           ],
           "type": "bom",
-          "url": "urn:cdx:e3d9ad94-5dd8-5bdb-948c-63a83991af36/1"
+          "url": "urn:cdx:1d7caf7d-990c-5a4f-aff5-b544f2913201/1"
         }
       ],
       "licenses": [
@@ -27,7 +27,7 @@
       "properties": [
         {
           "name": "eemt:component-count",
-          "value": "194"
+          "value": "190"
         },
         {
           "name": "eemt:sbom-target",
@@ -508,7 +508,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:4ad68263-ef73-5c88-82c4-ab7d24ebc04d",
+  "serialNumber": "urn:uuid:72d51955-a319-504b-a183-8c592fb4e869",
   "specVersion": "1.7",
   "version": 1
 }

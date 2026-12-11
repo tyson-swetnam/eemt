@@ -8,7 +8,7 @@
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/eemt-32ea201f-8c71-5f02-8c11-83039d246dec",
+  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/eemt-d9b1c507-c2e3-5181-a72a-4f54dccd2363",
   "externalDocumentRefs": [
     {
       "checksum": {
@@ -25,6 +25,14 @@
       },
       "externalDocumentId": "DocumentRef-env-conda-notebooks-minimal",
       "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-conda-notebooks-minimal-0fbf9c0d-3515-5f54-a8e1-b04f80b04af7"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "3d5aebe08132afec12e0c2f2f5211d51a416c829"
+      },
+      "externalDocumentId": "DocumentRef-cargo-rsun",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/cargo-rsun-877171b9-2cd6-5caa-9060-317b3f598221"
     },
     {
       "checksum": {
@@ -69,14 +77,6 @@
     {
       "checksum": {
         "algorithm": "SHA1",
-        "checksumValue": "bb98e4a7e47c979e74e6dfcee5f02a64fad97b13"
-      },
-      "externalDocumentId": "DocumentRef-cargo-rsun",
-      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/cargo-rsun-589cd592-9698-595d-970c-f5fc45fef8df"
-    },
-    {
-      "checksum": {
-        "algorithm": "SHA1",
         "checksumValue": "d5007c2653a525329d0eeabe547fdf48071d0d7c"
       },
       "externalDocumentId": "DocumentRef-env-conda-notebooks",
@@ -116,7 +116,7 @@
     },
     {
       "SPDXID": "SPDXRef-Member-cargo-rsun",
-      "comment": "Described by sbom/cargo-rsun.spdx.json (194 packages).",
+      "comment": "Described by sbom/cargo-rsun.spdx.json (190 packages).",
       "copyrightText": "NOASSERTION",
       "description": "rsun Rust workspace: every crate in rsun/Cargo.lock, licences from cargo metadata.",
       "downloadLocation": "NOASSERTION",
