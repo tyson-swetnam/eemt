@@ -9,8 +9,8 @@
 
 use crate::buffers::GpuBuffers;
 use crate::context::GpuContext;
-use rsun_core::types::{DayResult, Grid, SolarParams};
 use rsun_core::solar;
+use rsun_core::types::{DayResult, Grid, SolarParams};
 use wgpu;
 
 /// Uniform buffer layout — must match the WGSL Params struct exactly.
@@ -42,10 +42,12 @@ impl RadiationPipeline {
     pub fn new(ctx: &GpuContext) -> Self {
         let shader_source = include_str!("shaders/radiation.wgsl");
 
-        let shader_module = ctx.device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("radiation_shader"),
-            source: wgpu::ShaderSource::Wgsl(shader_source.into()),
-        });
+        let shader_module = ctx
+            .device
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("radiation_shader"),
+                source: wgpu::ShaderSource::Wgsl(shader_source.into()),
+            });
 
         let bind_group_layout =
             ctx.device
@@ -128,13 +130,13 @@ impl RadiationPipeline {
             _pad1: 0.0,
         };
 
-        let params_buffer =
-            ctx.device
-                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("params"),
-                    contents: bytemuck::bytes_of(&gpu_params),
-                    usage: wgpu::BufferUsages::UNIFORM,
-                });
+        let params_buffer = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("params"),
+                contents: bytemuck::bytes_of(&gpu_params),
+                usage: wgpu::BufferUsages::UNIFORM,
+            });
 
         let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("radiation_bind_group"),
@@ -176,11 +178,11 @@ impl RadiationPipeline {
         });
 
         // Dispatch: 2D grid to handle >65535 workgroups
-        let mut encoder =
-            ctx.device
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("radiation_encoder"),
-                });
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("radiation_encoder"),
+            });
         {
             let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                 label: Some("radiation_pass"),
@@ -235,42 +237,57 @@ pub struct GpuHorizonBuffer {
 impl HorizonPipeline {
     pub fn new(ctx: &GpuContext) -> Self {
         let shader_source = include_str!("shaders/horizon.wgsl");
-        let shader_module = ctx.device.create_shader_module(wgpu::ShaderModuleDescriptor {
-            label: Some("horizon_shader"),
-            source: wgpu::ShaderSource::Wgsl(shader_source.into()),
-        });
-
-        let bind_group_layout =
-            ctx.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-                label: Some("horizon_layout"),
-                entries: &[
-                    bgl_entry(0, wgpu::BufferBindingType::Uniform),
-                    bgl_entry(1, wgpu::BufferBindingType::Storage { read_only: true }),
-                    bgl_entry(2, wgpu::BufferBindingType::Storage { read_only: true }),
-                    bgl_entry(3, wgpu::BufferBindingType::Storage { read_only: false }),
-                ],
+        let shader_module = ctx
+            .device
+            .create_shader_module(wgpu::ShaderModuleDescriptor {
+                label: Some("horizon_shader"),
+                source: wgpu::ShaderSource::Wgsl(shader_source.into()),
             });
 
-        let pipeline_layout = ctx.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-            label: Some("horizon_pipeline_layout"),
-            bind_group_layouts: &[&bind_group_layout],
-            push_constant_ranges: &[],
-        });
+        let bind_group_layout =
+            ctx.device
+                .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+                    label: Some("horizon_layout"),
+                    entries: &[
+                        bgl_entry(0, wgpu::BufferBindingType::Uniform),
+                        bgl_entry(1, wgpu::BufferBindingType::Storage { read_only: true }),
+                        bgl_entry(2, wgpu::BufferBindingType::Storage { read_only: true }),
+                        bgl_entry(3, wgpu::BufferBindingType::Storage { read_only: false }),
+                    ],
+                });
 
-        let pipeline = ctx.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-            label: Some("horizon_pipeline"),
-            layout: Some(&pipeline_layout),
-            module: &shader_module,
-            entry_point: Some("main"),
-            compilation_options: Default::default(),
-            cache: None,
-        });
+        let pipeline_layout = ctx
+            .device
+            .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                label: Some("horizon_pipeline_layout"),
+                bind_group_layouts: &[&bind_group_layout],
+                push_constant_ranges: &[],
+            });
 
-        HorizonPipeline { pipeline, bind_group_layout }
+        let pipeline = ctx
+            .device
+            .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some("horizon_pipeline"),
+                layout: Some(&pipeline_layout),
+                module: &shader_module,
+                entry_point: Some("main"),
+                compilation_options: Default::default(),
+                cache: None,
+            });
+
+        HorizonPipeline {
+            pipeline,
+            bind_group_layout,
+        }
     }
 
     /// Create horizon buffer on GPU.
-    pub fn create_buffer(&self, ctx: &GpuContext, n_pixels: u32, n_directions: u32) -> GpuHorizonBuffer {
+    pub fn create_buffer(
+        &self,
+        ctx: &GpuContext,
+        n_pixels: u32,
+        n_directions: u32,
+    ) -> GpuHorizonBuffer {
         let buf_size = (n_pixels as u64) * (n_directions as u64) * 4;
 
         let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
@@ -287,7 +304,12 @@ impl HorizonPipeline {
             mapped_at_creation: false,
         });
 
-        GpuHorizonBuffer { buffer, staging, n_pixels, n_directions }
+        GpuHorizonBuffer {
+            buffer,
+            staging,
+            n_pixels,
+            n_directions,
+        }
     }
 
     /// Compute horizon angles for all pixels and all directions.
@@ -318,26 +340,42 @@ impl HorizonPipeline {
                 dispatch_x: h_dispatch_x,
             };
 
-            let params_buffer = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("horizon_params"),
-                contents: bytemuck::bytes_of(&params),
-                usage: wgpu::BufferUsages::UNIFORM,
-            });
+            let params_buffer = ctx
+                .device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("horizon_params"),
+                    contents: bytemuck::bytes_of(&params),
+                    usage: wgpu::BufferUsages::UNIFORM,
+                });
 
             let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: Some("horizon_bind_group"),
                 layout: &self.bind_group_layout,
                 entries: &[
-                    wgpu::BindGroupEntry { binding: 0, resource: params_buffer.as_entire_binding() },
-                    wgpu::BindGroupEntry { binding: 1, resource: buffers.dem.as_entire_binding() },
-                    wgpu::BindGroupEntry { binding: 2, resource: buffers.validity.as_entire_binding() },
-                    wgpu::BindGroupEntry { binding: 3, resource: horizon_buf.buffer.as_entire_binding() },
+                    wgpu::BindGroupEntry {
+                        binding: 0,
+                        resource: params_buffer.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 1,
+                        resource: buffers.dem.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 2,
+                        resource: buffers.validity.as_entire_binding(),
+                    },
+                    wgpu::BindGroupEntry {
+                        binding: 3,
+                        resource: horizon_buf.buffer.as_entire_binding(),
+                    },
                 ],
             });
 
-            let mut encoder = ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                label: Some("horizon_encoder"),
-            });
+            let mut encoder = ctx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                    label: Some("horizon_encoder"),
+                });
             {
                 let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
                     label: Some("horizon_pass"),
@@ -358,9 +396,11 @@ impl HorizonPipeline {
     pub fn readback(&self, ctx: &GpuContext, horizon_buf: &GpuHorizonBuffer) -> Vec<f32> {
         let buf_size = (horizon_buf.n_pixels as u64) * (horizon_buf.n_directions as u64) * 4;
 
-        let mut encoder = ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("horizon_readback_encoder"),
-        });
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("horizon_readback_encoder"),
+            });
         encoder.copy_buffer_to_buffer(&horizon_buf.buffer, 0, &horizon_buf.staging, 0, buf_size);
         ctx.queue.submit(Some(encoder.finish()));
 

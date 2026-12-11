@@ -152,7 +152,9 @@ fn test_gordon_gulch_gpu_vs_cpu_winter() {
     let (rmse, max_rel, mean_rel, count) =
         compare_grids(&gpu_result.glob_rad, &cpu_result.glob_rad, 10.0);
     eprintln!("Winter (day 355) glob_rad — GPU vs CPU:");
-    eprintln!("  RMSE: {rmse:.2} Wh/m², mean_rel: {mean_rel:.3}%, max_rel: {max_rel:.3}%, n={count}");
+    eprintln!(
+        "  RMSE: {rmse:.2} Wh/m², mean_rel: {mean_rel:.3}%, max_rel: {max_rel:.3}%, n={count}"
+    );
 
     assert!(
         mean_rel < 2.0,
@@ -194,8 +196,7 @@ fn test_gordon_gulch_gpu_seasonal_batch() {
         let gpu_mean = valid_mean(&gpu_result.glob_rad);
         let cpu_mean = valid_mean(&cpu_result.glob_rad);
 
-        let (_, _, mean_rel, _) =
-            compare_grids(&gpu_result.glob_rad, &cpu_result.glob_rad, 10.0);
+        let (_, _, mean_rel, _) = compare_grids(&gpu_result.glob_rad, &cpu_result.glob_rad, 10.0);
 
         eprintln!(
             "  {}: GPU={:.0}, CPU={:.0} Wh/m², mean_rel={:.3}%",
@@ -245,8 +246,18 @@ fn test_gordon_gulch_gpu_nodata_consistency() {
         rsun_core::compute_day(&dem, &slope, &aspect, &lat_grid, &lon_grid, None, &params);
 
     // Both should have the same nodata pattern
-    let gpu_valid: usize = gpu_result.glob_rad.data.iter().filter(|v| !v.is_nan() && **v != 0.0).count();
-    let cpu_valid: usize = cpu_result.glob_rad.data.iter().filter(|v| !v.is_nan() && **v != 0.0).count();
+    let gpu_valid: usize = gpu_result
+        .glob_rad
+        .data
+        .iter()
+        .filter(|v| !v.is_nan() && **v != 0.0)
+        .count();
+    let cpu_valid: usize = cpu_result
+        .glob_rad
+        .data
+        .iter()
+        .filter(|v| !v.is_nan() && **v != 0.0)
+        .count();
 
     eprintln!("Valid pixels: GPU={gpu_valid}, CPU={cpu_valid}");
 

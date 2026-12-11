@@ -47,8 +47,7 @@ pub fn brad(
 
     // Optical air mass (Kasten & Young 1989)
     let optical_air_mass = elevation_corr
-        / (h0refract.sin()
-            + 0.50572 * (h0refract * RAD2DEG + 6.07995).powf(-1.6364));
+        / (h0refract.sin() + 0.50572 * (h0refract * RAD2DEG + 6.07995).powf(-1.6364));
 
     // Rayleigh optical thickness
     let air_mass_2_linke = 0.8662 * linke;
@@ -57,15 +56,14 @@ pub fn brad(
             + optical_air_mass
                 * (1.7513
                     + optical_air_mass
-                        * (-0.1202
-                            + optical_air_mass * (0.0065 - optical_air_mass * 0.00013))))
+                        * (-0.1202 + optical_air_mass * (0.0065 - optical_air_mass * 0.00013))))
     } else {
         1.0 / (10.4 + 0.718 * optical_air_mass)
     };
 
     // Horizontal beam irradiance
-    let beam_h = cbh * g_norm_extra * sin_solar_alt
-        * (-rayl * optical_air_mass * air_mass_2_linke).exp();
+    let beam_h =
+        cbh * g_norm_extra * sin_solar_alt * (-rayl * optical_air_mass * air_mass_2_linke).exp();
 
     // Beam on tilted surface
     let beam = beam_h * s0 / sin_solar_alt;
@@ -107,11 +105,7 @@ pub fn drad(
     // Diffuse transmission function (Suri model)
     let tn = -0.015843 + linke * (0.030543 + 0.0003797 * linke);
     let a1b = 0.26463 + linke * (-0.061581 + 0.0031408 * linke);
-    let a1 = if a1b * tn < 0.0022 {
-        0.0022 / tn
-    } else {
-        a1b
-    };
+    let a1 = if a1b * tn < 0.0022 { 0.0022 / tn } else { a1b };
     let a2 = 2.04020 + linke * (0.018945 - 0.011161 * linke);
     let a3 = -1.3025 + linke * (0.039231 + 0.0085079 * linke);
 
@@ -135,15 +129,13 @@ pub fn drad(
         a_ln += 2.0 * PI;
     }
 
-    let fg = sin_slope - slope * cos_slope
-        - PI * (0.5 * slope).sin() * (0.5 * slope).sin();
+    let fg = sin_slope - slope * cos_slope - PI * (0.5 * slope).sin() * (0.5 * slope).sin();
 
     let fx = if s0 <= 0.0 {
         // In shadow
         r_sky + fg * 0.252271
     } else if solar_alt >= 0.1 {
-        ((0.00263 - kb * (0.712 + 0.6883 * kb)) * fg + r_sky) * (1.0 - kb)
-            + kb * s0 / sin_solar_alt
+        ((0.00263 - kb * (0.712 + 0.6883 * kb)) * fg + r_sky) * (1.0 - kb) + kb * s0 / sin_solar_alt
     } else {
         // Low sun
         ((0.00263 - 0.712 * kb - 0.6883 * kb * kb) * fg + r_sky) * (1.0 - kb)

@@ -33,5 +33,8 @@ fn test_north_facing_slope() {
     assert!(slope.get(2, 2) > 0.0, "Should have non-zero slope");
     // North-facing: aspect should be near 0 or 360 degrees
     let a = aspect.get(2, 2);
-    assert!(a < 45.0 || a > 315.0, "North-facing slope aspect should be near 0/360: got {a}");
+    assert!(
+        a < 45.0 || a > 315.0,
+        "North-facing slope aspect should be near 0/360: got {a}"
+    );
 }

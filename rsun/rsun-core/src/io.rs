@@ -13,8 +13,12 @@ use crate::types::{GeoTransform, Grid};
 #[cfg(feature = "io")]
 pub fn read_geotiff(path: &str) -> Result<(Grid, GeoTransform), String> {
     let dataset = Dataset::open(path).map_err(|e| format!("Failed to open {path}: {e}"))?;
-    let transform = dataset.geo_transform().map_err(|e| format!("No geotransform: {e}"))?;
-    let band = dataset.rasterband(1).map_err(|e| format!("No raster band: {e}"))?;
+    let transform = dataset
+        .geo_transform()
+        .map_err(|e| format!("No geotransform: {e}"))?;
+    let band = dataset
+        .rasterband(1)
+        .map_err(|e| format!("No raster band: {e}"))?;
     let (cols, rows) = dataset.raster_size();
     let nodata = band.no_data_value().unwrap_or(f64::NAN) as f32;
 
@@ -53,7 +57,7 @@ pub fn write_geotiff(
 
     let options = gdal::raster::RasterCreationOptions::from_iter([
         "COMPRESS=LZW",
-        "PREDICTOR=3",  // float predictor for better LZW compression
+        "PREDICTOR=3", // float predictor for better LZW compression
         "TILED=YES",
     ]);
 
@@ -62,7 +66,9 @@ pub fn write_geotiff(
         .map_err(|e| format!("Failed to create output: {e}"))?;
 
     let transform = [geo.x_origin, geo.x_res, 0.0, geo.y_origin, 0.0, -geo.y_res];
-    dataset.set_geo_transform(&transform).map_err(|e| format!("Failed to set geotransform: {e}"))?;
+    dataset
+        .set_geo_transform(&transform)
+        .map_err(|e| format!("Failed to set geotransform: {e}"))?;
 
     if let Some(src_path) = source_path {
         if let Ok(src_ds) = Dataset::open(src_path) {
@@ -77,11 +83,15 @@ pub fn write_geotiff(
         let _ = dataset.set_projection(&geo.crs_wkt);
     }
 
-    let mut band = dataset.rasterband(1).map_err(|e| format!("Failed to get band: {e}"))?;
-    band.set_no_data_value(Some(grid.nodata as f64)).map_err(|e| format!("Failed to set nodata: {e}"))?;
+    let mut band = dataset
+        .rasterband(1)
+        .map_err(|e| format!("Failed to get band: {e}"))?;
+    band.set_no_data_value(Some(grid.nodata as f64))
+        .map_err(|e| format!("Failed to set nodata: {e}"))?;
 
     let mut buf = gdal::raster::Buffer::new((grid.cols, grid.rows), grid.data.clone());
-    band.write((0, 0), (grid.cols, grid.rows), &mut buf).map_err(|e| format!("Failed to write data: {e}"))?;
+    band.write((0, 0), (grid.cols, grid.rows), &mut buf)
+        .map_err(|e| format!("Failed to write data: {e}"))?;
 
     Ok(())
 }
@@ -121,11 +131,12 @@ pub fn compute_latlon_grid(
         // Projected CRS: reproject pixel centres to WGS84 using GDAL.
         let src_srs = SpatialRef::from_wkt(&geo.crs_wkt)
             .map_err(|e| format!("Failed to parse source CRS: {e}"))?;
-        let mut wgs84 = SpatialRef::from_epsg(4326)
-            .map_err(|e| format!("Failed to create WGS84 SRS: {e}"))?;
+        let mut wgs84 =
+            SpatialRef::from_epsg(4326).map_err(|e| format!("Failed to create WGS84 SRS: {e}"))?;
 
         // GDAL >= 3.0 returns (lat, lon) for EPSG:4326 by default; force (lon, lat) axis order.
-        wgs84.set_axis_mapping_strategy(gdal::spatial_ref::AxisMappingStrategy::TraditionalGisOrder);
+        wgs84
+            .set_axis_mapping_strategy(gdal::spatial_ref::AxisMappingStrategy::TraditionalGisOrder);
 
         let transform = CoordTransform::new(&src_srs, &wgs84)
             .map_err(|e| format!("Failed to create coordinate transform: {e}"))?;

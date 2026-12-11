@@ -8,6 +8,6 @@
 //! via WGSL compute shaders. Falls back to rsun-core CPU implementation
 //! when no GPU is available.
 
-pub mod context;
 pub mod buffers;
+pub mod context;
 pub mod pipeline;

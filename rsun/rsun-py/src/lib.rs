@@ -35,11 +35,7 @@ fn grid_to_numpy<'py>(py: Python<'py>, grid: &Grid) -> Bound<'py, PyArray2<f32>>
 
 fn grid_to_vec2(grid: &Grid) -> Vec<Vec<f32>> {
     (0..grid.rows)
-        .map(|r| {
-            (0..grid.cols)
-                .map(|c| grid.get(r, c))
-                .collect()
-        })
+        .map(|r| (0..grid.cols).map(|c| grid.get(r, c)).collect())
         .collect()
 }
 
@@ -111,8 +107,7 @@ fn compute_day(
     let lat_grid = numpy_to_grid(lat);
     let lon_grid = numpy_to_grid(lon);
 
-    let (slope_grid, aspect_grid) =
-        rsun_core::terrain::slope_aspect(&dem_grid, 1.0, 1.0);
+    let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, 1.0, 1.0);
 
     let params = SolarParams {
         day,
@@ -207,7 +202,12 @@ fn compute_day_from_file(
     if gpu {
         if let Some(ctx) = rsun_gpu::context::GpuContext::new() {
             let buffers = rsun_gpu::buffers::GpuBuffers::new(
-                &ctx, &dem_grid, &slope_grid, &aspect_grid, &lat_grid, &lon_grid,
+                &ctx,
+                &dem_grid,
+                &slope_grid,
+                &aspect_grid,
+                &lat_grid,
+                &lon_grid,
             );
             let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
             let result = pipeline.compute_day(&ctx, &buffers, &params);
@@ -220,8 +220,13 @@ fn compute_day_from_file(
     }
 
     let result = rsun_core::compute_day(
-        &dem_grid, &slope_grid, &aspect_grid,
-        &lat_grid, &lon_grid, None, &params,
+        &dem_grid,
+        &slope_grid,
+        &aspect_grid,
+        &lat_grid,
+        &lon_grid,
+        None,
+        &params,
     );
 
     Ok(DayResult {

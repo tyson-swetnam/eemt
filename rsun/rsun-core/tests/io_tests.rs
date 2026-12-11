@@ -8,7 +8,10 @@ mod tests {
 
     #[test]
     fn test_read_dem() {
-        let dem_path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../sol/examples/mcn_10m.tif");
+        let dem_path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../sol/examples/mcn_10m.tif"
+        );
         if !std::path::Path::new(dem_path).exists() {
             eprintln!("Skipping test: {dem_path} not found");
             return;
@@ -26,13 +29,18 @@ mod tests {
             .count();
         assert!(valid_count > 0, "DEM should have valid pixels");
 
-        eprintln!("DEM: {}x{}, valid pixels: {}, CRS: {}...",
-            grid.rows, grid.cols, valid_count, &geo.crs_wkt[..geo.crs_wkt.len().min(60)]);
+        eprintln!(
+            "DEM: {}x{}, valid pixels: {}, CRS: {}...",
+            grid.rows,
+            grid.cols,
+            valid_count,
+            &geo.crs_wkt[..geo.crs_wkt.len().min(60)]
+        );
     }
 
     #[test]
     fn test_write_read_roundtrip() {
-        use rsun_core::types::{Grid, GeoTransform};
+        use rsun_core::types::{GeoTransform, Grid};
 
         let mut grid = Grid::new(5, 5, f32::NAN);
         for r in 0..5 {
@@ -61,8 +69,10 @@ mod tests {
             for c in 0..5 {
                 let expected = (r * 5 + c) as f32 * 100.0;
                 let actual = grid2.get(r, c);
-                assert!((actual - expected).abs() < 0.01,
-                    "Mismatch at ({r},{c}): expected {expected}, got {actual}");
+                assert!(
+                    (actual - expected).abs() < 0.01,
+                    "Mismatch at ({r},{c}): expected {expected}, got {actual}"
+                );
             }
         }
 

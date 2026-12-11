@@ -2,21 +2,24 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-pub mod types;
-pub mod solar;
-pub mod radiation;
 pub mod horizon;
+pub mod radiation;
+pub mod solar;
 pub mod terrain;
+pub mod types;
 
 #[cfg(feature = "io")]
 pub mod io;
 
 use rayon::prelude::*;
 
-use crate::types::{Grid, SolarParams, DayResult};
 use crate::horizon::HorizonGrid;
-use crate::solar::{declination, corrected_solar_constant, sunrise_sunset, solar_position, hour_to_time_angle, hourangle};
-use crate::radiation::{brad, drad, cos_incidence};
+use crate::radiation::{brad, cos_incidence, drad};
+use crate::solar::{
+    corrected_solar_constant, declination, hour_to_time_angle, hourangle, solar_position,
+    sunrise_sunset,
+};
+use crate::types::{DayResult, Grid, SolarParams};
 
 /// Compute a full day of solar radiation for every pixel in the DEM.
 ///
@@ -49,7 +52,7 @@ pub fn compute_day(
     // Day-level constants
     let decl = declination(params.day);
     let g_norm_extra = corrected_solar_constant(params.day, params.solar_constant);
-    let step_h = params.step;          // time step in hours
+    let step_h = params.step; // time step in hours
     let ha_step = step_h * hourangle(); // time step in radians
 
     // Output buffers initialised to nodata (NaN)
@@ -74,8 +77,8 @@ pub fn compute_day(
             let row = i / cols;
             let col = i % cols;
 
-            let lat = lat_grid.get(row, col) as f64;   // radians
-            let elev = dem.get(row, col) as f64;         // metres
+            let lat = lat_grid.get(row, col) as f64; // radians
+            let elev = dem.get(row, col) as f64; // metres
             let slope_rad = slope.get(row, col) as f64; // radians
 
             // Convert GRASS cartographic aspect (degrees CW from North) to
@@ -125,19 +128,34 @@ pub fn compute_day(
 
                     // Beam radiation (only when not shadowed and s0 > 0)
                     let beam_contrib = if !shadowed && s0 > 0.0 {
-                        let (beam_t, beam_h) = brad(s0, solar_alt, elev, params.linke, 1.0, g_norm_extra);
+                        let (beam_t, beam_h) =
+                            brad(s0, solar_alt, elev, params.linke, 1.0, g_norm_extra);
                         let (diff_t, refl_t) = drad(
-                            s0, beam_h, solar_alt, solar_az,
-                            slope_rad, aspect_rad,
-                            params.linke, params.albedo, 1.0, g_norm_extra,
+                            s0,
+                            beam_h,
+                            solar_alt,
+                            solar_az,
+                            slope_rad,
+                            aspect_rad,
+                            params.linke,
+                            params.albedo,
+                            1.0,
+                            g_norm_extra,
                         );
                         beam_t + diff_t + refl_t
                     } else {
                         // Diffuse + reflected even when shadowed (sky is still visible)
                         let (diff_t, refl_t) = drad(
-                            0.0, 0.0, solar_alt, solar_az,
-                            slope_rad, aspect_rad,
-                            params.linke, params.albedo, 1.0, g_norm_extra,
+                            0.0,
+                            0.0,
+                            solar_alt,
+                            solar_az,
+                            slope_rad,
+                            aspect_rad,
+                            params.linke,
+                            params.albedo,
+                            1.0,
+                            g_norm_extra,
                         );
                         diff_t + refl_t
                     };

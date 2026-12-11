@@ -22,11 +22,18 @@ fn test_gpu_horizon_flat_terrain() {
     let lat = Grid::new(20, 20, f32::NAN);
     let lon = Grid::new(20, 20, f32::NAN);
     // Initialize non-NaN for validity
-    let mut slope = slope; let mut aspect = aspect; let mut lat = lat; let mut lon = lon;
-    for r in 0..20 { for c in 0..20 {
-        slope.set(r, c, 0.0); aspect.set(r, c, 0.0);
-        lat.set(r, c, 0.7); lon.set(r, c, -1.8);
-    }}
+    let mut slope = slope;
+    let mut aspect = aspect;
+    let mut lat = lat;
+    let mut lon = lon;
+    for r in 0..20 {
+        for c in 0..20 {
+            slope.set(r, c, 0.0);
+            aspect.set(r, c, 0.0);
+            lat.set(r, c, 0.7);
+            lon.set(r, c, -1.8);
+        }
+    }
 
     let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
     let pipeline = HorizonPipeline::new(&ctx);
@@ -69,10 +76,14 @@ fn test_gpu_horizon_wall() {
     let mut aspect = Grid::new(20, 20, f32::NAN);
     let mut lat = Grid::new(20, 20, f32::NAN);
     let mut lon = Grid::new(20, 20, f32::NAN);
-    for r in 0..20 { for c in 0..20 {
-        slope.set(r, c, 0.0); aspect.set(r, c, 0.0);
-        lat.set(r, c, 0.7); lon.set(r, c, -1.8);
-    }}
+    for r in 0..20 {
+        for c in 0..20 {
+            slope.set(r, c, 0.0);
+            aspect.set(r, c, 0.0);
+            lat.set(r, c, 0.7);
+            lon.set(r, c, -1.8);
+        }
+    }
 
     let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
     let pipeline = HorizonPipeline::new(&ctx);
@@ -87,8 +98,10 @@ fn test_gpu_horizon_wall() {
     let pixel_idx = 10 * 20 + 5;
     let east_dir = 0; // direction 0: azimuth=0, dx=+1, dy=0 → east (increasing column)
     let east_angle = data[pixel_idx * n_dirs as usize + east_dir];
-    eprintln!("GPU horizon wall: east angle at (10,5) = {east_angle:.3} rad ({:.1} deg)",
-        east_angle.to_degrees());
+    eprintln!(
+        "GPU horizon wall: east angle at (10,5) = {east_angle:.3} rad ({:.1} deg)",
+        east_angle.to_degrees()
+    );
 
     assert!(
         east_angle > 0.3,
@@ -118,8 +131,14 @@ fn test_gpu_horizon_wall() {
         .fold(0.0_f32, f32::max);
     let cpu_max: f32 = cpu_angles.iter().copied().fold(0.0_f32, f32::max);
 
-    eprintln!("GPU max horizon angle: {gpu_max:.3} rad ({:.1} deg)", gpu_max.to_degrees());
-    eprintln!("CPU max horizon angle: {cpu_max:.3} rad ({:.1} deg)", cpu_max.to_degrees());
+    eprintln!(
+        "GPU max horizon angle: {gpu_max:.3} rad ({:.1} deg)",
+        gpu_max.to_degrees()
+    );
+    eprintln!(
+        "CPU max horizon angle: {cpu_max:.3} rad ({:.1} deg)",
+        cpu_max.to_degrees()
+    );
 
     let max_err = (gpu_max - cpu_max).abs();
     assert!(

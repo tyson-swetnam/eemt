@@ -100,7 +100,11 @@ fn valid_mean(grid: &Grid) -> f64 {
             count += 1;
         }
     }
-    if count > 0 { sum / count as f64 } else { 0.0 }
+    if count > 0 {
+        sum / count as f64
+    } else {
+        0.0
+    }
 }
 
 // ============================================================================
@@ -124,9 +128,18 @@ fn test_gordon_gulch_wasm_path_summer() {
 
     // Should produce physically plausible summer radiation
     assert!(mean_rad > 2000.0, "WASM mean radiation {mean_rad} too low");
-    assert!(mean_rad < 12000.0, "WASM mean radiation {mean_rad} too high");
-    assert!(mean_insol > 6.0, "WASM mean insolation {mean_insol} too low");
-    assert!(mean_insol < 16.0, "WASM mean insolation {mean_insol} too high");
+    assert!(
+        mean_rad < 12000.0,
+        "WASM mean radiation {mean_rad} too high"
+    );
+    assert!(
+        mean_insol > 6.0,
+        "WASM mean insolation {mean_insol} too low"
+    );
+    assert!(
+        mean_insol < 16.0,
+        "WASM mean insolation {mean_insol} too high"
+    );
 }
 
 #[test]
@@ -144,7 +157,10 @@ fn test_gordon_gulch_wasm_path_winter() {
     eprintln!("WASM path winter (day 355): glob_rad={mean_rad:.0} Wh/m², insol={mean_insol:.1}h");
 
     assert!(mean_rad > 200.0, "WASM mean radiation {mean_rad} too low");
-    assert!(mean_rad < 5000.0, "WASM mean radiation {mean_rad} too high for winter");
+    assert!(
+        mean_rad < 5000.0,
+        "WASM mean radiation {mean_rad} too high for winter"
+    );
 }
 
 // ============================================================================
@@ -257,8 +273,9 @@ fn test_gordon_gulch_wasm_vs_cpu_flat_subset() {
         albedo: 0.2,
         solar_constant: 1367.0,
     };
-    let cpu_result =
-        rsun_core::compute_day(&flat_dem, &slope, &aspect, &lat_grid, &lon_grid, None, &params);
+    let cpu_result = rsun_core::compute_day(
+        &flat_dem, &slope, &aspect, &lat_grid, &lon_grid, None, &params,
+    );
 
     // Compare interior pixels (edges are nodata from slope_aspect)
     let wasm_center = wasm_result.glob_rad.get(25, 25) as f64;

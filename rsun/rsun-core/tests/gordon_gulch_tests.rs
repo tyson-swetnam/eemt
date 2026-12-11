@@ -77,8 +77,16 @@ fn test_gordon_gulch_dem_dimensions() {
     let (dem, geo) = read_geotiff(DEM_PATH).expect("Failed to read DEM");
     assert_eq!(dem.rows, 296);
     assert_eq!(dem.cols, 434);
-    assert!((geo.x_res - 10.0).abs() < 0.1, "Expected ~10m x_res, got {}", geo.x_res);
-    assert!((geo.y_res - 10.0).abs() < 0.1, "Expected ~10m y_res, got {}", geo.y_res);
+    assert!(
+        (geo.x_res - 10.0).abs() < 0.1,
+        "Expected ~10m x_res, got {}",
+        geo.x_res
+    );
+    assert!(
+        (geo.y_res - 10.0).abs() < 0.1,
+        "Expected ~10m y_res, got {}",
+        geo.y_res
+    );
 }
 
 #[test]
@@ -86,12 +94,17 @@ fn test_gordon_gulch_elevation_range() {
     let (dem, _) = read_geotiff(DEM_PATH).expect("Failed to read DEM");
     let (mean, min, max, count) = grid_stats(&dem);
 
-    eprintln!("Gordon Gulch DEM: {count} valid pixels, elevation {min:.0}–{max:.0}m, mean {mean:.0}m");
+    eprintln!(
+        "Gordon Gulch DEM: {count} valid pixels, elevation {min:.0}–{max:.0}m, mean {mean:.0}m"
+    );
 
     // Gordon Gulch: ~2377–2792m elevation (3DEP 10m DEM)
     assert!(min > 2300.0, "Min elevation {min} too low");
     assert!(max < 2900.0, "Max elevation {max} too high");
-    assert!(mean > 2500.0 && mean < 2700.0, "Mean elevation {mean} out of expected range");
+    assert!(
+        mean > 2500.0 && mean < 2700.0,
+        "Mean elevation {mean} out of expected range"
+    );
     assert!(count > 100_000, "Expected >100K valid pixels, got {count}");
 }
 
@@ -109,7 +122,10 @@ fn test_gordon_gulch_terrain_derivatives() {
     // Edge pixels are nodata, so fewer than DEM valid pixels
     assert!(slope_count > 0, "No valid slope pixels");
     assert!(slope_min >= 0.0, "Slope should be non-negative");
-    assert!(slope_max < std::f64::consts::FRAC_PI_2, "Slope should be < 90°");
+    assert!(
+        slope_max < std::f64::consts::FRAC_PI_2,
+        "Slope should be < 90°"
+    );
     assert!(asp_max <= 360.0, "Aspect should be ≤ 360°");
 }
 
@@ -126,8 +142,14 @@ fn test_gordon_gulch_latlon_grid() {
 
     eprintln!("Center pixel: {lat_deg:.4}°N, {lon_deg:.4}°W");
 
-    assert!(lat_deg > 39.9 && lat_deg < 40.1, "Latitude {lat_deg}° out of range");
-    assert!(lon_deg > -105.6 && lon_deg < -105.4, "Longitude {lon_deg}° out of range");
+    assert!(
+        lat_deg > 39.9 && lat_deg < 40.1,
+        "Latitude {lat_deg}° out of range"
+    );
+    assert!(
+        lon_deg > -105.6 && lon_deg < -105.4,
+        "Longitude {lon_deg}° out of range"
+    );
 }
 
 // ============================================================================
@@ -152,14 +174,22 @@ fn test_gordon_gulch_summer_solstice() {
     let (mean_insol, _, max_insol, _) = grid_stats(&result.insol_time);
 
     eprintln!("Summer solstice (day 172):");
-    eprintln!("  glob_rad: mean={mean_rad:.0}, min={min_rad:.0}, max={max_rad:.0} Wh/m² ({count} pixels)");
+    eprintln!(
+        "  glob_rad: mean={mean_rad:.0}, min={min_rad:.0}, max={max_rad:.0} Wh/m² ({count} pixels)"
+    );
     eprintln!("  insol_time: mean={mean_insol:.1}, max={max_insol:.1} hours");
 
     // Summer at 40°N, ~2600m: expect substantial radiation
-    assert!(mean_rad > 4000.0, "Mean radiation {mean_rad} too low for summer");
+    assert!(
+        mean_rad > 4000.0,
+        "Mean radiation {mean_rad} too low for summer"
+    );
     assert!(mean_rad < 10000.0, "Mean radiation {mean_rad} too high");
     assert!(min_rad >= 0.0, "Radiation should be non-negative");
-    assert!(max_rad < 12000.0, "Max radiation {max_rad} unreasonably high");
+    assert!(
+        max_rad < 12000.0,
+        "Max radiation {max_rad} unreasonably high"
+    );
 
     // Insolation: ~14-15h at this latitude in summer
     assert!(mean_insol > 8.0, "Mean insolation {mean_insol}h too low");
@@ -187,9 +217,15 @@ fn test_gordon_gulch_winter_solstice() {
 
     // Winter at 40°N: much lower radiation
     assert!(mean_rad > 500.0, "Mean radiation {mean_rad} too low");
-    assert!(mean_rad < 5000.0, "Mean radiation {mean_rad} too high for winter");
+    assert!(
+        mean_rad < 5000.0,
+        "Mean radiation {mean_rad} too high for winter"
+    );
     assert!(mean_insol > 4.0, "Mean insolation {mean_insol}h too low");
-    assert!(mean_insol < 10.0, "Mean insolation {mean_insol}h too high for winter");
+    assert!(
+        mean_insol < 10.0,
+        "Mean insolation {mean_insol}h too high for winter"
+    );
 }
 
 // ============================================================================
@@ -226,22 +262,26 @@ fn test_gordon_gulch_seasonal_pattern() {
     assert!(
         mean_rads[0] < mean_rads[1],
         "Winter ({:.0}) should be < Spring ({:.0})",
-        mean_rads[0], mean_rads[1]
+        mean_rads[0],
+        mean_rads[1]
     );
     assert!(
         mean_rads[1] < mean_rads[2],
         "Spring ({:.0}) should be < Summer ({:.0})",
-        mean_rads[1], mean_rads[2]
+        mean_rads[1],
+        mean_rads[2]
     );
     assert!(
         mean_rads[2] > mean_rads[3],
         "Summer ({:.0}) should be > Fall ({:.0})",
-        mean_rads[2], mean_rads[3]
+        mean_rads[2],
+        mean_rads[3]
     );
     assert!(
         mean_rads[0] < mean_rads[3],
         "Winter ({:.0}) should be < Fall ({:.0})",
-        mean_rads[0], mean_rads[3]
+        mean_rads[0],
+        mean_rads[3]
     );
 }
 
@@ -290,8 +330,16 @@ fn test_gordon_gulch_aspect_effect() {
     let north_mean: f64 = north_rads.iter().sum::<f64>() / north_rads.len() as f64;
     let south_mean: f64 = south_rads.iter().sum::<f64>() / south_rads.len() as f64;
 
-    eprintln!("North-facing: {:.0} Wh/m² ({} pixels)", north_mean, north_rads.len());
-    eprintln!("South-facing: {:.0} Wh/m² ({} pixels)", south_mean, south_rads.len());
+    eprintln!(
+        "North-facing: {:.0} Wh/m² ({} pixels)",
+        north_mean,
+        north_rads.len()
+    );
+    eprintln!(
+        "South-facing: {:.0} Wh/m² ({} pixels)",
+        south_mean,
+        south_rads.len()
+    );
 
     // In Northern Hemisphere summer, south-facing slopes get more radiation
     assert!(

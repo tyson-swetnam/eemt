@@ -18,7 +18,7 @@ fn make_test_data(rows: usize, cols: usize) -> (Grid, Grid, Grid, Grid, Grid) {
         for c in 0..cols {
             // Gentle slope to make it more realistic
             dem.set(r, c, 2500.0 + (r as f32) * 0.5);
-            slope.set(r, c, 0.05);   // ~3 degrees
+            slope.set(r, c, 0.05); // ~3 degrees
             aspect.set(r, c, 180.0); // south-facing
             lat.set(r, c, 40.0_f32.to_radians());
             lon.set(r, c, (-105.0_f32).to_radians());
@@ -71,8 +71,16 @@ fn test_multi_day_gpu_batch() {
     let speedup = cpu_elapsed.as_secs_f64() / gpu_elapsed.as_secs_f64();
 
     eprintln!("\n=== 365-Day Benchmark (100x100 = 10K pixels) ===");
-    eprintln!("GPU: {:.2}s ({:.1}ms/day)", gpu_elapsed.as_secs_f64(), gpu_elapsed.as_millis() as f64 / 365.0);
-    eprintln!("CPU: {:.2}s ({:.1}ms/day)", cpu_elapsed.as_secs_f64(), cpu_elapsed.as_millis() as f64 / 365.0);
+    eprintln!(
+        "GPU: {:.2}s ({:.1}ms/day)",
+        gpu_elapsed.as_secs_f64(),
+        gpu_elapsed.as_millis() as f64 / 365.0
+    );
+    eprintln!(
+        "CPU: {:.2}s ({:.1}ms/day)",
+        cpu_elapsed.as_secs_f64(),
+        cpu_elapsed.as_millis() as f64 / 365.0
+    );
     eprintln!("Speedup: {speedup:.1}x");
 
     // Verify GPU and CPU agree on seasonal pattern
@@ -130,13 +138,17 @@ fn test_gpu_throughput_larger_grid() {
     let pixels = 500 * 500;
 
     eprintln!("\n=== 10-Day Benchmark (500x500 = 250K pixels) ===");
-    eprintln!("GPU: {:.2}s ({:.0}ms/day, {:.0} Mpixels/s)",
+    eprintln!(
+        "GPU: {:.2}s ({:.0}ms/day, {:.0} Mpixels/s)",
         gpu_elapsed.as_secs_f64(),
         gpu_elapsed.as_millis() as f64 / 10.0,
-        pixels as f64 * 10.0 / gpu_elapsed.as_secs_f64() / 1e6);
-    eprintln!("CPU: {:.2}s ({:.0}ms/day, {:.0} Mpixels/s)",
+        pixels as f64 * 10.0 / gpu_elapsed.as_secs_f64() / 1e6
+    );
+    eprintln!(
+        "CPU: {:.2}s ({:.0}ms/day, {:.0} Mpixels/s)",
         cpu_elapsed.as_secs_f64(),
         cpu_elapsed.as_millis() as f64 / 10.0,
-        pixels as f64 * 10.0 / cpu_elapsed.as_secs_f64() / 1e6);
+        pixels as f64 * 10.0 / cpu_elapsed.as_secs_f64() / 1e6
+    );
     eprintln!("Speedup: {speedup:.1}x");
 }

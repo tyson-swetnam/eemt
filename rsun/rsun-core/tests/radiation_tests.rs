@@ -40,8 +40,16 @@ fn test_diffuse_radiation_positive() {
     let g_norm_extra = 1380.0;
 
     let (diffuse, reflected) = radiation::drad(
-        0.8, beam_h, solar_alt, solar_azimuth,
-        slope, aspect, linke, albedo, 1.0, g_norm_extra,
+        0.8,
+        beam_h,
+        solar_alt,
+        solar_azimuth,
+        slope,
+        aspect,
+        linke,
+        albedo,
+        1.0,
+        g_norm_extra,
     );
     assert!(diffuse > 0.0, "Diffuse should be positive");
     assert!(reflected >= 0.0, "Reflected should be non-negative");
@@ -51,8 +59,7 @@ fn test_diffuse_radiation_positive() {
 fn test_flat_surface_no_reflected() {
     // On a flat surface (slope=0), reflected radiation should be 0
     let (_, reflected) = radiation::drad(
-        1.0, 500.0, 0.8, 3.14,
-        0.0, 0.0, // flat surface
+        1.0, 500.0, 0.8, 3.14, 0.0, 0.0, // flat surface
         3.0, 0.2, 1.0, 1380.0,
     );
     assert_relative_eq!(reflected, 0.0, epsilon = 1e-6);

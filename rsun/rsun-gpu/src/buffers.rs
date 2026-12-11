@@ -56,46 +56,56 @@ impl GpuBuffers {
 
         // Build validity mask
         let validity_data: Vec<u32> = (0..dem.rows)
-            .flat_map(|r| {
-                (0..dem.cols).map(move |c| if dem.is_nodata(r, c) { 0u32 } else { 1u32 })
-            })
+            .flat_map(|r| (0..dem.cols).map(move |c| if dem.is_nodata(r, c) { 0u32 } else { 1u32 }))
             .collect();
 
-        let dem_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("dem"),
-            contents: bytemuck::cast_slice(&dem.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let dem_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("dem"),
+                contents: bytemuck::cast_slice(&dem.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let slope_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("slope"),
-            contents: bytemuck::cast_slice(&slope.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let slope_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("slope"),
+                contents: bytemuck::cast_slice(&slope.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let aspect_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("aspect"),
-            contents: bytemuck::cast_slice(&aspect.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let aspect_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("aspect"),
+                contents: bytemuck::cast_slice(&aspect.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let lat_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("latitude"),
-            contents: bytemuck::cast_slice(&lat.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let lat_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("latitude"),
+                contents: bytemuck::cast_slice(&lat.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let lon_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("longitude"),
-            contents: bytemuck::cast_slice(&lon.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let lon_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("longitude"),
+                contents: bytemuck::cast_slice(&lon.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let validity_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("validity"),
-            contents: bytemuck::cast_slice(&validity_data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let validity_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("validity"),
+                contents: bytemuck::cast_slice(&validity_data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
         let glob_rad_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("glob_rad"),
@@ -138,9 +148,11 @@ impl GpuBuffers {
     pub fn readback(&self, ctx: &GpuContext, source: &wgpu::Buffer) -> Vec<f32> {
         let buf_size = (self.n_pixels as u64) * 4;
 
-        let mut encoder = ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("readback_encoder"),
-        });
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("readback_encoder"),
+            });
         encoder.copy_buffer_to_buffer(source, 0, &self.staging, 0, buf_size);
         ctx.queue.submit(Some(encoder.finish()));
 

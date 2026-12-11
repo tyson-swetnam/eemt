@@ -50,10 +50,22 @@ fn test_gpu_radiation_flat_terrain() {
 
     eprintln!("GPU flat terrain (day 172): glob_rad={gpu_rad:.1} Wh/m², insol={gpu_insol:.1}h");
 
-    assert!(gpu_rad > 1000.0, "GPU glob_rad should be >1000: got {gpu_rad}");
-    assert!(gpu_rad < 12000.0, "GPU glob_rad should be <12000: got {gpu_rad}");
-    assert!(gpu_insol > 10.0, "GPU insol should be >10h: got {gpu_insol}");
-    assert!(gpu_insol < 18.0, "GPU insol should be <18h: got {gpu_insol}");
+    assert!(
+        gpu_rad > 1000.0,
+        "GPU glob_rad should be >1000: got {gpu_rad}"
+    );
+    assert!(
+        gpu_rad < 12000.0,
+        "GPU glob_rad should be <12000: got {gpu_rad}"
+    );
+    assert!(
+        gpu_insol > 10.0,
+        "GPU insol should be >10h: got {gpu_insol}"
+    );
+    assert!(
+        gpu_insol < 18.0,
+        "GPU insol should be <18h: got {gpu_insol}"
+    );
 }
 
 #[test]

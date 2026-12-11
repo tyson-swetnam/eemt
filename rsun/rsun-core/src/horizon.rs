@@ -8,8 +8,8 @@
 // and track the maximum elevation angle seen. This gives the horizon angle:
 // the angular height of the terrain above the horizontal in each direction.
 
-use rayon::prelude::*;
 use crate::types::Grid;
+use rayon::prelude::*;
 
 /// Stores pre-computed horizon angles for every pixel in a DEM grid.
 ///
@@ -66,12 +66,7 @@ impl HorizonGrid {
 /// Azimuth increases clockwise, consistent with the GRASS r.sun convention.
 ///
 /// Returns a `HorizonGrid` where every angle is in **radians** in [0, π/2].
-pub fn compute_horizons(
-    dem: &Grid,
-    ew_res: f64,
-    ns_res: f64,
-    n_directions: usize,
-) -> HorizonGrid {
+pub fn compute_horizons(dem: &Grid, ew_res: f64, ns_res: f64, n_directions: usize) -> HorizonGrid {
     use std::f64::consts::PI;
 
     assert!(n_directions > 0, "n_directions must be > 0");

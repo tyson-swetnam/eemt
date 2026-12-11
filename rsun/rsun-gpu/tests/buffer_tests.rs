@@ -37,7 +37,10 @@ fn test_buffer_upload_and_readback() {
     assert_eq!(buffers.cols, 10);
     assert_eq!(buffers.n_pixels, 100);
 
-    eprintln!("Buffer upload successful: {}x{} = {} pixels", buffers.rows, buffers.cols, buffers.n_pixels);
+    eprintln!(
+        "Buffer upload successful: {}x{} = {} pixels",
+        buffers.rows, buffers.cols, buffers.n_pixels
+    );
 
     // We can't directly readback input buffers (they're STORAGE only),
     // but we can verify the dimensions and that no errors occurred.

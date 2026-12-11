@@ -48,7 +48,9 @@ impl GpuContext {
 
         let adapter = if let Some(idx) = device_index {
             let adapters: Vec<_> = instance
-                .enumerate_adapters(wgpu::Backends::VULKAN | wgpu::Backends::METAL | wgpu::Backends::DX12)
+                .enumerate_adapters(
+                    wgpu::Backends::VULKAN | wgpu::Backends::METAL | wgpu::Backends::DX12,
+                )
                 .into_iter()
                 .collect();
             if idx >= adapters.len() {
@@ -77,7 +79,7 @@ impl GpuContext {
                     required_features: wgpu::Features::empty(),
                     required_limits: wgpu::Limits {
                         max_storage_buffer_binding_size: 1 << 30, // 1 GB per binding
-                        max_buffer_size: 1 << 34,                  // 16 GB (u64)
+                        max_buffer_size: 1 << 34,                 // 16 GB (u64)
                         max_compute_workgroup_size_x: 256,
                         max_compute_workgroup_size_y: 256,
                         max_compute_invocations_per_workgroup: 256,

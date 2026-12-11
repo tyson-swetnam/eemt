@@ -11,7 +11,10 @@ fn test_list_adapters() {
     for (i, a) in adapters.iter().enumerate() {
         eprintln!(
             "  [{}] {} ({}, {}, max_buffer={}MB)",
-            i, a.name, a.backend, a.device_type,
+            i,
+            a.name,
+            a.backend,
+            a.device_type,
             a.vram_bytes / (1024 * 1024)
         );
     }
@@ -58,20 +61,24 @@ fn test_simple_compute_shader() {
         }
     "#;
 
-    let shader_module = ctx.device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("test_double"),
-        source: wgpu::ShaderSource::Wgsl(shader_source.into()),
-    });
+    let shader_module = ctx
+        .device
+        .create_shader_module(wgpu::ShaderModuleDescriptor {
+            label: Some("test_double"),
+            source: wgpu::ShaderSource::Wgsl(shader_source.into()),
+        });
 
     // Input data
     let input_data: Vec<f32> = (0..256).map(|i| i as f32).collect();
     let input_bytes = bytemuck::cast_slice(&input_data);
 
-    let input_buffer = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-        label: Some("input"),
-        contents: input_bytes,
-        usage: wgpu::BufferUsages::STORAGE,
-    });
+    let input_buffer = ctx
+        .device
+        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("input"),
+            contents: input_bytes,
+            usage: wgpu::BufferUsages::STORAGE,
+        });
 
     let output_buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("output"),
@@ -88,46 +95,52 @@ fn test_simple_compute_shader() {
     });
 
     // Pipeline
-    let bind_group_layout = ctx.device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("test_layout"),
-        entries: &[
-            wgpu::BindGroupLayoutEntry {
-                binding: 0,
-                visibility: wgpu::ShaderStages::COMPUTE,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: true },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
+    let bind_group_layout = ctx
+        .device
+        .create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+            label: Some("test_layout"),
+            entries: &[
+                wgpu::BindGroupLayoutEntry {
+                    binding: 0,
+                    visibility: wgpu::ShaderStages::COMPUTE,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: true },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
                 },
-                count: None,
-            },
-            wgpu::BindGroupLayoutEntry {
-                binding: 1,
-                visibility: wgpu::ShaderStages::COMPUTE,
-                ty: wgpu::BindingType::Buffer {
-                    ty: wgpu::BufferBindingType::Storage { read_only: false },
-                    has_dynamic_offset: false,
-                    min_binding_size: None,
+                wgpu::BindGroupLayoutEntry {
+                    binding: 1,
+                    visibility: wgpu::ShaderStages::COMPUTE,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Storage { read_only: false },
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
+                    count: None,
                 },
-                count: None,
-            },
-        ],
-    });
+            ],
+        });
 
-    let pipeline_layout = ctx.device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("test_pipeline_layout"),
-        bind_group_layouts: &[&bind_group_layout],
-        push_constant_ranges: &[],
-    });
+    let pipeline_layout = ctx
+        .device
+        .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("test_pipeline_layout"),
+            bind_group_layouts: &[&bind_group_layout],
+            push_constant_ranges: &[],
+        });
 
-    let pipeline = ctx.device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-        label: Some("test_pipeline"),
-        layout: Some(&pipeline_layout),
-        module: &shader_module,
-        entry_point: Some("main"),
-        compilation_options: Default::default(),
-        cache: None,
-    });
+    let pipeline = ctx
+        .device
+        .create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+            label: Some("test_pipeline"),
+            layout: Some(&pipeline_layout),
+            module: &shader_module,
+            entry_point: Some("main"),
+            compilation_options: Default::default(),
+            cache: None,
+        });
 
     let bind_group = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
         label: Some("test_bind_group"),
@@ -145,9 +158,11 @@ fn test_simple_compute_shader() {
     });
 
     // Dispatch
-    let mut encoder = ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-        label: Some("test_encoder"),
-    });
+    let mut encoder = ctx
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+            label: Some("test_encoder"),
+        });
     {
         let mut pass = encoder.begin_compute_pass(&wgpu::ComputePassDescriptor {
             label: Some("test_pass"),
@@ -157,7 +172,13 @@ fn test_simple_compute_shader() {
         pass.set_bind_group(0, &bind_group, &[]);
         pass.dispatch_workgroups((input_data.len() as u32 + 63) / 64, 1, 1);
     }
-    encoder.copy_buffer_to_buffer(&output_buffer, 0, &staging_buffer, 0, (input_data.len() * 4) as u64);
+    encoder.copy_buffer_to_buffer(
+        &output_buffer,
+        0,
+        &staging_buffer,
+        0,
+        (input_data.len() * 4) as u64,
+    );
     ctx.queue.submit(Some(encoder.finish()));
 
     // Readback
@@ -188,6 +209,6 @@ fn test_simple_compute_shader() {
     eprintln!("Compute shader test PASSED: 256 elements doubled on GPU");
 }
 
+use bytemuck;
 use wgpu;
 use wgpu::util::DeviceExt;
-use bytemuck;
