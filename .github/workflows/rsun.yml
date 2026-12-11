@@ -15,8 +15,9 @@
 #   CPU / WGSL / CUDA comparison (rsun-cli/tests/backend_parity.rs) runs on an NVIDIA host
 #   with RSUN_GPU_TESTS=1.
 # * python job: the rsun-py wheel built with maturin 1.16.0 and its tests, with the hashed
-#   tool lock rsun/rsun-py/requirements-ci.txt (regenerate it with
-#   rsun/scripts/lock_rsun_py.sh after editing requirements-ci.in).
+#   tool lock rsun/rsun-py/requirements-ci.txt. After editing requirements-ci.in,
+#   regenerate it with `scripts/locks/refresh.sh pip` (it also records the input's
+#   sha256 in scripts/locks/inputs.sha256, which `scripts/locks/check.sh locks` compares).
 #
 # The toolchain is rsun/rust-toolchain.toml (rustup installs it on first use).
 
