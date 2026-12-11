@@ -21,6 +21,7 @@ import asyncio
 import json
 import logging
 import os
+import secrets
 import shutil
 import tempfile
 import zipfile
@@ -34,7 +35,7 @@ from containers.workflow_manager import (
     JobSpec,
     docker_backend,
 )
-from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -90,12 +91,57 @@ def _dir_zip(src: Path, dest: Path) -> None:
         raise
 
 
+def load_or_create_token(path: Path) -> str:
+    """Read the API token from ``path``, creating it (mode 0600) on first use.
+
+    The token itself is never logged or printed; only the file name is.
+    """
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        token = path.read_text(encoding="utf-8").strip()
+        if not token:
+            raise RuntimeError(f"API token file {path} is empty") from None
+        if path.stat().st_mode & 0o077:
+            path.chmod(0o600)
+        return token
+    token = secrets.token_urlsafe(32)
+    try:
+        os.fchmod(fd, 0o600)
+        os.write(fd, (token + "\n").encode())
+    finally:
+        os.close(fd)
+    logger.info("Generated an API token in %s (mode 0600)", path)
+    return token
+
+
 def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     """Build the web app. Creates the data directories and the database."""
     store = JobStore(settings.db_path)
     for d in (settings.data_dir, settings.uploads_dir, settings.results_dir):
         d.mkdir(parents=True, exist_ok=True)
     store.init()
+    if settings.api_token:
+        token = settings.api_token
+        logger.info("API token taken from EEMT_API_TOKEN")
+    else:
+        token = load_or_create_token(settings.token_file)
+        logger.info("API token is in %s", settings.token_file)
+    expected = token.encode()
+
+    def require_token(request: Request) -> None:
+        """Destructive endpoints: ``Authorization: Bearer <token>``."""
+        scheme, _, given = request.headers.get("authorization", "").partition(" ")
+        if scheme.lower() != "bearer" or not secrets.compare_digest(
+            given.strip().encode(), expected
+        ):
+            raise HTTPException(
+                status_code=401,
+                detail="API token required (Authorization: Bearer <token>)",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+    authorized = [Depends(require_token)]
 
     app = FastAPI(title="EEMT Workflow Service", version=EEMT_VERSION)
     app.state.settings = settings
@@ -196,7 +242,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     # --- uploads -----------------------------------------------------------------
 
-    @app.post("/api/upload-file")
+    @app.post("/api/upload-file", dependencies=authorized)
     async def upload_file(request: Request) -> dict[str, Any]:
         """Store the request body as a new upload; the file name is display-only.
 
@@ -238,7 +284,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     # --- jobs ----------------------------------------------------------------------
 
-    @app.post("/api/submit-job")
+    @app.post("/api/submit-job", dependencies=authorized)
     async def submit_job(
         workflow_type: Annotated[str, Form()],
         upload_id: Annotated[str, Form()],
@@ -321,7 +367,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             dest, media_type="application/zip", filename=f"eemt_results_{job_id}.zip"
         )
 
-    @app.delete("/api/jobs/{job_id}")
+    @app.delete("/api/jobs/{job_id}", dependencies=authorized)
     async def delete_job(job_id: str) -> dict[str, str]:
         job = get_job_or_404(job_id)
         if job["status"] in ACTIVE:

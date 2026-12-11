@@ -25,6 +25,9 @@ for p in (WEB, REPO / "src", HERE):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+TOKEN = "test-token"
+AUTH = {"Authorization": f"Bearer {TOKEN}"}
+
 # Smallest byte string that starts like a little-endian TIFF.
 TIFF = b"II*\x00" + b"\x08\x00\x00\x00" + b"\x00" * 120
 
@@ -42,7 +45,9 @@ def wait_for(cond: Callable[[], bool], timeout: float = 5.0) -> None:
 def settings(tmp_path: Path):
     from settings import Settings
 
-    return Settings.for_data_dir(tmp_path / "data", workflow_image="eemt:test")
+    return Settings.for_data_dir(
+        tmp_path / "data", workflow_image="eemt:test", api_token=TOKEN
+    )
 
 
 @pytest.fixture
@@ -58,7 +63,7 @@ def client(settings, backend) -> Iterator:
     from fastapi.testclient import TestClient
 
     app = create_app(settings, backend)
-    with TestClient(app) as c:
+    with TestClient(app, headers=AUTH) as c:
         yield c
 
 

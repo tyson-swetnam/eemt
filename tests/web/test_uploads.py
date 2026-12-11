@@ -7,7 +7,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import TIFF, upload
+from conftest import AUTH, TIFF, TOKEN, upload
 from fakes import FakeBackend
 
 pytestmark = pytest.mark.web
@@ -19,8 +19,8 @@ def small_client(tmp_path: Path):
     from fastapi.testclient import TestClient
     from settings import Settings
 
-    s = Settings.for_data_dir(tmp_path / "data", max_upload_mb=1)
-    with TestClient(create_app(s, FakeBackend())) as c:
+    s = Settings.for_data_dir(tmp_path / "data", max_upload_mb=1, api_token=TOKEN)
+    with TestClient(create_app(s, FakeBackend()), headers=AUTH) as c:
         yield c
 
 

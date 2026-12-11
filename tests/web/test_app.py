@@ -14,7 +14,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
-from conftest import TIFF, WEB, upload, wait_for
+from conftest import AUTH, TIFF, TOKEN, WEB, upload, wait_for
 from conftest import submit as submit_job
 from fakes import FakeBackend, write_stub_docker
 
@@ -26,8 +26,8 @@ def make_client(tmp_path: Path, backend: FakeBackend):
     from fastapi.testclient import TestClient
     from settings import Settings
 
-    settings = Settings.for_data_dir(tmp_path / "data")
-    return TestClient(create_app(settings, backend))
+    settings = Settings.for_data_dir(tmp_path / "data", api_token=TOKEN)
+    return TestClient(create_app(settings, backend), headers=AUTH)
 
 
 def status_of(client, job_id: str) -> dict:

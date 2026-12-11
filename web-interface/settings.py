@@ -18,6 +18,9 @@ Environment variables (default in brackets):
 - ``EEMT_DATA_DIR``: data directory, absolute [see below]
 - ``EEMT_DB_PATH``: job database [``$EEMT_DATA_DIR/jobs.db``]
 - ``EEMT_WORKFLOW_IMAGE``: workflow container image [``eemt:<docker/VERSION>``]
+- ``EEMT_API_TOKEN``: token required on upload, submit, cancel, delete and
+  cleanup [unset: a random token is written once to ``$EEMT_DATA_DIR/api-token``,
+  mode 0600, and reused]
 - ``EEMT_HOST``, ``EEMT_PORT``: address and port the server binds [127.0.0.1, 5000]
 - ``EEMT_MAX_UPLOAD_MB``: largest accepted DEM upload in MiB [2048]
 - ``EEMT_JOB_MEMORY``: ``docker run --memory`` of a workflow container [8g]
@@ -32,7 +35,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 # Release of the workflow image this web app is built against; keep equal to
@@ -71,6 +74,7 @@ class Settings:
     max_upload_mb: int = 2048
     job_memory: str = "8g"
     container_user: str | None = None
+    api_token: str | None = field(default=None, repr=False)
 
     def __post_init__(self) -> None:
         _bind_safe(self.data_dir, "EEMT_DATA_DIR")
@@ -80,6 +84,10 @@ class Settings:
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * (1 << 20)
+
+    @property
+    def token_file(self) -> Path:
+        return self.data_dir / "api-token"
 
     @property
     def uploads_dir(self) -> Path:
@@ -119,4 +127,5 @@ class Settings:
             max_upload_mb=max_upload_mb,
             job_memory=env.get("EEMT_JOB_MEMORY") or "8g",
             container_user=env.get("EEMT_CONTAINER_USER") or None,
+            api_token=env.get("EEMT_API_TOKEN") or None,
         )
