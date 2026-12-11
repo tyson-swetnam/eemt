@@ -9,13 +9,20 @@ use gdal::Dataset;
 
 use crate::types::{GeoTransform, Grid};
 
-/// Read a GeoTIFF file into a Grid with geographic metadata.
+/// Read band 1 of a GeoTIFF into a [`Grid`] with its georeferencing.
+///
+/// Only north-up rasters are accepted: a positive x pixel size, a negative y pixel size and
+/// no rotation terms (GDAL geotransform `[x0, dx, 0, y0, 0, -dy]`). [`GeoTransform`] stores
+/// the origin and the two sizes only, so a south-up or rotated raster read into it would
+/// get mirrored or wrong coordinates; such a raster is an error (warp it first, e.g. with
+/// `gdalwarp`).
 #[cfg(feature = "io")]
 pub fn read_geotiff(path: &str) -> Result<(Grid, GeoTransform), String> {
     let dataset = Dataset::open(path).map_err(|e| format!("Failed to open {path}: {e}"))?;
     let transform = dataset
         .geo_transform()
         .map_err(|e| format!("No geotransform: {e}"))?;
+    check_north_up(path, &transform)?;
     let band = dataset
         .rasterband(1)
         .map_err(|e| format!("No raster band: {e}"))?;
@@ -34,12 +41,33 @@ pub fn read_geotiff(path: &str) -> Result<(Grid, GeoTransform), String> {
     let geo = GeoTransform {
         x_origin: transform[0],
         y_origin: transform[3],
-        x_res: transform[1].abs(),
-        y_res: transform[5].abs(),
+        x_res: transform[1],
+        y_res: -transform[5],
         crs_wkt,
     };
 
     Ok((grid, geo))
+}
+
+/// `Err` unless the GDAL geotransform `t` is north-up and unrotated (see [`read_geotiff`]).
+#[cfg(feature = "io")]
+fn check_north_up(path: &str, t: &[f64; 6]) -> Result<(), String> {
+    if t[2] != 0.0 || t[4] != 0.0 {
+        return Err(format!(
+            "{path}: the geotransform is rotated or sheared (rotation terms {} and {}); rsun \
+             reads north-up rasters only (warp the raster first, e.g. with gdalwarp)",
+            t[2], t[4]
+        ));
+    }
+    if !(t[1].is_finite() && t[1] > 0.0 && t[5].is_finite() && t[5] < 0.0) {
+        return Err(format!(
+            "{path}: the pixel size ({}, {}) is not that of a north-up raster (positive x \
+             size, negative y size); rsun reads north-up rasters only (warp the raster \
+             first, e.g. with gdalwarp)",
+            t[1], t[5]
+        ));
+    }
+    Ok(())
 }
 
 /// Write a Grid to a GeoTIFF file.
@@ -84,17 +112,20 @@ pub fn write_geotiff_with_metadata(
         .set_geo_transform(&transform)
         .map_err(|e| format!("Failed to set geotransform: {e}"))?;
 
+    // The CRS: the source raster's, then the geotransform's WKT (which wins when both are
+    // set). A CRS that cannot be read, parsed or set is an error, not a file without a CRS
+    // (GDAL's SetProjection accepts an unparsable string and writes no CRS).
     if let Some(src_path) = source_path {
-        if let Ok(src_ds) = Dataset::open(src_path) {
-            let proj = src_ds.projection();
-            if !proj.is_empty() {
-                let _ = dataset.set_projection(&proj);
-            }
+        let src_ds = Dataset::open(src_path)
+            .map_err(|e| format!("Failed to open {src_path} for its CRS: {e}"))?;
+        let proj = src_ds.projection();
+        if !proj.is_empty() {
+            set_crs(&mut dataset, &proj, path)?;
         }
     }
 
     if !geo.crs_wkt.is_empty() {
-        let _ = dataset.set_projection(&geo.crs_wkt);
+        set_crs(&mut dataset, &geo.crs_wkt, path)?;
     }
 
     for (key, value) in metadata {
@@ -103,24 +134,46 @@ pub fn write_geotiff_with_metadata(
             .map_err(|e| format!("Failed to set metadata {key}: {e}"))?;
     }
 
-    let mut band = dataset
-        .rasterband(1)
-        .map_err(|e| format!("Failed to get band: {e}"))?;
-    band.set_no_data_value(Some(grid.nodata as f64))
-        .map_err(|e| format!("Failed to set nodata: {e}"))?;
+    {
+        let mut band = dataset
+            .rasterband(1)
+            .map_err(|e| format!("Failed to get band: {e}"))?;
+        band.set_no_data_value(Some(grid.nodata as f64))
+            .map_err(|e| format!("Failed to set nodata: {e}"))?;
 
-    let mut buf = gdal::raster::Buffer::new((grid.cols, grid.rows), grid.data.clone());
-    band.write((0, 0), (grid.cols, grid.rows), &mut buf)
-        .map_err(|e| format!("Failed to write data: {e}"))?;
+        let mut buf = gdal::raster::Buffer::new((grid.cols, grid.rows), grid.data.clone());
+        band.write((0, 0), (grid.cols, grid.rows), &mut buf)
+            .map_err(|e| format!("Failed to write data: {e}"))?;
+    }
 
+    // Closing writes the remaining compressed tiles; a failure there (e.g. a full disk)
+    // must not be reported as success.
+    dataset
+        .close()
+        .map_err(|e| format!("Failed to finish writing {path}: {e}"))
+}
+
+/// Parse `wkt` and set it as the CRS of `dataset` (written to `path`); `Err` when it cannot
+/// be parsed or set, or does not read back.
+#[cfg(feature = "io")]
+fn set_crs(dataset: &mut Dataset, wkt: &str, path: &str) -> Result<(), String> {
+    let srs = gdal::spatial_ref::SpatialRef::from_wkt(wkt)
+        .map_err(|e| format!("Failed to parse the CRS for {path}: {e}"))?;
+    dataset
+        .set_spatial_ref(&srs)
+        .map_err(|e| format!("Failed to set the CRS on {path}: {e}"))?;
+    if dataset.projection().is_empty() {
+        return Err(format!("Failed to set the CRS on {path}: GDAL kept no CRS"));
+    }
     Ok(())
 }
 
-/// Compute latitude/longitude grids from geographic metadata.
+/// Latitude and longitude [radians] of every cell centre.
 ///
-/// Handles both geographic (lat/lon) and projected CRS. For projected CRS,
-/// uses GDAL's built-in coordinate transformation to reproject pixel centres
-/// to WGS84 latitude/longitude.
+/// The CRS must be set: a geographic CRS gives the coordinates directly (they must be
+/// degrees of latitude in [-90, 90] and longitude in [-360, 360]); any other CRS is
+/// transformed to WGS84 with GDAL. A raster without a CRS is an error: its coordinates are
+/// in an unknown unit, and reading metres as degrees gives latitudes of millions of degrees.
 pub fn compute_latlon_grid(
     rows: usize,
     cols: usize,
@@ -128,29 +181,47 @@ pub fn compute_latlon_grid(
 ) -> Result<(Grid, Grid), String> {
     use gdal::spatial_ref::{CoordTransform, SpatialRef};
 
+    if geo.crs_wkt.trim().is_empty() {
+        return Err(
+            "the raster has no coordinate reference system, so latitudes cannot be derived \
+             (assign one, e.g. with gdal_edit.py -a_srs EPSG:<code>)"
+                .to_string(),
+        );
+    }
+
     let mut lat_grid = Grid::new(rows, cols, f32::NAN);
     let mut lon_grid = Grid::new(rows, cols, f32::NAN);
 
-    // Detect geographic vs projected CRS.
-    // WKT2 uses "GEOGCRS"/"PROJCRS"; WKT1 uses "GEOGCS"/"PROJCS".
-    let is_geographic = (geo.crs_wkt.contains("GEOGCS") || geo.crs_wkt.contains("GEOGCRS"))
-        && !geo.crs_wkt.contains("PROJCS")
-        && !geo.crs_wkt.contains("PROJCRS");
+    let src_srs = SpatialRef::from_wkt(&geo.crs_wkt)
+        .map_err(|e| format!("Failed to parse source CRS: {e}"))?;
 
-    if is_geographic || geo.crs_wkt.is_empty() {
-        // Simple: pixel centres are already lon/lat in degrees.
+    if src_srs.is_geographic() {
+        // Pixel centres are already lon/lat in degrees.
+        let (mut lat_min, mut lat_max) = (f64::INFINITY, f64::NEG_INFINITY);
+        let (mut lon_min, mut lon_max) = (f64::INFINITY, f64::NEG_INFINITY);
         for r in 0..rows {
             for c in 0..cols {
                 let lon = geo.x_origin + (c as f64 + 0.5) * geo.x_res;
                 let lat = geo.y_origin - (r as f64 + 0.5) * geo.y_res;
+                lat_min = lat_min.min(lat);
+                lat_max = lat_max.max(lat);
+                lon_min = lon_min.min(lon);
+                lon_max = lon_max.max(lon);
                 lat_grid.set(r, c, (lat as f32).to_radians());
                 lon_grid.set(r, c, (lon as f32).to_radians());
             }
         }
+        if rows * cols > 0
+            && !(lat_min >= -90.0 && lat_max <= 90.0 && lon_min >= -360.0 && lon_max <= 360.0)
+        {
+            return Err(format!(
+                "geographic CRS, but the cell centres span latitude {lat_min} to {lat_max} \
+                 and longitude {lon_min} to {lon_max}, outside [-90, 90] and [-360, 360] \
+                 degrees: the CRS does not match the coordinates"
+            ));
+        }
     } else {
-        // Projected CRS: reproject pixel centres to WGS84 using GDAL.
-        let src_srs = SpatialRef::from_wkt(&geo.crs_wkt)
-            .map_err(|e| format!("Failed to parse source CRS: {e}"))?;
+        // Any other CRS: reproject the pixel centres to WGS84 with GDAL.
         let mut wgs84 =
             SpatialRef::from_epsg(4326).map_err(|e| format!("Failed to create WGS84 SRS: {e}"))?;
 
