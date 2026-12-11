@@ -47,39 +47,43 @@ RUN groupadd --gid "${EEMT_GID}" eemt \
     && useradd --uid "${EEMT_UID}" --gid eemt --groups "${docker_group}" \
            --home-dir /home/eemt --create-home --shell /bin/bash eemt
 
-# Only what the web app needs: the FastAPI app, its workflow manager, templates and
-# static files and the cleanup tool.
+# Only what the web app needs: the FastAPI app, its settings, job store and execution
+# backend, templates and static files, and the cleanup CLI.
 WORKDIR /app
 COPY web-interface/app.py web-interface/cleanup_jobs.py web-interface/settings.py web-interface/store.py /app/
 COPY web-interface/containers/ /app/containers/
 COPY web-interface/templates/ /app/templates/
 COPY web-interface/static/ /app/static/
-COPY docker/web-interface/startup.sh /app/startup.sh
 
-# Runtime state directories: writable for any UID (compose may run the container with
-# --user UID:GID and usually bind-mounts host directories over them). /app itself is
-# sticky and world-writable because cleanup_jobs.py writes cleanup_jobs.log and
-# cleanup_summary_*.json next to itself; the root-owned code files stay read-only.
-RUN chmod 0755 /app/startup.sh \
-    && chmod 1777 /app \
-    && mkdir -p /app/uploads /app/results /app/temp /app/cache /app/shared /app/logs \
-    && chown "${EEMT_UID}:${EEMT_GID}" /app/uploads /app/results /app/temp /app/cache /app/shared /app/logs \
-    && chmod 1777 /app/uploads /app/results /app/temp /app/cache /app/shared /app/logs \
-    && python -c "import fastapi, starlette, docker, urllib3, uvicorn, jinja2, multipart, psutil, requests" \
+# Data directory (EEMT_DATA_DIR): jobs.db, uploads/, results/ and the generated
+# api-token. Writable for any UID, because compose may run the container with
+# --user UID:GID; compose bind-mounts the host data directory at the same absolute
+# path instead and points EEMT_DATA_DIR at it. The code files stay root-owned and
+# read-only. Importing the app has no side effects, so it is checked here.
+RUN mkdir -p /app/data \
+    && chown "${EEMT_UID}:${EEMT_GID}" /app/data \
+    && chmod 1777 /app/data \
+    && python -c "import fastapi, starlette, uvicorn, jinja2, multipart" \
+    && python -c "import app, cleanup_jobs, settings, store" \
     && docker --version \
     && state="$(find /app \( -name '*.db' -o -name '*.sqlite' -o -name '*.tif' -o -name '*.tiff' \
            -o -name '*.password' -o -name '.eemt-makeflow-password' -o -name '.env' \
-           -o -name 'cleanup_summary_*.json' -o -name '*.log' -o -name '__pycache__' \) -print)" \
+           -o -name 'api-token' -o -name 'cleanup_summary_*.json' -o -name '*.log' \
+           -o -name '__pycache__' \) -print)" \
     && if [ -n "${state}" ]; then \
            echo "local state or credentials in the image (validation/findings.toml F-A-012):" >&2; \
            echo "${state}" >&2; exit 1; \
        fi
 
+# Inside the container the server binds all interfaces; docker-compose.yml publishes
+# the port on 127.0.0.1 only. Outside a container the app defaults to 127.0.0.1.
 ENV PYTHONPATH=/app \
     HOME=/home/eemt \
+    EEMT_DATA_DIR=/app/data \
+    EEMT_HOST=0.0.0.0 \
+    EEMT_PORT=5000 \
     EEMT_SUCCESS_RETENTION_DAYS=7 \
-    EEMT_FAILED_RETENTION_HOURS=12 \
-    EEMT_CLEANUP_ENABLED=true
+    EEMT_FAILED_RETENTION_HOURS=12
 
 ARG EEMT_VERSION=unset
 ARG EEMT_REVISION=unknown
@@ -107,4 +111,4 @@ EXPOSE 5000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5).status == 200 else 1)"]
 
-CMD ["/app/startup.sh"]
+CMD ["python", "/app/app.py"]

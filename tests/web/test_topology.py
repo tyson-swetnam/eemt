@@ -32,3 +32,14 @@ def test_web_image_does_not_ship_the_launchers() -> None:
     dockerfile = (REPO / "docker" / "web-interface" / "Dockerfile").read_text()
     assert "start-master" not in dockerfile and "start-worker" not in dockerfile
     assert "9123" not in dockerfile
+
+
+def test_web_image_runs_the_app_with_one_data_directory() -> None:
+    dockerfile = (REPO / "docker" / "web-interface" / "Dockerfile").read_text()
+    assert 'CMD ["python", "/app/app.py"]' in dockerfile
+    assert "EEMT_DATA_DIR=/app/data" in dockerfile
+    assert "EEMT_HOST=0.0.0.0" in dockerfile  # compose publishes on 127.0.0.1
+    for gone in ("startup.sh", "/app/uploads", "/app/temp ", "EEMT_CLEANUP_ENABLED"):
+        assert gone not in dockerfile, gone
+    for module in ("app.py", "cleanup_jobs.py", "settings.py", "store.py"):
+        assert f"web-interface/{module}" in dockerfile
