@@ -190,7 +190,8 @@ pub fn pixel_horizons(
 /// back ends). A sampled cell contributes at the distance between its centre and the pixel's
 /// centre, `L = hypot(Δcol ew_res, Δrow ns_res)` (not the nominal march length, which
 /// overstates the horizon off the cardinal directions), with the Earth-curvature drop; nodata
-/// cells never obstruct; the march ends at the grid edge.
+/// cells never obstruct; the march ends at the grid edge. The maximum is [`horizon_tan`]
+/// (registry `horizon.height`) over [`march_samples`].
 fn march_pixel(
     dem: &Grid,
     row: usize,
@@ -204,29 +205,41 @@ fn march_pixel(
         return out;
     }
     let z0 = dem.get(row, col) as f64;
-    let (rows, cols) = (dem.rows as f64, dem.cols as f64);
-    for (d, &(dcol, drow)) in steps.iter().enumerate() {
-        let (dcol, drow) = (dcol as f64, drow as f64);
-        let mut tan_max = 0.0_f64;
-        for k in 1.. {
-            let kf = k as f64;
-            let c = (col as f64 + kf * dcol + 0.5).floor();
-            let r = (row as f64 + kf * drow + 0.5).floor();
-            if r < 0.0 || r >= rows || c < 0.0 || c >= cols {
-                break;
-            }
-            let (ri, ci) = (r as usize, c as usize);
-            if (ri == row && ci == col) || dem.is_nodata(ri, ci) {
-                continue;
-            }
-            let l = ((c - col as f64) * ew_res).hypot((r - row as f64) * ns_res);
-            // one step of horizon_tan's fold
-            let t = (dem.get(ri, ci) as f64 - z0 - curvature_drop(l)) / l;
-            if tan_max < t {
-                tan_max = t;
-            }
-        }
-        out[d] = tan_max.atan() as f32;
+    for (d, &step) in steps.iter().enumerate() {
+        let samples = march_samples(dem, row, col, ew_res, ns_res, step);
+        out[d] = horizon_tan(z0, samples).atan() as f32;
     }
     out
+}
+
+/// The samples `(L_k, z_k)` of one ray of [`march_pixel`]: the cells the ray passes, in
+/// order, with the distance between their centre and the pixel's centre, skipping the pixel
+/// itself and nodata cells, up to the grid edge.
+fn march_samples(
+    dem: &Grid,
+    row: usize,
+    col: usize,
+    ew_res: f64,
+    ns_res: f64,
+    (dcol, drow): (f32, f32),
+) -> impl Iterator<Item = (f64, f64)> + '_ {
+    let (dcol, drow) = (dcol as f64, drow as f64);
+    let (rows, cols) = (dem.rows as f64, dem.cols as f64);
+    (1..)
+        .map(move |k| {
+            let kf = k as f64;
+            (
+                (row as f64 + kf * drow + 0.5).floor(),
+                (col as f64 + kf * dcol + 0.5).floor(),
+            )
+        })
+        .take_while(move |&(r, c)| r >= 0.0 && r < rows && c >= 0.0 && c < cols)
+        .filter_map(move |(r, c)| {
+            let (ri, ci) = (r as usize, c as usize);
+            if (ri == row && ci == col) || dem.is_nodata(ri, ci) {
+                return None;
+            }
+            let l = ((c - col as f64) * ew_res).hypot((r - row as f64) * ns_res);
+            Some((l, dem.get(ri, ci) as f64))
+        })
 }
