@@ -73,6 +73,7 @@ def check_backend(backend: str, lat: float, lon: float, year: int) -> list[str]:
                     _cell_box(lat, lon),
                     Path(td) / f"{var}.nc",
                     backend=backend,
+                    buffer_cells=0,
                 )
                 problems += _check_values(out)
             except Exception as exc:  # noqa: BLE001 - every failure is reported

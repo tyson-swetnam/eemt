@@ -857,6 +857,16 @@ def _earthdata(
     return write_netcdf(out_path, var, year, got.x, got.y, got.values, source=src)
 
 
+def _buffered(win: Window, n: int) -> Window:
+    """``win`` grown by ``n`` cells on each side, clipped to the Daymet grid."""
+    return Window(
+        max(win.row_min - n, 0),
+        min(win.row_max + n, NROWS - 1),
+        max(win.col_min - n, 0),
+        min(win.col_max + n, NCOLS - 1),
+    )
+
+
 def fetch(
     var: str,
     year: int,
@@ -864,19 +874,26 @@ def fetch(
     out_path: str | os.PathLike[str],
     *,
     backend: str = "auto",
+    buffer_cells: int = 2,
     session: Any = None,
     cache_dir: str | os.PathLike[str] | None = None,
     timeout: float = 60.0,
     retries: int = 3,
 ) -> Path:
-    """Download one Daymet variable for one year over the cells covering ``bbox_lcc``.
+    """Download one Daymet variable for one year over the cells covering ``bbox_lcc``
+    plus a resampling buffer.
 
     Args:
         var: ``tmin``, ``tmax``, ``prcp`` or ``vp``.
         year: calendar year (Daymet: 365 days, 31 December dropped in leap years).
-        bbox_lcc: ``(xmin, ymin, xmax, ymax)`` in Daymet LCC metres; every cell whose
-            footprint intersects it is fetched (:func:`window_for_bbox_lcc`; add the
-            resampling buffer first, e.g. with :func:`window_for_grid`).
+        bbox_lcc: ``(xmin, ymin, xmax, ymax)`` in Daymet LCC metres, e.g. the DEM's
+            bounds; every cell whose footprint intersects it is fetched
+            (:func:`window_for_bbox_lcc`), plus ``buffer_cells`` more on each side.
+        buffer_cells: cells added on each side of that window (clipped to the Daymet
+            grid). The default 2 is the buffer of :func:`window_for_grid`: the bilinear
+            resampling to the DEM grid needs the cell centres beyond the DEM edge, and
+            without them the edge of the DEM is NaN (:func:`to_grid`). Pass 0 when
+            ``bbox_lcc`` already names the exact window (:func:`download`).
         out_path: the ``{var}_{year}.nc`` file to write (layout in the module
             docstring). The single-pixel backend also writes ``elevation.nc`` next to
             it.
@@ -893,7 +910,9 @@ def fetch(
     """
     if var not in VARIABLES:
         raise ValueError(f"unknown Daymet variable {var!r}")
-    win = window_for_bbox_lcc(bbox_lcc)
+    if int(buffer_cells) < 0:
+        raise ValueError("buffer_cells must be >= 0")
+    win = _buffered(window_for_bbox_lcc(bbox_lcc), int(buffer_cells))
     ncell = (win.row_max - win.row_min + 1) * (win.col_max - win.col_min + 1)
     if backend == "auto":
         backend = "single-pixel" if ncell <= MAX_SINGLE_PIXEL_CELLS else "earthdata"
@@ -970,6 +989,7 @@ def download(
                     _bbox_of(window),
                     path,
                     backend=backend,
+                    buffer_cells=0,
                     session=session,
                 )
                 log(f"  {path.name}: fetched")

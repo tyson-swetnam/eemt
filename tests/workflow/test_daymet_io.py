@@ -319,6 +319,7 @@ def test_fetch_single_pixel_reproduces_fixture(tmp_path: Path) -> None:
         tmp_path / "tmax_2020.nc",
         backend="auto",
         session=fake,
+        buffer_cells=0,
     )
     assert len(fake.calls) == 49
     assert {c["vars"] for c in fake.calls} == {"tmax,tmin,prcp,vp"}
@@ -327,7 +328,14 @@ def test_fetch_single_pixel_reproduces_fixture(tmp_path: Path) -> None:
     e, _, _ = D.read_elevation(tmp_path)
     np.testing.assert_array_equal(e, D.read_elevation(FIX)[0])
     # the other variables come from the per-cell cache: no new requests
-    D.fetch("prcp", 2020, _bbox(FIX_WIN), tmp_path / "prcp_2020.nc", session=fake)
+    D.fetch(
+        "prcp",
+        2020,
+        _bbox(FIX_WIN),
+        tmp_path / "prcp_2020.nc",
+        session=fake,
+        buffer_cells=0,
+    )
     assert len(fake.calls) == 49
 
 
@@ -340,6 +348,7 @@ def test_fetch_single_pixel_rejects_wrong_cell(tmp_path: Path) -> None:
             tmp_path / "tmin_2020.nc",
             backend="single-pixel",
             session=_FakeSinglePixel(wrong_cell=True),
+            buffer_cells=0,
         )
     assert not (tmp_path / "tmin_2020.nc").exists()
 
@@ -354,6 +363,7 @@ def test_fetch_single_pixel_cell_limit(tmp_path: Path) -> None:
             tmp_path / "t.nc",
             backend="single-pixel",
             session=object(),
+            buffer_cells=0,
         )
 
 
@@ -392,6 +402,7 @@ def test_fetch_earthdata_subset_and_token(
         tmp_path / "vp_2020.nc",
         backend="earthdata",
         session=fake,
+        buffer_cells=0,
     )
     (url,) = fake.urls
     assert "Daymet_Daily_V4R1.daymet_v4_daily_na_vp_2020.nc.nc4?" in url
@@ -416,6 +427,7 @@ def test_fetch_earthdata_rejects_other_window(
             tmp_path / "vp_2020.nc",
             backend="earthdata",
             session=fake,
+            buffer_cells=0,
         )
     assert "Authorization" not in fake.headers[0]
 
@@ -429,7 +441,12 @@ def test_live_single_pixel_corner_cell(tmp_path: Path) -> None:
     """One live request (the NW corner cell of the fixture) against the fixture."""
     win = D.Window(5669, 5669, 3982, 3982)
     out = D.fetch(
-        "tmin", 2020, _bbox(win), tmp_path / "tmin_2020.nc", backend="single-pixel"
+        "tmin",
+        2020,
+        _bbox(win),
+        tmp_path / "tmin_2020.nc",
+        backend="single-pixel",
+        buffer_cells=0,
     )
     got = D.read(out).values[:, 0, 0]
     want = D.read(FIX / "tmin_2020.nc").values[:, 0, 0]
@@ -446,9 +463,29 @@ def test_to_grid_outside_the_window_is_nan() -> None:
 
 
 def test_default_session_user_agent_is_generic() -> None:
-    """Outbound requests carry a generic client name: no URL, account, e-mail or path."""
+    """Outbound requests carry a generic client name: no URL, account, e-mail, path."""
     pytest.importorskip("requests")
     ua = D._session(None).headers["User-Agent"]
     assert ua == "eemt-workflow/3.0.0"
     for marker in ("http", "github", "@", "/home", "swetnam", "tyson", "+"):
         assert marker not in ua.lower(), marker
+
+
+def test_fetch_adds_the_resampling_buffer(tmp_path: Path) -> None:
+    """Review should_fix (pipeline <-> drivers): the pipeline passes the bare DEM bounds
+    (eemt-task daymet-fetch); fetch adds the 2-cell buffer of window_for_grid, so the
+    bilinear resampling has cell centres beyond the DEM edge. For mcn_10m the bare
+    footprint window grown by 2 is the committed 7 x 7 fixture window."""
+    grid = R.info(MCN)
+    full = D.window_for_grid(grid, buffer=2)
+    assert full == FIX_WIN
+    bare = D.window_for_grid(grid, buffer=0)
+    fake = _FakeSinglePixel()
+    out = D.fetch("tmax", 2020, _bbox(bare), tmp_path / "tmax_2020.nc", session=fake)
+    assert len(fake.calls) == 49
+    x, y = D.cell_centres(FIX_WIN)
+    d = D.read(out)
+    np.testing.assert_array_equal(d.x, x)
+    np.testing.assert_array_equal(d.y, y)
+    with pytest.raises(ValueError, match="buffer_cells"):
+        D.fetch("tmax", 2020, _bbox(bare), tmp_path / "t.nc", buffer_cells=-1)
