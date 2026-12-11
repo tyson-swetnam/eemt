@@ -125,3 +125,68 @@ def test_heatmap_counts_undefined_months(tmp_path: Path) -> None:
         fx._write_year(tmp_path / "run", y, a)
     out = _run_on(tmp_path)
     assert "Months without z (dark grey): 48 of 144" in out
+
+
+#: Monthly means of the F-C-576 fixture: temperature from -6 to 15 degC, PPT 60 mm,
+#: PET_Hamon below it except in June and August (dry months).
+NPP_T = [-6.0 + 21.0 * m / 11.0 for m in range(12)]
+NPP_PPT = [60.0] * 12
+NPP_PET = [10.0, 10.0, 20.0, 30.0, 40.0, 70.0, 50.0, 90.0, 40.0, 20.0, 10.0, 10.0]
+
+
+def _write_npp_fixture(base: Path) -> None:
+    """Canonical per-year CSVs whose NPP column is the drivers' monthly amount
+    (SDR-002 A: npp_trad_annual over one month, g m-2 month-1) of the row's means."""
+    import csv
+
+    from eemt_core import equations as eq
+    from eemt_core.calendar import daymet_calendar, month_days
+
+    fx = _fixture_module()
+    for y, a in fx.ANNUAL.items():
+        path = fx._write_year_canonical(base, y, a)
+        rows = list(csv.DictReader(path.read_text().splitlines()))
+        cal = int(daymet_calendar(y))
+        for m, row in enumerate(rows):
+            d = float(month_days(cal, m + 1))
+            npp = float(eq.npp_trad_annual(NPP_T[m], NPP_PPT[m], NPP_PET[m], d))
+            row.update(
+                t_mean_loc_degC=f"{NPP_T[m]:.4f}",
+                npp_trad_mean_g_m2=f"{npp:.4f}",
+                ppt_mean_mm=f"{NPP_PPT[m]:.4f}",
+                pet_hamon_mean_mm=f"{NPP_PET[m]:.4f}",
+            )
+        with open(path, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+
+
+def test_npp_diagnostic_compares_like_with_like(tmp_path: Path) -> None:
+    """F-C-576 (SDR-002 A, SDR-023 A): the canonical NPP column is a monthly amount
+    (g m-2 month-1); the panel compared it with the annual Lieth rate, so every
+    ratio was D_m/365 (0.085 for January and July) whatever the data. It now compares
+    the column with the SDR-002 A model of the month's means: 1.000 on this fixture,
+    whose column is exactly that model."""
+    _write_npp_fixture(tmp_path / "run")
+    out = _run_on(tmp_path)
+    assert "Schema canonical: 12 years (1980-1991)" in out
+    assert "NPP_T(T_month) = 0.085" not in out
+    assert (
+        "Jan: median NPP column / SDR-002 A model of the month's means = 1.000 "
+        "(12 of 12 years with PPT > PET)"
+    ) in out
+    assert (
+        "Jul: median NPP column / SDR-002 A model of the month's means = 1.000" in out
+    )
+    assert "Months with PPT <= PET: 24 of 144; their NPP column: max 0.00" in out
+
+
+def test_npp_diagnostic_text_names_the_comparison() -> None:
+    md = _cell("gg-15")
+    assert (
+        "They need not coincide: the column is a spatial and temporal average" not in md
+    )
+    assert "SDR-002 A" in md and "D_m / 365" in md and "Legacy" in md
+    code = _cell("gg-16")
+    assert "eq.npp_trad_annual(tmean_m, ppt_m, pet_m, d_m)" in code
