@@ -197,13 +197,42 @@ def _create_log(path: Path) -> BinaryIO:
     return os.fdopen(fd, "ab")
 
 
+# GET /api/jobs/{id}/logs is unauthenticated and polled by the page: it returns at
+# most LOG_TAIL_MAX lines and LOG_TAIL_MAX_BYTES bytes, and tail <= 0 means the
+# default. Only the end of the log is read, so the cost does not grow with the log.
+LOG_TAIL_DEFAULT = 50
+LOG_TAIL_MAX = 5000
+LOG_TAIL_MAX_BYTES = 1 << 20
+_TAIL_BLOCK = 64 * 1024
+
+
 def _tail(path: Path, lines: int) -> str:
+    """The last ``lines`` lines of the log (see LOG_TAIL_* for the limits).
+
+    Blocks are read backwards from the end until more than ``lines`` newlines (or
+    the start of the file, or LOG_TAIL_MAX_BYTES) are reached; the first, partial
+    line of what was read is then never among the lines returned.
+    """
+    if lines <= 0:
+        lines = LOG_TAIL_DEFAULT
+    lines = min(lines, LOG_TAIL_MAX)
     opened = _open_regular(path)
     if opened is None:
         return ""
-    with opened[0] as fh:
-        content = fh.read().decode("utf-8", errors="replace").splitlines(True)
-    return "".join(content[-lines:] if lines > 0 else content)
+    fh, st = opened
+    with fh:
+        end = pos = st.st_size
+        blocks: list[bytes] = []
+        newlines = 0
+        while pos > 0 and newlines <= lines and end - pos < LOG_TAIL_MAX_BYTES:
+            size = min(_TAIL_BLOCK, pos, LOG_TAIL_MAX_BYTES - (end - pos))
+            pos -= size
+            fh.seek(pos)
+            block = fh.read(size)
+            blocks.append(block)
+            newlines += block.count(b"\n")
+    data = b"".join(reversed(blocks))
+    return "".join(data.decode("utf-8", errors="replace").splitlines(True)[-lines:])
 
 
 def _dir_zip(src: Path, dest: Path) -> None:
@@ -597,7 +626,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         return get_job_or_404(job_id)
 
     @app.get("/api/jobs/{job_id}/logs", response_class=PlainTextResponse)
-    async def job_logs(job_id: str, tail: int = 50) -> PlainTextResponse:
+    async def job_logs(job_id: str, tail: int = LOG_TAIL_DEFAULT) -> PlainTextResponse:
         get_job_or_404(job_id)
         text = await asyncio.to_thread(_tail, results_path(job_id) / JOB_LOG, tail)
         return PlainTextResponse(text)
