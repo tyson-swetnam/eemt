@@ -22,6 +22,12 @@ SHELL = [
     SCRIPTS / "run_seaz_solar.sh",
     PIN / "run_pinaleno_solar.sh",
     PIN / "_pinaleno_env.sh",
+    SCRIPTS / "run_all_years.sh",
+    SCRIPTS / "run_seaz_eemt.sh",
+    SCRIPTS / "run_16km_eemt.sh",
+    PIN / "run_pinaleno_eemt.sh",
+    PIN / "run_pinaleno_eemt_all.sh",
+    PIN / "run_pinaleno_eemt_streaming.sh",
 ]
 
 
@@ -113,6 +119,113 @@ def test_shell_hygiene(path: Path) -> None:
 
 
 # --------------------------------------------------------------- run_all_years.sh
+
+
+def test_all_years_requires_paths(tmp_path: Path) -> None:
+    r = _run(SCRIPTS / "run_all_years.sh", {"PATH": os.environ["PATH"]})
+    assert r.returncode == 2 and "EEMT_DEM" in r.stderr
+
+
+def test_all_years_runs_bounded_and_reports_failures(tmp_path: Path) -> None:
+    """F-C-152, F-C-166, F-C-169, F-C-170, F-C-171, F-C-172: every year runs once in at
+    most MAX_PARALLEL processes, a failed year makes the exit status 1 and is listed,
+    the completion count comes from this run (a stale stats file does not count)."""
+    env = _env(
+        tmp_path,
+        START_YEAR="2001",
+        END_YEAR="2006",
+        FAIL_YEARS="2003",
+        EEMT_TWI=str(tmp_path / "twi.tif"),
+    )
+    stale = tmp_path / "out" / "yearly_stats"
+    stale.mkdir(parents=True)
+    (stale / "stats_2003.csv").write_text("x\n" * 13)
+    r = _run(SCRIPTS / "run_all_years.sh", env, "2")
+    assert r.returncode == 1, r.stderr
+    assert "completed: 5/6 years" in r.stdout
+    assert "failed years: 2003" in r.stderr
+    log = tmp_path / "stub.log"
+    starts = [ln.split()[2] for ln in log.read_text().splitlines() if " start " in ln]
+    assert sorted(starts) == [str(y) for y in range(2001, 2007)]  # 2001 not twice
+    assert _max_concurrency(log) <= 2
+    line = next(ln for ln in log.read_text().splitlines() if " start 2004 " in ln)
+    assert "eemt_smoke_test.py" in line
+    for flag in (
+        "--skip-existing",
+        "--mode daily",
+        "--quiet",
+        f"--twi {tmp_path / 'twi.tif'}",
+        f"--output-dir {tmp_path / 'out' / '2004'}",
+    ):
+        assert flag in line
+    assert (stale / "stats_2004.csv").exists()
+    assert "1.000" in r.stdout  # per-year summary lines
+
+
+def test_all_years_all_ok_runs_report_and_computes_twi_once(tmp_path: Path) -> None:
+    env = _env(
+        tmp_path,
+        START_YEAR="2010",
+        END_YEAR="2011",
+        EEMT_REPORT_CMD=f"touch {tmp_path / 'report.done'}",
+    )
+    r = _run(SCRIPTS / "run_all_years.sh", env)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "out" / "inputs" / "twi.tif").exists()
+    assert (tmp_path / "report.done").exists()
+
+
+def test_all_years_rejects_bad_parallel(tmp_path: Path) -> None:
+    r = _run(SCRIPTS / "run_all_years.sh", _env(tmp_path), "many")
+    assert r.returncode == 2 and "MAX_PARALLEL" in r.stderr
+
+
+@pytest.mark.parametrize(
+    "script,cli",
+    [
+        (SCRIPTS / "run_seaz_eemt.sh", "seaz_eemt_streaming.py"),
+        (SCRIPTS / "run_16km_eemt.sh", "eemt_smoke_test.py"),
+    ],
+)
+def test_dataset_wrappers(tmp_path: Path, script: Path, cli: str) -> None:
+    env = _env(
+        tmp_path, START_YEAR="2020", END_YEAR="2020", EEMT_TWI=str(tmp_path / "twi.tif")
+    )
+    r = _run(script, env)
+    assert r.returncode == 0, r.stderr
+    assert cli in (tmp_path / "stub.log").read_text()
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "run_pinaleno_eemt.sh",
+        "run_pinaleno_eemt_all.sh",
+        "run_pinaleno_eemt_streaming.sh",
+    ],
+)
+def test_pinaleno_runners_share_one_model(tmp_path: Path, name: str) -> None:
+    """F-C-244, F-C-246, F-C-247, F-C-248: the three Pinaleno runners run the same
+    year CLI with a configurable root, and report failures in their exit status."""
+    root = tmp_path / "pin"
+    (root / "dem").mkdir(parents=True)
+    (root / "dem" / "pinaleno_dem_10m.tif").write_bytes(b"x")
+    env = _env(
+        tmp_path,
+        START_YEAR="1999",
+        END_YEAR="2000",
+        FAIL_YEARS="2000",
+        PINALENO_ROOT=str(root),
+    )
+    for k in ("EEMT_DEM", "EEMT_SOLAR_DIR", "EEMT_DAYMET_DIR", "EEMT_OUTPUT_DIR"):
+        env.pop(k)
+    r = _run(PIN / name, env, "3")
+    assert r.returncode == 1
+    log = (tmp_path / "stub.log").read_text()
+    assert "eemt_pinaleno_year.py" in log and str(root / "eemt" / "1999") in log
+    assert "--label Pinaleno" in log
+    r = _run(PIN / name, {"PATH": os.environ["PATH"]})
+    assert r.returncode == 2 and "PINALENO_ROOT" in r.stderr
 
 
 # --------------------------------------------------------------- run_seaz_solar.sh
