@@ -182,6 +182,41 @@
      {"c_m": {"repr": "2.500000", "bits": "0x4004000000000000"},
       "LAI": {"repr": "12.000000", "bits": "0x4028000000000000"}},
      "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["h_mm"],
+   "lean_decl": "EEMT.energyToWaterDepth",
+   "inputs": ["E_J_m2"],
+   "id": "pet.energy_to_water_depth",
+   "exact": true,
+   "domain": {"E_J_m2": [0, 10000000000]},
+   "cases":
+   [{"out": {"h_mm": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "zero",
+     "in": {"E_J_m2": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "anchor"},
+    {"out": {"h_mm": {"repr": "0.408163", "bits": "0x3fda1f58d0fac688"}},
+     "name": "one_MJ_fao56_0_408",
+     "in": {"E_J_m2": {"repr": "1000000.000000", "bits": "0x412e848000000000"}},
+     "class": "anchor"},
+    {"out": {"h_mm": {"repr": "1.000000", "bits": "0x3ff0000000000000"}},
+     "name": "lambda_one_mm",
+     "in": {"E_J_m2": {"repr": "2450000.000000", "bits": "0x4142b12800000000"}},
+     "class": "anchor"},
+    {"out": {"h_mm": {"repr": "6.122449", "bits": "0x40187d6343eb1a1f"}},
+     "name": "daily_net_radiation",
+     "in":
+     {"E_J_m2": {"repr": "15000000.000000", "bits": "0x416c9c3800000000"}},
+     "class": "interior"},
+    {"out": {"h_mm": {"repr": "1000.000000", "bits": "0x408f400000000000"}},
+     "name": "annual_one_metre",
+     "in":
+     {"E_J_m2": {"repr": "2450000000.000000", "bits": "0x41e2410110000000"}},
+     "class": "interior"},
+    {"out": {"h_mm": {"repr": "4081.632653", "bits": "0x40afe343eb1a1f59"}},
+     "name": "upper",
+     "in":
+     {"E_J_m2": {"repr": "10000000000.000000", "bits": "0x4202a05f20000000"}},
+     "class": "boundary"}]},
   {"tolerance": {"rel": 0.000000001, "abs": 0.0000000001e-2},
    "outputs": ["E_eq_kg_m2"],
    "lean_decl": "EEMT.equilibriumEvaporation",
@@ -1496,6 +1531,63 @@
       "alpha_PT": {"repr": "2.000000", "bits": "0x4000000000000000"},
       "Delta_kPa_K": {"repr": "1.000000", "bits": "0x3ff0000000000000"},
       "A_MJ_m2_day": {"repr": "40.000000", "bits": "0x4044000000000000"}},
+     "class": "boundary"}]},
+  {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
+   "outputs": ["rho_sat_g_m3"],
+   "lean_decl": "EEMT.satVapourDensity",
+   "inputs": ["e_s_hPa", "T_degC"],
+   "id": "pet.sat_vapour_density",
+   "exact": true,
+   "domain": {"e_s_hPa": [0, 250], "T_degC": [-39.9, 60]},
+   "cases":
+   [{"out":
+     {"rho_sat_g_m3": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "name": "dry",
+     "in":
+     {"e_s_hPa": {"repr": "0.000000", "bits": "0x0000000000000000"},
+      "T_degC": {"repr": "20.000000", "bits": "0x4034000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"rho_sat_g_m3": {"repr": "4.843043", "bits": "0x40135f469d4a024e"}},
+     "name": "ice_point",
+     "in":
+     {"e_s_hPa": {"repr": "6.108000", "bits": "0x40186e978d4fdf3b"},
+      "T_degC": {"repr": "0.000000", "bits": "0x0000000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"rho_sat_g_m3": {"repr": "0.175570", "bits": "0x3fc67911766b86f6"}},
+     "name": "cold_lower",
+     "in":
+     {"e_s_hPa": {"repr": "0.189100", "bits": "0x3fc8346dc5d63886"},
+      "T_degC": {"repr": "-39.900000", "bits": "0xc043f33333333333"}},
+     "class": "boundary"},
+    {"out":
+     {"rho_sat_g_m3": {"repr": "17.281326", "bits": "0x40314804ffe28165"}},
+     "name": "fao56_20C",
+     "in":
+     {"e_s_hPa": {"repr": "23.390000", "bits": "0x403763d70a3d70a4"},
+      "T_degC": {"repr": "20.000000", "bits": "0x4034000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"rho_sat_g_m3": {"repr": "30.315137", "bits": "0x403e50accea2fb81"}},
+     "name": "warm_30C",
+     "in":
+     {"e_s_hPa": {"repr": "42.430000", "bits": "0x4045370a3d70a3d7"},
+      "T_degC": {"repr": "30.000000", "bits": "0x403e000000000000"}},
+     "class": "interior"},
+    {"out":
+     {"rho_sat_g_m3": {"repr": "129.577888", "bits": "0x4060327e0e883204"}},
+     "name": "hot_upper",
+     "in":
+     {"e_s_hPa": {"repr": "199.300000", "bits": "0x4068e9999999999a"},
+      "T_degC": {"repr": "60.000000", "bits": "0x404e000000000000"}},
+     "class": "boundary"},
+    {"out":
+     {"rho_sat_g_m3": {"repr": "162.541254", "bits": "0x40645151f42bef1a"}},
+     "name": "upper_corner",
+     "in":
+     {"e_s_hPa": {"repr": "250.000000", "bits": "0x406f400000000000"},
+      "T_degC": {"repr": "60.000000", "bits": "0x404e000000000000"}},
      "class": "boundary"}]},
   {"tolerance": {"rel": 0.0000000001e-2, "abs": 0.0000000001e-2},
    "outputs": ["G_eq43_MJ_m2_day", "G_eq44_MJ_m2_day"],

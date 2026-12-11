@@ -141,7 +141,7 @@ def test_monthly_mean_times_days_is_the_sum(
     assert np.allclose(
         mean * month_days(cal, m), monthly_sum(cal, x, m), rtol=1e-14, atol=1e-9
     )
-    first = int(sum(MONTH_DAYS_NONLEAP[: m - 1])) if cal == Calendar.NONLEAP else None
+    first = sum(MONTH_DAYS_NONLEAP.days[: m - 1]) if cal == Calendar.NONLEAP else None
     if first is not None:
         block = x[first : first + MONTH_DAYS_NONLEAP(m)]
         assert np.all(block.min(axis=0) - 1e-9 <= mean)
@@ -179,6 +179,25 @@ def test_series_contract() -> None:
         monthly_sum(np.array([0, 1]), np.zeros(365), 1)
     with pytest.raises(TypeError):
         monthly_sum(0, 1.0, 1)
+
+
+@pytest.mark.parametrize("bad", [5.5, 4.999, np.inf, -np.inf])
+def test_non_integral_month_or_calendar_raises(bad: float) -> None:
+    # Before: int() truncated, so monthly_sum(0, x, 5.5) returned May.
+    x = np.arange(365.0)
+    with pytest.raises(ValueError, match="integer-valued"):
+        monthly_sum(0, x, bad)
+    with pytest.raises(ValueError, match="integer-valued"):
+        monthly_mean(0, x, bad)
+    with pytest.raises(ValueError, match="integer-valued"):
+        annual_sum(bad, x)
+    with pytest.raises(ValueError, match="must not be NaN"):
+        monthly_sum(0, x, np.nan)
+    with pytest.raises(TypeError):
+        monthly_sum(0, x, "5")
+    # Integer-valued floats are still indices, as in eemt_core.calendar.
+    assert monthly_sum(0.0, x, 5.0) == monthly_sum(0, x, 5)
+    assert monthly_sum(np.float32(0), x, np.int16(5)) == monthly_sum(0, x, 5)
     with np.errstate(all="raise"):
         annual_sum(1, np.linspace(0.0, 30.0, 366))
 
@@ -219,6 +238,24 @@ def test_weighted_mean_witness_sdr039() -> None:
     assert annual_mean_weighted(np.float32(0.0), *np.float32(feb)).dtype == np.float32
     with pytest.raises(TypeError):
         annual_mean_weighted(0, *feb[:11])
+
+
+@pytest.mark.parametrize(
+    "cal", [0.0, np.float64(0.0), np.array([0.0, 2.0]), np.array([np.nan, 1.0])]
+)
+def test_weighted_mean_keeps_float32_with_a_float64_calendar(cal: Any) -> None:
+    # Before: day counts from a float64 calendar code promoted float32 means to float64.
+    means = np.linspace(1.0, 12.0, 12, dtype=np.float32)
+    got = annual_mean_weighted(cal, means)
+    assert np.asarray(got).dtype == np.float32
+    stacked = np.repeat(means[:, None], 2, axis=1)
+    assert np.asarray(annual_mean_weighted(cal, stacked)).dtype == np.float32
+    want = annual_mean_weighted(0, means.astype(np.float64))
+    first = np.asarray(got).reshape(-1)[0]
+    if np.isnan(np.asarray(cal, dtype=float).reshape(-1)[0]):
+        assert np.isnan(first)  # a NaN calendar code still gives NaN
+    else:
+        assert np.isclose(first, want, rtol=1e-6)
 
 
 # --- annual rate to a period -------------------------------------------------------

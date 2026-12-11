@@ -38,20 +38,36 @@ YEAR = {Calendar.NONLEAP: 365, Calendar.LEAP: 366, Calendar.DAYMET_LEAP: 365}
 
 
 def test_tables() -> None:
-    assert tuple(MONTH_DAYS_NONLEAP) == (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-    assert tuple(MONTH_DAYS_LEAP) == (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
-    assert tuple(MONTH_DAYS_DAYMET_LEAP) == (
+    assert MONTH_DAYS_NONLEAP.days == (31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    assert MONTH_DAYS_LEAP.days == (31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    assert MONTH_DAYS_DAYMET_LEAP.days == (
         31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 30,
     )  # fmt: skip
     for code, table in TABLES.items():
-        assert sum(table) == YEAR[code] == days_in_year(code)
-        assert all(28 <= d <= 31 for d in table)
-        assert [table(m) for m in range(1, 13)] == list(table)
+        assert table.calendar is code
+        assert sum(table.days) == YEAR[code] == days_in_year(code)
+        assert all(28 <= d <= 31 for d in table.days)
+        assert [table(m) for m in range(1, 13)] == list(table.days)
     for m in range(1, 13):
         assert MONTH_DAYS_LEAP(m) == MONTH_DAYS_NONLEAP(m) + (m == 2)
         assert MONTH_DAYS_DAYMET_LEAP(m) + (m == 12) == MONTH_DAYS_LEAP(m)
         assert MONTH_DAYS_NONLEAP(m) == pycal.monthrange(2023, m)[1]
         assert MONTH_DAYS_LEAP(m) == pycal.monthrange(2024, m)[1]
+
+
+def test_table_is_only_one_based() -> None:
+    # Before: MonthTable was also a 0-based tuple, so MONTH_DAYS_NONLEAP[1] == 28
+    # (February) while MONTH_DAYS_NONLEAP(1) == 31 (January).
+    for table in TABLES.values():
+        assert not isinstance(table, tuple)
+        with pytest.raises(TypeError):
+            table[1]  # type: ignore[index]
+        with pytest.raises(TypeError):
+            iter(table)  # type: ignore[call-overload]
+        with pytest.raises(TypeError):
+            len(table)  # type: ignore[arg-type]
+        assert table(1) == table.days[0] == 31
+        assert "days=" in repr(table)
 
 
 def test_table_call_dtypes() -> None:
@@ -88,7 +104,7 @@ def test_month_ranges_partition_the_year(code: Calendar) -> None:
     first, last = month_ranges(code, np.arange(1, 13))
     assert first[0] == 1 and last[-1] == YEAR[code]
     assert np.all(first[1:] == last[:-1] + 1)
-    assert np.all(last - first + 1 == np.array(TABLES[code]))
+    assert np.all(last - first + 1 == np.array(TABLES[code].days))
     assert month_ranges(code, 5) == (
         (121, 151) if code == Calendar.NONLEAP else (122, 152)
     )
@@ -102,7 +118,8 @@ def test_doy_to_month_inverts_the_ranges(code: Calendar) -> None:
     assert months[0] == 1 and months[-1] == 12
     first, last = month_ranges(code, months)
     assert np.all((first <= days) & (days <= last))
-    assert np.array_equal(np.bincount(months, minlength=13)[1:], np.array(TABLES[code]))
+    counts = np.bincount(months, minlength=13)[1:]
+    assert np.array_equal(counts, np.array(TABLES[code].days))
 
 
 def test_daymet_leap_differs_on_ten_days() -> None:

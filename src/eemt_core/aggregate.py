@@ -38,11 +38,19 @@ Float = float | NDArray[np.floating]
 
 
 def _scalar_index(x: ArrayLike, name: str) -> int:
+    """One integer-valued index (calendar code, month); never truncates a fraction."""
     a = np.asarray(x)
     if a.ndim != 0:
         raise ValueError(f"{name} must be a single value here, got shape {a.shape}")
-    if a.dtype.kind == "f" and np.isnan(a):
+    if a.dtype.kind in "iu":
+        return int(a)
+    if a.dtype.kind != "f":
+        raise TypeError(f"{name} must be an integer-valued number, got dtype {a.dtype}")
+    if np.isnan(a):
         raise ValueError(f"{name} must not be NaN")
+    if not np.isfinite(a) or a != np.trunc(a):
+        # As eemt_core.calendar: 5.5 is not month 5.
+        raise ValueError(f"{name} must be integer-valued, got {a[()]!r}")
     return int(a)
 
 
@@ -71,14 +79,15 @@ def _fold(code: int, x: NDArray[Any], month: int) -> Any:
 
 
 def _weight(days: Any, like: Any) -> Any:
-    """A day count in the float dtype of ``like``, so a float32 series stays float32."""
+    """A day count in the float dtype of ``like``, so float32 means stay float32 even
+    when the calendar code is a float64 value (NaN codes stay NaN)."""
     d = np.asarray(days)
-    if d.dtype.kind == "f":
-        return d[()]
-    if d.ndim == 0:
-        return float(d)
     like_dtype = np.asarray(like).dtype
-    return d.astype(like_dtype if like_dtype.kind == "f" else np.float64)
+    if like_dtype.kind == "f":
+        dt = like_dtype
+    else:
+        dt = d.dtype if d.dtype.kind == "f" else np.dtype(np.float64)
+    return d.astype(dt)[()]
 
 
 @equation("time.monthly_sum")

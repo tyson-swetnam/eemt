@@ -278,7 +278,7 @@ function collectForm() {
     if (threads === null || !Number.isInteger(threads) || threads < 1 || threads > 512) {
         problems.push('CPU threads must be a whole number 1-512');
     }
-    if (linke === null || linke <= 0 || linke > 8) problems.push('Linke turbidity must be in (0, 8]');
+    if (linke === null || linke < 1 || linke > 8) problems.push('Linke turbidity must be in [1, 8]');
     if (albedo === null || albedo < 0 || albedo > 1) problems.push('albedo must be in [0, 1]');
     const fields = {
         workflow_type: workflow,

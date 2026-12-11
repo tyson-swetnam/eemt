@@ -1,155 +1,193 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) in this repository.
 
-## Project Overview
+## Project
 
-**Effective Energy and Mass Transfer (EEMT)** - Geospatial modeling toolkit for calculating energy flux in the Critical Zone. Combines topographic solar radiation (GRASS GIS r.sun) with DAYMET climate data to model soil formation, landscape evolution, and energy balance.
+**Effective Energy and Mass Transfer (EEMT)**: energy flux into the Critical Zone from
+topographic solar radiation (GRASS GIS `r.sun`), Daymet climate, PET, water balance and
+NPP. Canonical repository `https://github.com/tyson-swetnam/eemt` (branch `master`); site
+`https://tyson-swetnam.github.io/eemt/`. Issue links stay on `cyverse-gis/eemt`.
 
-**Languages**: Python 3.11 (CCTools compatibility), Bash (GRASS wrappers)
+The owner does not trust the legacy formulas. Every equation is a sourced, reviewed row of
+the equation registry, implemented once in `eemt_core`, specified in Lean, and checked
+against reference vectors. Do not copy a formula from legacy code.
 
-## Architecture
+## Layout
 
-The system has two independent workflow pipelines and a web frontend that orchestrates them via Docker containers:
+| Path | What |
+|---|---|
+| `src/eemt_core/` | Pure-NumPy equation core: one function per registry row, `@equation("<row id>")`, broadcasting, float dtype preserved, NaN in gives NaN out, no I/O |
+| `src/eemt_workflow/` | I/O and orchestration: CLI parser (`cli.py`), Daymet access, grids, statistics, solar-day pairing; the CLI run logic, Makeflow generator, task CLIs, drivers and TWI are being added by the wave-2 lanes |
+| `sol/`, `eemt/` | Legacy Makeflow generators and GRASS shell tasks, being replaced by `eemt_workflow` |
+| `web-interface/` | FastAPI app (`app.py`), job store (`store.py`, SQLite), settings, Docker and Kubernetes backends (`containers/`), pages (`templates/`, `static/`) |
+| `docker/workflow/` | Workflow image `eemt:<docker/VERSION>` (conda-forge lock, `conda-lock.yml`) |
+| `docker/web-interface/` | Web image `eemt-web:<docker/VERSION>` |
+| `docker/kubernetes/helm/eemt/` | Helm chart (web Deployment, workflow Jobs) |
+| `rsun/` | Rust r.sun reimplementation (CPU, WGSL, CUDA); GPL-2.0-or-later |
+| `equations/` | `registry.toml` (equations), `decisions.toml` (science decisions SDR-nnn), `refvec/` (reference vectors), `audit/lean-audit.json`, generated `registry.json` and `FINDINGS.md` |
+| `lean4-verification/` | Lean 4 project: `EEMTKernel` (Mathlib-free kernels, Float instance, vector cases), `EEMTVerify` (ℝ bridges, theorems, units), `refvec` executable, `scripts/Audit.lean` |
+| `validation/findings.toml` | Findings ledger (`F-A/B/C/D-nnn`) |
+| `tools/eqreg/` | Registry tooling: `python3 -m tools.eqreg check|build-index|render-findings|signoff` |
+| `scripts/locks/`, `scripts/sbom/`, `sbom/` | Lock refresh and checks; SBOM generation (CycloneDX 1.7, SPDX 2.3) |
+| `docs/`, `zensical.toml` | Documentation site (Zensical) |
+
+## Images and toolchain
+
+- Workflow image `eemt:3.0.0` (`docker/VERSION`): Ubuntu 26.04 runtime with a
+  conda-forge environment from `docker/workflow/conda-lock.yml`: Python 3.14,
+  GRASS GIS 8.5.0, GDAL 3.12.3, PROJ 9.7, CCTools 7.17.6 (Makeflow, Work Queue).
+  `GISBASE=/opt/eemt/env/lib/grass85`, `PROJ_NETWORK=OFF`.
+- Web image `eemt-web:3.0.0`: `python:3.14.10-slim-trixie` (by digest), hashed
+  `web-interface/requirements.txt`, the Docker CLI binary; runs as a non-root user.
+- Build: `docker/build.sh [workflow|web|docs]` tags `<name>:<docker/VERSION>` only (no
+  `latest`). Every base image, action and download is pinned by digest, SHA or checksum
+  (`scripts/locks/check.sh all`).
+- The web app and the Kubernetes backend select the workflow image with
+  `EEMT_WORKFLOW_IMAGE` (default `eemt:<docker/VERSION>`).
+
+## Workflow CLI (`eemt-workflow`)
 
 ```
-Web Interface (FastAPI :5000)
-    └── Docker Container (eemt:<docker/VERSION>, e.g. eemt:3.0.0)
-            ├── Solar Workflow (sol/sol/) → Makeflow local batch
-            └── EEMT Workflow (eemt/eemt/) → Makeflow + Work Queue
+eemt-workflow solar --dem PATH --output DIR [--step-minutes 15] [--linke 1.9]
+                    [--albedo 0.2] [--num-threads N] [--job-id ID]
+                    [--batch-type local|wq] [--password-file PATH] [--port N]
+                    [--project-name NAME]
+eemt-workflow eemt  (the same) --start-year Y --end-year Y [--daymet-dir DIR]
+eemt-workflow wq-password init [PATH]
 ```
 
-### Two-Pipeline Design
-- **Solar pipeline** (`sol/sol/run-workflow`): Generates a Makeflow file with 365 daily r.sun tasks + 12 monthly aggregations. Runs in **local batch mode** (`makeflow --batch-type=local`).
-- **EEMT pipeline** (`eemt/eemt/run-workflow`): Extends solar with DAYMET climate integration. Runs in **Work Queue mode** (`makeflow --batch-type=wq`) requiring `~/.eemt-makeflow-password`.
+- `--step-minutes` in [1, 60] (default 15) is converted once to decimal hours for
+  `r.sun step=` (`r.sun` takes hours: `step=15` is 15 hours). A bare `--step` is an error
+  that names `--step-minutes`.
+- `--linke` default **1.9** in [1, 8] (SDR-069); `--albedo` in [0, 1].
+- `--batch-type local` (default) runs Makeflow locally and needs no password. Work Queue
+  (`wq`) is opt-in and requires `--password-file` to a file the user created
+  (`eemt-workflow wq-password init`, mode 0600; group/other-readable files are refused).
+  No password file ships in the repository or in an image, and none is a default.
+- Progress: one line per event on stdout, `::eemt-progress:: {"stage": ..., "done": n,
+  "total": m}`. The exit code is the job status; no log text is interpreted as status.
+- In a container: `eemt-workflow <solar|eemt> ...` with the DEM at `/data/input/<file>`
+  and output at `/data/output`.
+- Status on this branch: `src/eemt_workflow/cli.py` holds the parser
+  (`build_parser`, `step_minutes_to_hours`); `main`, the run logic and the console
+  scripts `eemt-workflow`/`eemt-task` land with the pipeline lane.
 
-Both `run-workflow` scripts are Python-based Makeflow generators (not direct executors). They write `.mf` workflow definition files, then invoke `makeflow` to execute them.
+Solar outputs: `global/daily/total_sun_day_{1..365}.tif`, `hours_sun_day_{d}.tif`,
+`flat/daily/flat_total_sun_day_{d}.tif`, monthly sums `global/monthly/total_sun_{jan..dec}_sum.tif`
+(leap years under `monthly_leap/`). Daymet inputs are `{var}_{year}.nc` (V4 R1, 365 steps;
+December 31 is dropped in leap years). The single-pixel Daymet service needs no
+credentials; gridded downloads need Earthdata credentials (never read `~/.netrc`).
 
-### Web Interface
-- `web-interface/app.py` - FastAPI with SQLite job tracking (`/tmp/jobs.db`), async job execution, progress streaming via "PROGRESS:", "STATUS:", "COMPLETED:", "ERROR:" markers
-- `web-interface/containers/workflow_manager.py` - Docker orchestration with triple fallback (subprocess CLI → Python SDK → socket → mock mode). Supports LOCAL, MASTER, WORKER node types.
-- Two-stage file upload: file uploaded first (UUID-named), then job submitted referencing stored file
+## Web app
 
-### Container Architecture
-- Workflow image `eemt:<docker/VERSION>` (`docker/workflow/Dockerfile`): a hash-locked conda-forge environment (`docker/workflow/conda-lock.yml`: Python 3.14, GRASS GIS 8.5.0, GDAL 3.12, CCTools/ndcctools 7.17.6) copied into a digest-pinned Ubuntu 26.04 runtime. Runs as any `--user UID:GID`. `eemt-selftest` checks it.
-- Container entry points: `docker/workflow/container-scripts/run-solar-workflow.py` and `run-eemt-workflow.py` (installed in `/opt/eemt/bin`)
-- Web image `eemt-web:<docker/VERSION>` (`docker/web-interface/Dockerfile`): pinned `python:3.14.10-slim-trixie` with the hashed `web-interface/requirements.txt` and the Docker CLI binary; it does not extend the workflow image. `docker-compose.yml` passes the workflow image as `EEMT_WORKFLOW_IMAGE`, but the web app does not read it yet and still launches `eemt:ubuntu24.04`, which nothing builds (F-A-039).
-- Every base image is pinned as `name:tag@sha256`, every package comes from a hashed lock, and `sbom/` holds the generated SBOMs. Details: `docker/README.md`.
+- `python web-interface/app.py` or the `eemt-web` compose service (`docker compose up`;
+  port 5000 on 127.0.0.1). Settings come from `EEMT_*` variables
+  (`web-interface/settings.py`): `EEMT_DATA_DIR` (jobs.db, uploads, results, api-token),
+  `EEMT_BACKEND=docker|kubernetes`, `EEMT_WORKFLOW_IMAGE`, `EEMT_API_TOKEN`,
+  `EEMT_MAX_UPLOAD_MB`, `EEMT_HOST`/`EEMT_PORT`.
+- Upload, submit, cancel, delete and cleanup need `Authorization: Bearer <token>`; without
+  `EEMT_API_TOKEN` a random token is written once to `$EEMT_DATA_DIR/api-token`.
+- Uploads are stored as `<upload id>.tif` (TIFF signature checked, size limited); the
+  client file name is display-only. Jobs reference uploads by id.
+- `docker` backend: one `docker run` of the workflow image per job (needs the Docker
+  socket). `kubernetes` backend: one Kubernetes Job per job (Helm chart in
+  `docker/kubernetes/helm/eemt`). Distributed runs use Makeflow Work Queue, not
+  master/worker launchers.
 
-### GRASS GIS Integration
-Each workflow task creates a temporary GRASS location, runs r.sun or r.series, exports results as GeoTIFF, then cleans up. Shell scripts (`rsun.sh`, `rsum.sh`, `reemt.sh`, `metget.sh`, `twi.sh`) are copied to the output directory for task isolation - this is a Makeflow requirement.
+## Science rules
 
-## Build & Run Commands
+- Registry first: an equation is a row of `equations/registry.toml` (id
+  `<family>.<name>`; families solar, radiation, horizon, time, terrain, climate, pet,
+  water, npp_eemt, biomass, support) with source, verification label (primary-read,
+  secondary-read, recalled, unsourced), domain, terms, properties and code links.
+- Decisions: `equations/decisions.toml`. Only the owner approves (`approved_by =
+  "human:..."`). Implement the approved option exactly; never implement a proposed
+  decision (SDR-070, the nodata policy, is proposed; SDR-025 is pending measurement).
+- No formula outside `eemt_core`. A line of arithmetic that is an equation becomes a core
+  function with `@equation("<row id>")`; a missing row is reported, not invented.
+- A change to any number a pipeline, the CLI, the web app or rsun writes is a science
+  change: its own commit with a regression test (fails before, passes after), before/after
+  numbers on a real input (`sol/examples/mcn_10m.tif`, the 7x7 Daymet fixture, Gordon
+  Gulch), and the trailers below. Refactors come first and are shown behaviour-preserving.
+- Golden tests use fixed-pixel probes against an independent oracle, so they catch row
+  flips, east-west mirrors and transposition.
+- Caches: a runner that skips work because an output exists compares a provenance
+  sidecar and refuses or recomputes on mismatch.
+
+## Lean, vectors and the registry
+
+From `lean4-verification/` (Lean v4.35.0, Mathlib v4.35.0; never build Mathlib from source):
 
 ```bash
-# Docker Compose (recommended) - starts web interface on :5000
-docker-compose up
-
-# Build the images (tags <name>:<docker/VERSION> only)
-docker/build.sh            # workflow image eemt:3.0.0
-docker/build.sh web        # web image eemt-web:3.0.0
-docker run --rm eemt:3.0.0 eemt-selftest
-
-# Run web interface without Docker Compose
-cd web-interface/ && pip install -r requirements.txt && python app.py
-
-# Build and serve docs locally (uses Zensical, not plain mkdocs)
-pip install zensical pymdown-extensions && zensical build
-
-# Test solar workflow directly in container
-docker run --rm \
-  -v $(pwd)/sol/examples:/data/input:ro \
-  -v $(pwd)/test-output:/data/output:rw \
-  eemt:3.0.0 \
-  python /opt/eemt/bin/run-solar-workflow.py \
-  --dem /data/input/mcn_10m.tif \
-  --output /data/output \
-  --step 15 --num-threads 2 --job-id test-001
-
-# Verify outputs: 365 daily files + 12 monthly sums
-ls test-output/global/daily/total_sun_day_*.tif | wc -l    # 365
-ls test-output/global/monthly/total_sun_*_sum.tif | wc -l  # 12
-
-# Legacy direct execution (requires host GRASS + CCTools)
-cd sol/sol/ && python run-workflow --step 15 --num_threads 2 ../examples/mcn_10m.tif
-
-# Distributed execution (Work Queue)
-python scripts/start-master.py   # Start master node
-python scripts/start-worker.py   # Start worker node (connects to master)
-
-# Linting and testing (dev dependencies: pip install --require-hashes -r requirements-dev.txt)
-black --check .
-flake8 .
-mypy .
-pytest
+lake exe cache get
+lake build --wfail                       # any warning, including sorry, fails
+lake env lean --run scripts/Audit.lean ../equations/audit/lean-audit.json EEMTKernel EEMTVerify \
+  --registry ../equations/generated/registry.json      # ~9 GB RSS
+lake exe refvec ../equations/generated/registry.json ../equations/refvec
+python3 generate_report.py --readme      # README status section from the audit
 ```
 
-## Requirements Files and Locks
+- Kernels use decimal literals; each kernel `foo` has bridges `foo_real'` (rfl) and
+  `foo_real` (norm_num). Properties are proved from `foo_real`. The audit rejects
+  `sorryAx`, non-standard axioms, vacuous statements and (with `--registry`) theorems no
+  registry row cites. No count is written by hand.
+- Vectors are IEEE-754 bit patterns, sorted, without timestamps; two runs must be
+  byte-identical. Tolerances and domains come from the row's `lean.refvec`.
+- Registry tooling (repository root): `python3 -m tools.eqreg build-index` (writes
+  `equations/generated/registry.json`), `check`, `render-findings` (writes
+  `equations/FINDINGS.md`), `signoff --base <rev>` (science sign-off gate over commits).
+- Python core vs vectors: `PYTHONPATH=src python -m pytest tests/refvec/test_python_core.py`.
 
-Edit the input, never the lock; regenerate with `scripts/locks/refresh.sh` (all tools run in digest-pinned containers) and check with `scripts/locks/check.sh` (offline) and `scripts/locks/check.sh vulns` (osv-scanner; advisories allowed only in `scripts/locks/osv-scanner.toml`, each with a reason and an expiry date):
+## Tests and CI
 
-- `web-interface/requirements.in` → `web-interface/requirements.txt` (hashed): FastAPI, uvicorn, docker SDK, psutil for the web app
-- `requirements-docs.in` → `requirements-docs.txt` (hashed): Zensical docs toolchain
-- `requirements-dev.in` → `requirements-dev.txt` (hashed): tests, lint and SBOM tools
-- `docker/workflow/environment.yml` → `docker/workflow/conda-lock.yml`; `notebooks/environment*.yml` → `notebooks/*conda-lock.yml`
-- `rsun/Cargo.lock` (cargo), GitHub Actions pinned by commit SHA, images by digest
-- There is no root `requirements.txt` any more.
+Tests run in the pinned `python:3.14.10-slim-trixie` image with hashed installs
+(`pip install --require-hashes -r requirements-dev.txt -r tests/refvec/requirements.txt`,
+plus `-r web-interface/requirements.txt` for `tests/web`). Nothing is installed on the
+host.
 
-A lock change also means regenerating the SBOMs in the same branch:
-`docker/build.sh && docker/build.sh web && scripts/sbom/generate.sh all --no-build && scripts/sbom/validate.sh`, then commit `sbom/` (see `docker/README.md`).
+```bash
+ruff check src tests tools && ruff format --check src tests tools
+PYTHONPATH=src python -m pytest -p no:cacheprovider \
+  -m "not grass and not docker and not kubernetes and not network and not gpu" \
+  tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+python -m pytest tests/web            # FastAPI with a fake backend
+python -m pytest tests/kubernetes     # fake API server; helm in a pinned container
+python -m pytest -m grass tests       # inside the workflow image
+scripts/locks/check.sh all            # pins, locks, hashes (offline)
+scripts/locks/check.sh vulns          # osv-scanner on every lock (Docker + api.osv.dev)
+```
 
-## CI/CD
+Markers (`pyproject.toml`): property, workflow, web, grass, docker, kubernetes, network,
+gpu, slow. Workflows in `.github/workflows/`: `tests.yml` (the selection above), `web.yml`,
+`kubernetes.yml` (chart, kind v0.33.0), `containers.yml` (image builds, in-image grass
+tests, SBOM), `lean.yml`, `science-signoff.yml`, `rsun.yml`, `reuse.yml`, `ghpages.yml`.
 
-- `.github/workflows/containers.yml` (pull requests, pushes to `master`): `scripts/locks/check.sh all` and `scripts/locks/check.sh vulns` (blocking); builds the workflow and web images (no registry push), runs `eemt-selftest` and `pytest -m grass` in the workflow image, regenerates and validates the SBOMs and fails if the committed `sbom/` is out of date. The grype report and an SPDX 3.0 SBOM are attached as artifacts.
-- `.github/workflows/reuse.yml`: `reuse lint` (every file needs an SPDX header, a `.license` sidecar or a `REUSE.toml` entry).
-- `.github/workflows/ghpages.yml`: docs deploy on push to `master` or `2026_update` using `zensical build`.
+Locks: edit an input (`*.in`, `environment*.yml`, `Cargo.toml`), then
+`scripts/locks/refresh.sh <kind>`, and commit the lock with its line in
+`scripts/locks/inputs.sha256`. `scripts/locks/check.sh vulns` is blocking in
+`containers.yml`: a known vulnerability in any lock fails it. An advisory may be allowed
+only in `scripts/locks/osv-scanner.toml`, each entry with a `reason` and an expiry date
+(`effectiveUntil`); never silence it anywhere else. SBOMs: `scripts/sbom/generate.sh`,
+`scripts/sbom/validate.sh`.
 
-## Key Parameters
+## Safety
 
-| Parameter | Range | Description |
-|-----------|-------|-------------|
-| `step` | 3-15 min | Solar calculation time interval (lower = more accurate, slower) |
-| `linke_value` | 1.0-8.0 | Atmospheric turbidity |
-| `albedo_value` | 0.0-1.0 | Surface reflectance |
-| `num_threads` | 1-512 | Parallel Makeflow tasks |
-| `start_year/end_year` | 1980-present | DAYMET temporal range (EEMT only) |
+- Never read credential files (`~/.netrc`, Work Queue password files,
+  `~/.docker/config.json`, tokens) or print secrets.
+- Containers: `--rm`, a unique name, `--user "$(id -u):$(id -g)"`; never prune or remove
+  images or containers you did not create; pull images by digest.
 
-## Data Flow
+## Commits
 
-1. User uploads GeoTIFF DEM via web interface or mounts as Docker volume
-2. `run-workflow` parses DEM metadata (projection, bounds, resolution) via `Tiff.py`/`parser.py`
-3. Generates Makeflow `.mf` file defining task DAG
-4. Makeflow executes shell script tasks (each creates temp GRASS location)
-5. Solar: 365 daily GeoTIFFs → 12 monthly aggregations
-6. EEMT: Downloads DAYMET data via ORNL DAAC API → combines with solar → EEMT products
-
-**Climate data source**: `https://thredds.daac.ornl.gov/thredds/fileServer/ornldaac/1840/`
-
-## Common Gotchas
-
-- **Password file**: EEMT workflow requires `~/.eemt-makeflow-password` for Work Queue mode
-- **Solar vs EEMT batch modes**: Solar uses `--batch-type=local`, EEMT uses `--batch-type=wq` - they are not interchangeable
-- **Image environment comes from the lock**: GRASS, GDAL, CCTools and Python are conda-forge packages from `docker/workflow/conda-lock.yml`; change `environment.yml`, run `scripts/locks/refresh.sh conda`, rebuild, regenerate `sbom/`
-- **Image tags**: only `<name>:<docker/VERSION>`; the old `eemt:ubuntu24.04` tag is gone
-- **Duplicate Tiff.py/parser.py**: `sol/sol/` and `eemt/eemt/` each have their own copies - changes must be synchronized
-- **Docker socket required**: Web interface needs `/var/run/docker.sock` mounted to manage workflow containers
-- **No GPU acceleration**: Referenced in some docs but not implemented
-
-## Docker Compose Profiles
-
-- Default: `eemt-web` only (local execution)
-- `distributed`: Adds `eemt-master` + `eemt-worker` services (Work Queue on port 9123)
-- `docs`: Adds the Zensical doc server (`eemt-docs` image) on 127.0.0.1:8000
-- `cleanup`: Adds the job cleanup service (a loop every `EEMT_CLEANUP_INTERVAL_SECONDS`; no cron in the image)
-
-## Code Style
-
-- **Python**: PEP 8, type hints
-- **Bash**: Use `set -e` for error handling
-- **Comments**: Explain scientific rationale, not just implementation
-
-## Commit Convention
-
-Use prefix tags: `FIX:`, `FEATURE:`, `REFACTOR:`, `UPDATE:`, `DOCS:`, `CLEANUP:`, `MODERNIZE:`
-
-Commit after each logical change. Include which files changed and why. If workflow scripts or Dockerfiles changed, note whether container rebuild is needed.
+- Prefix: `FIX:`, `FEATURE:`, `REFACTOR:`, `UPDATE:`, `DOCS:`, `CLEANUP:`, `MODERNIZE:`.
+  One logical change per commit; the body says what and why, the files, and the tests run
+  with their results. Say whether an image must be rebuilt.
+- Trailers in the last paragraph, with no blank line between them:
+  `Finding: F-C-nnn[, ...]` (findings closed), `Science-output: yes|no`,
+  `SDR: SDR-nnn` (required with `Science-output: yes`; the decision must be approved),
+  then `Co-Authored-By: ...`.
+- New files start with `SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam` and
+  `SPDX-License-Identifier: BSD-3-Clause` (`GPL-2.0-or-later` under `rsun/`).
+- Python: PEP 8, type hints, ruff. Bash: `set -euo pipefail`. Comments explain the
+  scientific reason, not only the code.

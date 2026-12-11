@@ -51,11 +51,11 @@ ALIGN_REFERENCE="docker/workflow/conda-lock.yml"
 # Projects whose lock is produced by their own toolchain (not by refresh.sh):
 # "<project file>|<lock file that must be tracked>|<exemption>". An exemption is
 # "<finding id>:<YYYY-MM-DD>": a missing lock is reported as a note, and fails the check
-# only after that date (UTC). Lean's lake-manifest.json is ignored by
-# lean4-verification/.gitignore (Area B's file) until Area B commits it.
+# only after that date (UTC). The project file must be the tracked one: check.sh skips an
+# entry whose project file is not tracked.
 NATIVE_LOCKS=(
     "rsun/Cargo.toml|rsun/Cargo.lock|"
-    "lean4-verification/lakefile.lean|lean4-verification/lake-manifest.json|F-A-031:2027-01-31"
+    "lean4-verification/lakefile.toml|lean4-verification/lake-manifest.json|"
 )
 
 # Every lock input, repository-relative (for the manifest).

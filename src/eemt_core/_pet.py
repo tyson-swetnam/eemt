@@ -423,6 +423,6 @@ def energy_to_water_depth(e_j_m2: ArrayLike) -> Float:
         e_j_m2: energy total per area [J m-2].
 
     Source: Allen et al. 1998, FAO-56 ch. 3 Eq. 20 (text) and Box 8.
-    Lean: ``EEMT.Kernel.energyToWaterDepth`` (registry name; no kernel or vectors yet).
+    Lean: ``EEMT.energyToWaterDepth``.
     """
     return _a(e_j_m2) / LAMBDA_J_KG

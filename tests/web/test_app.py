@@ -209,17 +209,25 @@ def test_submit_takes_only_upload_ids(client, tmp_path: Path, bad: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["../../evil.tif", "/abs/evil.tif", "a/b.tif", "<img src=x onerror=1>.tif"]
+    ("name", "shown"),
+    [
+        ("../../evil.tif", "evil.tif"),
+        ("/abs/evil.tif", "evil.tif"),
+        ("a/b.tif", "b.tif"),
+        # Markup is kept as text; the pages escape it (test_frontend*.py).
+        ("<img src=x onerror=1>.tif", "<img src=x onerror=1>.tif"),
+    ],
 )
-def test_upload_name_is_display_only(client, settings, name: str) -> None:
-    """F-C-264, F-C-277: the stored file is <32 hex>.tif inside uploads/."""
+def test_upload_name_is_display_only(client, settings, name: str, shown: str) -> None:
+    """F-C-264, F-C-277: the stored file is <32 hex>.tif inside uploads/; the
+    display name keeps only the last path component (test_upload_names.py)."""
     upload_id = upload(client, name=name)
     assert len(upload_id) == 32 and int(upload_id, 16) >= 0
     files = sorted(p.name for p in settings.uploads_dir.iterdir())
     assert files == [f"{upload_id}.tif"]
     assert not (settings.data_dir.parent / "evil.tif").exists()
     job_id = submit_job(client, upload_id)
-    assert status_of(client, job_id)["dem_name"] == name
+    assert status_of(client, job_id)["dem_name"] == shown
 
 
 def test_job_paths_validate_the_id(client) -> None:

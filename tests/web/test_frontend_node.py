@@ -79,6 +79,8 @@ def test_solar_form_ignores_hidden_year_fields(tmp_path: Path) -> None:
         {"num_threads": "1e2"},  # the old parseInt read this as 1
         {"num_threads": "2.5"},
         {"linke_value": ""},
+        {"linke_value": "0.5"},  # below the SDR-069 A range [1, 8]
+        {"linke_value": "8.5"},
         {"albedo_value": "NaN"},
         {"upload": ""},
         {"workflow": "eemt"},  # bad years now matter
@@ -93,3 +95,10 @@ def test_bad_fields_block_submission(tmp_path: Path, change: dict) -> None:
         assert result["fields"]["num_threads"] == "100"
     else:
         assert result["problems"], change
+
+
+@pytest.mark.parametrize("linke", ["1", "8"])
+def test_linke_end_points_pass_the_form(tmp_path: Path, linke: str) -> None:
+    """SDR-069 A: [1, 8] with both end points."""
+    result = run(tmp_path, "form", {**GOOD, "linke_value": linke})
+    assert result["problems"] == []

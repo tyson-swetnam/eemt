@@ -28,6 +28,7 @@ import shutil
 import stat
 import tempfile
 import time
+import unicodedata
 import zipfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -99,6 +100,8 @@ STEP_MINUTES_RANGE = (1.0, 60.0)
 # Default Linke turbidity (SDR-069, approved by the owner): 1.9 everywhere, as the
 # eemt-workflow CLI (src/eemt_workflow/cli.py LINKE_DEFAULT).
 LINKE_DEFAULT = 1.9
+# Valid Linke turbidity, [1, 8] (SDR-069 A; the eemt-workflow --linke range).
+LINKE_RANGE = (1.0, 8.0)
 MAX_THREADS = 512
 FIRST_DAYMET_YEAR = 1980
 
@@ -126,8 +129,9 @@ def validate_parameters(
     lo, hi = STEP_MINUTES_RANGE
     if math.isfinite(step_minutes) and not lo <= step_minutes <= hi:
         problems.append(f"time step must be {lo:g}-{hi:g} minutes")
-    if math.isfinite(linke) and not 0 < linke <= 8:
-        problems.append("linke_value must be in (0, 8]")
+    lo, hi = LINKE_RANGE
+    if math.isfinite(linke) and not lo <= linke <= hi:
+        problems.append(f"linke_value must be in [{lo:g}, {hi:g}]")
     if math.isfinite(albedo) and not 0 <= albedo <= 1:
         problems.append("albedo_value must be in [0, 1]")
     if not 1 <= num_threads <= MAX_THREADS:
@@ -142,6 +146,28 @@ def validate_parameters(
                 f"<= {last} (Daymet)"
             )
     return problems
+
+
+# Uploaded file names are display-only (the file is stored as <upload id>.tif), but they
+# are stored and shown back, so they are reduced to a plain name server-side as well.
+UPLOAD_NAME_MAX = 255
+UPLOAD_NAME_DEFAULT = "upload.tif"
+
+
+def display_name(raw: str | None) -> str:
+    """A client-supplied upload file name reduced to a safe display name.
+
+    Keeps the last path component (after ``/`` or ``\\``), drops control and format
+    characters (Unicode categories Cc, Cf, Cs, Co, Cn: NUL, newlines, bidi overrides,
+    ...), trims surrounding white space and caps the length at UPLOAD_NAME_MAX
+    characters. Falls back to "upload.tif" when nothing usable is left.
+    """
+    name = (raw or "").replace("\\", "/").rsplit("/", 1)[-1]
+    name = "".join(c for c in name if not unicodedata.category(c).startswith("C"))
+    name = name.strip()[:UPLOAD_NAME_MAX].strip()
+    if name in ("", ".", ".."):
+        return UPLOAD_NAME_DEFAULT
+    return name
 
 
 # A job's output directory is writable by its workflow container, so anything in
@@ -464,7 +490,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         declared = request.headers.get("content-length", "")
         if declared.isdigit() and int(declared) > limit:
             raise too_large
-        original = (request.query_params.get("filename") or "upload.tif")[:255]
+        original = display_name(request.query_params.get("filename"))
         upload_id = new_id()
         dest = upload_path(upload_id)
         part = dest.with_suffix(".part")

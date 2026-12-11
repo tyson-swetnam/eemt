@@ -43,3 +43,13 @@ def test_web_image_runs_the_app_with_one_data_directory() -> None:
         assert gone not in dockerfile, gone
     for module in ("app.py", "cleanup_jobs.py", "settings.py", "store.py"):
         assert f"web-interface/{module}" in dockerfile
+
+
+def test_legacy_startup_script_is_gone() -> None:
+    """F-C-112, F-C-113, F-C-131: docker/web-interface/startup.sh (cron set-up, a
+    'master' branch identical to the local one, an exit trap after exec) was no
+    longer used by the image (CMD runs /app/app.py) and is removed."""
+    assert not (REPO / "docker" / "web-interface" / "startup.sh").exists()
+    assert sorted(p.name for p in (REPO / "docker" / "web-interface").iterdir()) == [
+        "Dockerfile"
+    ]

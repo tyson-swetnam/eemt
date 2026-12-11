@@ -3,6 +3,7 @@
 import EEMTKernel.FloatInst
 import EEMTKernel.Time
 import EEMTKernel.TimeLegacy
+import EEMTKernel.Climate
 import EEMTKernel.RefVec
 /-!
 # Reference-vector cases for the `time` family
@@ -427,13 +428,41 @@ def depthRateSpec : Spec where
     mcase "annual" "boundary" [650.0, 366.0],
     mcase "negative" "interior" [-20.0, 30.0]]
 
+/-- `time.pa_to_kpa` (SDR-008): the shared kernel `EEMT.Climate.paToKPa`. -/
+def paToKPaTimeSpec : Spec where
+  id := "time.pa_to_kpa"
+  leanDecl := "EEMT.Climate.paToKPa"
+  inputs := #["p_Pa"]
+  outputs := #["p_kPa"]
+  exact := true
+  eval := fun xs => #[EEMT.Climate.paToKPa xs[0]!]
+  cases := #[
+    mcase "zero" "boundary" [0.0], mcase "daymet_vp_typical" "interior" [480.0],
+    mcase "magnus_ref_610_8" "anchor" [610.8], mcase "docs_611" "regression" [611.0],
+    mcase "humid_vp" "interior" [2338.0], mcase "standard_atmosphere" "anchor" [101325.0],
+    mcase "upper" "boundary" [120000.0]]
+
+/-- `time.pa_to_hpa` (SDR-008). -/
+def paToHPaSpec : Spec where
+  id := "time.pa_to_hpa"
+  leanDecl := "EEMT.Time.paToHPa"
+  inputs := #["p_Pa"]
+  outputs := #["p_hPa"]
+  exact := true
+  eval := fun xs => #[paToHPa xs[0]!]
+  cases := #[
+    mcase "zero" "boundary" [0.0], mcase "daymet_vp_typical" "interior" [480.0],
+    mcase "magnus_ref_610_8" "anchor" [610.8], mcase "tetens_611" "regression" [611.0],
+    mcase "humid_vp" "interior" [2338.0], mcase "standard_atmosphere" "interior" [101325.0],
+    mcase "upper" "boundary" [120000.0]]
+
 def timeFamily : Family := { name := "time", specs := #[
   monthDaysNonLeapSpec, monthDaysLeapSpec, monthDaysDaymetLeapSpec, isLeapYearSpec,
   monthRangeSpec, doyToMonthSpec, solarDaySpec, monthlySumSpec, monthlyMeanSpec, annualSumSpec,
   annualMeanWeightedSpec, annualRateToPeriodSpec, secondsPerDaysSpec, periodTotalToFluxSpec,
   fluxToPeriodEnergySpec, stepEnergySpec, stepMinutesSpec, whToJSpec, jToMJSpec, whToMJSpec,
   depthToArealMassSpec, mmToMSpec, cmToMmSpec, gToKgSpec, celsiusToKelvinSpec, daylToHoursSpec,
-  depthRateSpec] }
+  depthRateSpec, paToKPaTimeSpec, paToHPaSpec] }
 
 /-! ## Legacy oracles (`time_legacy.json`; tolerance and domain from `lean.legacy_refvec`) -/
 

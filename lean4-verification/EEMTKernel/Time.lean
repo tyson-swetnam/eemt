@@ -183,6 +183,10 @@ def celsiusToKelvin (t : α) : α := t + 273.15
 /-- `time.daymet_dayl_hours`: `H_d[h d⁻¹] = dayl[s d⁻¹] / 3600`. -/
 def daylToHours (dayl : α) : α := dayl / 3600.0
 
+/-- `time.pa_to_hpa`: `p[hPa] = p[Pa] / 100` (hecto = 10², SI Brochure 9th ed. Table 7). The
+Pa → kPa row `time.pa_to_kpa` uses `EEMT.Climate.paToKPa`. -/
+def paToHPa (p : α) : α := p / 100.0
+
 /-- `time.depth_per_period_to_rate` (SDR-042 B): `q[m s⁻¹] = (h[mm] / 1000) / (86400 n_p)`,
 composed from `mmToM` and `periodTotalToFlux`. -/
 def depthPerPeriodToRate (h n : α) : α := periodTotalToFlux (mmToM h) n
