@@ -211,6 +211,10 @@ def _source(
     # diffuse (SDR-009 A); total_sun is r.sun glob_rad, which adds a ground-reflected
     # part, so a driver that took glob_rad as S_topo would miss the hand oracle.
     split = np.random.default_rng(seed + 1000)
+    # The terrain/flat ratio varies from day to day (and cell to cell), as r.sun's
+    # does: the month's S_i (sum/sum, SDR-009 A) then differs from every day's ratio,
+    # so a daily driver that used per-day S_i would miss the daily hand oracle.
+    topo = topo * (0.75 + 0.5 * split.random((365, r, c)))
     diffuse = topo * (0.15 + 0.2 * split.random((365, r, c)))
     beam = topo - diffuse
     reflected = 0.2 * 0.1 * flat * (1.0 + split.random((365, r, c)))
@@ -672,6 +676,82 @@ def test_s_topo_is_beam_plus_diffuse_not_glob_rad() -> None:
     again = DR.monthly_arrays(src, 2020, 7)
     for k in got:
         np.testing.assert_array_equal(got[k], again[k])
+
+
+def test_daily_s_i_is_the_months_ratio() -> None:
+    """SDR-009 A (with SDR-015 C daily basis): the daily driver uses the month's
+    S_i = sum S_topo / sum S_flat for every day of the month, not each day's own
+    ratio. In the synthetic source the daily ratio varies, so the two differ."""
+    src = _source()
+    r, c = 2, 4
+    days = slice(91, 121)  # April 2020
+    sd = src.solar_daily
+    per_day = (sd["beam"] + sd["diffuse"])[days, r, c] / sd["flat"][days, r, c]
+    st = DR.CANONICAL.prepare(src, DR.Params())
+    month_si = _probe_inputs(src, 2020, 4, r, c, st)["s_i"]
+    assert np.ptp(per_day) > 0.1
+    assert np.min(np.abs(per_day - month_si)) > 1e-6
+    ((_, got),) = DR.daily_arrays(src, 2020, months=[4], static=st)
+    # T_mean,topo - T_mean,loc of every day is (S_i - 1/S_i)/2 with the month's S_i,
+    # so the monthly mean of the difference is the same constant.
+    assert got["T_mean_topo"][r, c] - got["T_mean_loc"][r, c] == pytest.approx(
+        (month_si - 1.0 / month_si) / 2.0, rel=1e-9
+    )
+
+
+def test_penman_freezing_gate_uses_topo_temperature() -> None:
+    """SDR-068 A: PET_pm = 0 when the mean temperature the Penman step uses (T_mean,topo
+    for EEMT_TOPO) is <= 0 degC. A shaded cell (S_i = 0.3) in a month with
+    T_mean,loc = +0.5 degC has T_mean,topo < 0: Penman PET is 0 there, although a gate
+    on T_mean,loc would let a positive Penman value through. Hamon (EEMT_TRAD) uses
+    T_mean,loc and stays positive."""
+    src = _source()
+    r, c = 2, 3
+    days = slice(0, 31)  # January
+    src.zref_values = src.dem_values.copy()  # no lapse term: T_loc = T_Daymet
+    src.daily["tmin"][days, r, c] = -2.0
+    src.daily["tmax"][days, r, c] = 3.0
+    src.daily["vp"][days, r, c] = 200.0  # well below e0(-2 degC) = 517 Pa
+    topo = src.solar_daily["flat"].copy()
+    topo[days, r, c] *= 0.3
+    _set_topo(src, topo)
+    st = DR.CANONICAL.prepare(src, DR.Params())
+    got = DR.monthly_arrays(src, 2020, 1, static=st)
+    inp = _probe_inputs(src, 2020, 1, r, c, st)
+    assert inp["s_i"] == pytest.approx(0.3)
+    assert got["T_mean_loc"][r, c] == pytest.approx(0.5)
+    assert got["T_mean_topo"][r, c] < 0.0
+    assert got["PET_Penman"][r, c] == 0.0
+    assert got["PET_Hamon"][r, c] > 0.0
+    want = hand_period(**inp)
+    for k, v in want.items():
+        assert got[k][r, c] == pytest.approx(v, rel=1e-9, abs=1e-9), k
+    # the same Penman step gated on T_mean,loc instead would be positive
+    tmax_topo = 3.0 + (0.3 - 1.0 / 0.3)
+    tmean_topo = (-2.0 + tmax_topo) / 2.0
+    p_atm = float(E.atmospheric_pressure(inp["z"]))
+    e0 = (
+        float(E.saturation_vapour_pressure(tmax_topo))
+        + float(E.saturation_vapour_pressure(-2.0))
+    ) / 2.0
+    loc_gated = float(
+        E.pet_topo_period(
+            31.0,
+            float(wh_to_mj(inp["s_topo_wh"])),
+            0.2,
+            float(celsius_to_kelvin(tmax_topo)),
+            float(celsius_to_kelvin(-2.0)),
+            0.2,
+            1.0,
+            0.5,  # T_mean,loc: the wrong gate temperature
+            float(E.svp_slope_exp_fit(tmean_topo)),
+            float(E.psychrometric_constant(p_atm)),
+            float(E.air_density(p_atm, tmean_topo)),
+            e0 - 0.2,
+            float(E.aero_resistance_open_water(2.0, 0.00137, 5.0)),
+        )
+    )
+    assert loc_gated > 1.0
 
 
 def test_negative_vapour_pressure_deficit_is_nan_pending_decision() -> None:

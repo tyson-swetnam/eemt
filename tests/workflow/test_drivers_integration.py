@@ -64,7 +64,14 @@ def run(tmp_path_factory: pytest.TempPathFactory) -> dict[str, object]:
     sums = {k: np.zeros(grid.shape) for k in ("beam", "diffuse", "total", "flat")}
     for d in JULY:
         flat = _flat(d, rr)
-        topo = flat * (0.7 + 0.6 * cc / 227.0) * (1.0 + 0.2 * rr / 210.0)
+        # the terrain/flat ratio varies by day and cell (as r.sun's does), so the
+        # month's S_i (SDR-009 A) differs from every day's ratio
+        topo = (
+            flat
+            * (0.7 + 0.6 * cc / 227.0)
+            * (1.0 + 0.2 * rr / 210.0)
+            * (1.0 + 0.25 * np.sin(0.9 * (d - 183) + cc / 60.0))
+        )
         diffuse = topo * (0.15 + 0.1 * rr / 210.0)
         day = {
             "beam": topo - diffuse,
