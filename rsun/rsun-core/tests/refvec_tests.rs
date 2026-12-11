@@ -146,6 +146,36 @@ fn rust_rows() -> Vec<(String, String, String)> {
     out
 }
 
+/// Rows whose rsun code this branch has fixed while the registry (owned by Area B, applied by
+/// the integrator) still says `divergent`. For these rows "rsun matches every case" passes
+/// with a note instead of failing; once the registry says `linked` they pass as usual. Each
+/// entry names the decision that fixed it. A row listed here that still differs fails.
+const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[(
+    "terrain.aspect_compass",
+    "SDR-021 A: terrain::slope_aspect returns atan2(-p, -q) (E/W mirror fixed)",
+)];
+
+/// Legacy oracles of rsun code that a decision has replaced: rsun must now *differ* from the
+/// Lean transcription of its former behaviour on at least one case (the strict inverse of a
+/// legacy check), which proves the old formula is gone.
+const RETIRED_LEGACY: &[(&str, &str)] = &[
+    (
+        "terrain-horizon_legacy.json:EEMT.Legacy.Terrain.aspectRsunDeg",
+        "SDR-021 A",
+    ),
+    (
+        "terrain-horizon_legacy.json:EEMT.Legacy.Terrain.kernelAspectRsun",
+        "SDR-021 A",
+    ),
+];
+
+fn pending_note(id: &str) -> Option<&'static str> {
+    FIXED_PENDING_REGISTRY
+        .iter()
+        .find(|(r, _)| *r == id)
+        .map(|(_, why)| *why)
+}
+
 fn agrees(got: f64, want: f64, rel: f64, abs: f64, exact: bool) -> bool {
     if exact {
         return got.to_bits() == want.to_bits() || got == want;
@@ -519,9 +549,25 @@ fn refvec_canonical_rows() {
         let o = evaluate(a, e);
         assert!(o.cases > 0, "{}: no case representable", a.target);
         let verdict = match (st, o.mismatches.is_empty()) {
+            ("divergent", false) if pending_note(a.target).is_some() => {
+                n_fail += 1;
+                failures.push(format!(
+                    "{}: listed as fixed ({}) but {} of {} cases still differ:\n  {}",
+                    a.target,
+                    pending_note(a.target).unwrap(),
+                    o.mismatches.len(),
+                    o.cases,
+                    o.mismatches.join("\n  ")
+                ));
+                "FAIL (listed as fixed, still differs)"
+            }
             ("divergent", false) => {
                 n_div += 1;
                 "expected-divergent (differs, as registered)"
+            }
+            ("divergent", true) if pending_note(a.target).is_some() => {
+                n_pass += 1;
+                "pass (fixed in rsun; registry update to `linked` pending)"
             }
             ("divergent", true) => {
                 n_fail += 1;
@@ -596,15 +642,26 @@ fn refvec_rsun_legacy_oracles() {
             .unwrap_or_else(|| panic!("{file}: no {decl}"));
         let o = evaluate(a, &e);
         assert!(o.cases > 0, "{}: no case representable", a.target);
+        let retired = RETIRED_LEGACY.iter().find(|(t, _)| *t == a.target);
         println!(
-            "  {:72} {:3} cases {:2} differ [{}]",
+            "  {:72} {:3} cases {:2} differ [{}]{}",
             a.target,
             o.cases,
             o.mismatches.len(),
-            a.how
+            a.how,
+            retired.map_or(String::new(), |(_, sdr)| format!(
+                " (retired by {sdr}: must differ)"
+            ))
         );
-        if !o.mismatches.is_empty() {
-            failures.push(format!("{}:\n  {}", a.target, o.mismatches.join("\n  ")));
+        match retired {
+            None if !o.mismatches.is_empty() => {
+                failures.push(format!("{}:\n  {}", a.target, o.mismatches.join("\n  ")));
+            }
+            Some((_, sdr)) if o.mismatches.is_empty() => failures.push(format!(
+                "{}: retired by {sdr}, but rsun still equals the legacy transcription",
+                a.target
+            )),
+            _ => {}
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));

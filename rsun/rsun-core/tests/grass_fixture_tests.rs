@@ -356,3 +356,32 @@ fn grass_fixture_report() {
     }
     println!("walls: {n_wrong} of {n_dec} noon shadow decisions differ from GRASS");
 }
+
+/// Slope and compass aspect at each plane's centre against r.slope.aspect (SDR-021 A,
+/// `terrain.aspect_compass`). Tolerance: GRASS stores both as FCELL degrees (relative
+/// rounding 6e-8, i.e. 2e-5 deg at 360) and rsun stores f32 degrees too; the f32 DEM values
+/// near 1500 m carry 1.2e-4 m of rounding, which moves a Horn gradient of tan 30 deg by
+/// < 1e-5 relative (< 5e-4 deg). Bound: 1e-3 deg.
+#[test]
+fn grass_plane_slope_and_aspect_match_r_slope_aspect() {
+    let j = fixture();
+    let mut failures = Vec::new();
+    for name in names(&j, "planes") {
+        let (slope, aspect, _) = plane_records(&j, &name);
+        let g = j.get("planes").unwrap().get(&name).unwrap();
+        let g_slope = g.get("slope_deg").unwrap().num();
+        let g_aspect = grass_aspect_to_compass(g.get("aspect_deg_grass").unwrap().num());
+        let (ds, da) = (
+            (slope.to_degrees() - g_slope).abs(),
+            angle_diff_deg(aspect, g_aspect),
+        );
+        if ds > 1e-3 || da > 1e-3 {
+            failures.push(format!(
+                "{name}: slope rsun {:.5} GRASS {g_slope:.5}; aspect rsun {aspect:.4} GRASS \
+                 {g_aspect:.4} (compass deg)",
+                slope.to_degrees()
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
