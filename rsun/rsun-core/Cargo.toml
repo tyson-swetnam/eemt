@@ -22,3 +22,8 @@ gdal = { version = "0.19", optional = true, features = ["bindgen"] }
 
 [dev-dependencies]
 approx = "0.5"
+
+# Horizon dump for rsun/scripts/compare_horizons_grass.sh (SDR-037 A comparison).
+[[example]]
+name = "dump_horizons"
+required-features = ["io"]
