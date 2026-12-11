@@ -290,30 +290,26 @@ def cell_centres(window: Window) -> tuple[NDArray[np.float64], NDArray[np.float6
 
 def lcc_inverse(x: ArrayLike, y: ArrayLike) -> tuple[Any, Any]:
     """Inverse of :func:`lcc_forward`: Daymet LCC ``(x, y)`` metres to longitude and
-    latitude (degrees, WGS84).
-
-    Snyder 1987 (USGS Professional Paper 1395) Eqs. 14-10, 15-9 to 15-11 and 7-9
-    (recalled), latitude by fixed-point iteration to 1e-12 rad. Round trip with
-    :func:`lcc_forward` to better than 1 mm over the Daymet domain (tested).
+    latitude (degrees, WGS84), by PROJ through the GDAL bindings (no projection
+    formula is written here). Round trip with :func:`lcc_forward` to better than 1 mm
+    over the Daymet domain (tested).
     """
-    xa = np.asarray(x, dtype=np.float64)
-    ya = np.asarray(y, dtype=np.float64)
-    dy = _RHO0 - ya
-    rho = np.sqrt(xa * xa + dy * dy)
-    theta = np.arctan2(xa, dy)
-    t = (rho / _AF) ** (1.0 / _N)
-    phi = np.pi / 2.0 - 2.0 * np.arctan(t)
-    for _ in range(50):
-        s = np.sin(phi)
-        nxt = np.pi / 2.0 - 2.0 * np.arctan(
-            t * ((1.0 - _E * s) / (1.0 + _E * s)) ** (_E / 2.0)
-        )
-        done = np.all(np.abs(nxt - phi) < 1e-12)
-        phi = nxt
-        if done:
-            break
-    lon = np.degrees(theta / _N) + LCC["lon_0"]
-    lat = np.degrees(phi)
+    from osgeo import osr
+
+    osr.UseExceptions()
+    src = osr.SpatialReference()
+    src.SetFromUserInput(LCC_PROJ4)
+    dst = src.CloneGeogCS()
+    for sr in (src, dst):
+        sr.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    ct = osr.CoordinateTransformation(src, dst)
+    xa, ya = np.broadcast_arrays(
+        np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    )
+    pts = np.column_stack([xa.ravel(), ya.ravel()])
+    out = np.asarray(ct.TransformPoints(pts), dtype=np.float64).reshape(-1, 3)
+    lon = out[:, 0].reshape(xa.shape)
+    lat = out[:, 1].reshape(xa.shape)
     return (lon[()] if lon.ndim == 0 else lon), (lat[()] if lat.ndim == 0 else lat)
 
 
