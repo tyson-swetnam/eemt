@@ -6,6 +6,8 @@
 name = "rsun-cli"
 version = "0.1.0"
 edition = "2021"
+description = "Command-line front end of rsun (daily r.sun-style solar radiation rasters)"
+license = "GPL-2.0-or-later"
 
 [[bin]]
 name = "rsun"
