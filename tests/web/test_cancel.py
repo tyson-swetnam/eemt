@@ -94,3 +94,15 @@ def test_docker_cancel_stops_by_full_container_name(
     assert stub_calls(stub)[-1] == ["stop", "--time", "10", f"eemt-job-{job_id}"]
     (stub / "stop_rc").write_text("1")
     assert b.cancel(job_id) is False
+
+
+def test_job_containers_get_an_init_process(tmp_path: Path) -> None:
+    """PID 1 of a bare container ignores SIGTERM, so `docker stop` would only
+    kill the workflow after its timeout; --init forwards the signal."""
+    from containers.workflow_manager import DockerCliBackend, JobSpec
+
+    spec = JobSpec(
+        "c" * 32, "solar", tmp_path / "u.tif", tmp_path / "o", 15.0, 1.9, 0.2, 1
+    )
+    args = DockerCliBackend("eemt:3.0.0", instance="i", user="1:1").run_args(spec)
+    assert "--init" in args[: args.index("eemt:3.0.0")]

@@ -194,6 +194,9 @@ class DockerCliBackend(ExecutionBackend):
         args = [
             "run",
             "--detach",
+            # An init process as PID 1 forwards `docker stop`'s SIGTERM to the
+            # workflow; a bare PID 1 ignores it and is killed only after --time.
+            "--init",
             "--name",
             self.container_name(spec.job_id),
             "--label",
