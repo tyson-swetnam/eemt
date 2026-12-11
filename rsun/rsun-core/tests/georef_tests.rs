@@ -418,3 +418,98 @@ fn utm_latitudes_are_unchanged() {
         "UTM 13N: lat {lat:.4} lon {lon:.4}"
     );
 }
+
+// --- F-C-563: elevations must be metres -------------------------------------------------
+
+/// rsun reads elevations as metres. A CRS whose vertical axis is in feet (a compound CRS
+/// with NAVD88 height (ftUS), or a PROJ string with +vunits=us-ft) used to be accepted, so
+/// slopes and horizon tangents of a DEM in feet came out 3.28 times too steep. Such a CRS is
+/// refused; a vertical axis in metres, or none, is accepted.
+#[test]
+fn vertical_unit_must_be_metres() {
+    for def in [
+        "+proj=utm +zone=13 +datum=WGS84 +units=m +vunits=us-ft +no_defs",
+        "+proj=utm +zone=13 +datum=WGS84 +units=m +vunits=ft +no_defs",
+        "EPSG:32613+6360",
+        "EPSG:26913+6360",
+        "EPSG:26913+8228",
+    ] {
+        let e = io::cell_size_metres(&at(def, 40.0, -105.5, 10.0), 3, 3).unwrap_err();
+        assert!(
+            e.contains("vertical") && e.to_lowercase().contains("foot") && e.contains("metres"),
+            "{def}: {e}"
+        );
+    }
+    for def in [
+        "+proj=utm +zone=13 +datum=WGS84 +units=m +vunits=m +no_defs",
+        "EPSG:26913+5703",
+        "EPSG:32613",
+    ] {
+        assert_eq!(
+            io::cell_size_metres(&at(def, 40.0, -105.5, 10.0), 3, 3),
+            Ok((10.0, 10.0)),
+            "{def}"
+        );
+    }
+}
+
+/// A GeoTIFF whose CRS is NAD83 / UTM 13N + NAVD88 height (ftUS) read back from disk is
+/// refused as well.
+#[test]
+fn geotiff_with_vertical_feet_is_refused() {
+    let dir = scratch("vertft");
+    let path = dir.join("dem_ft.tif");
+    let path = path.to_str().unwrap();
+    let g = at("EPSG:26913+6360", 40.0, -105.5, 10.0);
+    write_raw(
+        path,
+        [g.x_origin, 10.0, 0.0, g.y_origin, 0.0, -10.0],
+        &g.crs_wkt,
+    );
+    let (dem, geo) = io::read_geotiff(path).unwrap();
+    std::fs::remove_dir_all(&dir).ok();
+    let e = io::cell_size_metres(&geo, dem.rows, dem.cols).unwrap_err();
+    assert!(
+        e.contains("vertical"),
+        "{e}\nCRS read back: {}",
+        geo.crs_wkt
+    );
+}
+
+/// GDAL reads a GeoTIFF 1.0 file with vertical GeoKeys in feet with the horizontal CRS
+/// only and puts the vertical unit into the band's unit type ("US survey foot"): the CRS
+/// check cannot see it, `check_elevation_unit` must. A file in metres passes both.
+#[test]
+fn geotiff_1_0_with_vertical_feet_is_refused() {
+    use gdal::raster::RasterCreationOptions;
+    let dir = scratch("vertft10");
+    let p = |n: &str| dir.join(n).to_string_lossy().into_owned();
+    let write = |path: &str, def: &str| {
+        let g = at(def, 40.0, -105.5, 10.0);
+        let driver = DriverManager::get_driver_by_name("GTiff").unwrap();
+        let opts = RasterCreationOptions::from_iter(["GEOTIFF_VERSION=1.0"]);
+        let mut ds = driver
+            .create_with_band_type_with_options::<f32, _>(path, 3, 3, 1, &opts)
+            .unwrap();
+        ds.set_geo_transform(&[g.x_origin, 10.0, 0.0, g.y_origin, 0.0, -10.0])
+            .unwrap();
+        ds.set_projection(&g.crs_wkt).unwrap();
+        let mut band = ds.rasterband(1).unwrap();
+        let mut buf = Buffer::new((3, 3), vec![1000.0f32; 9]);
+        band.write((0, 0), (3, 3), &mut buf).unwrap();
+    };
+    write(&p("ft.tif"), "EPSG:26913+6360");
+    write(&p("m.tif"), "EPSG:26913+5703");
+    let ft = io::check_elevation_unit(&p("ft.tif"));
+    let m = io::check_elevation_unit(&p("m.tif"));
+    let (dem, geo) = io::read_geotiff(&p("m.tif")).unwrap();
+    let m_cell = io::cell_size_metres(&geo, dem.rows, dem.cols);
+    std::fs::remove_dir_all(&dir).ok();
+    let e = ft.unwrap_err();
+    assert!(
+        e.to_lowercase().contains("foot") && e.contains("metres"),
+        "{e}"
+    );
+    assert_eq!(m, Ok(()));
+    assert_eq!(m_cell, Ok((10.0, 10.0)));
+}

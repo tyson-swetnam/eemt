@@ -113,7 +113,10 @@ factor at the DEM's centre or corners differs from 1 by more than 1 % (World Mer
 EPSG:3395, other Mercator variants and Plate Carree away from the equator, UTM far outside
 its zone; CONUS Albers EPSG:5070 passes between about 26 N and 48 N), a raster without a
 CRS, and a south-up or rotated raster are errors; reproject or warp the DEM first (e.g.
-`gdalwarp -t_srs EPSG:<UTM zone>`). The same holds for `rsun.compute_day_from_file` in Python
+`gdalwarp -t_srs EPSG:<UTM zone>`). Elevations declared in another unit than the metre (a
+vertical CRS in feet such as EPSG:26913+6360, `+vunits=us-ft`, or a band unit type such as
+"US survey foot") are errors too: convert them to metres first. A DEM in feet that declares
+no unit cannot be detected. The same holds for `rsun.compute_day_from_file` in Python
 (`ValueError` / `OSError`).
 
 ### Python

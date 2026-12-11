@@ -266,7 +266,9 @@ fn compute_day_from_file(
     let day = py.detach(|| {
         let (dem_grid, geo) =
             rsun_core::io::read_geotiff(dem_path).map_err(pyo3::exceptions::PyIOError::new_err)?;
-        // The cell size in metres (a geographic or non-metre CRS is a ValueError).
+        // Elevations and the cell size in metres (a geographic or non-metre CRS, or
+        // elevations in feet, is a ValueError).
+        rsun_core::io::check_elevation_unit(dem_path).map_err(PyValueError::new_err)?;
         let (ew_res, ns_res) = rsun_core::io::cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)
             .map_err(PyValueError::new_err)?;
         let (lat_grid, lon_grid) =

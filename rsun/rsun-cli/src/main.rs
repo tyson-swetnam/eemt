@@ -6,7 +6,8 @@ use clap::{Parser, Subcommand};
 use rsun_core::horizon::compute_horizons;
 use rsun_core::horizon::HorizonGrid;
 use rsun_core::io::{
-    cell_size_metres, compute_latlon_grid, read_geotiff, write_geotiff, write_geotiff_with_metadata,
+    cell_size_metres, check_elevation_unit, compute_latlon_grid, read_geotiff, write_geotiff,
+    write_geotiff_with_metadata,
 };
 use rsun_core::terrain::slope_aspect;
 use rsun_core::types::{Grid, SolarParams, MONTHS, MONTH_DAYS, MONTH_DAYS_LEAP};
@@ -180,6 +181,7 @@ fn run() -> Result<(), String> {
         } => {
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
+            check_elevation_unit(&dem)?;
             let (ew_res, ns_res) = cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)?;
             eprintln!(
                 "DEM size: {}x{} (rows x cols)",
@@ -234,6 +236,7 @@ fn run() -> Result<(), String> {
             // Read DEM
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
+            check_elevation_unit(&dem)?;
             let (ew_res, ns_res) = cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)?;
             let n_pixels = dem_grid.rows * dem_grid.cols;
             eprintln!(

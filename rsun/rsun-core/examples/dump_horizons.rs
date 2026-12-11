@@ -27,6 +27,7 @@ fn main() -> Result<(), String> {
         return Err("N_DIRECTIONS must be > 0".into());
     }
     let (dem, geo) = rsun_core::io::read_geotiff(&args[1])?;
+    rsun_core::io::check_elevation_unit(&args[1])?;
     let (ew_res, ns_res) = rsun_core::io::cell_size_metres(&geo, dem.rows, dem.cols)?;
     let hg = rsun_core::horizon::compute_horizons(&dem, ew_res, ns_res, n);
 

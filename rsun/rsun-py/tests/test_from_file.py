@@ -33,6 +33,7 @@ MCN_10M = (_UP[3] if len(_UP) > 3 else _UP[-1]) / "sol" / "examples" / "mcn_10m.
 
 # GeoTIFF GeoKeys (OGC GeoTIFF 1.1): model type, raster type, geographic and projected CRS.
 _GT_MODEL_TYPE, _GT_RASTER_TYPE, _GEOGRAPHIC_TYPE, _PROJECTED_CS_TYPE = 1024, 1025, 2048, 3072
+_VERTICAL_CS_TYPE = 4096
 
 
 def _geokeys(epsg: int | None, geographic: bool = False) -> dict[int, int]:
@@ -184,19 +185,25 @@ class FromFileTests(unittest.TestCase):
             rsun.compute_day_from_file(str(not_tiff), 172, gpu=False)
 
     def test_crs_without_ground_metres_is_a_value_error(self) -> None:
-        """No CRS, geographic degrees, US survey feet, Web Mercator and World Mercator
-        (EPSG:3395 at 35.8 N: point scale factor 1.23, F-C-559) are refused with a message
-        saying why (reproject the DEM first)."""
+        """No CRS, geographic degrees, US survey feet, Web Mercator, World Mercator
+        (EPSG:3395 at 35.8 N: point scale factor 1.23, F-C-559) and a vertical CRS in feet
+        (F-C-563) are refused with a message saying why."""
         cases = {
             "no coordinate reference system": (None, False, 450_000.0, 4_430_000.0, 10.0),
             "geographic": (4326, True, -105.5, 40.0, 1.0 / 3600.0),
             "foot": (2232, False, 3_000_000.0, 1_700_000.0, 32.8083),
             "Web Mercator": (3857, False, -11_700_000.0, 4_860_000.0, 10.0),
             "scale factor": (3395, False, -11_855_526.0, 4_248_141.0, 10.0),
+            # NAD83 / UTM 13N with VerticalCSTypeGeoKey NAVD88 height (ftUS), F-C-563: GDAL
+            # reads this GeoTIFF 1.0 file as UTM with the band unit type "US survey foot".
+            "elevations are in": (26913, False, 450_000.0, 4_430_000.0, 10.0),
         }
         for needle, (epsg, geographic, x0, y0, res) in cases.items():
             with self.subTest(needle):
-                path = self._write(f"{needle[:4]}.tif", _geokeys(epsg, geographic), x0, y0, res)
+                keys = _geokeys(epsg, geographic)
+                if needle == "elevations are in":
+                    keys[_VERTICAL_CS_TYPE] = 6360
+                path = self._write(f"{needle[:4]}.tif", keys, x0, y0, res)
                 with self.assertRaises(ValueError) as cm:
                     rsun.compute_day_from_file(path, 172, gpu=False)
                 self.assertIn(needle, str(cm.exception).replace("Foot", "foot"))
