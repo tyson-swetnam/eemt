@@ -301,3 +301,89 @@ def test_rsun_step_is_hours(stub: Path, dem: Path, argv, expected: str) -> None:
     assert {option(r.argv, "-s") for r in rules} == {expected}
     params = json.loads((out / layout.PROVENANCE).read_text())["parameters"]
     assert params["step_hours"] == float(expected)
+
+
+# --- eemt-workflow eemt ------------------------------------------------------------
+
+
+def daymet_dir(tmp_path: Path, years: list[int]) -> Path:
+    d = tmp_path / "daymet in"
+    d.mkdir()
+    for y in years:
+        for v in layout.DAYMET_VARS:
+            (d / f"{v}_{y}.nc").write_bytes(f"{v}{y}".encode())
+    return d
+
+
+def test_eemt_with_staged_daymet(stub: Path, dem: Path) -> None:
+    """F-C-034, F-C-035, F-C-037, F-C-044..F-C-046, F-C-092: the EEMT workflow is
+    generated and run in local mode; staged Daymet files replace the downloads."""
+    out = stub / "out"
+    src = daymet_dir(stub, [2020])
+    argv = ["eemt", "--dem", str(dem), "--output", str(out)]
+    argv += ["--start-year", "2020", "--end-year", "2020", "--daymet-dir", str(src)]
+    assert run(argv) == 0
+    assert stub_args(stub)[0] == "--batch-type=local"
+    rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+    tasks = [r.argv[1] for r in rules]
+    assert tasks.count("eemt-month") == 12 and "daymet-fetch" not in tasks
+    assert tasks.count("rsum") == 24  # 2020 is a leap year
+    assert (out / layout.daymet_file("vp", 2020)).read_bytes() == b"vp2020"
+    sidecar = json.loads((out / layout.PROVENANCE).read_text())
+    assert sidecar["parameters"]["years"] == [2020]
+    assert layout.daymet_file("tmax", 2020) in sidecar["inputs"]
+    assert {option(r.argv, "-s") for r in rsun_rules(rules)} == {"0.25"}  # F-C-039
+
+
+def test_eemt_without_daymet_dir_fetches(stub: Path, dem: Path) -> None:
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out)]
+    assert run(argv + ["--start-year", "2019", "--end-year", "2020"]) == 0
+    rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+    fetches = [r for r in rules if r.argv[1] == "daymet-fetch"]
+    assert len(fetches) == 8 and all(r.local for r in fetches)
+
+
+def test_eemt_missing_daymet_file_is_refused(stub: Path, dem: Path, capsys) -> None:
+    src = daymet_dir(stub, [2020])
+    (src / "vp_2020.nc").unlink()
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out), "--daymet-dir", str(src)]
+    assert run(argv + ["--start-year", "2020", "--end-year", "2020"]) == 2
+    assert "vp_2020.nc" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_eemt_years_are_required_and_ordered() -> None:
+    """F-C-089: no silent 1980..today default; Daymet starts in 1980."""
+    base = ["eemt", "--dem", "d.tif", "--output", "o"]
+    for extra in ([], ["--start-year", "1979", "--end-year", "1980"]):
+        with pytest.raises(SystemExit):
+            cli.build_parser().parse_args(base + extra)
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(
+            base + ["--start-year", "2021", "--end-year", "2020"]
+        )
+
+
+def test_eemt_shim(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F-C-049, F-C-050, F-C-051: eemt/eemt/run-workflow maps onto the CLI."""
+    import importlib.machinery
+    import importlib.util
+
+    loader = importlib.machinery.SourceFileLoader(
+        "eemt_run_workflow", str(REPO / "eemt" / "eemt" / "run-workflow")
+    )
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(module.cli, "main", lambda argv: calls.append(argv) or 0)
+    assert module.main(["-s", "2020", "-e", "2020", "../x/mcn_10m.tif"]) == 0
+    argv = calls[0]
+    assert argv[:5] == ["eemt", "--dem", "../x/mcn_10m.tif", "--output", "eemt_mcn_10m"]
+    assert argv[argv.index("--linke") + 1] == "1.9"
+    with pytest.raises(SystemExit):
+        module.main(["../x/mcn_10m.tif"])  # years required
+    with pytest.raises(SystemExit):
+        module.main(["-s", "2020", "-e", "2020", "--step", "15", "d.tif"])

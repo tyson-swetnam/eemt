@@ -92,8 +92,8 @@ Queue, generate one per run (`--password FILE` on both `makeflow` and `work_queu
 
 | Missing | Consequence |
 |---|---|
-| SAGA GIS | Not packaged on conda-forge. `eemt/eemt/twi.sh` calls `saga_cmd` and cannot run; TWI needs a GRASS replacement (`r.watershed`/`r.topidx`), a science decision (SDR-016). |
-| `r.sun.mp` and other GRASS add-ons | Not installed. `eemt/eemt/rsun.sh` still calls `r.sun.mp`; core `r.sun` has `nprocs=` (OpenMP, `libgomp` linked). |
+| SAGA GIS | Not packaged on conda-forge. The SAGA script `eemt/eemt/twi.sh` is deleted; the EEMT pipeline's terrain rule calls `eemt_workflow.twi.compute_twi` (SDR-016 A). |
+| `r.sun.mp` and other GRASS add-ons | Not installed and not used: the task scripts call core `r.sun` with `nprocs=` (OpenMP, `libgomp` linked). |
 | QGIS, PDAL tools, Jupyter, pandas, xarray, rasterio | No pipeline code uses them. `libpdal-core` is present only as a GRASS dependency. |
 | opencv, ffmpeg, matplotlib | Needed only by the report script `scripts/eemt_zscore_animation.py`, which therefore does not run in this image. Adding them solves on Python 3.14 but adds 77 packages (Qt-free "headless" opencv, openvino, a GPL ffmpeg build) and changes the build of `snappy` and `blosc` under GDAL/netCDF; matplotlib with pillow alone adds 13 packages and changes nothing else. |
 | `docker` and `psutil` Python packages | `scripts/start-worker.py` imports the web interface's workflow manager, which needs both, so the compose `distributed` worker cannot start in this image. |

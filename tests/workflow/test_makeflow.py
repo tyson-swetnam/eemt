@@ -212,3 +212,82 @@ def test_solar_params_are_validated(kwargs) -> None:
 def test_days_out_of_range_are_refused() -> None:
     with pytest.raises(ValueError):
         makeflow.solar_rules(DEFAULT, days=[0, 1])
+
+
+# --- EEMT workflow ---------------------------------------------------------------
+
+
+def eemt_year(years, fetch=True) -> list[ParsedRule]:
+    return parse_makeflow(
+        makeflow.render(makeflow.eemt_rules(DEFAULT, years, fetch_daymet=fetch))
+    )
+
+
+def by_task(rules: list[ParsedRule], task: str) -> list[ParsedRule]:
+    return [r for r in rules if r.argv[:2] == ["eemt-task", task]]
+
+
+def product_groups(argv: list[str]) -> dict[str, str]:
+    return {argv[k + 1]: argv[k + 2] for k, a in enumerate(argv) if a == "--product"}
+
+
+@pytest.mark.parametrize("fetch", [True, False])
+def test_eemt_dag_is_closed(fetch: bool) -> None:
+    """F-C-035: the EEMT step is scheduled and every input has a producer (or is
+    staged: the DEM, and the Daymet files with --daymet-dir)."""
+    rules = eemt_year([2019, 2020], fetch=fetch)
+    produced = {o for r in rules for o in r.outputs}
+    staged = {layout.WORK_DEM}
+    if not fetch:
+        staged |= {
+            layout.daymet_file(v, y) for v in layout.DAYMET_VARS for y in (2019, 2020)
+        }
+    for r in rules:
+        for i in r.inputs:
+            assert i in produced or i in staged, i
+    outs = [o for r in rules for o in r.outputs]
+    assert len(outs) == len(set(outs))
+    assert "None" not in makeflow.render(makeflow.eemt_rules(DEFAULT, [2020]))
+
+
+def test_eemt_rules_per_year_and_month() -> None:
+    rules = eemt_year([2019, 2020])
+    months = by_task(rules, "eemt-month")
+    assert len(months) == 24
+    assert len(by_task(rules, "twi")) == 1
+    assert len(by_task(rules, "rsum")) == 24  # 2020 is a leap year
+    fetches = by_task(rules, "daymet-fetch")
+    assert len(fetches) == 8 and all(r.local for r in fetches)
+    assert not any(r.local for r in rules if r not in fetches)
+    assert by_task(eemt_year([2020], fetch=False), "daymet-fetch") == []
+    assert len(by_task(eemt_year([2019]), "rsum")) == 12  # no leap year, no leap sums
+
+
+def test_eemt_month_declares_what_it_reads_and_writes() -> None:
+    """F-C-036: declared outputs are the paths the task writes; the inputs are the
+    month's solar sums (leap table in leap years), the TWI and the year's Daymet."""
+    rules = eemt_year([2019, 2020])
+    for r in by_task(rules, "eemt-month"):
+        year, month = int(option(r.argv, "--year")), int(option(r.argv, "--month"))
+        leap = year == 2020
+        products = product_groups(r.argv)
+        assert list(products.values()) == r.outputs
+        assert products == {
+            p: layout.eemt_month(p, month, year) for p in makeflow.EEMT_PRODUCTS
+        }
+        assert set(r.inputs) == {
+            layout.WORK_DEM,
+            layout.twi(),
+            layout.monthly_total(month, leap=leap),
+            layout.monthly_hours(month, leap=leap),
+            layout.monthly_flat(month, leap=leap),
+            *(layout.daymet_file(v, year) for v in layout.DAYMET_VARS),
+        }
+        assert option(r.argv, "--solar-dir") == "."
+        assert option(r.argv, "--daymet-dir") == "daymet"
+        assert option(r.argv, "--twi") == layout.twi()
+
+
+def test_eemt_needs_years() -> None:
+    with pytest.raises(ValueError):
+        makeflow.eemt_rules(DEFAULT, [])

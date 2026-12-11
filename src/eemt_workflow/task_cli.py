@@ -8,6 +8,10 @@
     eemt-task rsun-day  --dem DEM --slope S --aspect A -d DAY -s STEP_HOURS -l LINKE
                         -a ALBEDO [-n NPROCS] --total OUT --hours OUT [--flat OUT]
     eemt-task rsum      --sum OUT IN [IN ...] [--sum OUT IN [IN ...]] ...
+    eemt-task twi       --dem DEM --out OUT
+    eemt-task daymet-fetch --dem DEM --var VAR --year Y --out OUT
+    eemt-task eemt-month --dem DEM --solar-dir DIR --daymet-dir DIR --twi TWI
+                        --year Y --month M --product NAME OUT [--product NAME OUT]
 
 Every task writes exactly the paths given on its command line (the generator takes
 them from :mod:`eemt_workflow.layout`). The GRASS tasks run the packaged scripts in
@@ -16,18 +20,28 @@ them from :mod:`eemt_workflow.layout`). The GRASS tasks run the packaged scripts
 when the task ends, so concurrent tasks never share GRASS state and nothing is left
 in the output directory (no ``$RANDOM`` locations, no shared ``sol_data``). The exit
 status of a task is the exit status of its script.
+
+``twi``, ``daymet-fetch`` and ``eemt-month`` are thin wrappers over functions of the
+drivers lane: ``eemt_workflow.twi.compute_twi``, ``eemt_workflow.daymet.fetch`` and
+``eemt_workflow.drivers.monthly`` (CONTRACT-W2 "Interfaces between lanes"). No
+arithmetic on physical quantities happens here. ``eemt-month`` lets the driver write
+into a private directory and then moves each product to the path given on the command
+line, so the files Makeflow declared are exactly the files written.
 """
 
 from __future__ import annotations
 
 import argparse
 import math
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
-__all__ = ["TASKS_DIR", "build_parser", "grass_command", "main"]
+__all__ = ["TASKS_DIR", "build_parser", "dem_bbox_lcc", "grass_command", "main"]
 
 #: The packaged GRASS task scripts.
 TASKS_DIR = Path(__file__).resolve().parent / "tasks"
@@ -124,6 +138,98 @@ def rsum(args: argparse.Namespace) -> int:
     return _run(grass_command("rsum.sh", _abs(first), argv))
 
 
+def twi(args: argparse.Namespace) -> int:
+    from eemt_workflow.twi import compute_twi
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    compute_twi(Path(args.dem), out)
+    return 0 if out.is_file() else 1
+
+
+def dem_bbox_lcc(dem: Path, densify: int = 21) -> tuple[float, float, float, float]:
+    """Bounds of the DEM in the Daymet LCC (xmin, ymin, xmax, ymax) [m], from
+    ``densify`` points along each edge (corner-only transforms miss the curved edges
+    of a projected box)."""
+    from osgeo import gdal, osr
+
+    from eemt_workflow.daymet import LCC
+
+    gdal.UseExceptions()
+    ds = gdal.Open(str(dem))
+    gt = ds.GetGeoTransform()
+    nx, ny = ds.RasterXSize, ds.RasterYSize
+    src = osr.SpatialReference(wkt=ds.GetProjection())
+    dst = osr.SpatialReference()
+    dst.ImportFromProj4(
+        f"+proj=lcc +lat_1={LCC['lat_1']} +lat_2={LCC['lat_2']} +lat_0={LCC['lat_0']} "
+        f"+lon_0={LCC['lon_0']} +x_0=0 +y_0=0 +a={LCC['a']} +rf={LCC['inv_f']} "
+        "+units=m +no_defs"
+    )
+    for s in (src, dst):
+        s.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    tr = osr.CoordinateTransformation(src, dst)
+    pts = []
+    for i in range(densify):
+        f = i / (densify - 1)
+        for px, py in ((f * nx, 0), (f * nx, ny), (0, f * ny), (nx, f * ny)):
+            x = gt[0] + px * gt[1] + py * gt[2]
+            y = gt[3] + px * gt[4] + py * gt[5]
+            pts.append(tr.TransformPoint(x, y)[:2])
+    xs, ys = zip(*pts, strict=True)
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def daymet_fetch(args: argparse.Namespace) -> int:
+    from eemt_workflow.daymet import fetch
+
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fetch(args.var, args.year, dem_bbox_lcc(Path(args.dem)), out)
+    return 0 if out.is_file() else 1
+
+
+def eemt_month(args: argparse.Namespace) -> int:
+    from eemt_workflow.drivers import monthly
+
+    wanted = {name: Path(out) for name, out in args.product}
+    for out in wanted.values():
+        out.parent.mkdir(parents=True, exist_ok=True)
+    scratch = Path(tempfile.mkdtemp(prefix=".eemt-month-", dir=wanted_dir(wanted)))
+    try:
+        written = monthly(
+            dem=Path(args.dem),
+            solar_dir=Path(args.solar_dir),
+            daymet_dir=Path(args.daymet_dir),
+            out_dir=scratch,
+            year=args.year,
+            month=args.month,
+            twi=Path(args.twi) if args.twi else None,
+            products=tuple(wanted),
+        )
+        missing = sorted(set(wanted) - set(written))
+        if missing:
+            print(f"eemt-task eemt-month: driver wrote no {missing}", file=sys.stderr)
+            return 1
+        for name, out in wanted.items():
+            os.replace(written[name], out)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    return 0
+
+
+def wanted_dir(wanted: dict[str, Path]) -> Path:
+    """Scratch next to the first output (same file system, so the move is atomic)."""
+    return next(iter(wanted.values())).parent
+
+
+def _month(text: str) -> int:
+    value = int(text)
+    if not 1 <= value <= 12:
+        raise argparse.ArgumentTypeError(f"month must be 1..12, got {text}")
+    return value
+
+
 # --- parser ---------------------------------------------------------------------
 
 
@@ -173,6 +279,37 @@ def build_parser() -> argparse.ArgumentParser:
         help="OUT IN [IN ...]: write the sum of the INs to OUT (repeatable)",
     )
     p.set_defaults(func=rsum)
+
+    p = sub.add_parser("twi", help="topographic wetness index", allow_abbrev=False)
+    p.add_argument("--dem", required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=twi)
+
+    p = sub.add_parser(
+        "daymet-fetch", help="download one Daymet file", allow_abbrev=False
+    )
+    p.add_argument("--dem", required=True)
+    p.add_argument("--var", required=True, choices=("prcp", "tmax", "tmin", "vp"))
+    p.add_argument("--year", type=int, required=True)
+    p.add_argument("--out", required=True)
+    p.set_defaults(func=daymet_fetch)
+
+    p = sub.add_parser("eemt-month", help="EEMT for one month", allow_abbrev=False)
+    p.add_argument("--dem", required=True)
+    p.add_argument("--solar-dir", required=True)
+    p.add_argument("--daymet-dir", required=True)
+    p.add_argument("--twi")
+    p.add_argument("--year", type=int, required=True)
+    p.add_argument("--month", type=_month, required=True)
+    p.add_argument(
+        "--product",
+        nargs=2,
+        action="append",
+        required=True,
+        metavar=("NAME", "OUT"),
+        help="write product NAME (EEMT_Trad, EEMT_Topo) to OUT (repeatable)",
+    )
+    p.set_defaults(func=eemt_month)
     return parser
 
 

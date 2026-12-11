@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -133,3 +134,120 @@ def test_task_exit_status_is_the_scripts(monkeypatch, tmp_path: Path) -> None:
     monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
     argv = ["rsun-prep", "--dem", "d.tif", "--slope", "s.tif", "--aspect", "a.tif"]
     assert task_cli.main(argv) == 7
+
+
+# --- EEMT tasks (driver functions monkeypatched) ---------------------------------
+
+
+def fake_module(monkeypatch, name: str, **attrs) -> None:
+    import types
+
+    mod = types.ModuleType(name)
+    for k, v in attrs.items():
+        setattr(mod, k, v)
+    monkeypatch.setitem(sys.modules, name, mod)
+
+
+def test_eemt_month_calls_the_driver_and_moves_products(
+    monkeypatch, tmp_path: Path
+) -> None:
+    calls = []
+
+    def monthly(
+        *, dem, solar_dir, daymet_dir, out_dir, year, month, twi=None, products
+    ):
+        calls.append((dem, solar_dir, daymet_dir, year, month, twi, tuple(products)))
+        written = {}
+        for p in products:
+            f = out_dir / f"driver_named_{p}.tif"
+            f.write_text(p)
+            written[p] = f
+        return written
+
+    fake_module(monkeypatch, "eemt_workflow.drivers", monthly=monthly)
+    monkeypatch.chdir(tmp_path)
+    argv = ["eemt-month", "--dem", "_workflow/dem.tif", "--solar-dir", "."]
+    argv += ["--daymet-dir", "daymet", "--twi", "terrain/twi.tif"]
+    argv += ["--year", "2020", "--month", "5"]
+    argv += ["--product", "EEMT_Trad", "eemt/EEMT_Trad_may_2020.tif"]
+    argv += ["--product", "EEMT_Topo", "eemt/EEMT_Topo_may_2020.tif"]
+    assert task_cli.main(argv) == 0
+    (call,) = calls
+    assert call == (
+        Path("_workflow/dem.tif"),
+        Path("."),
+        Path("daymet"),
+        2020,
+        5,
+        Path("terrain/twi.tif"),
+        ("EEMT_Trad", "EEMT_Topo"),
+    )
+    assert (tmp_path / "eemt" / "EEMT_Topo_may_2020.tif").read_text() == "EEMT_Topo"
+    assert sorted(p.name for p in (tmp_path / "eemt").iterdir()) == [
+        "EEMT_Topo_may_2020.tif",
+        "EEMT_Trad_may_2020.tif",
+    ]
+
+
+def test_eemt_month_fails_when_a_product_is_missing(monkeypatch, tmp_path) -> None:
+    fake_module(monkeypatch, "eemt_workflow.drivers", monthly=lambda **kw: {})
+    monkeypatch.chdir(tmp_path)
+    argv = ["eemt-month", "--dem", "d", "--solar-dir", ".", "--daymet-dir", "x"]
+    argv += ["--year", "2020", "--month", "1", "--product", "EEMT_Trad", "o/t.tif"]
+    assert task_cli.main(argv) == 1
+    assert not (tmp_path / "o" / "t.tif").exists()
+
+
+def test_twi_task(monkeypatch, tmp_path: Path) -> None:
+    calls = []
+
+    def compute_twi(dem, out, *, workdir=None):
+        calls.append((dem, out))
+        out.write_text("twi")
+        return out
+
+    fake_module(monkeypatch, "eemt_workflow.twi", compute_twi=compute_twi)
+    out = tmp_path / "terrain" / "twi.tif"
+    assert task_cli.main(["twi", "--dem", "d.tif", "--out", str(out)]) == 0
+    assert calls == [(Path("d.tif"), out)]
+
+
+def test_daymet_fetch_task(monkeypatch, tmp_path: Path) -> None:
+    from eemt_workflow import daymet
+
+    calls = []
+
+    def fetch(var, year, bbox_lcc, out_path, *, backend="auto"):
+        calls.append((var, year, bbox_lcc, out_path))
+        out_path.write_text("nc")
+
+    monkeypatch.setattr(daymet, "fetch", fetch, raising=False)
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: (1.0, 2.0, 3.0, 4.0))
+    out = tmp_path / "daymet" / "tmax_2020.nc"
+    argv = ["daymet-fetch", "--dem", "d.tif", "--var", "tmax", "--year", "2020"]
+    assert task_cli.main([*argv, "--out", str(out)]) == 0
+    assert calls == [("tmax", 2020, (1.0, 2.0, 3.0, 4.0), out)]
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "eemt/eemt/reemt.sh",
+        "eemt/eemt/metget.sh",
+        "eemt/eemt/twi.sh",
+        "eemt/eemt/rsun.sh",
+        "eemt/eemt/rsum.sh",
+        "eemt/eemt/rsun_day.sh",
+        "eemt/eemt/rsun_prep.sh",
+        "eemt/eemt/Tiff.py",
+        "eemt/eemt/parser.py",
+        "eemt/eemt/read_meta.py",
+        "eemt/eemt/tiffparser.py",
+        "eemt/eemt/__pycache__",
+    ],
+)
+def test_legacy_eemt_files_are_gone(path: str) -> None:
+    """F-C-042, F-C-043, F-C-048, F-C-052, F-C-053, F-C-055, F-C-056, F-C-067,
+    F-C-068, F-C-070..F-C-080, F-C-083, F-C-084, F-C-088: replaced by the generator,
+    eemt-task and the drivers; no r.mapcalc arithmetic is left."""
+    assert not (Path(__file__).resolve().parents[2] / path).exists()

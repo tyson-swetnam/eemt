@@ -62,6 +62,7 @@ from types import FrameType
 from typing import Any, NoReturn
 
 from eemt_core._registry import equation
+from eemt_core.calendar import is_leap_year
 from eemt_workflow import layout, makeflow, provenance
 
 __all__ = [
@@ -541,8 +542,11 @@ def _copy_if_changed(src: Path, dst: Path, sha: str) -> None:
 
 
 def run_workflow(args: argparse.Namespace) -> int:
-    """Generate and run the Makeflow workflow for ``eemt-workflow solar``; return
-    the exit status (Makeflow's, or 2 when the run is refused before it starts)."""
+    """Generate and run the Makeflow workflow for ``eemt-workflow solar|eemt``;
+    return the exit status (Makeflow's, or 2 when the run is refused before it
+    starts). ``eemt`` adds the terrain, Daymet and per-month EEMT rules; with
+    ``--daymet-dir`` the files ``{var}_{year}.nc`` are copied into ``daymet/`` (and
+    hashed into the provenance) instead of being fetched."""
     out = args.output.absolute()
     if out.exists() and not out.is_dir():
         print(
@@ -555,21 +559,35 @@ def run_workflow(args: argparse.Namespace) -> int:
     except DemError as exc:
         print(f"eemt-workflow: {exc}", file=sys.stderr)
         return 2
-    if args.command != "solar":
-        print(
-            f"eemt-workflow {args.command}: not available in this version",
-            file=sys.stderr,
-        )
-        return 2
+    eemt = args.command == "eemt"
+    years = list(range(args.start_year, args.end_year + 1)) if eemt else []
+    daymet_src: dict[str, Path] = {}
+    if eemt and args.daymet_dir is not None:
+        for y in years:
+            for v in layout.DAYMET_VARS:
+                f = args.daymet_dir / Path(layout.daymet_file(v, y)).name
+                if not f.is_file():
+                    print(f"eemt-workflow: Daymet file missing: {f}", file=sys.stderr)
+                    return 2
+                daymet_src[layout.daymet_file(v, y)] = f
 
     # The one conversion from the user's minutes to r.sun's decimal hours (SDR-017).
     step_hours = float(step_minutes_to_hours(args.step_minutes))
     days = args.test_days or tuple(layout.DAYS)
+    if eemt and args.test_days:
+        print("eemt-workflow: --test-days is for the solar workflow", file=sys.stderr)
+        return 2
     dem_sha = provenance.sha256_file(args.dem)
+    inputs = {"dem": dem_sha}
+    inputs |= {k: provenance.sha256_file(f) for k, f in daymet_src.items()}
+    parameters = _run_parameters(args, step_hours)
+    if eemt:
+        parameters["years"] = years
+        parameters["daymet"] = "staged" if daymet_src else "fetched"
     prov = provenance.Provenance(
         workflow=args.command,
-        parameters=_run_parameters(args, step_hours),
-        inputs={"dem": dem_sha},
+        parameters=parameters,
+        inputs=inputs,
         job_id=args.job_id,
     )
     try:
@@ -578,12 +596,18 @@ def run_workflow(args: argparse.Namespace) -> int:
         print(f"eemt-workflow: {exc}", file=sys.stderr)
         return 2
 
-    for d in layout.output_dirs(eemt=False, leap=False):
+    leap = any(bool(is_leap_year(y)) for y in years)
+    for d in layout.output_dirs(eemt=eemt, leap=leap):
         (out / d).mkdir(parents=True, exist_ok=True)
     _copy_if_changed(args.dem, out / layout.WORK_DEM, dem_sha)
+    for rel, f in daymet_src.items():
+        _copy_if_changed(f, out / rel, inputs[rel])
 
     params = makeflow.SolarParams(step_hours, args.linke, args.albedo, nprocs=1)
-    rules = makeflow.solar_rules(params, days)
+    if eemt:
+        rules = makeflow.eemt_rules(params, years, fetch_daymet=not daymet_src)
+    else:
+        rules = makeflow.solar_rules(params, days)
     (out / layout.WORK_MAKEFLOW).write_text(makeflow.render(rules))
     provenance.write(out, prov)
     emit_progress("generate", 1, 1)
