@@ -28,6 +28,7 @@ SHELL = [
     PIN / "run_pinaleno_eemt.sh",
     PIN / "run_pinaleno_eemt_all.sh",
     PIN / "run_pinaleno_eemt_streaming.sh",
+    PIN / "pinaleno_dispatcher.sh",
 ]
 
 
