@@ -1117,11 +1117,30 @@ def download_main(
     else:
         w, s, e, n = args.bbox if args.bbox is not None else default_bbox
         win = bbox_window(w, s, e, n, buffer=args.buffer)
-    ncell = (win.row_max - win.row_min + 1) * (win.col_max - win.col_min + 1)
+    ncell = window_cells(win)
     print(
         f"Daymet window rows {win.row_min}..{win.row_max}, cols "
         f"{win.col_min}..{win.col_max} ({ncell} cells), years {years[0]}..{years[-1]}"
     )
+    chosen = args.backend
+    if chosen == "auto":
+        chosen = "single-pixel" if ncell <= MAX_SINGLE_PIXEL_CELLS else "earthdata"
+    if chosen not in ELEVATION_BACKENDS:
+        elev = Path(args.out_dir) / layout.DAYMET_ELEVATION_NAME
+        print(
+            f"WARNING: the {chosen} backend writes no {elev.name} (only the "
+            f"single-pixel service reports the Daymet cell elevation, for at most "
+            f"{MAX_SINGLE_PIXEL_CELLS} cells). The EEMT year scripts need it for "
+            "their default --zref-source daymet (SDR-046 A): stage an elevation.nc "
+            "covering this window, or run them with --zref-source dem-block-mean "
+            "(EEMT_ZREF_SOURCE=dem-block-mean for the runners; SDR-046 option B, an "
+            "explicit fallback; F-C-545)."
+            + (
+                f" The existing {elev} is kept; each run checks that it covers the DEM."
+                if elev.exists()
+                else ""
+            )
+        )
     failures = download(
         out_dir=args.out_dir,
         years=years,

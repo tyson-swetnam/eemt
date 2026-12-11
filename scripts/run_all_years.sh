@@ -13,9 +13,15 @@
 # Optional: START_YEAR (1980), END_YEAR (2024), MAX_PARALLEL (4), EEMT_MODE (monthly,
 #   the default basis of SDR-015 C; or daily), EEMT_LABEL, EEMT_TWI (precomputed TWI; default: computed once into
 #   $EEMT_OUTPUT_DIR/inputs/twi.tif and reused only for the same DEM and code),
-#   EEMT_CLI (the year script), EEMT_PYTHON (python3), EEMT_EXTRA_ARGS (more CLI
-#   arguments, e.g. "--lapse-rate 0.0065"), EEMT_REPORT_CMD (a command run after all
-#   years succeeded, e.g. the multi-year report).
+#   EEMT_CLI (the year script), EEMT_PYTHON (python3), EEMT_ZREF_SOURCE (the year
+#   CLI's --zref-source: daymet, the default and approved option SDR-046 A, needs
+#   elevation.nc in EEMT_DAYMET_DIR; dem-block-mean is the explicit fallback for
+#   Daymet windows over 121 cells, whose Earthdata downloads carry no elevation.nc;
+#   the choice of a source for those windows is open, F-C-545), EEMT_EXTRA_ARGS (more
+#   CLI arguments, e.g. "--lapse-rate 0.0065"), EEMT_REPORT_CMD (a command run after
+#   all years succeeded, e.g. the multi-year report).
+# With the default zref source and no elevation.nc every year exits 4 at once (the
+# year CLI refuses before computing) with a message naming both ways out.
 #
 # Each year runs with --skip-existing: a year whose outputs exist with the same
 # provenance (code, parameters, input hashes) is not recomputed; outputs of another
@@ -43,6 +49,7 @@ PYTHON=${EEMT_PYTHON:-python3}
 CLI=${EEMT_CLI:-$SCRIPT_DIR/eemt_smoke_test.py}
 LABEL=${EEMT_LABEL:-}
 TWI=${EEMT_TWI:-}
+ZREF=${EEMT_ZREF_SOURCE:-}
 EXTRA=${EEMT_EXTRA_ARGS:-}
 [[ "$START_YEAR" =~ ^[0-9]{4}$ && "$END_YEAR" =~ ^[0-9]{4}$ ]] || die "years must be YYYY"
 [ "$START_YEAR" -le "$END_YEAR" ] || die "START_YEAR > END_YEAR"
@@ -50,6 +57,13 @@ EXTRA=${EEMT_EXTRA_ARGS:-}
 [[ "$MODE" = daily || "$MODE" = monthly ]] || die "EEMT_MODE must be daily or monthly"
 [ -f "$DEM" ] || die "DEM not found: $DEM"
 [ -f "$CLI" ] || die "year CLI not found: $CLI"
+case "$ZREF" in
+    "" | daymet | dem-block-mean) ;;
+    *) die "EEMT_ZREF_SOURCE must be daymet or dem-block-mean, got '$ZREF'" ;;
+esac
+if [ -n "$ZREF" ]; then
+    EXTRA="--zref-source $ZREF${EXTRA:+ $EXTRA}"
+fi
 
 mkdir -p "$OUT/logs" "$OUT/yearly_stats" "$OUT/inputs"
 echo "EEMT ${LABEL:-run} ${START_YEAR}-${END_YEAR} ($MODE basis), $MAX_PARALLEL in parallel"
