@@ -155,6 +155,7 @@ python -m pytest tests/web            # FastAPI with a fake backend
 python -m pytest tests/kubernetes     # fake API server; helm in a pinned container
 python -m pytest -m grass tests       # inside the workflow image
 scripts/locks/check.sh all            # pins, locks, hashes (offline)
+scripts/locks/check.sh vulns          # osv-scanner on every lock (Docker + api.osv.dev)
 ```
 
 Markers (`pyproject.toml`): property, workflow, web, grass, docker, kubernetes, network,
@@ -164,7 +165,11 @@ tests, SBOM), `lean.yml`, `science-signoff.yml`, `rsun.yml`, `reuse.yml`, `ghpag
 
 Locks: edit an input (`*.in`, `environment*.yml`, `Cargo.toml`), then
 `scripts/locks/refresh.sh <kind>`, and commit the lock with its line in
-`scripts/locks/inputs.sha256`. SBOMs: `scripts/sbom/generate.sh`, `scripts/sbom/validate.sh`.
+`scripts/locks/inputs.sha256`. `scripts/locks/check.sh vulns` is blocking in
+`containers.yml`: a known vulnerability in any lock fails it. An advisory may be allowed
+only in `scripts/locks/osv-scanner.toml`, each entry with a `reason` and an expiry date
+(`effectiveUntil`); never silence it anywhere else. SBOMs: `scripts/sbom/generate.sh`,
+`scripts/sbom/validate.sh`.
 
 ## Safety
 
