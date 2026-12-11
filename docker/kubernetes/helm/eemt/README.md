@@ -153,5 +153,6 @@ the Job backend against a fake Kubernetes API. `.github/workflows/kubernetes.yml
 builds both images from the checkout, loads them into a throw-away kind v0.33.0
 cluster (Kubernetes 1.37), installs the chart with a test token, submits a solar job
 on a 16 x 16 synthetic DEM (`tests/kubernetes/make_dem.py`) through the web API,
-and checks that the job reaches a terminal state, that its log is served and that
-its Kubernetes Job is removed.
+and requires that the job completes, that its log is served, that its Kubernetes
+Job is removed and that its results ZIP holds GeoTIFFs. A failed or cancelled job
+fails the workflow after its record and log are printed.

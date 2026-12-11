@@ -9,14 +9,13 @@
 #
 # `kind`: builds the two images from this checkout (docker/build.sh), creates a
 # throw-away kind cluster, loads the images into it, installs the chart with a test
-# token, submits a small solar job through the web API and checks that it reaches a
-# terminal state, that its log is served and that its Kubernetes Job is removed.
-# Nothing is pushed anywhere. Tools are pinned: kind v0.33.0, helm v4.3.3 and
-# kubectl v1.37.0 by sha256, the kind node image by digest, actions by commit.
-#
-# Wave note: the `eemt-workflow` run is implemented in wave 2. Until then the job
-# fails inside the workflow image (no such command), so the step that requires a
-# *completed* job with outputs is `continue-on-error` and says so in its log.
+# token, submits a small solar job through the web API and requires that it
+# completes: its log is served, its Kubernetes Job is removed and its results ZIP
+# holds GeoTIFFs. A job that ends failed or cancelled fails the workflow, after its
+# record and log are printed (tests/kubernetes/test_kind_workflow.py runs that step
+# against stub curl/kubectl). Nothing is pushed anywhere. Tools are pinned: kind
+# v0.33.0, helm v4.3.3 and kubectl v1.37.0 by sha256, the kind node image by
+# digest, actions by commit.
 name: Kubernetes
 
 on:
@@ -200,16 +199,22 @@ jobs:
             case "$status" in completed|failed|cancelled) break ;; esac
             sleep 10
           done
+          echo "STATUS=${status}" >> "$GITHUB_ENV"
+          # The job record and its log first, whatever the status, so a failure
+          # below can be diagnosed from this step's output.
           curl -fsS "http://127.0.0.1:5000/api/jobs/${JOB_ID}" | tee "$RUNNER_TEMP/job.json"
           echo
-          echo "STATUS=${status}" >> "$GITHUB_ENV"
+          curl -fsS "http://127.0.0.1:5000/api/jobs/${JOB_ID}/logs?tail=200" | tee "$RUNNER_TEMP/job.log"
           case "$status" in
-            completed|failed|cancelled) echo "terminal status: ${status}" ;;
+            completed) echo "terminal status: ${status}" ;;
+            failed|cancelled)
+              echo "::error::job ${JOB_ID} ended ${status}, not completed (record and log above)"
+              exit 1 ;;
             *) echo "::error::job ${JOB_ID} did not finish (status ${status})"; exit 1 ;;
           esac
-          curl -fsS "http://127.0.0.1:5000/api/jobs/${JOB_ID}/logs?tail=200" | tee "$RUNNER_TEMP/job.log"
           test -s "$RUNNER_TEMP/job.log" || { echo "::error::empty job log"; exit 1; }
           # The finished Kubernetes Job is removed by the web app.
+          left=""
           for _ in $(seq 30); do
             left="$(kubectl -n "$NS" get jobs -l "org.eemt/job-id=${JOB_ID}" -o name)"
             [ -z "$left" ] && break
@@ -217,16 +222,11 @@ jobs:
           done
           [ -z "$left" ] || { echo "::error::Kubernetes Job still present: $left"; exit 1; }
 
-      - name: The job completed with outputs (needs the wave-2 eemt-workflow CLI)
-        # Until `eemt-workflow solar` is implemented (wave 2) the workflow image has
-        # no such command, the Job pod exits non-zero and the job is `failed`. This
-        # step then fails without failing the workflow; drop continue-on-error once
-        # the CLI exists.
-        continue-on-error: true
+      - name: The job completed with outputs
         run: |
           set -euo pipefail
           if [ "$STATUS" != completed ]; then
-            echo "::warning::job ${JOB_ID} is ${STATUS}, not completed: expected until the wave-2 eemt-workflow CLI is in the image"
+            echo "::error::job ${JOB_ID} is ${STATUS}, not completed"
             exit 1
           fi
           curl -fsS -o "$RUNNER_TEMP/results.zip" "http://127.0.0.1:5000/api/jobs/${JOB_ID}/results"
