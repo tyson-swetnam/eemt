@@ -77,7 +77,11 @@ fn write_read_roundtrip() {
         .expect("Failed to write");
 
     let (grid2, geo2) = io::read_geotiff(tmp).expect("Failed to read back");
+    let backend = io::read_metadata_item(tmp, "RSUN_BACKEND").expect("metadata");
+    let missing = io::read_metadata_item(tmp, "RSUN_NOT_SET").expect("metadata");
     std::fs::remove_dir_all(&dir).ok();
+    assert_eq!(backend.as_deref(), Some("cpu"));
+    assert_eq!(missing, None);
     assert_eq!((grid2.rows, grid2.cols), (5, 5));
     assert_eq!(
         (geo2.x_origin, geo2.y_origin, geo2.x_res, geo2.y_res),

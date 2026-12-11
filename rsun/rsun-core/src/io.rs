@@ -238,6 +238,15 @@ fn is_pseudo_mercator(srs: &gdal::spatial_ref::SpatialRef) -> bool {
     by_method || by_proj4
 }
 
+/// The GDAL metadata item `key` (default domain) of the raster at `path`, as
+/// [`write_geotiff_with_metadata`] writes it; `None` when the raster has no such item.
+#[cfg(feature = "io")]
+pub fn read_metadata_item(path: &str, key: &str) -> Result<Option<String>, String> {
+    use gdal::Metadata;
+    let dataset = Dataset::open(path).map_err(|e| format!("Failed to open {path}: {e}"))?;
+    Ok(dataset.metadata_item(key, ""))
+}
+
 /// Parse `wkt` and set it as the CRS of `dataset` (written to `path`); `Err` when it cannot
 /// be parsed or set, or does not read back.
 #[cfg(feature = "io")]

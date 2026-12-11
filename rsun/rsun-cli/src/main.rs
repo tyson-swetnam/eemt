@@ -368,7 +368,8 @@ fn run() -> Result<(), String> {
                             continue;
                         }
 
-                        // Sum glob_rad
+                        // Sum glob_rad. The sums carry the daily rasters' RSUN_BACKEND and
+                        // RSUN_VERSION: every day of this run came from the same engine.
                         let glob_sum = sum_daily_geotiffs(
                             &month_days_in_range,
                             &format!("{out_dir}/global/daily"),
@@ -376,7 +377,13 @@ fn run() -> Result<(), String> {
                         )?;
                         let glob_out =
                             format!("{out_dir}/global/monthly/total_sun_{month_name}_sum.tif");
-                        write_geotiff(&glob_out, &glob_sum, &geo, Some(&dem))?;
+                        write_geotiff_with_metadata(
+                            &glob_out,
+                            &glob_sum,
+                            &geo,
+                            Some(&dem),
+                            &metadata,
+                        )?;
 
                         // Sum insol_time
                         let insol_sum = sum_daily_geotiffs(
@@ -386,7 +393,13 @@ fn run() -> Result<(), String> {
                         )?;
                         let insol_out =
                             format!("{out_dir}/insol/monthly/hours_sun_{month_name}_sum.tif");
-                        write_geotiff(&insol_out, &insol_sum, &geo, Some(&dem))?;
+                        write_geotiff_with_metadata(
+                            &insol_out,
+                            &insol_sum,
+                            &geo,
+                            Some(&dem),
+                            &metadata,
+                        )?;
 
                         eprintln!("  {month_name}: {} days summed", month_days_in_range.len());
                     }
