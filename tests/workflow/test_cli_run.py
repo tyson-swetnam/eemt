@@ -158,8 +158,49 @@ def test_wq_makeflow_command(stub: Path, dem: Path) -> None:
     assert run(argv + ["--password-file", str(pw), "--port", "9123"]) == 0
     args = stub_args(stub)
     assert "--port=9123" in args and not any(a.startswith("--port-file") for a in args)
-    # default project name is not derived from the user name (F-C-014, F-C-094)
-    assert [a for a in args if a.startswith("--project-name=eemt-")]
+
+
+def _advertises(args: list[str]) -> list[str]:
+    """Makeflow options that give the manager a project name, which makes it
+    advertise itself (host, port, working directory) to the catalog server."""
+    return [
+        a
+        for a in args
+        if a in ("-N", "--project-name") or a.startswith(("-N", "--project-name"))
+    ]
+
+
+def test_wq_default_command_advertises_nothing(stub: Path, dem: Path) -> None:
+    """F-C-543: without --project-name the manager gets no project name, so
+    Makeflow (CCTools 7.17.6) sends nothing to catalog.cse.nd.edu; workers connect
+    by host and port."""
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    for extra in ([], ["--port", "9123"]):
+        out = stub / f"out{len(extra)}"
+        argv = ["solar", "--dem", str(dem), "--output", str(out), "--batch-type", "wq"]
+        assert run(argv + ["--password-file", str(pw), *extra]) == 0
+        assert _advertises(stub_args(stub)) == []
+    ns = cli.build_parser().parse_args(
+        ["solar", "--dem", str(dem), "--output", "o", "--batch-type", "wq"]
+        + ["--password-file", str(pw)]
+    )
+    assert ns.project_name is None
+    assert _advertises(cli.makeflow_command(ns, "x.mf", "p")) == []
+
+
+def test_project_name_is_opt_in_and_announced(stub: Path, dem: Path, capsys) -> None:
+    """F-C-543: an explicit --project-name is passed through, with a warning that
+    the manager is then published on the catalog server."""
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    argv = ["solar", "--dem", str(dem), "--output", str(stub / "o"), "--batch-type"]
+    assert run(argv + ["wq", "--password-file", str(pw), "--project-name", "p"]) == 0
+    assert _advertises(stub_args(stub)) == ["--project-name=p"]
+    assert "catalog" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["solar", "--help"])
+    assert "catalog" in capsys.readouterr().out
 
 
 def test_progress_lines(stub: Path, dem: Path, capsys) -> None:

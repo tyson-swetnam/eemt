@@ -23,6 +23,13 @@ Local batch mode (the default) uses no password. Work Queue mode
 example with ``eemt-workflow wq-password init``) that is not readable by group or
 others. Nothing ships or defaults a password file.
 
+Work Queue workers connect to the manager by host and port (``work_queue_worker
+HOST PORT``). The manager gets no project name unless ``--project-name`` is given:
+with a project name Makeflow advertises the manager (host address, port, working
+directory, which is the output path) to the CCTools catalog server
+(``$CATALOG_HOST``, by default the public ``catalog.cse.nd.edu``), so that is
+opt-in only (F-C-543).
+
 A run writes the Makeflow file (:mod:`eemt_workflow.makeflow`) into
 ``OUTPUT/_workflow/`` and runs ``makeflow`` in ``OUTPUT`` with ``subprocess`` (an
 argument list, never a shell). Progress is reported on stdout, one event per line, as
@@ -331,7 +338,13 @@ def _add_run_options(p: argparse.ArgumentParser) -> None:
         help="Work Queue password file (wq only; mode 0600, never defaulted)",
     )
     p.add_argument("--port", type=_port, help="Work Queue manager port (wq only)")
-    p.add_argument("--project-name", help="Work Queue project name (wq only)")
+    p.add_argument(
+        "--project-name",
+        help="Work Queue project name (wq only; default: none). Opt-in: with a "
+        "project name the manager advertises its host, port and output path to the "
+        "CCTools catalog server ($CATALOG_HOST, default the public catalog.cse.nd.edu)"
+        "; workers do not need it, they connect by host and port",
+    )
     p.add_argument("--test-days", type=_days, help=argparse.SUPPRESS)
 
 
@@ -448,7 +461,7 @@ def makeflow_command(
             cmd.append(f"--port={args.port}")
         elif port_file is not None:
             cmd.append(f"--port-file={port_file}")
-        if args.project_name:
+        if args.project_name:  # opt-in only: it publishes the manager (F-C-543)
             cmd.append(f"--project-name={args.project_name}")
     cmd.append(mf)
     return cmd
@@ -848,10 +861,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _wq_password(args)
     if args.job_id is None:
         args.job_id = uuid.uuid4().hex[:12]
-    if args.batch_type == "wq" and not args.project_name:
-        # Never derived from getpass.getuser(): an arbitrary container UID has no
-        # passwd entry (F-C-014, F-C-050, F-C-094).
-        args.project_name = f"eemt-{args.job_id}"
+    # No default project name (F-C-543): Makeflow advertises a named manager to the
+    # catalog server; workers find the manager by host and port instead.
+    if args.batch_type == "wq" and args.project_name:
+        catalog = os.environ.get("CATALOG_HOST") or "catalog.cse.nd.edu"
+        print(
+            f"eemt-workflow: --project-name given: the Work Queue manager will be "
+            f"advertised (host, port, output path) to the catalog server {catalog}",
+            file=sys.stderr,
+            flush=True,
+        )
     return run_workflow(args)
 
 

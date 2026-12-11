@@ -100,6 +100,26 @@ def test_manager_script_does_not_evaluate_values(compose, tmp_path: Path) -> Non
     assert args[-4:] == ["--x", "$(touch", f"{marker}2)", "glob-*"]
 
 
+def test_nothing_is_advertised_to_a_catalog(compose) -> None:
+    """F-C-543: the manager has no project name (a project name makes Makeflow
+    publish host, port and working directory on catalog.cse.nd.edu) and the
+    workers find it by service name and port, not through a catalog."""
+    (cmd,) = compose["services"]["eemt-wq-manager"]["command"]
+    words = cmd.split()
+    assert "--project-name" not in cmd and "-N" not in words
+    assert not any(w.startswith(("--project-name", "-N")) for w in words)
+    assert "--port 9123" in cmd
+    worker = compose["services"]["eemt-wq-worker"]["command"]
+    assert worker[-2:] == ["eemt-wq-manager", "9123"]
+    assert not any(
+        a.startswith(("-M", "--manager-name", "--master-name", "-C", "--catalog", "-N"))
+        for a in worker
+    )
+    for svc in ("eemt-wq-manager", "eemt-wq-worker"):
+        env = compose["services"][svc].get("environment", {})
+        assert "CATALOG_HOST" not in env
+
+
 def test_worker_command(compose) -> None:
     """F-C-104, F-C-105: no --memory/--disk in the wrong unit, no broken healthcheck."""
     worker = compose["services"]["eemt-wq-worker"]
