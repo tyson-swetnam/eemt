@@ -1,0 +1,73 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Python tests that need neither GRASS GIS, a container runtime, a cluster, the network
+# nor a GPU: the equation core (tests/core), the workflow package (tests/workflow), the
+# reference vectors (tests/refvec), the registry tooling (tests/eqreg) and the report
+# helpers (tests/reports). Tests marked grass run in the workflow image
+# (containers.yml); tests/web and tests/kubernetes have their own workflows.
+#
+# Local equivalent (pinned python:3.14.10-slim-trixie container, repository root):
+#   pip install --require-hashes -r requirements-dev.txt -r tests/refvec/requirements.txt
+#   ruff check src tests tools
+#   ruff format --check src tests tools
+#   PYTHONPATH=src python -m pytest -p no:cacheprovider \
+#       -m "not grass and not docker and not kubernetes and not network and not gpu" \
+#       tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # eqreg check resolves the registry's legacy citations at [meta] legacy_base
+          # (an older commit), so the history must be present.
+          fetch-depth: 0
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.14.10"
+
+      - name: Install the locked test and NumPy sets (hashes required)
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes \
+            -r requirements-dev.txt -r tests/refvec/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Ruff
+        run: |
+          ruff check src tests tools
+          ruff format --check src tests tools
+
+      - name: Tests (no GRASS, containers, cluster, network or GPU)
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m pytest -p no:cacheprovider -ra \
+            -m "not grass and not docker and not kubernetes and not network and not gpu" \
+            tests/core tests/workflow tests/refvec tests/eqreg tests/reports
