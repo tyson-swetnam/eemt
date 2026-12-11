@@ -25,18 +25,26 @@ REPO = Path(__file__).resolve().parents[2]
 SHIM = REPO / "sol" / "sol" / "run-workflow"
 
 STUB = """#!/bin/sh
-# Stub makeflow: records its argv and working directory, writes a Makeflow-style log
-# with two completed rules, then exits with $STUB_RC.
+# Stub makeflow: records its argv and working directory; unless $STUB_FAIL is set it
+# creates every declared output and logs all rules complete; then exits $STUB_RC.
 printf '%s\\n' "$@" > "$STUB_ARGS"
 pwd > "$STUB_CWD"
 for a in "$@"; do mf="$a"; done
 log="$mf.makeflowlog"
-printf '# STARTED 1\\n1 0 1 1 1 1 0 0 0 2\\n2 0 2 1 1 0 1 0 0 2\\n' > "$log"
-printf '3 1 2 2 0 0 2 0 0 2\\n# COMPLETED 3\\n' >> "$log"
+total=$(grep -c ' : ' "$mf")
+printf '# STARTED 1\\n1 0 1 1 1 1 0 0 0 %s\\n' "$total" > "$log"
 if [ -n "${STUB_SLEEP:-}" ]; then
     trap 'echo TERM > "$STUB_ARGS.signal"; exit 143' TERM
     sleep "$STUB_SLEEP" & wait $!
 fi
+if [ -n "${STUB_FAIL:-}" ]; then
+    printf '2 0 3 1 0 0 0 1 0 %s\\n# COMPLETED 3\\n' "$total" >> "$log"
+    exit "${STUB_RC:-0}"
+fi
+grep ' : ' "$mf" | sed 's/ : .*//' | tr ' ' '\\n' | while read -r f; do
+    [ -n "$f" ] && mkdir -p "$(dirname "$f")" && : > "$f"
+done
+printf '2 0 2 1 0 0 %s 0 0 %s\\n# COMPLETED 3\\n' "$total" "$total" >> "$log"
 exit "${STUB_RC:-0}"
 """
 
@@ -81,6 +89,32 @@ def test_exit_status_is_makeflows(stub: Path, dem: Path, monkeypatch, rc: int) -
     assert sidecar["status"] == ("complete" if rc == 0 else "failed")
 
 
+def test_failed_rule_fails_the_run_although_makeflow_exits_0(
+    stub: Path, dem: Path, monkeypatch, capsys
+) -> None:
+    """Makeflow 7.17.6 exits 0 after giving up on a failed rule; the run must not
+    (F-C-003, F-C-309)."""
+    monkeypatch.setenv("STUB_FAIL", "1")
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 1
+    assert "did not complete" in capsys.readouterr().err
+    assert json.loads((out / layout.PROVENANCE).read_text())["status"] == "failed"
+
+
+def test_missing_output_fails_the_run(stub: Path, dem: Path, monkeypatch) -> None:
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    (out / layout.daily_total(200)).unlink()
+    assert (
+        cli.check_outcome(
+            out,
+            cli.makeflow.solar_rules(cli.makeflow.SolarParams(0.25, 1.9, 0.2)),
+            out / f"{layout.WORK_MAKEFLOW}.makeflowlog",
+        )
+        == 1
+    )
+
+
 def test_makeflow_not_installed(tmp_path: Path, dem: Path, monkeypatch) -> None:
     monkeypatch.setattr(cli, "inspect_dem", lambda p: None)
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
@@ -95,6 +129,7 @@ def test_local_makeflow_command(stub: Path, dem: Path) -> None:
     )
     assert stub_args(stub) == [
         "--batch-type=local",
+        "--do-not-save-failed-output",
         "--local-cores=3",
         layout.WORK_MAKEFLOW,
     ]
@@ -110,6 +145,7 @@ def test_wq_makeflow_command(stub: Path, dem: Path) -> None:
     assert run(argv + ["--password-file", str(pw), "--project-name", "p1"]) == 0
     assert stub_args(stub) == [
         "--batch-type=wq",
+        "--do-not-save-failed-output",
         f"--password={pw}",
         f"--port-file={layout.WORK}/wq.port",
         "--project-name=p1",
@@ -133,7 +169,7 @@ def test_progress_lines(stub: Path, dem: Path, capsys) -> None:
     ]
     assert events[0] == {"stage": "generate", "done": 1, "total": 1}
     makeflow_events = [e for e in events if e["stage"] == "makeflow"]
-    assert makeflow_events[-1]["done"] == 2
+    assert makeflow_events[-1]["done"] == 365 + 12 + 1
     assert all(e["total"] == 365 + 12 + 1 for e in makeflow_events)
 
 

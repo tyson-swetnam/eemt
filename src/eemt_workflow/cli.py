@@ -431,8 +431,12 @@ def inspect_dem(path: Path) -> DemInfo:
 def makeflow_command(
     args: argparse.Namespace, mf: str, port_file: str | None = None
 ) -> list[str]:
-    """The ``makeflow`` argument list (run with ``cwd`` = the output directory)."""
-    cmd = ["makeflow", f"--batch-type={args.batch_type}"]
+    """The ``makeflow`` argument list (run with ``cwd`` = the output directory).
+
+    ``--do-not-save-failed-output``: Makeflow otherwise moves a failed rule's partial
+    outputs into ``makeflow.failed.N/`` in the output directory.
+    """
+    cmd = ["makeflow", f"--batch-type={args.batch_type}", "--do-not-save-failed-output"]
     if args.batch_type == "local":
         cmd.append(f"--local-cores={args.num_threads}")
     else:
@@ -617,10 +621,53 @@ def run_workflow(args: argparse.Namespace) -> int:
     log = out / f"{layout.WORK_MAKEFLOW}.makeflowlog"
     print(f"eemt-workflow: running {' '.join(cmd)} in {out}", flush=True)
     rc = run_makeflow(cmd, out, log, len(rules))
+    print(f"eemt-workflow: makeflow exited with status {rc}", flush=True)
+    if rc == 0:
+        rc = check_outcome(out, rules, log)
     status = "complete" if rc == 0 else "failed"
     provenance.write(out, replace(prov, status=status))
-    print(f"eemt-workflow: makeflow exited with status {rc}", flush=True)
     return rc
+
+
+def makeflow_log_counts(log: Path) -> tuple[int, int, int] | None:
+    """(complete, failed, total) rules from the last node record of a Makeflow log,
+    or ``None`` when the log has no node record."""
+    last = None
+    try:
+        text = log.read_text(errors="replace")
+    except FileNotFoundError:
+        return None
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 10 and not f[0].startswith("#"):
+            try:
+                last = (int(f[6]), int(f[7]), int(f[9]))
+            except ValueError:
+                continue
+    return last
+
+
+def check_outcome(out: Path, rules: Sequence[makeflow.Rule], log: Path) -> int:
+    """Exit status of a run whose ``makeflow`` exited 0: 0 only when no rule failed
+    and every declared output exists, else 1.
+
+    Makeflow 7.17.6 exits 0 when a rule has failed and been given up ("failed too
+    many times ... nothing left to do"), so its exit code alone cannot be the job
+    status.
+    """
+    counts = makeflow_log_counts(log)
+    missing = [o for r in rules for o in r.outputs if not (out / o).is_file()]
+    failed = counts[1] if counts else 0
+    if failed or missing:
+        print(
+            f"eemt-workflow: the workflow did not complete: {failed} rule(s) "
+            f"failed, {len(missing)} declared output(s) missing"
+            + (f" (first: {missing[0]})" if missing else ""),
+            file=sys.stderr,
+            flush=True,
+        )
+        return 1
+    return 0
 
 
 # --- GPU engine (rsun) ------------------------------------------------------------
