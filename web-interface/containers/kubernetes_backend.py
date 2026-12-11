@@ -834,21 +834,49 @@ class KubernetesJobBackend(ExecutionBackend):
             return False  # already deleted
         raise self._error("deleting the Kubernetes Job failed", r)
 
+    @classmethod
+    def _pod_stopped(cls, pod: dict[str, Any] | None) -> bool:
+        """No pod is left, or its workflow container has ended."""
+        return pod is None or "terminated" in cls._container_state(pod)
+
     def remove(self, job_id: str) -> None:
+        """Delete the Job; return only once its pod can no longer write.
+
+        Background propagation deletes the Job at once, but its pod keeps
+        running for up to terminationGracePeriodSeconds after SIGTERM. Until
+        the pod is gone or its container has terminated, this raises
+        BackendError, so the app keeps the job's results (and retries).
+        """
         r = self._delete_job(job_id)
         if r.status_code not in (200, 202, 404):
             raise self._error("deleting the Kubernetes Job failed", r)
+        pod = self._get_pod(job_id)
+        if not self._pod_stopped(pod):
+            assert pod is not None
+            raise BackendError(
+                f"pod {pod['metadata'].get('name', '?')} of Kubernetes Job "
+                f"{self.job_name(job_id)} has not stopped yet"
+            )
         self._start_clock.pop(job_id, None)
 
     def list_jobs(self) -> list[str]:
+        """Jobs of this instance, and jobs whose Job is already deleted but
+        whose pod has not stopped yet (still terminating)."""
         r = self._request("GET", self._jobs, params={"labelSelector": self._selector()})
         if r.status_code != 200:
             raise self._error("listing Kubernetes Jobs failed", r)
-        ids = []
+        ids = set()
         for item in r.json().get("items") or []:
             job_id = (item.get("metadata", {}).get("labels") or {}).get(JOB_ID)
             if job_id:
-                ids.append(job_id)
+                ids.add(job_id)
+        r = self._request("GET", self._pods, params={"labelSelector": self._selector()})
+        if r.status_code != 200:
+            raise self._error("listing the Jobs' pods failed", r)
+        for pod in r.json().get("items") or []:
+            job_id = (pod.get("metadata", {}).get("labels") or {}).get(JOB_ID)
+            if job_id and not self._pod_stopped(pod):
+                ids.add(job_id)
         return sorted(ids)
 
 

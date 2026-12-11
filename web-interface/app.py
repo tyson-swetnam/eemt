@@ -553,12 +553,24 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         finally:
             log.close()
             stopper.cancel()
+            await remove_until_gone(job_id)
+
+    async def remove_until_gone(job_id: str) -> None:
+        """Remove the job's container (or Job), retried with back-off until the
+        backend confirms it is gone (a cancelled Kubernetes pod may still be
+        terminating); only then is the row's container marked gone. Until
+        then the job stays in ``runs`` and DELETE answers 409."""
+        delay, longest = CANCEL_RETRY_SECONDS
+        while True:
             try:
                 await asyncio.to_thread(backend.remove, job_id)
-            except Exception:  # pragma: no cover - best effort
-                logger.warning("job %s: could not remove its container", job_id)
+            except Exception as exc:
+                logger.warning("job %s: its container is not gone yet: %s", job_id, exc)
             else:
                 store.mark_container_gone(job_id)
+                return
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, longest)
 
     def start(spec: JobSpec) -> None:
         started.add(spec.job_id)

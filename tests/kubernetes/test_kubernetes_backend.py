@@ -269,8 +269,11 @@ def test_every_request_carries_the_current_token_and_checks_the_ca(
     b.list_jobs()
     cfg.token_file.write_text("sa-token-2\n")
     b.list_jobs()
+    # list_jobs lists Jobs, then their pods (a deleted Job's pod may still run).
     assert [c["headers"]["Authorization"] for c in rec.calls] == [
         "Bearer sa-token-1",
+        "Bearer sa-token-1",
+        "Bearer sa-token-2",
         "Bearer sa-token-2",
     ]
     assert all(c["verify"] == str(ca) for c in rec.calls)
@@ -767,3 +770,120 @@ def test_running_jobs_do_not_starve_the_server(tmp_path: Path, fake, k8s_config)
         assert statuses == ["cancelled"] + ["completed"] * (n_jobs - 1)
 
     asyncio.run(scenario())
+
+
+# --- a deleted Job's pod may still be terminating (F-C-553) ----------------------
+
+
+def test_remove_waits_until_the_pod_has_stopped(fake, k8s_backend, k8s_config) -> None:
+    """Deleting a Job (propagationPolicy Background) removes the Job at once;
+    its pod keeps running for up to terminationGracePeriodSeconds. remove()
+    reports the job gone only when no pod is left or its container ended, and
+    list_jobs() still lists a job whose pod runs without its Job."""
+    from containers.workflow_manager import BackendError
+    from fake_api import Script
+
+    fake.graceful = True
+    fake.script = Script(hold=True)
+    spec = spec_for(k8s_config)
+    k8s_backend.submit(spec)
+    assert k8s_backend.cancel(spec.job_id) is True
+    assert fake.jobs == {}  # the Job is gone, its pod is not
+    with pytest.raises(BackendError, match="has not stopped"):
+        k8s_backend.remove(spec.job_id)
+    assert k8s_backend.list_jobs() == [spec.job_id]
+    fake.end_termination()
+    k8s_backend.remove(spec.job_id)
+    assert k8s_backend.list_jobs() == []
+
+
+def test_remove_of_a_finished_job_is_immediate(fake, k8s_backend, k8s_config) -> None:
+    """A pod whose container terminated is not writing: gone even while the
+    pod object is still being deleted."""
+    from fake_api import Script
+
+    fake.graceful = True
+    fake.script = Script(exit_code=0)
+    spec = spec_for(k8s_config)
+    k8s_backend.submit(spec)
+    assert run(k8s_backend.wait(spec.job_id)) == 0
+    k8s_backend.remove(spec.job_id)
+    assert k8s_backend.list_jobs() == []
+
+
+def test_app_keeps_a_cancelled_job_while_its_pod_terminates(
+    fake, k8s_client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a cancel, DELETE (and clean-up) must wait until the pod has
+    stopped: until then the workflow may still write the results. Here the
+    log stream fails (log reads go through the kubelet), so the app stops
+    following while the deleted Job's pod still terminates."""
+    import time
+
+    import app as app_module
+    from fake_api import Script
+
+    monkeypatch.setattr(app_module, "CANCEL_RETRY_SECONDS", (0.05, 0.05))
+    settings = k8s_client.app.state.settings
+    fake.graceful = True
+    fake.script = Script(lines=["working"], hold=True)
+    job_id = submit(k8s_client, upload(k8s_client))
+    try:
+        wait_for(lambda: bool(fake.calls("GET", "/log")))
+        fake.fail_logs = True
+        r = k8s_client.post(f"/api/jobs/{job_id}/cancel")
+        assert r.status_code == 200, r.text
+        wait_for(lambda: fake.jobs == {})
+        wait_for(lambda: len(fake.calls("DELETE")) >= 2)  # remove() was tried
+        time.sleep(0.5)  # many remove attempts at 0.05 s
+        assert k8s_client.delete(f"/api/jobs/{job_id}").status_code == 409
+        assert k8s_client.get(f"/api/jobs/{job_id}").json()["container_gone"] == 0
+        assert (settings.results_dir / job_id).is_dir()
+        assert len(fake.calls("DELETE")) >= 3  # remove() is retried
+    finally:
+        fake.end_termination()  # also on failure: lets the log follower end
+    wait_for(
+        lambda: k8s_client.get(f"/api/jobs/{job_id}").json()["container_gone"] == 1
+    )
+    wait_for(lambda: not k8s_client.app.state.tasks)
+    assert k8s_client.delete(f"/api/jobs/{job_id}").status_code == 200
+    assert not (settings.results_dir / job_id).exists()
+
+
+def test_app_start_up_waits_for_a_terminating_pod_of_an_earlier_process(
+    tmp_path: Path, fake, k8s_config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An earlier process cancelled a job and stopped: its Job is deleted, its
+    pod still terminates. Reconciliation must not mark the row gone yet."""
+    import app as app_module
+    from app import create_app
+    from containers.kubernetes_backend import KubernetesJobBackend
+    from fake_api import Script
+    from fastapi.testclient import TestClient
+    from settings import Settings
+    from store import JobStore
+
+    monkeypatch.setattr(app_module, "RECONCILE_RETRY_SECONDS", (0.05, 0.05))
+    settings = Settings.for_data_dir(k8s_config.data_dir, api_token=TOKEN)
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    store = JobStore(settings.db_path)
+    store.init()
+    job_id = store.create_job("solar", {}, upload_id=None, dem_name="x.tif")
+    store.mark_running(job_id)
+    store.cancel(job_id)
+    (settings.results_dir / job_id).mkdir(parents=True)
+    cfg = dataclasses.replace(k8s_config, data_dir=settings.data_dir)
+    backend = KubernetesJobBackend("eemt:3.0.0", cfg, instance="inst0123456789ab")
+    fake.graceful = True
+    fake.script = Script(hold=True)
+    backend.submit(spec_for(cfg, job_id=job_id))
+    assert backend.cancel(job_id) is True  # the earlier process's cancel
+    with TestClient(create_app(settings, backend), headers=AUTH) as c:
+        try:
+            assert c.app.state.reconciled is False
+            assert c.delete(f"/api/jobs/{job_id}").status_code == 409
+            assert (settings.results_dir / job_id).is_dir()
+        finally:
+            fake.end_termination()
+        wait_for(lambda: c.app.state.reconciled is True)
+        assert c.delete(f"/api/jobs/{job_id}").status_code == 200
