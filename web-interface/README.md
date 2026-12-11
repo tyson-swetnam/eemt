@@ -85,7 +85,12 @@ With `EEMT_BACKEND=kubernetes` (set by the Helm chart):
 | `EEMT_K8S_MAX_CPUS` | CPU request and limit of a Job pod: `num_threads` capped at this | `4` |
 | `EEMT_K8S_JOB_TTL_SECONDS` | `ttlSecondsAfterFinished` of a Job | `3600` |
 | `EEMT_K8S_IMAGE_PULL_POLICY` | `imagePullPolicy` of the workflow container | `IfNotPresent` |
-| `EEMT_K8S_START_TIMEOUT_SECONDS` | how long a Job pod may stay unstarted | `900` |
+| `EEMT_K8S_START_TIMEOUT_SECONDS` | how long a Job pod may stay unstarted, from the Job's creation | `900` |
+| `EEMT_K8S_IMAGE_PULL_SECRETS` | comma-separated image pull Secret names of Job pods | none |
+| `EEMT_K8S_TOLERATIONS` | JSON list: `tolerations` of Job pods | none |
+| `EEMT_K8S_NODE_SELECTOR` | JSON object: `nodeSelector` of Job pods | none |
+| `EEMT_K8S_AFFINITY` | JSON object: `affinity` of Job pods (the node pin is added to each required node term) | none |
+| `EEMT_K8S_FS_GROUP` | `fsGroup` of Job pods | unset |
 
 `EEMT_JOB_MEMORY` is the Job pod's memory request and limit (`8g` becomes `8Gi`).
 

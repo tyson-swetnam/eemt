@@ -596,3 +596,107 @@ def test_app_start_up_removes_jobs_left_by_an_earlier_process(
     with TestClient(create_app(settings, backend), headers=AUTH):
         pass
     assert list(fake.jobs) == ["foreign"]
+
+
+# --- Job pod scheduling and pull secrets (F-C-551) ------------------------------
+
+
+def test_config_reads_pull_secrets_and_scheduling(tmp_path: Path) -> None:
+    import json
+
+    from containers.kubernetes_backend import KubernetesConfig
+
+    sa = _sa_dir(tmp_path)
+    tol = [{"key": "gpu", "operator": "Exists", "effect": "NoSchedule"}]
+    env = {
+        "KUBERNETES_SERVICE_HOST": "10.96.0.1",
+        "EEMT_K8S_PVC": "data",
+        "EEMT_K8S_IMAGE_PULL_SECRETS": "regcred, other ,",
+        "EEMT_K8S_TOLERATIONS": json.dumps(tol),
+        "EEMT_K8S_NODE_SELECTOR": json.dumps({"pool": "batch"}),
+        "EEMT_K8S_AFFINITY": json.dumps({"podAffinity": {}}),
+        "EEMT_K8S_FS_GROUP": "4000",
+    }
+    cfg = KubernetesConfig.from_env(
+        tmp_path / "data", memory="8g", container_user="1000", env=env, sa_dir=sa
+    )
+    assert cfg.image_pull_secrets == ("regcred", "other")
+    assert list(cfg.tolerations) == tol
+    assert dict(cfg.node_selector) == {"pool": "batch"}
+    assert dict(cfg.affinity) == {"podAffinity": {}}
+    assert cfg.fs_group == 4000
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("EEMT_K8S_TOLERATIONS", "{not json"),
+        ("EEMT_K8S_TOLERATIONS", '{"key": "x"}'),
+        ("EEMT_K8S_TOLERATIONS", '["x"]'),
+        ("EEMT_K8S_NODE_SELECTOR", '["a"]'),
+        ("EEMT_K8S_NODE_SELECTOR", '{"a": 1}'),
+        ("EEMT_K8S_AFFINITY", "[]"),
+        ("EEMT_K8S_IMAGE_PULL_SECRETS", "Bad_Name"),
+        ("EEMT_K8S_FS_GROUP", "x"),
+    ],
+)
+def test_config_rejects_malformed_scheduling(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    from containers.kubernetes_backend import KubernetesConfig
+    from containers.workflow_manager import BackendError
+
+    env = {"KUBERNETES_SERVICE_HOST": "10.96.0.1", "EEMT_K8S_PVC": "d", name: value}
+    with pytest.raises(BackendError, match=name):
+        KubernetesConfig.from_env(
+            tmp_path,
+            memory="1g",
+            container_user="1000",
+            env=env,
+            sa_dir=_sa_dir(tmp_path),
+        )
+
+
+def test_manifest_carries_pull_secrets_and_scheduling(k8s_config) -> None:
+    from containers.kubernetes_backend import KubernetesJobBackend
+
+    tol = ({"key": "gpu", "operator": "Exists"},)
+    user_terms = [
+        {"matchExpressions": [{"key": "zone", "operator": "In", "values": ["a"]}]},
+        {"matchExpressions": [{"key": "zone", "operator": "In", "values": ["b"]}]},
+    ]
+    affinity = {
+        "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+                "nodeSelectorTerms": user_terms
+            }
+        },
+        "podAffinity": {"x": 1},
+    }
+    cfg = dataclasses.replace(
+        k8s_config,
+        image_pull_secrets=("regcred",),
+        tolerations=tol,
+        node_selector={"pool": "batch"},
+        affinity=affinity,
+        fs_group=4000,
+        node_name="node-1",
+    )
+    pod = KubernetesJobBackend("eemt:3.0.0", cfg, instance="i").job_manifest(
+        spec_for(cfg)
+    )["spec"]["template"]["spec"]
+    assert pod["imagePullSecrets"] == [{"name": "regcred"}]
+    assert pod["tolerations"] == list(tol)
+    assert pod["nodeSelector"] == {"pool": "batch"}
+    assert pod["securityContext"]["fsGroup"] == 4000
+    assert pod["securityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
+    assert pod["affinity"]["podAffinity"] == {"x": 1}
+    # The ReadWriteOnce node pin is ANDed into every required term of the user's
+    # node affinity (terms are ORed, the requirements of one term ANDed).
+    pin = {"key": "metadata.name", "operator": "In", "values": ["node-1"]}
+    terms = pod["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    assert terms == [dict(t, matchFields=[pin]) for t in user_terms]
+    # The configuration itself is not modified by building a manifest.
+    assert "matchFields" not in user_terms[0]

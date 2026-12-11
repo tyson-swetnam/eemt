@@ -33,6 +33,13 @@ Environment (read by :meth:`KubernetesConfig.from_env`; default in brackets):
 - ``EEMT_K8S_IMAGE_PULL_POLICY``: ``imagePullPolicy`` of the workflow container
   [IfNotPresent]
 - ``EEMT_K8S_START_TIMEOUT_SECONDS``: how long a Job pod may stay unstarted [900]
+- ``EEMT_K8S_IMAGE_PULL_SECRETS``: comma-separated names of image pull Secrets of
+  Job pods (the chart's ``image.pullSecrets``) [none]
+- ``EEMT_K8S_TOLERATIONS``: JSON list, ``tolerations`` of Job pods [none]
+- ``EEMT_K8S_NODE_SELECTOR``: JSON object, ``nodeSelector`` of Job pods [none]
+- ``EEMT_K8S_AFFINITY``: JSON object, ``affinity`` of Job pods; with
+  ``EEMT_K8S_NODE_NAME`` the node pin is added to every required node term [none]
+- ``EEMT_K8S_FS_GROUP``: ``fsGroup`` of Job pods (the web pod's) [unset]
 - ``EEMT_JOB_MEMORY``, ``EEMT_CONTAINER_USER``, ``EEMT_WORKFLOW_IMAGE``,
   ``EEMT_DATA_DIR`` as for the Docker backend (settings.py).
 """
@@ -40,13 +47,15 @@ Environment (read by :meth:`KubernetesConfig.from_env`; default in brackets):
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import ipaddress
+import json
 import os
 import re
 import time
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +96,8 @@ API_RETRIES = 5
 LOG_READ_TIMEOUT = 300.0
 _DOCKER_MEMORY = re.compile(r"^(\d+)([bkmg]?)$", re.IGNORECASE)
 _K8S_QUANTITY = re.compile(r"^\d+(\.\d+)?(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$")
+# A Secret name (DNS subdomain).
+_SECRET_NAME = re.compile(r"^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$")
 
 
 def memory_quantity(value: str) -> str:
@@ -129,6 +140,54 @@ def _int_env(env: Mapping[str, str], name: str, default: int, low: int) -> int:
     return value
 
 
+def _json_env(env: Mapping[str, str], name: str, kind: type) -> Any:
+    """A JSON value of type ``kind`` (list or dict) from ``name``; empty if unset."""
+    raw = (env.get(name) or "").strip()
+    if not raw:
+        return kind()
+    try:
+        value = json.loads(raw)
+    except ValueError as exc:
+        raise BackendError(f"{name} is not valid JSON: {exc}") from None
+    if not isinstance(value, kind):
+        raise BackendError(f"{name} must be a JSON {kind.__name__}")
+    return value
+
+
+def _tolerations(env: Mapping[str, str]) -> tuple[dict[str, Any], ...]:
+    value = _json_env(env, "EEMT_K8S_TOLERATIONS", list)
+    if not all(isinstance(t, dict) for t in value):
+        raise BackendError("EEMT_K8S_TOLERATIONS must be a JSON list of objects")
+    return tuple(value)
+
+
+def _node_selector(env: Mapping[str, str]) -> dict[str, str]:
+    value = _json_env(env, "EEMT_K8S_NODE_SELECTOR", dict)
+    if not all(isinstance(v, str) for v in value.values()):
+        raise BackendError("EEMT_K8S_NODE_SELECTOR values must be strings")
+    return value
+
+
+def _pull_secrets(env: Mapping[str, str]) -> tuple[str, ...]:
+    names = tuple(
+        n.strip() for n in (env.get("EEMT_K8S_IMAGE_PULL_SECRETS") or "").split(",")
+    )
+    names = tuple(n for n in names if n)
+    for n in names:
+        if not _SECRET_NAME.match(n):
+            raise BackendError(
+                f"EEMT_K8S_IMAGE_PULL_SECRETS: {n!r} is not a Secret name"
+            )
+    return names
+
+
+def _optional_int_env(env: Mapping[str, str], name: str) -> int | None:
+    raw = (env.get(name) or "").strip()
+    if not raw:
+        return None
+    return _int_env(env, name, 1, 1)
+
+
 def _api_server(env: Mapping[str, str]) -> str:
     host = env.get("KUBERNETES_SERVICE_HOST")
     port = env.get("KUBERNETES_SERVICE_PORT") or "443"
@@ -163,6 +222,14 @@ class KubernetesConfig:
     node_name: str | None = None
     start_timeout: float = 900.0
     poll_interval: float = 2.0
+    # Job pods pull the workflow image with these Secrets and are scheduled with
+    # these settings (the chart passes image.pullSecrets, web.tolerations plus
+    # jobs.tolerations, jobs.nodeSelector and jobs.affinity).
+    image_pull_secrets: tuple[str, ...] = ()
+    tolerations: Sequence[Mapping[str, Any]] = ()
+    node_selector: Mapping[str, str] = field(default_factory=dict)
+    affinity: Mapping[str, Any] = field(default_factory=dict)
+    fs_group: int | None = None
 
     def __post_init__(self) -> None:
         if self.run_as_user == 0:
@@ -211,6 +278,11 @@ class KubernetesConfig:
             start_timeout=float(
                 _int_env(env, "EEMT_K8S_START_TIMEOUT_SECONDS", 900, 1)
             ),
+            image_pull_secrets=_pull_secrets(env),
+            tolerations=_tolerations(env),
+            node_selector=_node_selector(env),
+            affinity=_json_env(env, "EEMT_K8S_AFFINITY", dict),
+            fs_group=_optional_int_env(env, "EEMT_K8S_FS_GROUP"),
         )
 
 
@@ -353,24 +425,20 @@ class KubernetesJobBackend(ExecutionBackend):
                 {"name": "data", "persistentVolumeClaim": {"claimName": cfg.pvc}}
             ],
         }
-        if cfg.node_name:
-            pod_spec["affinity"] = {
-                "nodeAffinity": {
-                    "requiredDuringSchedulingIgnoredDuringExecution": {
-                        "nodeSelectorTerms": [
-                            {
-                                "matchFields": [
-                                    {
-                                        "key": "metadata.name",
-                                        "operator": "In",
-                                        "values": [cfg.node_name],
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                }
-            }
+        if cfg.fs_group is not None:
+            pod_spec["securityContext"]["fsGroup"] = cfg.fs_group
+            pod_spec["securityContext"]["fsGroupChangePolicy"] = "OnRootMismatch"
+        if cfg.image_pull_secrets:
+            pod_spec["imagePullSecrets"] = [
+                {"name": name} for name in cfg.image_pull_secrets
+            ]
+        if cfg.tolerations:
+            pod_spec["tolerations"] = copy.deepcopy(list(cfg.tolerations))
+        if cfg.node_selector:
+            pod_spec["nodeSelector"] = dict(cfg.node_selector)
+        affinity = self._affinity()
+        if affinity:
+            pod_spec["affinity"] = affinity
         return {
             "apiVersion": "batch/v1",
             "kind": "Job",
@@ -386,6 +454,24 @@ class KubernetesJobBackend(ExecutionBackend):
                 "template": {"metadata": {"labels": labels}, "spec": pod_spec},
             },
         }
+
+    def _affinity(self) -> dict[str, Any]:
+        """The configured affinity, with the ReadWriteOnce node pin ANDed into each
+        required node selector term (terms are ORed, the parts of a term ANDed)."""
+        cfg = self.config
+        affinity: dict[str, Any] = copy.deepcopy(dict(cfg.affinity))
+        if cfg.node_name:
+            pin = {"key": "metadata.name", "operator": "In", "values": [cfg.node_name]}
+            node = affinity.setdefault("nodeAffinity", {})
+            required = node.setdefault(
+                "requiredDuringSchedulingIgnoredDuringExecution", {}
+            )
+            terms = required.get("nodeSelectorTerms") or [{}]
+            required["nodeSelectorTerms"] = [
+                {**term, "matchFields": [*(term.get("matchFields") or []), pin]}
+                for term in terms
+            ]
+        return affinity
 
     # --- HTTP --------------------------------------------------------------------
 

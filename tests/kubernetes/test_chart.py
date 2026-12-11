@@ -604,3 +604,141 @@ def test_worker_gpu_limits_merge_with_the_others() -> None:
         "ephemeral-storage": "20Gi",
         "nvidia.com/gpu": 1,
     }
+
+
+# --- Job pods: pull secrets, scheduling, security context (F-C-551) ----------------
+
+
+def render_values(tmp_path, values: dict) -> list[dict]:
+    path = tmp_path / "values.yaml"
+    path.write_text(yaml.safe_dump(values))
+    out = helm("template", "eemt", str(CHART), "--namespace", "eemt", "-f", str(path))
+    assert out.returncode == 0, out.stderr
+    return [d for d in yaml.load_all(out.stdout, Loader=StrictLoader) if d]
+
+
+def job_pod_from_render(tmp_path, docs: list[dict]) -> dict:
+    """The pod spec of a Job the web pod would create from this render's env."""
+    import sys
+
+    sys.path.insert(0, str(WEB_DIR))
+    from containers.kubernetes_backend import KubernetesJobBackend, kubernetes_backend
+    from containers.workflow_manager import JobSpec
+
+    env = {k: v for k, v in env_of(web_container(docs)).items() if isinstance(v, str)}
+    env.update(KUBERNETES_SERVICE_HOST="10.0.0.1", EEMT_K8S_NAMESPACE="eemt")
+    data = tmp_path / "data"
+    backend: KubernetesJobBackend = kubernetes_backend(
+        "eemt:test",
+        data,
+        data / "jobs.db",
+        memory=env["EEMT_JOB_MEMORY"],
+        container_user=env["EEMT_CONTAINER_USER"],
+        env=env,
+        sa_dir=tmp_path / "no-sa",
+    )
+    spec = JobSpec(
+        "a" * 32,
+        "solar",
+        data / "uploads" / ("b" * 32 + ".tif"),
+        data / "results" / ("a" * 32),
+        15.0,
+        1.9,
+        0.2,
+        2,
+    )
+    return backend.job_manifest(spec)["spec"]["template"]["spec"]
+
+
+TOLERATE_GPU = {"key": "gpu", "operator": "Exists", "effect": "NoSchedule"}
+TOLERATE_BATCH = {"key": "batch", "operator": "Equal", "value": "yes"}
+
+
+def test_job_pods_get_pull_secrets_tolerations_and_placement(tmp_path) -> None:
+    """F-C-551: image.pullSecrets reach Job pods (they pull the workflow image from
+    the same registry); web.tolerations too (with ReadWriteOnce they are pinned to
+    the web pod's node), plus jobs.tolerations, jobs.nodeSelector, jobs.affinity
+    and the pod user's fsGroup."""
+    affinity = {
+        "podAntiAffinity": {
+            "preferredDuringSchedulingIgnoredDuringExecution": [
+                {
+                    "weight": 10,
+                    "podAffinityTerm": {
+                        "topologyKey": "kubernetes.io/hostname",
+                        "labelSelector": {"matchLabels": {"app": "x"}},
+                    },
+                }
+            ]
+        }
+    }
+    docs = render_values(
+        tmp_path,
+        {
+            "image": {"registry": "r.example/eemt", "pullSecrets": ["regcred", "b"]},
+            "web": {"tolerations": [TOLERATE_GPU], "nodeSelector": {"disk": "ssd"}},
+            "jobs": {
+                "tolerations": [TOLERATE_BATCH],
+                "nodeSelector": {"pool": "batch"},
+                "affinity": affinity,
+            },
+            "podSecurityContext": {
+                "runAsUser": 2000,
+                "runAsGroup": 3000,
+                "fsGroup": 4000,
+            },
+        },
+    )
+    web = one(docs, "Deployment", "-web")["spec"]["template"]["spec"]
+    assert web["imagePullSecrets"] == [{"name": "regcred"}, {"name": "b"}]
+    pod = job_pod_from_render(tmp_path, docs)
+    assert pod["imagePullSecrets"] == [{"name": "regcred"}, {"name": "b"}]
+    assert pod["tolerations"] == [TOLERATE_GPU, TOLERATE_BATCH]
+    assert pod["nodeSelector"] == {"pool": "batch"}
+    assert pod["affinity"]["podAntiAffinity"] == affinity["podAntiAffinity"]
+    sc = pod["securityContext"]
+    assert (sc["runAsUser"], sc["runAsGroup"], sc["fsGroup"]) == (2000, 3000, 4000)
+    assert sc["runAsNonRoot"] is True
+    (c,) = pod["containers"]
+    assert c["image"] == "eemt:test"
+
+
+def test_job_pods_by_default(tmp_path) -> None:
+    """Defaults: no pull secret, toleration, selector or extra affinity; the
+    fsGroup of the web pod; a ReadWriteOnce node pin is only in the web pod's env
+    (spec.nodeName), so it is absent from this offline render."""
+    docs = render()
+    env = env_of(web_container(docs))
+    for name in (
+        "EEMT_K8S_IMAGE_PULL_SECRETS",
+        "EEMT_K8S_TOLERATIONS",
+        "EEMT_K8S_NODE_SELECTOR",
+        "EEMT_K8S_AFFINITY",
+    ):
+        assert name not in env, name
+    assert env["EEMT_K8S_FS_GROUP"] == "1000"
+    pod = job_pod_from_render(tmp_path, docs)
+    for key in ("imagePullSecrets", "tolerations", "nodeSelector", "affinity"):
+        assert key not in pod, key
+    assert pod["securityContext"]["fsGroup"] == 1000
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "jobs.nodeSelector=x",
+        "jobs.tolerations=x",
+        "jobs.affinity=x",
+        "jobs.placement=x",
+    ],
+)
+def test_schema_checks_the_job_scheduling_values(bad: str) -> None:
+    out = helm("template", "eemt", str(CHART), "--set", bad)
+    assert out.returncode != 0, bad
+
+
+def test_readme_documents_job_pod_settings() -> None:
+    readme = (CHART / "README.md").read_text()
+    for key in ("jobs.nodeSelector", "jobs.tolerations", "jobs.affinity"):
+        assert f"`{key}`" in readme, key
+    assert "(web pod and Job pods)" in readme

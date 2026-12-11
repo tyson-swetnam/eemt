@@ -24,7 +24,8 @@ The chart uses `eemt-web:<appVersion>` and `eemt:<appVersion>`, the tags
 `docker/build.sh` gives. Nothing publishes them to a registry. Either load them into
 the cluster's nodes (kind: `kind load docker-image eemt-web:3.0.0 eemt:3.0.0`), or
 push them to a registry you control and set `image.registry` (for example
-`--set image.registry=ghcr.io/example`; add `image.pullSecrets` if it is private).
+`--set image.registry=ghcr.io/example`; add `image.pullSecrets` if it is private:
+the web pod and every workflow Job pod use them).
 
 ## Install
 
@@ -46,18 +47,22 @@ kubectl -n eemt port-forward service/eemt-web 5000:5000   # http://127.0.0.1:500
 |---|---|---|
 | `image.registry` | `""` | registry prefix of both images |
 | `image.pullPolicy` | `IfNotPresent` | for the web pod and the workflow Jobs |
-| `image.pullSecrets` | `[]` | names of existing image pull Secrets (web pod) |
+| `image.pullSecrets` | `[]` | names of existing image pull Secrets (web pod and Job pods) |
 | `image.web.repository`, `image.web.tag` | `eemt-web`, appVersion | web image |
 | `image.workflow.repository`, `image.workflow.tag` | `eemt`, appVersion | workflow image (`EEMT_WORKFLOW_IMAGE`) |
 | `apiToken.existingSecret`, `apiToken.key` | `""`, `token` | Secret holding the API token; empty: generated at `/data/api-token` |
-| `podSecurityContext.runAsUser`, `.runAsGroup`, `.fsGroup` | 1000 | user of the web pod and of every Job pod |
+| `podSecurityContext.runAsUser`, `.runAsGroup`, `.fsGroup` | 1000 | user and `fsGroup` of the web pod and of every Job pod |
 | `web.maxUploadMB` | 2048 | largest DEM upload |
-| `web.resources`, `web.nodeSelector`, `web.tolerations` | see `values.yaml` | web pod scheduling |
+| `web.resources`, `web.nodeSelector` | see `values.yaml` | web pod resources and placement |
+| `web.tolerations` | `[]` | tolerations of the web pod, also given to Job pods (with `ReadWriteOnce` they run on its node) |
 | `service.type`, `service.port` | `ClusterIP`, 5000 | the web Service |
 | `jobs.memory` | `8Gi` | memory request and limit of a Job pod |
 | `jobs.maxCpus` | 4 | CPU request and limit of a Job pod: the job's thread count, capped here |
 | `jobs.ttlSecondsAfterFinished` | 3600 | backstop; the web app deletes finished Jobs itself |
-| `jobs.startTimeoutSeconds` | 900 | a Job pod not started by then fails its job |
+| `jobs.startTimeoutSeconds` | 900 | a Job pod not started by then (counted from the Job's creation) fails its job |
+| `jobs.nodeSelector` | `{}` | `nodeSelector` of Job pods |
+| `jobs.tolerations` | `[]` | tolerations of Job pods, added to `web.tolerations` |
+| `jobs.affinity` | `{}` | `affinity` of Job pods; with `ReadWriteOnce` the node pin is added to each required node term |
 | `persistence.existingClaim` | `""` | use this claim instead of creating one |
 | `persistence.size`, `persistence.storageClass` | `20Gi`, `""` | new claim (`""`: default class, `-`: none) |
 | `persistence.accessMode` | `ReadWriteOnce` | `ReadWriteOnce` or `ReadWriteMany` |
@@ -114,8 +119,12 @@ read-only at `/data/input/<file>` and the job's result directory at `/data/outpu
 (`subPath` on the shared claim). The job status is the exit code of the Job pod's
 `workflow` container; an image pull failure or a pod that cannot be scheduled fails
 the job with Kubernetes' reason. Cancel deletes the Job (background propagation).
-Job pods get no service-account token, run as non-root, drop all capabilities and
-use the RuntimeDefault seccomp profile.
+Job pods get no service-account token, run as non-root (`podSecurityContext`,
+including its `fsGroup`), drop all capabilities and use the RuntimeDefault seccomp
+profile. They pull the workflow image with `image.pullSecrets` and are scheduled
+with `web.tolerations` plus `jobs.tolerations`, `jobs.nodeSelector` and
+`jobs.affinity`; their CPU and memory are `jobs.maxCpus` (capped thread count) and
+`jobs.memory`.
 
 ```bash
 kubectl -n eemt get jobs,pods -l app.kubernetes.io/part-of=eemt,app.kubernetes.io/managed-by=eemt-web

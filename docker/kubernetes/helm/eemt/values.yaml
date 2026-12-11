@@ -14,7 +14,8 @@ image:
   # cluster's nodes (kind load docker-image) or pulled from Docker Hub's library.
   registry: ""
   pullPolicy: IfNotPresent
-  # Names of existing Secrets of type kubernetes.io/dockerconfigjson.
+  # Names of existing Secrets of type kubernetes.io/dockerconfigjson, used by the
+  # web pod and by every workflow Job pod.
   pullSecrets: []
   web:
     repository: eemt-web
@@ -63,6 +64,13 @@ jobs:
   ttlSecondsAfterFinished: 3600
   # A Job pod that has not started after this long fails its job.
   startTimeoutSeconds: 900
+  # Scheduling of Job pods. They also get image.pullSecrets and web.tolerations
+  # (with ReadWriteOnce they run on the web pod's node, so they need its
+  # tolerations); these add to that. With ReadWriteOnce the node pin is ANDed
+  # into any required nodeAffinity given here.
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
 
 # One volume holds the job database, uploads and results. It is mounted by the web
 # pod and by every Job pod. With ReadWriteOnce (default; works with kind, k3s
