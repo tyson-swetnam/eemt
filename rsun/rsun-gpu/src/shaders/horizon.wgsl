@@ -44,14 +44,17 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let col = pixel_idx % params.cols;
 
     let z0 = dem[pixel_idx];
+    // x grows with the column (east), y with the row (south: row 0 is the north edge)
     let x0 = f32(col) * params.ew_res;
     let y0 = f32(row) * params.ns_res;
 
-    // Azimuth for this direction
+    // Direction d has compass azimuth 2 pi d / N (0 = North, clockwise), the index frame of
+    // rsun-core and CUDA (SDR-021 A): the unit vector (east, north) = (sin az, cos az), so a
+    // step moves +sin(az) along x and -cos(az) along y (north = decreasing row).
     let azimuth = f32(params.direction_idx) * PI2 / f32(params.n_directions);
     let step_dist = 0.5 * (params.ew_res + params.ns_res);
-    let dx = cos(azimuth) * step_dist;
-    let dy = sin(azimuth) * step_dist;
+    let dx = sin(azimuth) * step_dist;
+    let dy = -cos(azimuth) * step_dist;
 
     var max_angle: f32 = 0.0;
     var x = x0 + dx;

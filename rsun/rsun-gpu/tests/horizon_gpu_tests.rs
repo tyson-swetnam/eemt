@@ -99,9 +99,10 @@ fn test_gpu_horizon_wall() {
 
     let data = pipeline.readback(&ctx, &horizon_buf);
 
-    // Pixel (10, 5): looking east (direction 0: azimuth 0 = +x = increasing col) should have high angle
+    // Pixel (10, 5): looking east must see the wall. Direction d has compass azimuth
+    // 2 pi d / 16 (0 = North, clockwise, as rsun-core and CUDA): east is d = 4.
     let pixel_idx = 10 * 20 + 5;
-    let east_dir = 0; // direction 0: azimuth=0, dx=+1, dy=0 → east (increasing column)
+    let east_dir = 4;
     let east_angle = data[pixel_idx * n_dirs as usize + east_dir];
     eprintln!(
         "GPU horizon wall: east angle at (10,5) = {east_angle:.3} rad ({:.1} deg)",
@@ -150,4 +151,14 @@ fn test_gpu_horizon_wall() {
         max_err < 0.05,
         "GPU vs CPU max horizon angle difference too large: {max_err:.3} rad"
     );
+
+    // Same index frame: every direction agrees with the CPU (a mirrored or rotated index
+    // puts the wall's angle in another direction).
+    for d in 0..n_dirs as usize {
+        let (g, c) = (data[pixel_idx * n_dirs as usize + d], cpu_angles[d]);
+        assert!(
+            (g - c).abs() < 0.05,
+            "direction {d}: GPU {g:.3} rad, CPU {c:.3} rad"
+        );
+    }
 }
