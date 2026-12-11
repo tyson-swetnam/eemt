@@ -186,7 +186,7 @@ eemt_task_smoke() {
         eemt-task rsun-prep --dem dem.tif --slope slope.tif --aspect aspect.tif
         eemt-task rsun-day --dem dem.tif --slope slope.tif --aspect aspect.tif \
             -d 151 -s 0.25 -l 1.9 -a 0.2 -n 1 --total total.tif --hours hours.tif \
-            --flat flat.tif
+            --beam beam.tif --diffuse diff.tif --flat flat.tif
         eemt-task rsum --sum sum.tif total.tif total.tif
     )
     python - "${d}" <<'PY'
@@ -201,8 +201,13 @@ gdal.UseExceptions()
 d = sys.argv[1]
 read = lambda name: gdal.Open(f"{d}/{name}").ReadAsArray().astype("float64")
 total, flat, s = read("total.tif"), read("flat.tif"), read("sum.tif")
+beam, diff = read("beam.tif"), read("diff.tif")
 assert int(doy_to_month(Calendar.NONLEAP, 151)) == 5
 assert np.nanmean(total) > 0 and np.nanmean(flat) > 0
+assert np.nanmean(beam) > 0 and np.nanmean(diff) > 0
+# SDR-009 A S_topo = beam + diffuse: glob_rad adds the reflected part (>= 0)
+ok = np.isfinite(total)
+assert np.all(beam[ok] + diff[ok] <= total[ok] * (1 + 1e-6) + 1e-3)
 assert np.allclose(s, 2 * total, rtol=1e-6, equal_nan=True)
 print("day 151 total mean %.1f, flat mean %.1f Wh m-2; rsum = 2 x total" % (np.nanmean(total), np.nanmean(flat)))
 PY

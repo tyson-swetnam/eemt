@@ -113,3 +113,22 @@ def test_image_carries_no_local_state(installed) -> None:
     pkg = Path(eemt_workflow.__file__).resolve().parent
     found += [str(p) for p in pkg.rglob("*") if p.suffix in (".tif", ".db", ".log")]
     assert found == []
+
+
+def test_selftest_passes(installed, dem: Path, tmp_path: Path) -> None:
+    """The image's own check (eemt-selftest, run by users after a build) agrees
+    with the installed eemt-task interface: it runs every packaged GRASS task on
+    a synthetic DEM and r.sun on mcn_10m."""
+    import os
+
+    env = dict(os.environ, TMPDIR=str(tmp_path))
+    res = subprocess.run(
+        ["eemt-selftest", "--dem", str(dem)],
+        capture_output=True,
+        text=True,
+        timeout=600,
+        env=env,
+    )
+    assert res.returncode == 0, res.stdout[-3000:] + res.stderr[-2000:]
+    assert "PASS eemt-task-smoke" in res.stdout
+    assert "FAIL" not in res.stdout
