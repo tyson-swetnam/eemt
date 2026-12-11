@@ -276,8 +276,8 @@ def test_partial_daymet_coverage_is_refused(
 ) -> None:
     """F-C-572: before the fix the elevation crop ran to exit 0 with EEMT_Trad
     finite on 31023 of 48016 valid cells and "all passed: ... finite values on the
-    valid DEM". Now: exit 4 naming the file and the count, no product written,
-    provenance status failed-input."""
+    valid DEM". Now: exit 4 naming the file and the count, no product written and no
+    provenance record (a refusal writes nothing, like the DEM refusal)."""
     daymet = _partial_dir(tmp_path, crop=crop)
     out = tmp_path / "o"
     assert _main(utm, daymet, out) == 4
@@ -286,8 +286,51 @@ def test_partial_daymet_coverage_is_refused(
     if crop == "elevation":  # the audit's count: 48016 - 31023 uncovered
         assert "does not cover 16993 of 48016 valid DEM cells" in text
     assert not (out / "eemt").exists()
+    assert not (out / f"eemt_provenance_{YEAR}.json").exists()
+
+
+@pytest.mark.parametrize("skip", [False, True])
+def test_refused_year_reruns_once_the_input_is_fixed(
+    utm: dict[str, Path],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    skip: bool,
+) -> None:
+    """The retry the refusal recommends must work: fetch the full files into the
+    same Daymet directory and re-run into the same output directory (the runners do
+    this with --skip-existing). Before the fix the refusal left a provenance record
+    with status failed-input and the retry failed with exit 3, "outputs for 2020 ...
+    were made with different inputs", although no output existed."""
+    daymet = _partial_dir(tmp_path, crop="elevation")
+    out = tmp_path / "o"
+    assert _main(utm, daymet, out) == 4
+    shutil.rmtree(daymet)
+    shutil.copytree(FIX, daymet)
+    capsys.readouterr()
+    extra = ("--skip-existing",) if skip else ()
+    assert _main(utm, daymet, out, *extra) == 0, capsys.readouterr().out
     prov = json.loads((out / f"eemt_provenance_{YEAR}.json").read_text())
-    assert prov["status"] == "failed-input"
+    assert prov["status"] == "complete"
+
+
+def test_refusal_keeps_the_record_of_existing_outputs(
+    utm: dict[str, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A refused --force recompute leaves the complete outputs and their record as
+    they were, so the next run with the original inputs is still up to date."""
+    daymet = tmp_path / "daymet"
+    shutil.copytree(FIX, daymet)
+    out = tmp_path / "o"
+    assert _main(utm, daymet, out) == 0
+    record = out / f"eemt_provenance_{YEAR}.json"
+    before = record.read_text()
+    partial = _partial_dir(tmp_path, crop="tmin")
+    assert _main(utm, partial, out) == 3  # other inputs, no --force
+    assert _main(utm, partial, out, "--force") == 4
+    assert record.read_text() == before
+    capsys.readouterr()
+    assert _main(utm, daymet, out, "--skip-existing") == 0
+    assert "up to date" in capsys.readouterr().out
 
 
 def test_monthly_task_refuses_partial_coverage(

@@ -1184,11 +1184,6 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
     except ProvenanceMismatch as exc:
         log(f"ERROR: {exc}")
         return EXIT_PROVENANCE
-    mpath = out / f"eemt_provenance_{cfg.year}.json"
-    mpath.write_text(
-        json.dumps({**prov, "status": "running"}, indent=1, sort_keys=True) + "\n"
-    )
-
     p = cfg.params
     src = FileSource(
         cfg.dem, cfg.solar_dir, cfg.daymet_dir, twi=twi_path, zref_source=p.zref_source
@@ -1199,16 +1194,19 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
     n_valid = int(valid.sum())
     uncovered = check_coverage(src, st, cfg.year)
     if uncovered:
+        # Refused before the provenance record is touched: no record for a refused
+        # year (so the recommended re-fetch and re-run works, also with
+        # --skip-existing), and the record of earlier outputs stays as it was.
         log(
             f"ERROR: {cfg.year}: " + "; ".join(uncovered) + ". Fetch the Daymet files "
             "and elevation.nc for the window of this DEM plus the resampling buffer "
             "(eemt_workflow.daymet.window_for_grid) into one directory"
         )
-        mpath.write_text(
-            json.dumps({**prov, "status": "failed-input"}, indent=1, sort_keys=True)
-            + "\n"
-        )
         return EXIT_BAD_INPUT
+    mpath = out / f"eemt_provenance_{cfg.year}.json"
+    mpath.write_text(
+        json.dumps({**prov, "status": "running"}, indent=1, sort_keys=True) + "\n"
+    )
     if cfg.mode == "monthly":
         months: Iterable[tuple[int, dict[str, Array]]] = (
             (m, monthly_arrays(src, cfg.year, m, params=p, formulas=table, static=st))
