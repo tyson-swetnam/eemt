@@ -180,7 +180,7 @@ fn run() -> Result<(), String> {
         } => {
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
-            let (ew_res, ns_res) = cell_size_metres(&geo)?;
+            let (ew_res, ns_res) = cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)?;
             eprintln!(
                 "DEM size: {}x{} (rows x cols)",
                 dem_grid.rows, dem_grid.cols
@@ -234,7 +234,7 @@ fn run() -> Result<(), String> {
             // Read DEM
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
-            let (ew_res, ns_res) = cell_size_metres(&geo)?;
+            let (ew_res, ns_res) = cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)?;
             let n_pixels = dem_grid.rows * dem_grid.cols;
             eprintln!(
                 "DEM size: {}x{} ({} pixels)",

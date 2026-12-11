@@ -153,27 +153,37 @@ pub fn write_geotiff_with_metadata(
         .map_err(|e| format!("Failed to finish writing {path}: {e}"))
 }
 
-/// The cell size in metres, `(east-west, north-south)`, for slope and horizons.
+/// The cell size in metres, `(east-west, north-south)`, for slope and horizons, of a
+/// `rows` x `cols` raster with georeferencing `geo`.
 ///
 /// [`read_geotiff`] reports the cell size in the units of the raster's CRS, but Horn's
 /// gradient ([`crate::terrain::slope_aspect`]) and the horizon march divide elevation
-/// differences in metres by the cell size, so it must be in metres too (Horn 1981 p. 18:
-/// the grid interval in the units of the elevations). Accepted: a projected CRS whose linear
-/// unit is the metre. A geographic CRS (cell size in degrees), a projected CRS in another
-/// unit (e.g. US survey feet) and a raster without a CRS are errors that say to reproject
-/// the DEM; rsun does not convert them.
+/// differences in metres by the cell size, so it must be in ground metres too (Horn 1981
+/// p. 18: the grid interval in the units of the elevations). Accepted: a projected CRS whose
+/// linear unit is the metre and whose point scale factor is within [`MAX_SCALE_ERROR`] of 1
+/// at the DEM. A geographic CRS (cell size in degrees), a projected CRS in another unit
+/// (e.g. US survey feet) and a raster without a CRS are errors that say to reproject the
+/// DEM; rsun does not convert them.
 ///
 /// Web Mercator (EPSG:3857 and its aliases 900913, 3785, ESRI:102100 and 102113: the
-/// "Popular Visualisation Pseudo Mercator" method) is refused too: its metres are ground
+/// "Popular Visualisation Pseudo Mercator" method) is refused by name: its metres are ground
 /// metres only on the equator and grow as 1/cos(latitude), so a 10 m cell at 40 N is 7.66 m
-/// on the ground and slopes and horizon angles come out too low. rsun otherwise takes the
-/// CRS's metres as ground metres; for any projection the scale factor at the DEM should be
-/// close to 1 (UTM and State Plane are within 0.1 %).
+/// on the ground and slopes and horizon angles come out too low. Any other projection is
+/// judged by its point scale factor (F-C-559): the ground length of one cell east and one
+/// cell north, from the cell centre transformed to WGS84 and measured on the WGS84
+/// ellipsoid, at the DEM's centre cell and its four corner cells. Ellipsoidal and spherical
+/// Mercator (EPSG:3395, ESRI:54004, `+proj=merc`) and Plate Carree (`+proj=eqc`) away from
+/// the equator, and UTM far outside its zone, are refused this way; UTM in its zone (within
+/// 0.1 %), State Plane, national conformal grids and LAEA near its centre pass. Equal-area
+/// conic grids are anisotropic: CONUS Albers (EPSG:5070) is within 1 % between about 26 N
+/// and 48 N (0.97 % at 37.5 N) and is refused near 25 N and 49 N (1.2 %).
 #[cfg(feature = "io")]
-pub fn cell_size_metres(geo: &GeoTransform) -> Result<(f64, f64), String> {
+pub fn cell_size_metres(
+    geo: &GeoTransform,
+    rows: usize,
+    cols: usize,
+) -> Result<(f64, f64), String> {
     use gdal::spatial_ref::SpatialRef;
-    const REPROJECT: &str = "reproject the DEM to a projected CRS in metres first (e.g. \
-                             gdalwarp -t_srs EPSG:<UTM zone>)";
     if geo.crs_wkt.trim().is_empty() {
         return Err(format!(
             "the raster has no coordinate reference system, so the unit of its cell size \
@@ -213,7 +223,118 @@ pub fn cell_size_metres(geo: &GeoTransform) -> Result<(f64, f64), String> {
              as metres): {REPROJECT}"
         ));
     }
+    check_scale_factor(srs, geo, rows, cols)?;
     Ok((geo.x_res, geo.y_res))
+}
+
+/// The largest accepted difference of the point scale factor from 1 in
+/// [`cell_size_metres`] (1 %: a slope of 30 degrees is then off by at most 0.25 degrees).
+#[cfg(feature = "io")]
+pub const MAX_SCALE_ERROR: f64 = 0.01;
+
+#[cfg(feature = "io")]
+const REPROJECT: &str = "reproject the DEM to a projected CRS in metres first (e.g. \
+                         gdalwarp -t_srs EPSG:<UTM zone>)";
+
+/// A transformation from `src` to WGS84 longitude and latitude [degrees], both in the
+/// traditional GIS (x = easting, y = northing; lon, lat) order.
+///
+/// GDAL >= 3.0 uses each CRS's authority axis order by default: (lat, lon) for EPSG:4326,
+/// and (northing, easting) for projected CRSs such as EPSG:3035 or 2193. The pixel centres
+/// are (x = easting, y = northing), as in every GDAL geotransform, and the output is wanted
+/// as (lon, lat): both ends use the traditional GIS order.
+#[cfg(feature = "io")]
+fn to_wgs84(
+    mut src: gdal::spatial_ref::SpatialRef,
+) -> Result<gdal::spatial_ref::CoordTransform, String> {
+    use gdal::spatial_ref::{AxisMappingStrategy, CoordTransform, SpatialRef};
+    let mut wgs84 =
+        SpatialRef::from_epsg(4326).map_err(|e| format!("Failed to create WGS84 SRS: {e}"))?;
+    src.set_axis_mapping_strategy(AxisMappingStrategy::TraditionalGisOrder);
+    wgs84.set_axis_mapping_strategy(AxisMappingStrategy::TraditionalGisOrder);
+    CoordTransform::new(&src, &wgs84)
+        .map_err(|e| format!("Failed to create coordinate transform: {e}"))
+}
+
+/// Length [m] on the WGS84 ellipsoid between two nearby points given as (lon, lat) in
+/// degrees: the meridional and prime-vertical radii of curvature at the mean latitude
+/// (exact to O((d / R)^2), below 1e-8 relative for cells up to 50 km).
+#[cfg(feature = "io")]
+fn ground_length(p: (f64, f64), q: (f64, f64)) -> f64 {
+    const A: f64 = 6_378_137.0;
+    const F: f64 = 1.0 / 298.257_223_563;
+    let e2 = F * (2.0 - F);
+    let phi = (0.5 * (p.1 + q.1)).to_radians();
+    let w = 1.0 - e2 * phi.sin().powi(2);
+    let m = A * (1.0 - e2) / w.powf(1.5);
+    let n = A / w.sqrt();
+    let mut dlon = q.0 - p.0;
+    if dlon > 180.0 {
+        dlon -= 360.0;
+    } else if dlon < -180.0 {
+        dlon += 360.0;
+    }
+    (m * (q.1 - p.1).to_radians()).hypot(n * phi.cos() * dlon.to_radians())
+}
+
+/// `Err` unless the point scale factor of `srs` (CRS metres per ground metre, east-west and
+/// north-south) is within [`MAX_SCALE_ERROR`] of 1 at the centre cell and the four corner
+/// cells of the `rows` x `cols` raster; see [`cell_size_metres`].
+#[cfg(feature = "io")]
+fn check_scale_factor(
+    srs: gdal::spatial_ref::SpatialRef,
+    geo: &GeoTransform,
+    rows: usize,
+    cols: usize,
+) -> Result<(), String> {
+    if rows == 0 || cols == 0 {
+        return Ok(());
+    }
+    let cells = [
+        (rows / 2, cols / 2),
+        (0, 0),
+        (0, cols - 1),
+        (rows - 1, 0),
+        (rows - 1, cols - 1),
+    ];
+    // Per cell: its centre, one cell east of it, one cell north of it.
+    let (mut xs, mut ys) = (Vec::new(), Vec::new());
+    for &(r, c) in &cells {
+        let x = geo.x_origin + (c as f64 + 0.5) * geo.x_res;
+        let y = geo.y_origin - (r as f64 + 0.5) * geo.y_res;
+        xs.extend([x, x + geo.x_res, x]);
+        ys.extend([y, y, y + geo.y_res]);
+    }
+    to_wgs84(srs)?
+        .transform_coords(&mut xs, &mut ys, &mut [])
+        .map_err(|e| format!("the raster's CRS cannot be transformed to WGS84 at the DEM: {e}"))?;
+    let mut worst: Option<(f64, f64, f64, usize, usize, f64, f64)> = None;
+    for (i, &(r, c)) in cells.iter().enumerate() {
+        let p = |j: usize| (xs[3 * i + j], ys[3 * i + j]);
+        let k_ew = geo.x_res / ground_length(p(0), p(1));
+        let k_ns = geo.y_res / ground_length(p(0), p(2));
+        let err = (k_ew - 1.0).abs().max((k_ns - 1.0).abs());
+        if !err.is_finite() || worst.is_none_or(|w| err > w.0) {
+            worst = Some((err, k_ew, k_ns, r, c, p(0).1, p(0).0));
+            if !err.is_finite() {
+                break;
+            }
+        }
+    }
+    let (err, k_ew, k_ns, r, c, lat, lon) = worst.expect("five cells");
+    if err.is_finite() && err <= MAX_SCALE_ERROR {
+        return Ok(());
+    }
+    Err(format!(
+        "the raster's CRS is not true to scale at the DEM: its point scale factor is {k_ew:.4} \
+         east-west and {k_ns:.4} north-south at row {r}, column {c} ({lat:.3}, {lon:.3} \
+         degrees), {:.2} % from 1 (at most {} % is accepted), so its metres are not ground \
+         metres, but slope and horizons need the cell size in ground metres (Mercator and \
+         equirectangular projections away from the equator, or UTM far outside its zone): \
+         {REPROJECT}",
+        100.0 * err,
+        100.0 * MAX_SCALE_ERROR
+    ))
 }
 
 /// Whether `srs` (or the horizontal part of a compound CRS) uses the "Popular Visualisation
@@ -273,7 +394,7 @@ pub fn compute_latlon_grid(
     cols: usize,
     geo: &GeoTransform,
 ) -> Result<(Grid, Grid), String> {
-    use gdal::spatial_ref::{CoordTransform, SpatialRef};
+    use gdal::spatial_ref::SpatialRef;
 
     if geo.crs_wkt.trim().is_empty() {
         return Err(
@@ -315,22 +436,9 @@ pub fn compute_latlon_grid(
             ));
         }
     } else {
-        // Any other CRS: reproject the pixel centres to WGS84 with GDAL.
-        let mut wgs84 =
-            SpatialRef::from_epsg(4326).map_err(|e| format!("Failed to create WGS84 SRS: {e}"))?;
-
-        // GDAL >= 3.0 uses each CRS's authority axis order by default: (lat, lon) for
-        // EPSG:4326, and (northing, easting) for projected CRSs such as EPSG:3035 or 2193.
-        // The pixel centres are (x = easting, y = northing), as in every GDAL geotransform,
-        // and the output is wanted as (lon, lat): both ends use the traditional GIS order.
-        let mut src_srs = src_srs;
-        src_srs
-            .set_axis_mapping_strategy(gdal::spatial_ref::AxisMappingStrategy::TraditionalGisOrder);
-        wgs84
-            .set_axis_mapping_strategy(gdal::spatial_ref::AxisMappingStrategy::TraditionalGisOrder);
-
-        let transform = CoordTransform::new(&src_srs, &wgs84)
-            .map_err(|e| format!("Failed to create coordinate transform: {e}"))?;
+        // Any other CRS: reproject the pixel centres to WGS84 with GDAL, in the traditional
+        // GIS axis order at both ends (see to_wgs84).
+        let transform = to_wgs84(src_srs)?;
 
         let n = rows * cols;
         let mut xs: Vec<f64> = Vec::with_capacity(n);

@@ -108,8 +108,11 @@ The DEM must be a north-up GeoTIFF (no rotation, row 0 at the northern edge) in 
 CRS whose unit is the metre, with elevations in metres: Horn's slope and the horizon march
 divide elevation differences by the cell size. A geographic CRS (cell size in degrees), a
 projected CRS in feet, Web Mercator (EPSG:3857 and its aliases: its metres grow as
-1/cos(latitude), so they are not ground metres), a raster without a CRS, and a south-up or
-rotated raster are errors; reproject or warp the DEM first (e.g.
+1/cos(latitude), so they are not ground metres), any other projected CRS whose point scale
+factor at the DEM's centre or corners differs from 1 by more than 1 % (World Mercator
+EPSG:3395, other Mercator variants and Plate Carree away from the equator, UTM far outside
+its zone; CONUS Albers EPSG:5070 passes between about 26 N and 48 N), a raster without a
+CRS, and a south-up or rotated raster are errors; reproject or warp the DEM first (e.g.
 `gdalwarp -t_srs EPSG:<UTM zone>`). The same holds for `rsun.compute_day_from_file` in Python
 (`ValueError` / `OSError`).
 

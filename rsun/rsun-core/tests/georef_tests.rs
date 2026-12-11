@@ -191,33 +191,35 @@ fn write_geotiff_reports_a_crs_it_cannot_write() {
 /// CRS in metres only.
 #[test]
 fn cell_size_must_be_metres() {
-    let geo = |crs: String, res: f64| GeoTransform {
-        x_origin: 0.0,
-        y_origin: 0.0,
+    let geo = |crs: String, x: f64, y: f64, res: f64| GeoTransform {
+        x_origin: x,
+        y_origin: y,
         x_res: res,
         y_res: res,
         crs_wkt: crs,
     };
     assert_eq!(
-        io::cell_size_metres(&geo(wkt(26913), 10.0)),
+        io::cell_size_metres(&geo(wkt(26913), 450_000.0, 4_430_000.0, 10.0), 3, 3),
         Ok((10.0, 10.0))
     );
-    let e = io::cell_size_metres(&geo(wkt(4326), 1.0 / 3600.0)).unwrap_err();
+    let e = io::cell_size_metres(&geo(wkt(4326), -105.0, 40.0, 1.0 / 3600.0), 3, 3).unwrap_err();
     assert!(e.contains("geographic") && e.contains("metres"), "{e}");
     // EPSG:2232, NAD83 / Colorado Central (ftUS).
-    let e = io::cell_size_metres(&geo(wkt(2232), 32.8083)).unwrap_err();
+    let e =
+        io::cell_size_metres(&geo(wkt(2232), 3_000_000.0, 1_700_000.0, 32.8083), 3, 3).unwrap_err();
     assert!(
         e.contains("metres") && e.to_lowercase().contains("foot"),
         "{e}"
     );
-    let e = io::cell_size_metres(&geo(String::new(), 10.0)).unwrap_err();
+    let e = io::cell_size_metres(&geo(String::new(), 0.0, 0.0, 10.0), 3, 3).unwrap_err();
     assert!(e.contains("no coordinate reference system"), "{e}");
 }
 
 /// Web Mercator metres are ground metres only on the equator (scale 1/cos(latitude)): a
 /// 10 m EPSG:3857 cell at 40 N is 7.66 m on the ground, and its slopes came out too low.
 /// Every alias of the pseudo-Mercator CRS is refused; compound CRSs are judged by their
-/// horizontal part; World Mercator (EPSG:3395, a different method) and UTM are accepted.
+/// horizontal part; UTM is accepted (World Mercator: see
+/// `point_scale_factor_must_be_close_to_one`).
 #[test]
 fn web_mercator_cell_size_is_not_ground_metres() {
     let geo = |def: &str| GeoTransform {
@@ -236,20 +238,119 @@ fn web_mercator_cell_size_is_not_ground_metres() {
         "+proj=merc +a=6378137 +b=6378137 +lat_ts=0 +lon_0=0 +x_0=0 +y_0=0 +k=1 +units=m \
          +nadgrids=@null +wktext +no_defs",
     ] {
-        let e = io::cell_size_metres(&geo(def)).unwrap_err();
+        let e = io::cell_size_metres(&geo(def), 3, 3).unwrap_err();
         assert!(
             e.contains("Web Mercator") && e.contains("metres"),
             "{def}: {e}"
         );
     }
-    for def in [
-        "EPSG:3395",
-        "EPSG:26913",
-        "EPSG:26913+5703",
-        "EPSG:6342+5703",
-    ] {
-        assert_eq!(io::cell_size_metres(&geo(def)), Ok((10.0, 10.0)), "{def}");
+    for def in ["EPSG:26913", "EPSG:26913+5703", "EPSG:6342+5703"] {
+        let g = at(def, 40.0, -105.5, 10.0);
+        assert_eq!(io::cell_size_metres(&g, 3, 3), Ok((10.0, 10.0)), "{def}");
     }
+}
+
+/// A GeoTransform of `res` metre cells in the CRS `def` whose top-left corner is at
+/// (`lat`, `lon`) degrees.
+fn at(def: &str, lat: f64, lon: f64, res: f64) -> GeoTransform {
+    use gdal::spatial_ref::{AxisMappingStrategy, CoordTransform};
+    let mut srs = SpatialRef::from_definition(def).unwrap();
+    let mut wgs84 = SpatialRef::from_epsg(4326).unwrap();
+    srs.set_axis_mapping_strategy(AxisMappingStrategy::TraditionalGisOrder);
+    wgs84.set_axis_mapping_strategy(AxisMappingStrategy::TraditionalGisOrder);
+    let (mut x, mut y) = ([lon], [lat]);
+    CoordTransform::new(&wgs84, &srs)
+        .unwrap()
+        .transform_coords(&mut x, &mut y, &mut [])
+        .unwrap();
+    GeoTransform {
+        x_origin: x[0],
+        y_origin: y[0],
+        x_res: res,
+        y_res: res,
+        crs_wkt: srs.to_wkt().unwrap(),
+    }
+}
+
+// --- F-C-559: the CRS's metres must be ground metres at the DEM ---------------------------
+
+/// Slope and horizons take the cell size in the CRS's metres as ground metres. That holds
+/// only where the projection's point scale factor is close to 1. Ellipsoidal and spherical
+/// Mercator (EPSG:3395, ESRI:54004, +proj=merc) and Plate Carree (+proj=eqc) grow as
+/// 1/cos(latitude) like Web Mercator: sol/examples/mcn_10m.tif warped to EPSG:3395 was
+/// accepted and its mean slope came out 17 % low (0.2604 against 0.3144 rad). The scale
+/// factor at the DEM's centre and corners must be within 1 % of 1, whatever the method.
+#[test]
+fn point_scale_factor_must_be_close_to_one() {
+    let refused = [
+        "EPSG:3395",
+        "EPSG:3994",
+        "ESRI:54004",
+        "+proj=merc +R=6378137 +units=m +no_defs",
+        "+proj=merc +datum=WGS84 +units=m +no_defs",
+        "+proj=eqc +datum=WGS84 +units=m +no_defs",
+    ];
+    for def in refused {
+        // the centre of sol/examples/mcn_10m.tif, 35.8 N
+        let e = io::cell_size_metres(&at(def, 35.8, -106.5, 10.0), 100, 100).unwrap_err();
+        assert!(
+            e.contains("scale factor") && e.contains("ground metres"),
+            "{def}: {e}"
+        );
+    }
+    // UTM 13N far outside its zone (15 degrees east of the central meridian): k = 1.022.
+    let e = io::cell_size_metres(&at("EPSG:32613", 36.0, -90.0, 10.0), 100, 100).unwrap_err();
+    assert!(e.contains("scale factor"), "{e}");
+
+    // Near the equator Mercator and Plate Carree are within 1 %, and so are UTM in its zone,
+    // CONUS Albers (EPSG:5070) in Colorado, LAEA Europe and NZTM.
+    for (def, lat, lon) in [
+        ("EPSG:3395", 0.5, 10.0),
+        ("+proj=eqc +datum=WGS84 +units=m +no_defs", 0.5, 10.0),
+        ("EPSG:32613", 35.8, -106.5),
+        ("EPSG:26913+5703", 40.0, -105.5),
+        ("EPSG:5070", 40.0, -105.5),
+        ("EPSG:3035", 52.0, 10.0),
+        ("EPSG:2193", -41.5, 173.0),
+    ] {
+        assert_eq!(
+            io::cell_size_metres(&at(def, lat, lon, 10.0), 100, 100),
+            Ok((10.0, 10.0)),
+            "{def} at {lat}, {lon}"
+        );
+    }
+}
+
+/// The scale factor is checked at the corners as well as the centre: a UTM 13N DEM 1200 km
+/// wide whose western edge is the central meridian has k = 1.0004 there and 1.018 at its
+/// eastern corners.
+#[test]
+fn point_scale_factor_is_checked_at_the_corners() {
+    let g = at("EPSG:32613", 36.0, -105.0, 100.0);
+    let e = io::cell_size_metres(&g, 100, 12_000).unwrap_err();
+    assert!(
+        e.contains("scale factor") && e.contains("column 11999"),
+        "{e}"
+    );
+    assert_eq!(io::cell_size_metres(&g, 100, 100), Ok((100.0, 100.0)));
+}
+
+/// A World Mercator GeoTIFF at 35.8 N read back from disk is refused.
+#[test]
+fn world_mercator_geotiff_is_refused() {
+    let dir = scratch("worldmerc");
+    let path = dir.join("dem_3395.tif");
+    let path = path.to_str().unwrap();
+    let g = at("EPSG:3395", 35.8, -106.5, 10.0);
+    write_raw(
+        path,
+        [g.x_origin, 10.0, 0.0, g.y_origin, 0.0, -10.0],
+        &wkt(3395),
+    );
+    let (dem, geo) = io::read_geotiff(path).unwrap();
+    std::fs::remove_dir_all(&dir).ok();
+    let e = io::cell_size_metres(&geo, dem.rows, dem.cols).unwrap_err();
+    assert!(e.contains("scale factor"), "{e}");
 }
 
 /// A GeoTIFF in EPSG:3857 read back from disk is refused as well.
@@ -263,8 +364,8 @@ fn web_mercator_geotiff_is_refused() {
         [-11_700_000.0, 10.0, 0.0, 4_860_000.0, 0.0, -10.0],
         &wkt(3857),
     );
-    let (_, geo) = io::read_geotiff(path).unwrap();
-    let e = io::cell_size_metres(&geo).unwrap_err();
+    let (dem, geo) = io::read_geotiff(path).unwrap();
+    let e = io::cell_size_metres(&geo, dem.rows, dem.cols).unwrap_err();
     assert!(e.contains("Web Mercator"), "{e}");
     std::fs::remove_dir_all(&dir).ok();
 }

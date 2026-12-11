@@ -27,7 +27,7 @@ fn main() -> Result<(), String> {
         return Err("N_DIRECTIONS must be > 0".into());
     }
     let (dem, geo) = rsun_core::io::read_geotiff(&args[1])?;
-    let (ew_res, ns_res) = rsun_core::io::cell_size_metres(&geo)?;
+    let (ew_res, ns_res) = rsun_core::io::cell_size_metres(&geo, dem.rows, dem.cols)?;
     let hg = rsun_core::horizon::compute_horizons(&dem, ew_res, ns_res, n);
 
     let mut bytes = Vec::with_capacity(hg.angles.len() * 4);

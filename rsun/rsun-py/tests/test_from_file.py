@@ -4,7 +4,8 @@
 """``rsun.compute_day_from_file``: a GeoTIFF DEM in, one day of radiation out.
 
 The function reads the DEM, takes the cell size in metres from its CRS (F-C-426: a
-geographic, non-metre or Web Mercator CRS raises ValueError), derives the latitude and
+geographic, non-metre or Web Mercator CRS raises ValueError; F-C-559: so does a CRS whose
+point scale factor at the DEM is more than 1 % from 1), derives the latitude and
 longitude of every cell, and runs terrain and radiation without the GIL (F-C-484).
 
 * ``FromFileTests`` writes small GeoTIFFs with a minimal writer below (no GDAL in Python)
@@ -183,13 +184,15 @@ class FromFileTests(unittest.TestCase):
             rsun.compute_day_from_file(str(not_tiff), 172, gpu=False)
 
     def test_crs_without_ground_metres_is_a_value_error(self) -> None:
-        """No CRS, geographic degrees, US survey feet and Web Mercator are refused with a
-        message saying why (reproject the DEM first)."""
+        """No CRS, geographic degrees, US survey feet, Web Mercator and World Mercator
+        (EPSG:3395 at 35.8 N: point scale factor 1.23, F-C-559) are refused with a message
+        saying why (reproject the DEM first)."""
         cases = {
             "no coordinate reference system": (None, False, 450_000.0, 4_430_000.0, 10.0),
             "geographic": (4326, True, -105.5, 40.0, 1.0 / 3600.0),
             "foot": (2232, False, 3_000_000.0, 1_700_000.0, 32.8083),
             "Web Mercator": (3857, False, -11_700_000.0, 4_860_000.0, 10.0),
+            "scale factor": (3395, False, -11_855_526.0, 4_248_141.0, 10.0),
         }
         for needle, (epsg, geographic, x0, y0, res) in cases.items():
             with self.subTest(needle):
