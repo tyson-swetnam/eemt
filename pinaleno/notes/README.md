@@ -12,27 +12,53 @@ Effective Energy & Mass Transfer modeling for the Pinaleño + Santa Teresa Mount
   - Pinaleño Mountains (Mt Graham, Heliograph Peak, sky islands)
   - Santa Teresa Mountains (NW extension)
 
-## Data Locations
+## Data locations
 
-| Asset | Path |
+Every script takes its paths from the environment; nothing is tied to one machine.
+Set `PINALENO_ROOT` to the data root (or each `EEMT_*` variable, see
+`scripts/_pinaleno_env.sh`):
+
+| Asset | Path under `$PINALENO_ROOT` |
 |---|---|
-| 10m DEM (active) | `/opt/tswetnam/pinaleno/dem/pinaleno_dem_10m.tif` |
-| 1m lidar DEM (staged, not yet downloaded) | `/opt/tswetnam/pinaleno/lidar_1m/` |
-| DAYMET v4 R1 (1980–2024) | `/opt/tswetnam/pinaleno/daymet/daily/` |
-| Solar (r.sun outputs) | `/opt/tswetnam/pinaleno/solar/10m/dem/` |
-| EEMT outputs | `/opt/tswetnam/pinaleno/eemt/` |
+| 10 m DEM | `dem/pinaleno_dem_10m.tif` |
+| 1 m lidar DEM (staged) | `lidar_1m/` |
+| Daymet V4 R1 (`{var}_{year}.nc`, `elevation.nc`) | `daymet/daily/` |
+| r.sun outputs (pipeline layout) | `solar/10m/dem/` |
+| EEMT outputs, one directory per year | `eemt/<year>/` |
+| TWI | `eemt/inputs/twi.tif` |
 
-## Why 10m and not 1m
+## Why 10 m and not 1 m
 
-`/opt/tswetnam` (the 21 TB volume used for SEAZ and Gordon Gulch) is 100% full.
-1m lidar at full mountain-range extent would need ~100 GB of headroom.
-The 1m download script is staged (`scripts/download_dem_1m_lidar.sh`)
-and will run once disk space is freed.
+1 m lidar at full mountain-range extent needs about 100 GB of free space. The 1 m
+download script is staged (`scripts/download_dem_1m_lidar.sh`) and checks the free
+space before it starts.
 
-## Pipeline Steps
+## Pipeline steps
 
-1. `scripts/download_dem_10m.sh` — USGS 3DEP 1/3 arc-sec mosaic → UTM 12N COG ✓
-2. `scripts/download_dem_1m_lidar.sh` — staged for future 1m run
-3. `scripts/download_pinaleno_daymet.py` — DAYMET 1980–2024 via OPeNDAP
-4. `scripts/run_pinaleno_solar.sh` — 365-day r.sun + 12 monthly aggregations
-5. `scripts/run_pinaleno_eemt.sh` — EEMT analysis 1980–2024
+Script paths are relative to `pinaleno/`.
+
+1. `scripts/download_dem_10m.sh` — USGS 3DEP 1/3 arc-second mosaic → UTM 12N COG
+   (stops if a tile fails).
+2. `scripts/download_dem_1m_lidar.sh` — staged for a future 1 m run.
+3. `scripts/download_pinaleno_daymet.py --dem $PINALENO_ROOT/dem/pinaleno_dem_10m.tif
+   --out-dir $PINALENO_ROOT/daymet/daily --start-year 1980 --end-year 2024` — Daymet
+   via `eemt_workflow.daymet` (window from the DEM boundary in the Daymet LCC, fixed
+   1000 m grid, coordinates checked; Earthdata backend for more than 121 cells).
+4. `scripts/run_pinaleno_solar.sh` — 365 daily r.sun runs at step 0.25 h (15 min),
+   Linke 1.9: terrain (beam + diffuse, shadows) and flat surface, monthly sums for
+   non-leap and Daymet leap years, provenance record (the repository's
+   `scripts/run_seaz_solar.sh`).
+5. `scripts/precompute_twi.sh` — wetness index (GRASS r.watershed MFD, specific
+   catchment area, true slope tangent; `python -m eemt_workflow.twi`).
+6. `scripts/run_pinaleno_eemt.sh` (or `pinaleno_dispatcher.sh` on a shared host) —
+   EEMT for each year with `scripts/eemt_pinaleno_year.py`, the daily driver of
+   `eemt_workflow.drivers` with the canonical `eemt_core` formulas.
+   `run_pinaleno_eemt_all.sh` and `run_pinaleno_eemt_streaming.sh` are the same
+   runner under their former names.
+
+Each EEMT year writes `eemt/<year>/eemt/EEMT_{Trad,Topo}_{mon}_{year}.tif`,
+`monthly_stats_<year>.csv`, `eemt_report_<year>.txt` and
+`eemt_provenance_<year>.json`. A year directory made by other code or parameters is
+refused, not mixed: start a new output root after any change of code or settings.
+Outputs from before the 2026 validation (step = 15 h r.sun, legacy formulas) must not
+be reused.
