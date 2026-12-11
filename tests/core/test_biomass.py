@@ -278,7 +278,7 @@ def test_detector_rejects_bad_input() -> None:
     assert not bm.treetop_local_maxima(np.zeros((10, 10))).any()
 
 
-# --- registry bijection and the core contract on the reference-vector inputs -----------
+# --- registry bijection and the core contract on the reference-vector inputs -------
 
 REPO = Path(__file__).resolve().parents[2]
 SCALAR_ROWS = sorted(r for r in ROWS if r != "biomass.treetop_local_maxima")

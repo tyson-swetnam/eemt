@@ -67,6 +67,7 @@ import numpy as np
 
 from eemt_core.aggregate import annual_mean_weighted
 from eemt_core.calendar import daymet_calendar
+from eemt_core.equations import eemt_annual_from_monthly_totals
 from eemt_workflow import stats
 
 __all__ = [
@@ -420,15 +421,12 @@ class AnnualValues:
 
 
 def annual_values(rec: MonthlyRecord) -> AnnualValues:
-    """Annual EEMT (sum of the twelve monthly spatial-mean totals, correctly rounded),
+    """Annual EEMT (the twelve monthly spatial-mean totals summed by
+    ``eemt_core.equations.eemt_annual_from_monthly_totals``, MJ m-2 yr-1, SDR-023 A),
     the largest monthly value, the day-weighted annual mean temperature on the Daymet
     calendar of the year (SDR-039 A) and the largest monthly NPP (in the unit of the
-    CSV's schema).
-
-    The sum is a summary of the drivers' monthly totals, not the core's
-    ``eemt_core.equations.eemt_annual`` (which adds E_PPT and E_BIO per cell): no core
-    function sums a sequence of monthly totals yet, so the sum is done here."""
-    total = math.fsum(rec.eemt_mj_m2)  # correctly rounded sum of the 12 months
+    CSV's schema)."""
+    total = float(eemt_annual_from_monthly_totals(*rec.eemt_mj_m2))
     tmean = float(
         annual_mean_weighted(
             int(daymet_calendar(rec.year)), np.asarray(rec.tmean_degc, dtype=np.float64)
