@@ -77,3 +77,36 @@ persistence:
   accessMode: ReadWriteOnce
   # helm.sh/resource-policy: keep, so `helm uninstall` leaves the data.
   keep: true
+
+# Optional Work Queue workers (off by default). They serve workflows that run their
+# own Work Queue manager elsewhere, e.g.
+#   eemt-workflow solar ... --batch-type wq --password-file FILE --port 9123
+# The web app's jobs run in local batch mode and never use them.
+workQueue:
+  workers:
+    enabled: false
+    replicas: 1
+    # Address of the Work Queue manager (host name or IP, and port). Workers connect
+    # to it directly; they never ask a catalog server for a project name.
+    managerHost: ""
+    managerPort: 9123
+    # Existing Secret with the Work Queue password; there is no default password.
+    # Create one with: eemt-workflow wq-password init FILE, then
+    #   kubectl create secret generic NAME --from-file=password=FILE
+    passwordSecret: ""
+    passwordKey: password
+    # Exit after this many idle seconds (the Deployment then restarts the worker).
+    idleTimeoutSeconds: 86400
+    # Cores, memory and disk the worker advertises are its own limits (downward
+    # API), so keep limits set. Add e.g. nvidia.com/gpu under limits for GPUs.
+    resources:
+      requests:
+        cpu: "1"
+        memory: 2Gi
+        ephemeral-storage: 10Gi
+      limits:
+        cpu: "2"
+        memory: 4Gi
+        ephemeral-storage: 20Gi
+    nodeSelector: {}
+    tolerations: []

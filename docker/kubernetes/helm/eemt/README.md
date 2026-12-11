@@ -14,6 +14,7 @@ What it installs (all in the release namespace):
 | ServiceAccount | `<release>-eemt-web` | identity of the web pod only |
 | Role, RoleBinding | `<release>-eemt-jobs` | `jobs`: create, get, list, delete; `pods`: list; `pods/log`: get |
 | PersistentVolumeClaim | `<release>-eemt-data` | job database, uploads, results (kept on uninstall) |
+| Deployment (optional) | `<release>-eemt-wq-worker` | Work Queue workers, off by default (see below) |
 
 The release name `eemt` gives the names `eemt-web`, `eemt-jobs`, `eemt-data`.
 
@@ -71,6 +72,38 @@ storage provide) the volume is attached to one node, so the web app pins every J
 pod to the web pod's node (`EEMT_K8S_NODE_NAME`). With a `ReadWriteMany` class (NFS,
 CephFS, EFS, Azure Files) set `persistence.accessMode=ReadWriteMany` and Job pods may
 run on any node. `ReadWriteOncePod` cannot work: Job pods mount the same claim.
+
+## Work Queue workers (optional)
+
+The web app's jobs run in local batch mode. For workflows you run yourself in Work
+Queue mode (`eemt-workflow solar|eemt ... --batch-type wq --password-file FILE
+--port 9123`, the manager), the chart can run workers that connect to that manager:
+
+```bash
+eemt-workflow wq-password init ./wq-password          # random secret, mode 0600
+kubectl -n eemt create secret generic eemt-wq-password --from-file=password=./wq-password
+helm upgrade eemt docker/kubernetes/helm/eemt -n eemt --reuse-values \
+  --set workQueue.workers.enabled=true \
+  --set workQueue.workers.managerHost=manager.example.org \
+  --set workQueue.workers.passwordSecret=eemt-wq-password
+```
+
+Each worker runs `work_queue_worker --password=/etc/eemt-wq/password --workdir=/work
+--timeout=<idleTimeoutSeconds> --cores --memory --disk <host> <port>` in the workflow
+image. It connects to that address only (no catalog server, no project name), and
+advertises its own container limits (downward API), so `resources.limits` must set
+`cpu`, `memory` and `ephemeral-storage`. Install fails without a manager address or
+password Secret; there is no default password. Worker pods get no service-account
+token. GPUs: add e.g. `nvidia.com/gpu: 1` under `workQueue.workers.resources.limits`.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `workQueue.workers.enabled` | `false` | run the worker Deployment |
+| `workQueue.workers.replicas` | 1 | number of workers |
+| `workQueue.workers.managerHost`, `.managerPort` | `""`, 9123 | manager address (required) |
+| `workQueue.workers.passwordSecret`, `.passwordKey` | `""`, `password` | existing Secret with the password (required) |
+| `workQueue.workers.idleTimeoutSeconds` | 86400 | worker exits after this long idle (then restarts) |
+| `workQueue.workers.resources`, `.nodeSelector`, `.tolerations` | see `values.yaml` | worker pod resources and scheduling |
 
 ## How a job runs
 

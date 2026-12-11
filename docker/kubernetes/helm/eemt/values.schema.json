@@ -4,78 +4,211 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "nameOverride": {"type": "string"},
-    "fullnameOverride": {"type": "string"},
+    "nameOverride": {
+      "type": "string"
+    },
+    "fullnameOverride": {
+      "type": "string"
+    },
     "image": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "registry": {"type": "string"},
-        "pullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]},
-        "pullSecrets": {"type": "array", "items": {"type": "string", "minLength": 1}},
-        "web": {"$ref": "#/definitions/image"},
-        "workflow": {"$ref": "#/definitions/image"}
+        "registry": {
+          "type": "string"
+        },
+        "pullPolicy": {
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ]
+        },
+        "pullSecrets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "web": {
+          "$ref": "#/definitions/image"
+        },
+        "workflow": {
+          "$ref": "#/definitions/image"
+        }
       },
-      "required": ["web", "workflow"]
+      "required": [
+        "web",
+        "workflow"
+      ]
     },
     "apiToken": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "existingSecret": {"type": "string"},
-        "key": {"type": "string", "minLength": 1}
+        "existingSecret": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "podSecurityContext": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "runAsUser": {"type": "integer", "minimum": 1},
-        "runAsGroup": {"type": "integer", "minimum": 1},
-        "fsGroup": {"type": "integer", "minimum": 1}
+        "runAsUser": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "runAsGroup": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "fsGroup": {
+          "type": "integer",
+          "minimum": 1
+        }
       },
-      "required": ["runAsUser", "runAsGroup", "fsGroup"]
+      "required": [
+        "runAsUser",
+        "runAsGroup",
+        "fsGroup"
+      ]
     },
     "web": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "maxUploadMB": {"type": "integer", "minimum": 1},
-        "resources": {"type": "object"},
-        "nodeSelector": {"type": "object"},
-        "tolerations": {"type": "array"}
+        "maxUploadMB": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resources": {
+          "type": "object"
+        },
+        "nodeSelector": {
+          "type": "object"
+        },
+        "tolerations": {
+          "type": "array"
+        }
       }
     },
     "service": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "type": {"enum": ["ClusterIP", "NodePort", "LoadBalancer"]},
-        "port": {"type": "integer", "minimum": 1, "maximum": 65535}
+        "type": {
+          "enum": [
+            "ClusterIP",
+            "NodePort",
+            "LoadBalancer"
+          ]
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
       }
     },
     "jobs": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "memory": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?(Ki|Mi|Gi|Ti|k|M|G|T)?$"},
-        "maxCpus": {"type": "integer", "minimum": 1},
-        "ttlSecondsAfterFinished": {"type": "integer", "minimum": 0},
-        "startTimeoutSeconds": {"type": "integer", "minimum": 1}
+        "memory": {
+          "type": "string",
+          "pattern": "^[0-9]+(\\.[0-9]+)?(Ki|Mi|Gi|Ti|k|M|G|T)?$"
+        },
+        "maxCpus": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ttlSecondsAfterFinished": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "startTimeoutSeconds": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "persistence": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "existingClaim": {"type": "string"},
-        "size": {"type": "string", "minLength": 1},
-        "storageClass": {"type": "string"},
+        "existingClaim": {
+          "type": "string"
+        },
+        "size": {
+          "type": "string",
+          "minLength": 1
+        },
+        "storageClass": {
+          "type": "string"
+        },
         "accessMode": {
           "description": "ReadWriteOncePod cannot work: Job pods mount the same claim.",
-          "enum": ["ReadWriteOnce", "ReadWriteMany"]
+          "enum": [
+            "ReadWriteOnce",
+            "ReadWriteMany"
+          ]
         },
-        "keep": {"type": "boolean"}
+        "keep": {
+          "type": "boolean"
+        }
+      }
+    },
+    "workQueue": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "workers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "replicas": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "managerHost": {
+              "type": "string"
+            },
+            "managerPort": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "passwordSecret": {
+              "type": "string"
+            },
+            "passwordKey": {
+              "type": "string",
+              "minLength": 1
+            },
+            "idleTimeoutSeconds": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "resources": {
+              "type": "object"
+            },
+            "nodeSelector": {
+              "type": "object"
+            },
+            "tolerations": {
+              "type": "array"
+            }
+          }
+        }
       }
     }
   },
@@ -84,10 +217,17 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "repository": {"type": "string", "minLength": 1},
-        "tag": {"type": "string"}
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "tag": {
+          "type": "string"
+        }
       },
-      "required": ["repository"]
+      "required": [
+        "repository"
+      ]
     }
   }
 }

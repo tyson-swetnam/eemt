@@ -474,9 +474,130 @@ def test_readme_and_notes_match_the_render() -> None:
         'define "eemt.dataDir" -}}\n' + data_dir
         in (CHART / "templates" / "_helpers.tpl").read_text()
     )
-    for stale in ("deploy.sh", "cleanup.sh", "NetworkPolicy", "Prometheus", "9123"):
+    for stale in (
+        "deploy.sh",
+        "cleanup.sh",
+        "NetworkPolicy",
+        "Prometheus",
+        "eemt-web 9123",
+    ):
         assert stale not in readme, stale
     out = helm("install", "eemt", str(CHART), "--dry-run=client", "-n", "eemt")
     if out.returncode == 0:  # helm 3.13+/4: client-side dry run needs no cluster
         assert "port-forward service/eemt-web 5000:5000" in out.stdout
         assert f"cleanup_jobs.py --data-dir {data_dir}" in out.stdout
+
+
+# --- optional Work Queue workers ----------------------------------------------------
+
+WORKERS = (
+    "workQueue.workers.enabled=true",
+    "workQueue.workers.managerHost=manager.example.org",
+    "workQueue.workers.passwordSecret=eemt-wq-password",
+)
+
+
+def worker_pod(*sets: str) -> dict:
+    return one(render(*WORKERS, *sets), "Deployment", "-wq-worker")["spec"]["template"][
+        "spec"
+    ]
+
+
+def test_workers_are_off_by_default_and_need_a_manager_and_a_password() -> None:
+    assert not [d for d in render() if d["metadata"]["name"].endswith("-wq-worker")]
+    for missing, word in (
+        (WORKERS[:1] + WORKERS[2:], "managerHost"),
+        (WORKERS[:2], "passwordSecret"),
+    ):
+        args = ["template", "eemt", str(CHART)]
+        for s in missing:
+            args += ["--set", s]
+        out = helm(*args)
+        assert out.returncode != 0 and word in out.stderr, out.stderr
+    out = helm(
+        "template",
+        "eemt",
+        str(CHART),
+        *sum((["--set", s] for s in WORKERS), []),
+        "--set",
+        "workQueue.workers.resources.limits=null",
+    )
+    assert out.returncode != 0 and "limits" in out.stderr
+
+
+def test_worker_connects_to_the_manager_with_a_password() -> None:
+    """F-C-372, F-C-373: host and port as two arguments, a password file from the
+    user's Secret, no catalog lookup by project name, no --single-shot under a
+    Deployment; no service-account token in worker pods."""
+    pod = worker_pod()
+    (c,) = pod["containers"]
+    args = c["args"]
+    assert args[0] == "work_queue_worker"
+    assert args[-2:] == ["manager.example.org", "9123"]
+    assert "--password=/etc/eemt-wq/password" in args
+    for banned in (
+        "-M",
+        "--master-name",
+        "--manager-name",
+        "-C",
+        "--catalog",
+        "--single-shot",
+    ):
+        assert not any(a == banned or a.startswith(banned + "=") for a in args), banned
+    (pw,) = [v for v in pod["volumes"] if v["name"] == "password"]
+    assert pw["secret"]["secretName"] == "eemt-wq-password"
+    assert pw["secret"]["items"] == [{"key": "password", "path": "password"}]
+    mounts = {m["name"]: m for m in c["volumeMounts"]}
+    assert mounts["password"]["mountPath"] == "/etc/eemt-wq"
+    assert mounts["password"]["readOnly"] is True
+    assert pod["automountServiceAccountToken"] is False
+    assert pod["securityContext"]["runAsNonRoot"] is True
+    assert c["securityContext"]["capabilities"] == {"drop": ["ALL"]}
+
+
+def test_worker_advertises_its_own_limits() -> None:
+    """F-C-409: cores, memory and disk come from the container's limits."""
+    (c,) = worker_pod()["containers"]
+    env = env_of(c)
+    assert env["WQ_CORES"]["resourceFieldRef"]["resource"] == "limits.cpu"
+    assert env["WQ_MEMORY_MB"]["resourceFieldRef"] == {
+        "containerName": "worker",
+        "resource": "limits.memory",
+        "divisor": "1Mi",
+    }
+    assert env["WQ_DISK_MB"]["resourceFieldRef"]["resource"] == (
+        "limits.ephemeral-storage"
+    )
+    assert "--cores=$(WQ_CORES)" in c["args"]
+    assert "--memory=$(WQ_MEMORY_MB)" in c["args"]
+    assert "--disk=$(WQ_DISK_MB)" in c["args"]
+
+
+def test_worker_has_no_hardcoded_grass_paths_hooks_or_placement() -> None:
+    """F-C-374, F-C-375, F-C-405, F-C-398: no init container that cannot fail, no
+    GISBASE (the image defines it), no preStop that kills itself, no required
+    node label, replicas as given and no autoscaler."""
+    docs = render(*WORKERS, "workQueue.workers.replicas=3")
+    dep = one(docs, "Deployment", "-wq-worker")
+    assert dep["spec"]["replicas"] == 3
+    assert not [d for d in docs if d["kind"] == "HorizontalPodAutoscaler"]
+    pod = dep["spec"]["template"]["spec"]
+    (c,) = pod["containers"]
+    assert not pod.get("initContainers")
+    assert "nodeSelector" not in pod
+    assert "lifecycle" not in c
+    assert not [n for n in env_of(c) if "GISBASE" in n or "GRASS" in n]
+    assert c["image"] == f"eemt:{VERSION}"
+
+
+def test_worker_gpu_limits_merge_with_the_others() -> None:
+    """F-C-384: a GPU limit is part of the one limits map (strict YAML render)."""
+    (c,) = worker_pod("workQueue.workers.resources.limits.nvidia\\.com/gpu=1")[
+        "containers"
+    ]
+    assert c["resources"]["limits"] == {
+        "cpu": "2",
+        "memory": "4Gi",
+        "ephemeral-storage": "20Gi",
+        "nvidia.com/gpu": 1,
+    }
