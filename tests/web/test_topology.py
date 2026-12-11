@@ -50,6 +50,9 @@ def test_legacy_startup_script_is_gone() -> None:
     'master' branch identical to the local one, an exit trap after exec) was no
     longer used by the image (CMD runs /app/app.py) and is removed."""
     assert not (REPO / "docker" / "web-interface" / "startup.sh").exists()
+    # Only the Dockerfile and the third-party licence files it copies (F-A-034).
     assert sorted(p.name for p in (REPO / "docker" / "web-interface").iterdir()) == [
-        "Dockerfile"
+        "Dockerfile",
+        "third-party",
     ]
+    assert not list((REPO / "docker" / "web-interface").rglob("*.sh"))
