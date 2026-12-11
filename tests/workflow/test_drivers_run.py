@@ -176,6 +176,32 @@ def test_solar_digest_sees_recomputed_rasters_of_equal_size(tmp_path: Path) -> N
     assert c != b
 
 
+def test_negative_penman_holes_are_reported(
+    inputs: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Review should_fix: Budyko AET NaN where Penman PET < 0 (VPD < 0; open owner
+    decision) leaves EEMT_TOPO holes that the checks did not see. The report counts
+    them on a WARN line; the exit status stays 0 (no rule is approved)."""
+    assert _main(_args(inputs, tmp_path / "ok")) == 0
+    report = (tmp_path / "ok" / "eemt_report_2020.txt").read_text()
+    assert "  ok Penman PET < 0" in report and "on 0 valid cells" in report
+
+    class NegativePet(DR.Canonical):
+        def outputs(self, st, p, inp, rows):  # type: ignore[no-untyped-def]
+            out = dict(super().outputs(st, p, inp, rows))
+            if np.ndim(inp["prcp"]) == 2 and inp["n_days"] > 1:  # monthly basis
+                for k in ("AET", "EEMT_Topo", "E_PPT_Topo"):
+                    out[k] = out[k].copy()
+                    out[k][5:7, 10:13] = np.nan
+            return out
+
+    monkeypatch.setattr(DR, "CANONICAL", NegativePet())
+    assert _main(_args(inputs, tmp_path / "neg")) == 0
+    report = (tmp_path / "neg" / "eemt_report_2020.txt").read_text()
+    assert "  WARN Penman PET < 0" in report
+    assert "on 6 valid cells (72 cell-months)" in report
+
+
 def test_failed_check_sets_exit_status(
     inputs: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

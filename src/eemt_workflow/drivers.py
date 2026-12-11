@@ -1127,8 +1127,22 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
     rows: list[list[str]] = []
     problems: list[str] = []
     annual: dict[str, Any] = {"Trad": 0.0, "Topo": 0.0}
+    # Open owner point (no approved rule): where Daymet vp exceeds the lapse-cooled
+    # saturation (VPD < 0) and radiation is small, Penman PET < 0 and the Budyko AET
+    # (SDR-014 A: PET >= 0) is NaN, so EEMT_TOPO is NaN there (in daily mode for the
+    # whole month). Counted and reported; it does not change the exit status.
+    neg_pet_cells = np.zeros(src.shape, dtype=bool)
+    neg_pet_cell_months = 0
     for m, a in months:
         _write(a, cfg.products, out / "eemt", cfg.year, m, src.grid)
+        hole = (
+            valid
+            & np.isfinite(a["PET_Penman"])
+            & np.isfinite(a["PPT"])
+            & ~np.isfinite(a["AET"])
+        )
+        neg_pet_cells |= hole
+        neg_pet_cell_months += int(np.count_nonzero(hole))
         for kind in ("Trad", "Topo"):
             e, pp, bb = a[f"EEMT_{kind}"], a[f"E_PPT_{kind}"], a[f"E_BIO_{kind}"]
             ok = np.isfinite(e)
@@ -1211,6 +1225,19 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
         "E_BIO, energy terms >= 0, "
         "finite values on the valid DEM"
     ]
+    neg_note = (
+        f"Penman PET < 0 (Daymet vp above the lapse-cooled saturation) left AET and "
+        f"EEMT_Topo NaN on {int(neg_pet_cells.sum())} valid cells "
+        f"({neg_pet_cell_months} cell-months); no rule is approved for this case "
+        "(open owner decision), so these cells are NaN in the annual EEMT_Topo"
+    )
+    lines += [
+        "",
+        "notes (do not change the exit status):",
+        f"  {'WARN' if neg_pet_cell_months else 'ok'} {neg_note}",
+    ]
+    if neg_pet_cell_months:
+        log(f"WARNING: {cfg.year}: {neg_note}")
     (out / f"eemt_report_{cfg.year}.txt").write_text("\n".join(lines) + "\n")
     mpath.write_text(
         json.dumps(
