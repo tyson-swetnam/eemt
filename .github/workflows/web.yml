@@ -1,0 +1,69 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Web interface: lint and the FastAPI tests against a fake execution backend (no
+# Docker daemon is used; the Docker CLI backend is tested with a stub `docker`). The
+# page scripts are syntax-checked and partly executed with the runner's Node, and
+# docker-compose.yml is resolved with the runner's `docker compose config`.
+#
+# Local equivalent (pinned python:3.14.10-slim-trixie container):
+#   pip install --require-hashes -r requirements-dev.txt -r web-interface/requirements.txt \
+#       -r tests/refvec/requirements.txt
+#   ruff check web-interface tests/web src/eemt_workflow/cli.py
+#   ruff format --check web-interface tests/web src/eemt_workflow/cli.py
+#   python -m pytest -p no:cacheprovider tests/web
+name: Web interface
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.14.10"
+
+      - name: Install the locked web, test and NumPy sets (hashes required)
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes \
+            -r requirements-dev.txt -r web-interface/requirements.txt \
+            -r tests/refvec/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Ruff
+        run: |
+          ruff check web-interface tests/web src/eemt_workflow/cli.py
+          ruff format --check web-interface tests/web src/eemt_workflow/cli.py
+
+      - name: Tools the optional tests use
+        run: |
+          node --version
+          docker compose version
+
+      - name: Web tests
+        run: python -m pytest -p no:cacheprovider tests/web -ra

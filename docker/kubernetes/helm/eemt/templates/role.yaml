@@ -1,0 +1,38 @@
+# Exactly what web-interface/containers/kubernetes_backend.py calls, in the
+# release namespace only: create, read, list and delete Jobs; list their pods and
+# read pod logs. No Secrets, no cluster-scoped rights, no wildcards.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "eemt.fullname" . }}-jobs
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "eemt.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+rules:
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "eemt.fullname" . }}-jobs
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "eemt.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "eemt.fullname" . }}-jobs
+subjects:
+  - kind: ServiceAccount
+    name: {{ include "eemt.webServiceAccount" . }}
+    namespace: {{ .Release.Namespace }}
