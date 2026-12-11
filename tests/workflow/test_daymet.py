@@ -156,9 +156,20 @@ def test_bbox_window_covers_every_point(
     win = D.bbox_window(w, s, e, n, buffer=0)
     lon = np.array([w + u * dlon for u, _ in pts] + [w, e, w, e])
     lat = np.array([s + v * dlat for _, v in pts] + [s, s, n, n])
-    cols, rows = D.grid_index(*D.lcc_forward(lon, lat))
+    # Boxes near the east edge of the strategy (lon -70 + 5 at lat 25) extend past the
+    # last Daymet column; bbox_window clamps to the grid, so clamp the points too.
+    cols, rows = D.grid_index(*D.lcc_forward(lon, lat), strict=False)
+    cols = np.clip(cols, 0, D.NCOLS - 1)
+    rows = np.clip(rows, 0, D.NROWS - 1)
     assert cols.min() >= win.col_min and cols.max() <= win.col_max
     assert rows.min() >= win.row_min and rows.max() <= win.row_max
+
+
+def test_bbox_window_past_the_east_edge_is_clamped() -> None:
+    """The falsifying example hypothesis found for the test above (w=-70, s=25,
+    dlon=4, dlat=1): part of the box lies east of the last Daymet column."""
+    win = D.bbox_window(-70.0, 25.0, -66.0, 26.0, buffer=0)
+    assert win.col_max == D.NCOLS - 1
 
 
 def test_cell_centres_round_trip() -> None:
