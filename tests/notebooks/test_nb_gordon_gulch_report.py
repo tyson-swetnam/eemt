@@ -10,6 +10,7 @@ import json
 import re
 from pathlib import Path
 
+import pytest
 from nbcheck import NB_DIR, ROOT, run, static_problems
 
 NB = NB_DIR / "gordon_gulch_eemt_report.ipynb"
@@ -87,3 +88,40 @@ def test_execution_on_fixture(tmp_path: Path) -> None:
     # 70, 60, 40, 50, 40, 70, 80, 30 -> mean 55, sum of squares 2250, sample SD
     # sqrt(2250 / 9) = 15.81 (the population SD would be sqrt(225) = 15.00)
     assert re.search(r"1980s\s+10\s+55\.00\s+15\.81\n", out)
+
+
+def _cell(cell_id: str) -> str:
+    for c in json.loads(NB.read_text())["cells"]:
+        if c["id"] == cell_id:
+            return "".join(c["source"])
+    raise KeyError(cell_id)
+
+
+def test_heatmap_undefined_z_is_not_white() -> None:
+    """F-C-579: months with no z were masked on RdBu_r with the default transparent
+    'bad' colour, so they looked like z = 0 (near-white). They are dark grey now
+    (report_animation.UNDEFINED_RGBA, as in the animation) with a legend entry."""
+    code = _cell("gg-08")
+    assert "with_extremes(bad=UNDEFINED_RGBA)" in code
+    assert "cmap=cmap_z" in code and 'cmap="RdBu_r"' not in code
+    assert "z undefined (s ≤ 0.001" in code
+    assert "(white)" not in _cell("gg-07") and "dark grey" in _cell("gg-07")
+    pytest.importorskip("matplotlib")
+    from matplotlib import colormaps
+
+    from eemt_workflow.report_animation import UNDEFINED_RGBA
+
+    cmap = colormaps["RdBu_r"].with_extremes(bad=UNDEFINED_RGBA)
+    centre = cmap(0.5)
+    bad = cmap.get_bad()
+    assert min(centre[:3]) > 0.9 and max(bad[:3]) < 0.4 and bad[3] == 1.0
+
+
+def test_heatmap_counts_undefined_months(tmp_path: Path) -> None:
+    """The fixture has EEMT_TRAD = 0 in Jan, Feb, Nov and Dec of every year: those
+    48 of 144 year-months have no z."""
+    fx = _fixture_module()
+    for y, a in fx.ANNUAL.items():
+        fx._write_year(tmp_path / "run", y, a)
+    out = _run_on(tmp_path)
+    assert "Months without z (dark grey): 48 of 144" in out
