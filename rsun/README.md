@@ -77,7 +77,7 @@ rsun/
 cargo build --release --bin rsun                 # CLI, with CUDA support compiled in
 cargo build --release --bin rsun --no-default-features   # CLI without CUDA
 cargo build -p rsun-core                         # core library only (no GDAL)
-cd rsun-py && pip install maturin==1.16.0 && maturin develop --release   # Python
+cd rsun-py && pip install maturin==1.16.0 && maturin develop --release   # Python (or see Testing)
 cargo build -p rsun-wasm --target wasm32-unknown-unknown --profile wasm-release
 ```
 
@@ -213,7 +213,15 @@ eval "$(scripts/fetch_gordon_gulch_dem.sh)"  # Gordon Gulch DEM (SHA-256 checked
 cargo test -p rsun-core --features io      # ... then its tests run instead of skipping
 cargo test -p rsun-cli                     # CLI (with and without --no-default-features)
 RSUN_GPU_TESTS=1 cargo test -p rsun-gpu -p rsun-cli   # on a GPU host
-python -m unittest discover -s rsun-py/tests          # after installing the wheel
+RSUN_GPU_TESTS=1 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json \
+    cargo test -p rsun-gpu                             # wgpu on Mesa lavapipe (CPU), as CI does
+RSUN_GPU_TESTS=1 RSUN_CUDA_LARGE_TESTS=1 cargo test --release -p rsun-cuda \
+    --test large_index_tests                           # > 2^31 horizon values; ~11 GB GPU memory
+# Python, as the CI job does: build tools from the hashed lock, then the wheel and its tests
+python -m venv .venv && .venv/bin/pip install --require-hashes --no-deps -r rsun-py/requirements-ci.txt
+.venv/bin/maturin build --release --locked --auditwheel skip -m rsun-py/Cargo.toml -i .venv/bin/python -o dist
+.venv/bin/pip install --no-deps dist/rsun-*.whl && (cd rsun-py/tests && ../../.venv/bin/python -m pytest .)
+scripts/lock_rsun_py.sh        # regenerate rsun-py/requirements-ci.txt after editing requirements-ci.in
 # Against GRASS 8.5.0 (Docker; RSUN_RUST_IMAGE has the toolchain and GDAL):
 scripts/compare_horizons_grass.sh /tmp/hz    # r.horizon, mcn_10m
 scripts/compare_radiation_grass.sh /tmp/rad  # r.sun -p, horizon maps, line of sight
