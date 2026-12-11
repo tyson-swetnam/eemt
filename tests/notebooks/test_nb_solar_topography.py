@@ -4,6 +4,8 @@
 
 from __future__ import annotations
 
+import math
+import re
 import shutil
 
 import pytest
@@ -25,12 +27,26 @@ def test_execution() -> None:
     # F-C-489 / SDR-036: planes descending to E/N/S/W face 90/0/180/270 (compass)
     for name, c in (("East", 90.0), ("North", 0.0), ("South", 180.0), ("West", 270.0)):
         assert num(out, rf"descends to {name}\s+(\S+)") == c
-    # F-C-488 / F-B-030 / SDR-028: day length at 36 N on 21 June ~ 14.4 h, 60 N ~ 18.3 h
-    # (FAO-56: 24/pi arccos(-tan 36 tan 23.44) = 14.45 h); the old window gave 13 h
-    assert 14.3 <= num(out, r"21 Jun \(day 172\): (\S+) h at 36 N") <= 14.5
-    assert (
-        18.2 <= num(out, r"21 Jun \(day 172\): \S+ h at 36 N, (\S+) h at 60 N") <= 18.5
+    # F-C-488 / F-B-030 / SDR-028 A: D is the clamp form from eemt_core, with the
+    # declination r.sun prints; FAO-56 Eq. 34 by hand with delta = +23.44 deg (21 Jun):
+    # 24/pi arccos(-tan 36 tan 23.44) = 14.45 h, at 60 N 18.48 h; the old toy model's
+    # 06:00-18:45 window gave 13 h. r.sun insol_time (step 0.01 h) is a comparison.
+    jun = (
+        r"21 Jun \(day 172\): declination ([+-]\S+) deg; "
+        r"D = (\S+) h at 36 N, (\S+) h at 60 N"
     )
+    d = math.radians(num(out, jun))
+    for i, lat in ((2, 36.0), (3, 60.0)):
+        by_hand = 24.0 / math.pi * math.acos(-math.tan(math.radians(lat)) * math.tan(d))
+        assert abs(num(out, jun, group=i) - by_hand) <= 0.006
+    assert 14.44 <= num(out, jun, group=2) <= 14.46
+    assert 18.45 <= num(out, jun, group=3) <= 18.51
+    # equinox: D = 12 h everywhere to within the declination of day 79
+    assert abs(num(out, r"20 Mar \(day 79\): .*D = (\S+) h at 36 N") - 12.0) < 0.02
+    # r.sun's insol_time on flat ground (a comparison, not D) is close to D at 36 N;
+    # towards the polar circle it departs (about 0.65 h at 66 N at the solstices).
+    gaps = re.findall(r"\|D - r\.sun insol_time\| = (\S+) h at 36 N", out)
+    assert len(gaps) == 3 and all(float(g) <= 0.06 for g in gaps)
     # F-C-486 / F-B-028 / SDR-026: at 35.8 N the south face gets the most energy over
     # the year, the north face the least
     s = num(out, r"S face\s+(\d+)\s")

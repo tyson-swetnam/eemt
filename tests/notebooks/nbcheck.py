@@ -222,8 +222,8 @@ def run(nb_path: Path, env: dict[str, str] | None = None, timeout: int = 900) ->
     return "".join(text)
 
 
-def num(text: str, pattern: str) -> float:
-    """The number captured by group 1 of ``pattern`` in ``text``."""
+def num(text: str, pattern: str, group: int = 1) -> float:
+    """The number captured by ``group`` (default 1) of ``pattern`` in ``text``."""
     m = re.search(pattern, text)
     assert m, pattern
-    return float(m.group(1))
+    return float(m.group(group))
