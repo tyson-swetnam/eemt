@@ -855,29 +855,52 @@ def render_report(r: MultiyearReport) -> str:
     return "\n".join(L) + "\n"
 
 
+#: Annual-CSV column of the largest monthly NPP, by the schema of the year's input:
+#: the unit is in the name (SDR-040 A). Canonical records hold the monthly amount
+#: (g m-2 month-1); the legacy CSVs recorded no unit.
+NPP_PEAK_COLUMNS = {
+    "canonical": "npp_trad_peak_month_g_m2",
+    "legacy": "npp_trad_peak_legacy_unit_not_recorded",
+}
+
+
 def render_annual_csv(r: MultiyearReport) -> str:
-    """The annual CSV: units in the column names, two decimals (SDR-040 A)."""
+    """The annual CSV: units in the column names, two decimals (SDR-040 A).
+
+    Each row names the schema of the year's input CSV (``schema``). The largest
+    monthly NPP goes into the column of that schema (:data:`NPP_PEAK_COLUMNS`), so a
+    run with ``--allow-mixed`` never writes canonical monthly amounts and legacy
+    values of unrecorded unit into one column."""
     prefix, _ = PRODUCTS[r.product]
+    records = r.loaded.records
     cols = [
         "year",
+        "schema",
         f"{prefix}_annual_mj_m2_yr",
         f"{prefix}_peak_month_mj_m2",
         "tmean_weighted_degc",
     ]
+    npp_schemas: list[str] = []
     if r.product == "trad":
-        cols.append("npp_trad_mean_peak")
+        present = {records[y].schema for y in r.annual}
+        npp_schemas = [s for s in NPP_PEAK_COLUMNS if s in present]
+        cols += [NPP_PEAK_COLUMNS[s] for s in npp_schemas]
     cols += ["enso_phase"] + [f"{prefix}_{m}_mj_m2" for m in MONTHS]
     lines = [",".join(cols)]
     for y in sorted(r.annual):
         a = r.annual[y]
+        schema = records[y].schema
         row = [
             str(y),
+            schema,
             f"{a.eemt_mj_m2_yr:.2f}",
             f"{a.eemt_peak_month_mj_m2:.2f}",
             f"{a.tmean_weighted_degc:.2f}",
         ]
-        if r.product == "trad":
-            row.append("" if a.npp_peak is None else f"{a.npp_peak:.2f}")
+        for s in npp_schemas:
+            row.append(
+                f"{a.npp_peak:.2f}" if s == schema and a.npp_peak is not None else ""
+            )
         row.append(r.phases.get(y, ""))
         row += [f"{v:.2f}" for v in r.loaded.records[y].eemt_mj_m2]
         lines.append(",".join(row))
