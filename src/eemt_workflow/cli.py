@@ -758,22 +758,33 @@ def gpu_environment(num_threads: int) -> dict[str, str]:
     return dict(os.environ, RAYON_NUM_THREADS=str(int(num_threads)))
 
 
-def gpu_monthly_sums(output: Path) -> list[Path]:
+def gpu_monthly_sums(output: Path, *, block_cells: int = 1 << 16) -> list[Path]:
     """Lay out an ``rsun compute --output-dir`` tree like the pipeline's and add the
     monthly sums the CPU pipeline writes.
 
     ``rsun`` writes ``global/daily/total_sun_day_{d}.tif`` (glob_rad) and
     ``insol/daily/hours_sun_day_{d}.tif`` (insol_time). The insolation files move to
-    the layout's ``global/daily`` (:func:`eemt_workflow.layout.daily_hours`), then
-    every complete month of the non-leap table that the CPU pipeline uses
-    (:func:`eemt_workflow.makeflow.month_day_table`, from
-    ``eemt_core.calendar.month_ranges``, SDR-018 A) is summed day by day in float64,
-    NaN propagating like ``r.series -n``, into :func:`layout.monthly_total` and
-    :func:`layout.monthly_hours`. A month with a missing day gets no sum. rsun writes
-    no beam, diffuse or flat-surface rasters, so the GPU tree has no S_topo or S_flat
-    and cannot feed the EEMT driver. Returns the monthly files written."""
+    the layout's ``global/daily`` (:func:`eemt_workflow.layout.daily_hours`). Then
+    every complete month of the non-leap calendar that the CPU pipeline uses
+    (:func:`eemt_workflow.makeflow.month_day_table`, SDR-018 A) is summed by the core,
+    :func:`eemt_core.aggregate.monthly_sum` (row ``time.monthly_sum``, the r.series
+    ``-n`` sum: NaN on any day gives NaN), into :func:`layout.monthly_total` and
+    :func:`layout.monthly_hours`. A month with a missing day file gets no sum.
+
+    Memory: ``monthly_sum`` takes a whole year on its day axis, so the days are read in
+    row blocks of about ``block_cells`` cells into one ``(365, rows, cols)`` float64
+    buffer (days outside the month stay NaN and are not read by the sum), plus one
+    monthly raster. rsun writes no beam, diffuse or flat-surface rasters, so the GPU
+    tree has no S_topo or S_flat and cannot feed the EEMT driver. Returns the monthly
+    files written."""
+    import numpy as np
+
+    from eemt_core.aggregate import monthly_sum
+    from eemt_core.calendar import Calendar, days_in_year
     from eemt_workflow import raster
 
+    if int(block_cells) < 1:
+        raise ValueError(f"block_cells must be at least 1: {block_cells}")
     out = Path(output)
     insol = out / "insol" / "daily"
     for d in layout.DAYS:
@@ -786,23 +797,33 @@ def gpu_monthly_sums(output: Path) -> list[Path]:
         if leftover.is_dir() and not any(leftover.iterdir()):
             leftover.rmdir()
     written = []
+    calendar = Calendar.NONLEAP
+    n_days = int(days_in_year(calendar))
     table = makeflow.month_day_table(leap=False)
+    year: np.ndarray | None = None
     for month, (first, last) in enumerate(table, start=1):
         for daily, monthly in (
             (layout.daily_total, layout.monthly_total),
             (layout.daily_hours, layout.monthly_hours),
         ):
-            files = [out / daily(d) for d in range(first, last + 1)]
-            if not all(f.is_file() for f in files):
+            files = {d: out / daily(d) for d in range(first, last + 1)}
+            if not all(f.is_file() for f in files.values()):
                 continue
-            acc, grid = raster.read(files[0])
-            acc = acc.copy()
-            for f in files[1:]:
-                a, _ = raster.read(f)
-                acc = acc + a
+            grid = raster.info(files[first])
+            rows, cols = grid.rows, grid.cols
+            step = max(1, int(block_cells) // max(1, cols))
+            if year is None or year.shape[1:] != (min(step, rows), cols):
+                year = np.full((n_days, min(step, rows), cols), np.nan)
+            total = np.empty((rows, cols))
+            for r0 in range(0, rows, step):
+                r1 = min(rows, r0 + step)
+                block = year[:, : r1 - r0]
+                for d, f in files.items():
+                    block[d - 1] = raster.read(f, window=(r0, r1, 0, cols))[0]
+                total[r0:r1] = monthly_sum(calendar, block, month)
             target = out / monthly(month)
             target.parent.mkdir(parents=True, exist_ok=True)
-            written.append(raster.write(target, acc, grid))
+            written.append(raster.write(target, total, grid))
     return written
 
 

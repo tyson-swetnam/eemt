@@ -654,6 +654,46 @@ def test_gpu_monthly_sums_skip_incomplete_months(tmp_path: Path) -> None:
     assert raster.read(written[0])[0].tolist() == [[62.0, 62.0]]
 
 
+@pytest.mark.grass
+def test_gpu_monthly_sums_are_the_core_monthly_sum(tmp_path: Path, monkeypatch) -> None:
+    """The sums come from eemt_core.aggregate.monthly_sum (row time.monthly_sum) on the
+    non-leap calendar, not from arithmetic in the CLI; row blocks of one cell give the
+    same rasters as one block, with distinct per-pixel day values (no row or column
+    flip can pass: pixel (r, c) on day d holds d + 1000 r + 100 c)."""
+    pytest.importorskip("osgeo.gdal")
+    from eemt_core import aggregate
+    from eemt_core.calendar import Calendar
+    from eemt_workflow import raster
+
+    grid = raster.Grid(
+        (500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0),
+        (3, 2),
+        raster.crs_wkt("EPSG:32613"),
+    )
+    r, c = np.mgrid[0:3, 0:2]
+    for d in range(1, 32):  # January only
+        raster.write(tmp_path / layout.daily_total(d), d + 1000.0 * r + 100.0 * c, grid)
+    calls: list[tuple[int, tuple[int, ...], int]] = []
+    real = aggregate.monthly_sum
+
+    def spy(calendar, daily, month, axis=0):
+        calls.append((int(calendar), np.shape(daily), int(month)))
+        return real(calendar, daily, month, axis)
+
+    monkeypatch.setattr(aggregate, "monthly_sum", spy)
+    (one,) = cli.gpu_monthly_sums(tmp_path)
+    whole = raster.read(one)[0]
+    assert calls == [(int(Calendar.NONLEAP), (365, 3, 2), 1)]
+    # sum_{d=1}^{31} (d + 1000 r + 100 c) = 496 + 31 (1000 r + 100 c)
+    assert whole.tolist() == (496.0 + 31.0 * (1000.0 * r + 100.0 * c)).tolist()
+    calls.clear()
+    (again,) = cli.gpu_monthly_sums(tmp_path, block_cells=1)
+    assert len(calls) == 3 and {k[1] for k in calls} == {(365, 1, 2)}
+    assert np.array_equal(raster.read(again)[0], whole)
+    with pytest.raises(ValueError):
+        cli.gpu_monthly_sums(tmp_path, block_cells=0)
+
+
 def test_gpu_environment() -> None:
     assert cli.gpu_environment(3)["RAYON_NUM_THREADS"] == "3"
     with pytest.raises(ValueError):
