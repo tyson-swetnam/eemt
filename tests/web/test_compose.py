@@ -9,8 +9,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
-import yaml
 from web_helpers import REPO
+
+# PyYAML is in the dev lock, not in the workflow image, whose in-image step
+# (containers.yml: pytest -m grass tests) collects this file too.
+yaml = pytest.importorskip("yaml")
 
 pytestmark = pytest.mark.web
 

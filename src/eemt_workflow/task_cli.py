@@ -43,7 +43,7 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
-from eemt_workflow.layout import DAYMET_VARS
+from eemt_workflow.layout import DAYMET_ELEVATION_NAME, DAYMET_VARS
 
 __all__ = ["TASKS_DIR", "build_parser", "dem_bbox_lcc", "grass_command", "main"]
 
@@ -192,7 +192,7 @@ def daymet_fetch(args: argparse.Namespace) -> int:
     cache) next to each file it fetches; only a rule that declares ``--elevation``
     keeps it, so one rule writes ``daymet/elevation.nc`` and concurrent fetch rules
     never write the same file."""
-    from eemt_workflow.daymet import fetch
+    from eemt_workflow.daymet import elevation_problem, fetch
 
     for var, _ in args.file:
         if var not in DAYMET_VARS:
@@ -202,6 +202,11 @@ def daymet_fetch(args: argparse.Namespace) -> int:
     for out in outs:
         out.parent.mkdir(parents=True, exist_ok=True)
     bbox = dem_bbox_lcc(Path(args.dem))
+    if args.elevation:
+        problem = elevation_problem(bbox)
+        if problem is not None:  # before any download
+            print(f"eemt-task daymet-fetch: {problem}", file=sys.stderr)
+            return 1
     scratch = Path(tempfile.mkdtemp(prefix=".daymet-fetch-", dir=outs[0].parent))
     try:
         fetched = []
@@ -213,7 +218,7 @@ def daymet_fetch(args: argparse.Namespace) -> int:
                 return 1
             fetched.append((part, out))
         if args.elevation:
-            elev = scratch / "elevation.nc"
+            elev = scratch / DAYMET_ELEVATION_NAME
             if not elev.is_file():
                 print(
                     "eemt-task daymet-fetch: the Daymet backend wrote no elevation.nc "

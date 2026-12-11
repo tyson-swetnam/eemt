@@ -540,6 +540,18 @@ def _run_parameters(args: argparse.Namespace, step_hours: float) -> dict[str, An
     return params
 
 
+def daymet_fetch_problem(dem: Path) -> str | None:
+    """Why the pipeline's ``daymet-fetch`` rules could not produce every Daymet input
+    of ``dem`` (``None`` when they can): the window and backend are those of
+    ``eemt-task daymet-fetch`` (``eemt_workflow.daymet.fetch`` with the DEM's LCC
+    bounds), and the Earthdata backend writes no ``elevation.nc``
+    (``eemt_workflow.daymet.elevation_problem``). Needs GDAL, no network."""
+    from eemt_workflow.daymet import elevation_problem
+    from eemt_workflow.task_cli import dem_bbox_lcc
+
+    return elevation_problem(dem_bbox_lcc(dem))
+
+
 def _copy_if_changed(src: Path, dst: Path, sha: str) -> None:
     if dst.exists() and provenance.sha256_file(dst) == sha:
         return
@@ -587,6 +599,15 @@ def run_workflow(args: argparse.Namespace) -> int:
             )
             return 2
         daymet_src[layout.daymet_elevation()] = elev
+
+    if eemt and not daymet_src:
+        # Fetch mode: the first year's daymet-fetch rule must also write
+        # daymet/elevation.nc (SDR-046 A); refuse now rather than after the solar run
+        # when the Daymet backend for this DEM cannot provide it.
+        problem = daymet_fetch_problem(args.dem)
+        if problem is not None:
+            print(f"eemt-workflow: {problem}", file=sys.stderr)
+            return 2
 
     # The one conversion from the user's minutes to r.sun's decimal hours (SDR-017).
     step_hours = float(step_minutes_to_hours(args.step_minutes))
@@ -726,6 +747,84 @@ def gpu_rsun_command(
         "--output-dir",
         str(output.absolute()),
     ]
+
+
+def gpu_environment(num_threads: int) -> dict[str, str]:
+    """Environment of the ``rsun compute`` process: its CPU backend parallelises
+    with Rayon, so ``--num_threads`` becomes ``RAYON_NUM_THREADS`` (the GPU backends
+    use the device and ignore it)."""
+    if int(num_threads) < 1:
+        raise ValueError(f"num_threads must be at least 1: {num_threads}")
+    return dict(os.environ, RAYON_NUM_THREADS=str(int(num_threads)))
+
+
+def gpu_monthly_sums(output: Path, *, block_cells: int = 1 << 16) -> list[Path]:
+    """Lay out an ``rsun compute --output-dir`` tree like the pipeline's and add the
+    monthly sums the CPU pipeline writes.
+
+    ``rsun`` writes ``global/daily/total_sun_day_{d}.tif`` (glob_rad) and
+    ``insol/daily/hours_sun_day_{d}.tif`` (insol_time). The insolation files move to
+    the layout's ``global/daily`` (:func:`eemt_workflow.layout.daily_hours`). Then
+    every complete month of the non-leap calendar that the CPU pipeline uses
+    (:func:`eemt_workflow.makeflow.month_day_table`, SDR-018 A) is summed by the core,
+    :func:`eemt_core.aggregate.monthly_sum` (row ``time.monthly_sum``, the r.series
+    ``-n`` sum: NaN on any day gives NaN), into :func:`layout.monthly_total` and
+    :func:`layout.monthly_hours`. A month with a missing day file gets no sum.
+
+    Memory: ``monthly_sum`` takes a whole year on its day axis, so the days are read in
+    row blocks of about ``block_cells`` cells into one ``(365, rows, cols)`` float64
+    buffer (days outside the month stay NaN and are not read by the sum), plus one
+    monthly raster. rsun writes no beam, diffuse or flat-surface rasters, so the GPU
+    tree has no S_topo or S_flat and cannot feed the EEMT driver. Returns the monthly
+    files written."""
+    import numpy as np
+
+    from eemt_core.aggregate import monthly_sum
+    from eemt_core.calendar import Calendar, days_in_year
+    from eemt_workflow import raster
+
+    if int(block_cells) < 1:
+        raise ValueError(f"block_cells must be at least 1: {block_cells}")
+    out = Path(output)
+    insol = out / "insol" / "daily"
+    for d in layout.DAYS:
+        src = insol / f"hours_sun_day_{d}.tif"
+        if src.is_file():
+            dst = out / layout.daily_hours(d)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(src, dst)
+    for leftover in (insol, out / "insol" / "monthly", out / "insol"):
+        if leftover.is_dir() and not any(leftover.iterdir()):
+            leftover.rmdir()
+    written = []
+    calendar = Calendar.NONLEAP
+    n_days = int(days_in_year(calendar))
+    table = makeflow.month_day_table(leap=False)
+    year: np.ndarray | None = None
+    for month, (first, last) in enumerate(table, start=1):
+        for daily, monthly in (
+            (layout.daily_total, layout.monthly_total),
+            (layout.daily_hours, layout.monthly_hours),
+        ):
+            files = {d: out / daily(d) for d in range(first, last + 1)}
+            if not all(f.is_file() for f in files.values()):
+                continue
+            grid = raster.info(files[first])
+            rows, cols = grid.rows, grid.cols
+            step = max(1, int(block_cells) // max(1, cols))
+            if year is None or year.shape[1:] != (min(step, rows), cols):
+                year = np.full((n_days, min(step, rows), cols), np.nan)
+            total = np.empty((rows, cols))
+            for r0 in range(0, rows, step):
+                r1 = min(rows, r0 + step)
+                block = year[:, : r1 - r0]
+                for d, f in files.items():
+                    block[d - 1] = raster.read(f, window=(r0, r1, 0, cols))[0]
+                total[r0:r1] = monthly_sum(calendar, block, month)
+            target = out / monthly(month)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            written.append(raster.write(target, total, grid))
+    return written
 
 
 # --- entry point ------------------------------------------------------------------

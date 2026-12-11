@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Ruff settings for tests/legacy_oracles: the repository's settings, minus the
+# three frozen legacy scripts. They are byte-for-byte copies of the legacy code,
+# pinned by sha256 (oracles.FROZEN) and never edited, so they can neither be
+# reformatted nor fixed for lint. The harness (oracles.py, capture.py,
+# conftest.py) is checked as usual.
+extend = "../../pyproject.toml"
+extend-exclude = [
+  "eemt_pinaleno_year.py",
+  "eemt_smoke_test.py",
+  "seaz_eemt_streaming.py",
+]

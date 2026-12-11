@@ -45,6 +45,7 @@ __all__ = [
     "e_ppt_trad",
     "eemt",
     "eemt_annual",
+    "eemt_annual_from_monthly_totals",
     "eemt_regime",
     "npp_lieth_precip",
     "npp_lieth_temp",
@@ -234,6 +235,36 @@ def eemt_annual(*records: ArrayLike) -> Any:
     for a, b in zip(ppts, bios, strict=True):
         acc = acc + (a + b)
     return _out(np.asarray(acc, dtype=ppts[0].dtype))
+
+
+@equation("npp_eemt.eemt_annual_from_monthly_totals")
+def eemt_annual_from_monthly_totals(*monthly_mj_m2: ArrayLike) -> Any:
+    """Annual EEMT from the twelve monthly totals, ``EEMT_yr = sum_{m=1}^{12} EEMT_m``
+    [MJ m-2 yr-1].
+
+    Positional arguments: the twelve monthly EEMT totals ``EEMT_1 .. EEMT_12``
+    [MJ m-2 per month], January first (e.g. the monthly spatial means a run reports),
+    summed left to right from 0. Arrays broadcast (one value per cell or per record).
+    Exactly twelve months are required (SDR-063 A); a NaN month gives NaN.
+
+    Monthly totals in MJ m-2 sum to the annual total in MJ m-2 yr-1 (SDR-023 A: report
+    MJ m-2 per period; every Daymet year has 365 days). This is the same quantity as
+    ``eemt_annual`` when each monthly total is ``E_PPT,m + E_BIO,m`` in MJ m-2.
+
+    Source: SDR-023 A (unit and period convention); Rasmussen et al. 2005,
+    doi:10.2136/sssaj2003.0283 pp. 1268-1269 (annual EEMT as the sum of the monthly
+    values). Lean: none yet (registry row npp_eemt.eemt_annual_from_monthly_totals).
+    """
+    if len(monthly_mj_m2) != 12:
+        raise TypeError(
+            "eemt_annual_from_monthly_totals takes exactly 12 monthly totals, got "
+            f"{len(monthly_mj_m2)}"
+        )
+    xs = _floats(*monthly_mj_m2)
+    acc: Any = 0.0
+    for x in xs:
+        acc = acc + x
+    return _out(np.asarray(acc, dtype=xs[0].dtype))
 
 
 @equation("npp_eemt.regime_threshold")

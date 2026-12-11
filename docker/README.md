@@ -20,6 +20,7 @@ a hashed lock file; `scripts/locks/check.sh` enforces the digests.
 | `VERSION` | The version of all three images |
 | `build.sh` | Builds one image (`workflow`, `web` or `docs`) |
 | `kubernetes/` | Helm chart and manifests (no image definitions) |
+| `notebooks/` | CI-only test image of the notebook environment (`notebooks/conda-lock.yml`), built by the `notebooks` job of `.github/workflows/tests.yml`; never tagged by `build.sh`, pushed or shipped |
 
 ## Lock files
 
@@ -108,8 +109,10 @@ the two builds itself.
 
 ## Continuous integration
 
-Nothing is pushed to a registry. Both workflows run on every pull request, on pushes to
-`master` and by hand, with read-only repository permissions:
+Nothing is pushed to a registry. The image workflows run on every pull request, on pushes
+to `master` and by hand, with read-only repository permissions (the Python, notebook,
+integration, web, Kubernetes, rsun, Lean and sign-off workflows are listed in
+`CLAUDE.md`):
 
 | Workflow | Job | What it does |
 |---|---|---|
@@ -134,9 +137,15 @@ to it as `EEMT_WORKFLOW_IMAGE=eemt:${EEMT_VERSION:-3.0.0}`:
 EEMT_UID=$(id -u) EEMT_GID=$(id -g) EEMT_DOCKER_GID=$(stat -c %g /var/run/docker.sock) docker-compose up
 ```
 
-The web app does not read `EEMT_WORKFLOW_IMAGE` yet and still launches `eemt:ubuntu24.04`,
-which nothing builds any more (`validation/findings.toml` F-A-039): until that is fixed, jobs
-submitted through the web interface fail with "Docker image not found".
+The web app launches that image (`web-interface/settings.py`, `EEMT_WORKFLOW_IMAGE`,
+default `eemt:<docker/VERSION>`) for every job, as `eemt-workflow <solar|eemt> ...`.
+
+Profiles: the default starts `eemt-web` only; `--profile docs` adds `eemt-docs`;
+`--profile distributed` adds `eemt-wq-manager` (`eemt-workflow ... --batch-type wq`) and
+`eemt-wq-worker` (`work_queue_worker`, `--scale eemt-wq-worker=N`), both from the workflow
+image, with a password file the user creates (`eemt-workflow wq-password init PATH`,
+mode 0600) and names in `EEMT_WQ_PASSWORD_FILE`. The header of `docker-compose.yml` lists
+every variable.
 
 `EEMT_DOCKER_GID` is also a build argument: the image's own user `eemt` is put in a `docker`
 group with that GID, so `docker run` without `--user` reaches the socket too. The image's

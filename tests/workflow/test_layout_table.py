@@ -87,3 +87,76 @@ def test_output_dirs_cover_every_parent() -> None:
         layout.WORK_MAKEFLOW,
     ]
     assert {p.rsplit("/", 1)[0] for p in paths} <= dirs
+
+
+# --- one table for the package (wave 3): the drivers' former copies -----------------
+
+#: eemt_workflow/drivers.py before wave 3 (its own copies of the layout table).
+_OLD_MONTHS = (
+    "jan", "feb", "mar", "apr", "may", "jun",
+    "jul", "aug", "sep", "oct", "nov", "dec",
+)  # fmt: skip
+_OLD_SOLAR_MONTH = {
+    "total": ("global", "total_sun_{mon}_sum.tif"),
+    "hours": ("global", "hours_sun_{mon}_sum.tif"),
+    "beam": ("global", "beam_sun_{mon}_sum.tif"),
+    "diffuse": ("global", "diff_sun_{mon}_sum.tif"),
+    "flat": ("flat", "flat_total_sun_{mon}_sum.tif"),
+}
+_OLD_SOLAR_DAY = {
+    "total": ("global", "total_sun_day_{d}.tif"),
+    "hours": ("global", "hours_sun_day_{d}.tif"),
+    "beam": ("global", "beam_sun_day_{d}.tif"),
+    "diffuse": ("global", "diff_sun_day_{d}.tif"),
+    "flat": ("flat", "flat_total_sun_day_{d}.tif"),
+}
+
+
+def test_drivers_paths_are_identical_to_their_former_tables() -> None:
+    """Every solar, Daymet and product path the drivers build is the path their own
+    table built before they switched to eemt_workflow.layout."""
+    from pathlib import Path
+
+    from eemt_workflow import drivers as DR
+
+    root = Path("/r")
+    assert layout.MONTHS == _OLD_MONTHS
+    assert set(layout.SOLAR_KINDS) == set(_OLD_SOLAR_MONTH) == set(_OLD_SOLAR_DAY)
+    for kind, (top, name) in _OLD_SOLAR_MONTH.items():
+        for year, sub in ((2019, "monthly"), (2020, "monthly_leap")):
+            for m in range(1, 13):
+                old = root / top / sub / name.format(mon=_OLD_MONTHS[m - 1])
+                assert DR._solar_month_file(root, kind, year, m) == old
+    for kind, (top, name) in _OLD_SOLAR_DAY.items():
+        for d in layout.DAYS:
+            old = root / top / "daily" / name.format(d=d)
+            assert DR._solar_day_file(root, kind, d) == old
+    for var in layout.DAYMET_VARS:
+        assert DR._daymet_file(root, var, 2020) == root / f"{var}_2020.nc"
+    for product in DR.PRODUCTS:
+        for m in range(1, 13):
+            old = root / f"{product}_{_OLD_MONTHS[m - 1]}_2020.tif"
+            assert DR._product_file(root, product, 2020, m) == old
+    # the pipeline's declared EEMT outputs are the drivers' files under eemt/
+    for p in ("EEMT_Trad", "EEMT_Topo"):
+        assert (
+            layout.eemt_month(p, 6, 2020) == f"eemt/{layout.product_file(p, 6, 2020)}"
+        )
+
+
+def test_kind_dispatch_and_names() -> None:
+    for d in (1, 172, 365):
+        assert layout.solar_daily("beam", d) == layout.daily_beam(d)
+        assert layout.solar_daily("flat", d) == layout.daily_flat(d)
+    assert layout.solar_monthly("hours", 3, leap=True) == layout.monthly_hours(
+        3, leap=True
+    )
+    assert layout.daymet_file("vp", 2020) == "daymet/" + layout.daymet_name("vp", 2020)
+    assert layout.daymet_elevation() == "daymet/" + layout.DAYMET_ELEVATION_NAME
+    assert layout.month_name(12) == "dec"
+    with pytest.raises(ValueError):
+        layout.solar_daily("topo", 1)  # S_topo is formed, not a file
+    with pytest.raises(ValueError):
+        layout.solar_monthly("glob", 1)
+    with pytest.raises(ValueError):
+        layout.product_file("EEMT_Veg", 1, 2020)

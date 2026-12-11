@@ -28,6 +28,7 @@ from eemt_core.calendar import month_days, month_ranges
 from eemt_core.terrain import horn_gradient, northness
 from eemt_core.units import celsius_to_kelvin, j_to_mj, wh_to_mj
 from eemt_workflow import drivers as DR
+from eemt_workflow import layout
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -625,28 +626,33 @@ def test_topo_needs_twi() -> None:
 
 
 def test_layout_paths() -> None:
+    """The drivers build every path from eemt_workflow.layout (one table)."""
     s = Path("/s")
-    assert DR.solar_month_path(s, "total", 2019, 5) == Path(
+    assert DR._solar_month_file(s, "total", 2019, 5) == Path(
         "/s/global/monthly/total_sun_may_sum.tif"
     )
-    assert DR.solar_month_path(s, "flat", 2020, 2) == Path(
+    assert DR._solar_month_file(s, "flat", 2020, 2) == Path(
         "/s/flat/monthly_leap/flat_total_sun_feb_sum.tif"
     )
-    assert DR.solar_day_path(s, "total", 151) == Path(
+    assert DR._solar_day_file(s, "total", 151) == Path(
         "/s/global/daily/total_sun_day_151.tif"
     )
-    assert DR.daymet_path(Path("/d"), "vp", 2020) == Path("/d/vp_2020.nc")
-    assert DR.output_path(Path("/o"), "EEMT_Topo", 2020, 12) == Path(
+    assert DR._daymet_file(Path("/d"), "vp", 2020) == Path("/d/vp_2020.nc")
+    assert DR._product_file(Path("/o"), "EEMT_Topo", 2020, 12) == Path(
         "/o/EEMT_Topo_dec_2020.tif"
     )
-    assert DR.solar_month_path(s, "beam", 2020, 7) == Path(
+    assert DR._solar_month_file(s, "beam", 2020, 7) == Path(
         "/s/global/monthly_leap/beam_sun_jul_sum.tif"
     )
-    assert DR.solar_day_path(s, "diffuse", 9) == Path(
+    assert DR._solar_day_file(s, "diffuse", 9) == Path(
         "/s/global/daily/diff_sun_day_9.tif"
     )
     with pytest.raises(ValueError):
-        DR.solar_day_path(s, "total", 366)
+        DR._solar_day_file(s, "total", 366)
+    for gone in ("solar_month_path", "solar_day_path", "daymet_path", "output_path"):
+        assert not hasattr(DR, gone)
+    assert not hasattr(DR, "MONTHS") and not hasattr(DR, "_SOLAR_MONTH")
+    assert tuple(DR.PRODUCTS) == layout.PRODUCTS
 
 
 def test_s_topo_is_beam_plus_diffuse_not_glob_rad() -> None:
@@ -817,3 +823,23 @@ def test_row_blocks_give_identical_results() -> None:
     ((_, d),) = DR.daily_arrays(src, 2020, months=[4], block_cells=15)
     for k in c:
         np.testing.assert_array_equal(c[k], d[k])
+
+
+def test_s_topo_is_the_core_function() -> None:
+    """SDR-009 A: S_topo = beam + diffuse comes from eemt_core (row climate.s_topo);
+    the drivers keep no formula of their own."""
+    from eemt_core import equations as eq
+
+    assert DR.s_topo is eq.s_topo
+    assert not hasattr(DR, "s_topo") or "s_topo" not in DR.__all__
+
+
+def test_csv_std_is_the_sample_sd() -> None:
+    """SDR-063 A: every reported spread is the sample SD (ddof = 1). The monthly
+    CSV's eemt_*_std_MJ_m2 is the SD over the finite cells: for 1, 2, 3, 4 it is
+    sqrt(5/3) = 1.2910 (ddof 0 gave sqrt(5/4) = 1.1180); one cell gives NaN."""
+    mn, mx, mean, sd = DR._stats(np.array([[1.0, 2.0], [3.0, np.nan], [4.0, np.nan]]))
+    assert (mn, mx, mean) == (1.0, 4.0, 2.5)
+    assert sd == pytest.approx(math.sqrt(5.0 / 3.0), rel=1e-15)
+    assert math.isnan(DR._stats(np.array([7.0]))[3])
+    assert all(math.isnan(v) for v in DR._stats(np.array([np.nan])))

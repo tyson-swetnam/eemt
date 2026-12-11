@@ -35,6 +35,14 @@ def test_execution() -> None:
         r"21 Jun \(day 172\): declination ([+-]\S+) deg; "
         r"D = (\S+) h at 36 N, (\S+) h at 60 N"
     )
+    # F-B-030 / F-C-488: the declination comes from eemt_core (row solar.declination),
+    # not from r.sun's map history; the history value is printed as a check.
+    pairs = re.findall(
+        r"declination (\S+) rad \(eemt_core\), r\.sun history (\S+) rad", out
+    )
+    assert len(pairs) == 3
+    for core, rsun in pairs:
+        assert abs(float(core) - float(rsun)) <= 2e-6
     d = math.radians(num(out, jun))
     for i, lat in ((2, 36.0), (3, 60.0)):
         by_hand = 24.0 / math.pi * math.acos(-math.tan(math.radians(lat)) * math.tan(d))

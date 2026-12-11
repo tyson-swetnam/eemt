@@ -14,6 +14,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 from test_makeflow import option, parse_makeflow, rsun_rules
 
@@ -60,6 +61,7 @@ def stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("STUB_ARGS", str(tmp_path / "args"))
     monkeypatch.setenv("STUB_CWD", str(tmp_path / "cwd"))
     monkeypatch.setattr(cli, "inspect_dem", lambda p: None)
+    monkeypatch.setattr(cli, "daymet_fetch_problem", lambda p: None)
     return tmp_path
 
 
@@ -317,7 +319,10 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     bindir = tmp_path / "bin"
     bindir.mkdir()
     rsun = bindir / "rsun"
-    rsun.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$RSUN_ARGS"\nexit 5\n')
+    rsun.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$@" > "$RSUN_ARGS"\n'
+        'printf "%s" "$RAYON_NUM_THREADS" > "$RSUN_ARGS.threads"\nexit 5\n'
+    )
     rsun.chmod(0o755)
     env = dict(
         os.environ,
@@ -328,9 +333,23 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     dem = tmp_path / "d.tif"
     dem.write_bytes(b"x")
     res = shim(["--engine", "gpu", "-O", str(tmp_path / "o"), str(dem)], env)
-    assert res.returncode == 5, res.stderr
+    assert res.returncode == 5, res.stderr  # rsun's failure is the exit status
+    assert not (tmp_path / "o" / "global" / "monthly").exists()
     args = (tmp_path / "rsun-args").read_text().splitlines()
     assert args[:1] == ["compute"]
+    # F-C-012: --num_threads reaches rsun's CPU backend (Rayon); default 4
+    assert (tmp_path / "rsun-args.threads").read_text() == "4"
+    argv = [
+        "--engine",
+        "gpu",
+        "--num_threads",
+        "7",
+        "-O",
+        str(tmp_path / "o"),
+        str(dem),
+    ]
+    assert shim(argv, env).returncode == 5
+    assert (tmp_path / "rsun-args.threads").read_text() == "7"
     assert args[args.index("--step") + 1] == "0.25"  # hours (SDR-017)
     res = shim(["--engine", "gpu", "--step-minutes", "3", str(dem)], env, tmp_path)
     assert res.returncode == 5, res.stderr
@@ -452,6 +471,44 @@ def test_eemt_without_daymet_dir_fetches(stub: Path, dem: Path) -> None:
     assert len(fetches) == 2 and all(r.local for r in fetches)
 
 
+def test_eemt_fetch_mode_refused_without_cell_elevations(
+    stub: Path, dem: Path, monkeypatch, capsys
+) -> None:
+    """Pipeline note 12 / SDR-046 A: when the Daymet backend for the DEM cannot
+    provide elevation.nc, fetch mode is refused at generation time, before any rule
+    runs or anything is written."""
+    monkeypatch.setattr(
+        cli, "daymet_fetch_problem", lambda p: "256 cells ... elevation.nc (SDR-046 A)"
+    )
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out)]
+    assert run(argv + ["--start-year", "2020", "--end-year", "2020"]) == 2
+    assert "elevation.nc (SDR-046 A)" in capsys.readouterr().err
+    assert not out.exists() and not (stub / "args").exists()
+    # staged Daymet files skip the check
+    src = daymet_dir(stub, [2020])
+    staged = argv + ["--daymet-dir", str(src), "--start-year", "2020"]
+    assert run(staged + ["--end-year", "2020"]) == 0
+
+
+def test_daymet_fetch_problem_follows_the_fetch_plan(monkeypatch) -> None:
+    """cli.daymet_fetch_problem projects the DEM like eemt-task daymet-fetch and asks
+    eemt_workflow.daymet whether the backend gives elevation.nc (no network)."""
+    from eemt_workflow import daymet, task_cli
+
+    def box(win):
+        x, y = daymet.cell_centres(win)
+        return (x[0] - 400, y[-1] - 400, x[-1] + 400, y[0] + 400)
+
+    small = daymet.Window(5671, 5673, 3984, 3986)  # 3 x 3, + 2-cell buffer = 7 x 7
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: box(small))
+    assert cli.daymet_fetch_problem(Path("d.tif")) is None
+    big = daymet.Window(5600, 5615, 3950, 3965)  # 16 x 16, + buffer = 20 x 20
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: box(big))
+    msg = cli.daymet_fetch_problem(Path("d.tif"))
+    assert msg is not None and "400 cells" in msg and "--daymet-dir" in msg
+
+
 def test_eemt_missing_daymet_file_is_refused(stub: Path, dem: Path, capsys) -> None:
     src = daymet_dir(stub, [2020])
     (src / "vp_2020.nc").unlink()
@@ -509,3 +566,135 @@ def test_eemt_shim(monkeypatch: pytest.MonkeyPatch) -> None:
         module.main(["../x/mcn_10m.tif"])  # years required
     with pytest.raises(SystemExit):
         module.main(["-s", "2020", "-e", "2020", "--step", "15", "d.tif"])
+
+
+# --- GPU engine: layout and monthly sums (F-C-012) -----------------------------------
+
+RSUN_STUB = """#!/usr/bin/env python3
+# Stub rsun compute: writes rsun's output tree for days 1-365 (2 x 3 grid):
+# glob_rad = day number (NaN at pixel (0, 0) on day 40), insol_time = 1 h.
+import sys
+from pathlib import Path
+
+import numpy as np
+from eemt_workflow import raster
+
+argv = sys.argv[1:]
+out = Path(argv[argv.index("--output-dir") + 1])
+grid = raster.Grid((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0), (2, 3),
+                   raster.crs_wkt("EPSG:32613"))
+for d in range(1, 366):
+    g = np.full((2, 3), float(d))
+    if d == 40:
+        g[0, 0] = np.nan
+    raster.write(out / "global" / "daily" / f"total_sun_day_{d}.tif", g, grid)
+    raster.write(out / "insol" / "daily" / f"hours_sun_day_{d}.tif",
+                 np.ones((2, 3)), grid)
+"""
+
+
+@pytest.mark.grass
+def test_shim_gpu_engine_writes_the_pipeline_layout(tmp_path: Path) -> None:
+    """F-C-012: after rsun, the insolation files are in the pipeline layout and the
+    twelve monthly sums of the CPU pipeline's (non-leap) month table exist: glob_rad
+    Jan = 1 + ... + 31 = 496, May (days 121..151) = 4216, Dec (335..365) = 10850;
+    insol_time Feb = 28 h; the NaN of day 40 makes the February sum NaN at (0, 0)."""
+    pytest.importorskip("osgeo.gdal")
+    from eemt_workflow import raster
+
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    rsun = bindir / "rsun"
+    rsun.write_text(RSUN_STUB.replace("#!/usr/bin/env python3", f"#!{sys.executable}"))
+    rsun.chmod(0o755)
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+    )
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    out = tmp_path / "o"
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    assert res.returncode == 0, res.stderr
+    assert "24 monthly sums" in res.stdout
+    assert not (out / "insol").exists()
+    assert (out / layout.daily_hours(365)).is_file()
+
+    def px(path: str) -> np.ndarray:
+        return raster.read(out / path)[0]
+
+    jan, may, dec = (px(layout.monthly_total(m)) for m in (1, 5, 12))
+    assert jan[1, 2] == 496.0 and may[0, 1] == sum(range(121, 152)) == 4216.0
+    assert dec[1, 1] == sum(range(335, 366)) == 10850.0
+    feb = px(layout.monthly_total(2))
+    assert np.isnan(feb[0, 0]) and feb[0, 1] == sum(range(32, 60))
+    assert px(layout.monthly_hours(2))[1, 0] == 28.0
+    want = {layout.monthly_total(m) for m in range(1, 13)}
+    want |= {layout.monthly_hours(m) for m in range(1, 13)}
+    got = {p.relative_to(out).as_posix() for p in (out / "global/monthly").iterdir()}
+    assert got == want
+
+
+@pytest.mark.grass
+def test_gpu_monthly_sums_skip_incomplete_months(tmp_path: Path) -> None:
+    pytest.importorskip("osgeo.gdal")
+    from eemt_workflow import raster
+
+    grid = raster.Grid(
+        (500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0),
+        (1, 2),
+        raster.crs_wkt("EPSG:32613"),
+    )
+    for d in range(1, 60):  # January complete, February missing day 59
+        if d != 59:
+            raster.write(tmp_path / layout.daily_total(d), np.full((1, 2), 2.0), grid)
+    written = cli.gpu_monthly_sums(tmp_path)
+    assert written == [tmp_path / layout.monthly_total(1)]
+    assert raster.read(written[0])[0].tolist() == [[62.0, 62.0]]
+
+
+@pytest.mark.grass
+def test_gpu_monthly_sums_are_the_core_monthly_sum(tmp_path: Path, monkeypatch) -> None:
+    """The sums come from eemt_core.aggregate.monthly_sum (row time.monthly_sum) on the
+    non-leap calendar, not from arithmetic in the CLI; row blocks of one cell give the
+    same rasters as one block, with distinct per-pixel day values (no row or column
+    flip can pass: pixel (r, c) on day d holds d + 1000 r + 100 c)."""
+    pytest.importorskip("osgeo.gdal")
+    from eemt_core import aggregate
+    from eemt_core.calendar import Calendar
+    from eemt_workflow import raster
+
+    grid = raster.Grid(
+        (500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0),
+        (3, 2),
+        raster.crs_wkt("EPSG:32613"),
+    )
+    r, c = np.mgrid[0:3, 0:2]
+    for d in range(1, 32):  # January only
+        raster.write(tmp_path / layout.daily_total(d), d + 1000.0 * r + 100.0 * c, grid)
+    calls: list[tuple[int, tuple[int, ...], int]] = []
+    real = aggregate.monthly_sum
+
+    def spy(calendar, daily, month, axis=0):
+        calls.append((int(calendar), np.shape(daily), int(month)))
+        return real(calendar, daily, month, axis)
+
+    monkeypatch.setattr(aggregate, "monthly_sum", spy)
+    (one,) = cli.gpu_monthly_sums(tmp_path)
+    whole = raster.read(one)[0]
+    assert calls == [(int(Calendar.NONLEAP), (365, 3, 2), 1)]
+    # sum_{d=1}^{31} (d + 1000 r + 100 c) = 496 + 31 (1000 r + 100 c)
+    assert whole.tolist() == (496.0 + 31.0 * (1000.0 * r + 100.0 * c)).tolist()
+    calls.clear()
+    (again,) = cli.gpu_monthly_sums(tmp_path, block_cells=1)
+    assert len(calls) == 3 and {k[1] for k in calls} == {(365, 1, 2)}
+    assert np.array_equal(raster.read(again)[0], whole)
+    with pytest.raises(ValueError):
+        cli.gpu_monthly_sums(tmp_path, block_cells=0)
+
+
+def test_gpu_environment() -> None:
+    assert cli.gpu_environment(3)["RAYON_NUM_THREADS"] == "3"
+    with pytest.raises(ValueError):
+        cli.gpu_environment(0)

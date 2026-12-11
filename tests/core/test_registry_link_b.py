@@ -60,8 +60,9 @@ def _resolve(mod: str, func: str) -> Any:
 
 
 def test_lane_has_its_rows() -> None:
-    # 11 water + 12 npp_eemt (facade) + 7 terrain + 1 qc + 8 stats + 2 daymet + 1 grids
-    assert len(ROWS) == 42, sorted(ROWS)
+    # 11 water + 13 npp_eemt (facade; eemt_annual_from_monthly_totals since wave 3)
+    # + 7 terrain + 1 qc + 8 stats + 2 daymet + 1 grids
+    assert len(ROWS) == 43, sorted(ROWS)
 
 
 @pytest.mark.parametrize("rid", sorted(ROWS))

@@ -412,6 +412,36 @@ def test_fetch_earthdata_subset_and_token(
         np.nan_to_num(D.read(out).values),
         np.nan_to_num(D.read(FIX / "vp_2020.nc").values),
     )
+    # the OPeNDAP granules carry no cell elevations (SDR-046 A input); the plan says
+    # so before any download, and the single-pixel plan of the same box does not
+    assert not (tmp_path / "elevation.nc").exists()
+    problem = D.elevation_problem(_bbox(FIX_WIN), backend="earthdata", buffer_cells=0)
+    assert problem is not None and "elevation.nc" in problem
+    assert D.elevation_problem(_bbox(FIX_WIN), buffer_cells=0) is None
+
+
+def test_fetch_auto_for_a_large_window_cannot_give_elevations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pipeline note 12: in auto mode a window over 121 cells goes to Earthdata,
+    which writes no elevation.nc; elevation_problem reports it with the cell count,
+    and a small window (the 7 x 7 fixture) is served by the single-pixel service,
+    which writes it (fake session, no network)."""
+    big = D.Window(5600, 5615, 3950, 3965)  # 16 x 16 = 256 cells
+    msg = D.elevation_problem(_bbox(big), buffer_cells=0)
+    assert msg is not None and "256 cells" in msg and "SDR-046" in msg
+    assert D.fetch_plan(_bbox(big), buffer_cells=0) == (big, "earthdata")
+    assert D.fetch_plan(_bbox(FIX_WIN), buffer_cells=0) == (FIX_WIN, "single-pixel")
+    fake = _FakeSinglePixel()
+    D.fetch(
+        "tmin",
+        2020,
+        _bbox(FIX_WIN),
+        tmp_path / "tmin_2020.nc",
+        session=fake,
+        buffer_cells=0,
+    )
+    assert (tmp_path / "elevation.nc").exists()
 
 
 def test_fetch_earthdata_rejects_other_window(

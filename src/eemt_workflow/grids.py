@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from eemt_core._arrays import floats, out
 from eemt_core._registry import equation
 
 __all__ = ["reference_elevation"]
@@ -37,19 +38,11 @@ def reference_elevation(*weights_then_elevations: ArrayLike) -> Any:
             "reference_elevation takes K weights then K elevations (2K positional "
             f"arguments, K >= 1); got {len(args)}"
         )
-    # Python scalars stay weak (float32 rasters with Python-float weights stay float32);
-    # sequences become arrays first (np.result_type would read a list as a dtype).
-    ys = [
-        a if isinstance(a, (int, float, np.ndarray, np.generic)) else np.asarray(a)
-        for a in args
-    ]
-    dt = np.result_type(*ys)
-    if not np.issubdtype(dt, np.floating):
-        dt = np.dtype(np.float64)
-    xs = [np.asarray(y, dtype=dt) for y in ys]
+    # eemt_core._arrays.floats: one common float dtype (float32 rasters with
+    # Python-float weights stay float32), sequences become arrays first.
+    xs = floats(*args)
     k = len(xs) // 2
     acc: Any = 0.0
     for w, z in zip(xs[:k], xs[k:], strict=True):
         acc = acc + w * z
-    out = np.asarray(acc, dtype=dt)
-    return out[()] if out.ndim == 0 else out
+    return out(np.asarray(acc, dtype=xs[0].dtype))

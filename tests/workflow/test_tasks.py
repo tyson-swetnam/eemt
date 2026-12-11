@@ -308,6 +308,28 @@ def test_daymet_fetch_fails_without_the_elevation_it_declares(
     assert not (tmp_path / "daymet" / "elevation.nc").exists()
 
 
+def test_daymet_fetch_refuses_early_when_no_elevation_can_come(
+    monkeypatch, tmp_path: Path, capsys
+) -> None:
+    """Pipeline note 12 / SDR-046 A: a rule that declares elevation.nc for a window
+    the single-pixel service cannot serve (16 x 16 + buffer cells -> Earthdata, no
+    elevations) fails before downloading anything."""
+    from eemt_workflow import daymet
+
+    calls: list = []
+    monkeypatch.setattr(daymet, "fetch", fake_fetch(calls), raising=False)
+    x, y = daymet.cell_centres(daymet.Window(5600, 5615, 3950, 3965))
+    box = (x[0] - 400, y[-1] - 400, x[-1] + 400, y[0] + 400)
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: box)
+    assert task_cli.main(fetch_argv(tmp_path, elevation=True)) == 1
+    err = capsys.readouterr().err
+    assert "elevation.nc" in err and "SDR-046" in err and "--daymet-dir" in err
+    assert calls == []
+    # the other years' rules (no --elevation) still fetch their variables
+    assert task_cli.main(fetch_argv(tmp_path, elevation=False)) == 0
+    assert len(calls) == 2
+
+
 @pytest.mark.parametrize(
     "path",
     [

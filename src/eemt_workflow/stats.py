@@ -22,6 +22,8 @@ from typing import Any, Literal, NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import floats as _floats
+from eemt_core._arrays import out as _out
 from eemt_core._registry import equation
 
 __all__ = [
@@ -50,38 +52,8 @@ ZSCORE_CLIP = 5.0
 
 
 def _float_array(x: ArrayLike) -> NDArray[np.floating[Any]]:
-    a = np.asarray(x)
-    if not np.issubdtype(a.dtype, np.floating):
-        a = a.astype(np.float64)
-    return a
-
-
-def _floats(*xs: ArrayLike) -> list[NDArray[np.floating[Any]]]:
-    for x in xs:
-        # A multi-output result (Slope, Northness, WelchResult, ...) is a NamedTuple;
-        # NumPy would broadcast all of its outputs as an extra leading axis without
-        # any error. Callers must pass one field (e.g. ``northness(p, q).n``).
-        if isinstance(x, tuple) and hasattr(x, "_fields"):
-            raise TypeError(
-                f"got a {type(x).__name__} result with fields {x._fields}; "
-                "pass one of its fields, not the whole result"
-            )
-    # Python scalars stay weak (a float32 array with a Python float stays float32);
-    # lists and other sequences become arrays first: np.result_type would read a list
-    # as a structured-dtype description.
-    ys = [
-        x if isinstance(x, (int, float, np.ndarray, np.generic)) else np.asarray(x)
-        for x in xs
-    ]
-    dt = np.result_type(*ys)
-    if not np.issubdtype(dt, np.floating):
-        dt = np.dtype(np.float64)
-    return [np.asarray(y, dtype=dt) for y in ys]
-
-
-def _out(a: Any) -> Any:
-    a = np.asarray(a)
-    return a[()] if a.ndim == 0 else a
+    """One input as a float array (``eemt_core._arrays.floats``)."""
+    return _floats(x)[0]
 
 
 def _pair(x: ArrayLike, y: ArrayLike, axis: int) -> tuple[NDArray[Any], NDArray[Any]]:
