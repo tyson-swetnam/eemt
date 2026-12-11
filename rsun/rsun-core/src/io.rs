@@ -274,7 +274,13 @@ pub fn compute_latlon_grid(
         let mut wgs84 =
             SpatialRef::from_epsg(4326).map_err(|e| format!("Failed to create WGS84 SRS: {e}"))?;
 
-        // GDAL >= 3.0 returns (lat, lon) for EPSG:4326 by default; force (lon, lat) axis order.
+        // GDAL >= 3.0 uses each CRS's authority axis order by default: (lat, lon) for
+        // EPSG:4326, and (northing, easting) for projected CRSs such as EPSG:3035 or 2193.
+        // The pixel centres are (x = easting, y = northing), as in every GDAL geotransform,
+        // and the output is wanted as (lon, lat): both ends use the traditional GIS order.
+        let mut src_srs = src_srs;
+        src_srs
+            .set_axis_mapping_strategy(gdal::spatial_ref::AxisMappingStrategy::TraditionalGisOrder);
         wgs84
             .set_axis_mapping_strategy(gdal::spatial_ref::AxisMappingStrategy::TraditionalGisOrder);
 

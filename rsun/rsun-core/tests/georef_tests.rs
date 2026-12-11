@@ -213,3 +213,52 @@ fn cell_size_must_be_metres() {
     let e = io::cell_size_metres(&geo(String::new(), 10.0)).unwrap_err();
     assert!(e.contains("no coordinate reference system"), "{e}");
 }
+
+// --- F-C-439: the source CRS is read in east, north order --------------------------------
+
+/// Latitude and longitude [degrees] of the centre of cell (0, 0) for a GeoTransform with
+/// 100 m cells centred on (x, y) in CRS `epsg` (x easting, y northing, as GDAL
+/// geotransforms are).
+fn centre_latlon(epsg: u32, x: f64, y: f64) -> (f64, f64) {
+    let geo = GeoTransform {
+        x_origin: x - 50.0,
+        y_origin: y + 50.0,
+        x_res: 100.0,
+        y_res: 100.0,
+        crs_wkt: wkt(epsg),
+    };
+    let (lat, lon) = io::compute_latlon_grid(1, 1, &geo).unwrap();
+    (
+        (lat.get(0, 0) as f64).to_degrees(),
+        (lon.get(0, 0) as f64).to_degrees(),
+    )
+}
+
+/// A projected CRS whose authority axis order is northing, easting (EPSG:3035, 2193 and
+/// many national grids) had its easting read as northing: every latitude was wrong.
+#[test]
+fn projected_crs_with_northing_first_axis_order() {
+    // EPSG:3035 (ETRS89-extended / LAEA Europe): the false origin E 4321000, N 3210000 is
+    // 52 N, 10 E by definition.
+    let (lat, lon) = centre_latlon(3035, 4_321_000.0, 3_210_000.0);
+    assert!(
+        (lat - 52.0).abs() < 1e-3 && (lon - 10.0).abs() < 1e-3,
+        "EPSG:3035 origin: lat {lat:.4} lon {lon:.4} (expected 52, 10)"
+    );
+    // EPSG:2193 (NZTM2000): the central meridian is 173 E; N 5,400,000 is about 41.5 S.
+    let (lat, lon) = centre_latlon(2193, 1_600_000.0, 5_400_000.0);
+    assert!(
+        (lat + 41.5).abs() < 0.2 && (lon - 173.0).abs() < 1e-3,
+        "EPSG:2193: lat {lat:.4} lon {lon:.4} (expected about -41.5, 173)"
+    );
+}
+
+/// Control: an easting-first CRS (UTM 13N) gives the same answer before and after.
+#[test]
+fn utm_latitudes_are_unchanged() {
+    let (lat, lon) = centre_latlon(32613, 500_000.0, 3_964_000.0);
+    assert!(
+        (lat - 35.8201).abs() < 1e-3 && (lon + 105.0).abs() < 1e-3,
+        "UTM 13N: lat {lat:.4} lon {lon:.4}"
+    );
+}
