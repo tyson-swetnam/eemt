@@ -22,6 +22,45 @@ use std::sync::Arc;
 const HORIZON_KERNEL_SRC: &str = include_str!("kernels/horizon.cu");
 const RADIATION_KERNEL_SRC: &str = include_str!("kernels/radiation.cu");
 
+/// Whether the CUDA driver library (`libcuda`) and NVRTC (`libnvrtc`) can be loaded.
+///
+/// cudarc loads both lazily and *panics* when a library is missing, so without this check
+/// every constructor and [`CudaHorizonContext::list_devices`] aborted the process on hosts
+/// without an NVIDIA driver instead of returning an error. The probe runs once, with the
+/// panic hook silenced for its duration, and the result is cached. Every public entry point
+/// of this crate calls it before touching cudarc.
+pub fn cuda_available() -> Result<(), String> {
+    use std::sync::OnceLock;
+    static PROBE: OnceLock<Result<(), String>> = OnceLock::new();
+    PROBE
+        .get_or_init(|| {
+            let hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_| {}));
+            let probe = |what: &str, f: fn()| {
+                std::panic::catch_unwind(f).map_err(|p| {
+                    let msg = p
+                        .downcast_ref::<String>()
+                        .map(String::as_str)
+                        .or_else(|| p.downcast_ref::<&str>().copied())
+                        .unwrap_or("unknown error");
+                    format!("{what} cannot be loaded: {msg}")
+                })
+            };
+            // SAFETY: culib() only loads the shared library and resolves its symbols.
+            let r = probe("CUDA driver library (libcuda)", || unsafe {
+                cudarc::driver::sys::culib();
+            })
+            .and_then(|_| {
+                probe("NVRTC (libnvrtc 12.x)", || unsafe {
+                    cudarc::nvrtc::sys::culib();
+                })
+            });
+            std::panic::set_hook(hook);
+            r
+        })
+        .clone()
+}
+
 // ==========================================================================
 // Horizon Pipeline
 // ==========================================================================
@@ -35,6 +74,7 @@ pub struct CudaHorizonContext {
 
 impl CudaHorizonContext {
     pub fn new(device_idx: usize) -> Result<Self, String> {
+        cuda_available()?;
         let ctx = CudaContext::new(device_idx)
             .map_err(|e| format!("Failed to create CUDA context on device {device_idx}: {e}"))?;
         let device_name = ctx
@@ -147,7 +187,11 @@ impl CudaHorizonContext {
         })
     }
 
+    /// One line per CUDA device; empty when CUDA is unavailable (see [`cuda_available`]).
     pub fn list_devices() -> Vec<String> {
+        if cuda_available().is_err() {
+            return Vec::new();
+        }
         let count = CudaContext::device_count().unwrap_or(0) as usize;
         (0..count)
             .filter_map(|i| {
@@ -210,6 +254,7 @@ impl CudaRadiationContext {
         };
         let probe = SolarParams::default();
         rsun_core::check_inputs(dem, slope, aspect, lat_grid, &no_lon, horizons, &probe)?;
+        cuda_available()?;
         let ctx = CudaContext::new(device_idx)
             .map_err(|e| format!("Failed to create CUDA context: {e}"))?;
         let device_name = ctx

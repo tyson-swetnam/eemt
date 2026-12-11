@@ -42,7 +42,10 @@ fn validate_accepts_the_defaults_and_the_range_ends() {
     assert_eq!(SolarParams::default().validate(), Ok(()));
     for p in [
         SolarParams { day: 1, ..params() },
-        SolarParams { day: 366, ..params() },
+        SolarParams {
+            day: 366,
+            ..params()
+        },
         SolarParams {
             step: 24.0,
             ..params()
@@ -76,7 +79,13 @@ fn validate_accepts_the_defaults_and_the_range_ends() {
 fn validate_rejects_each_parameter_outside_its_domain() {
     let bad = [
         (SolarParams { day: 0, ..params() }, "day"),
-        (SolarParams { day: 367, ..params() }, "day"),
+        (
+            SolarParams {
+                day: 367,
+                ..params()
+            },
+            "day",
+        ),
         (
             SolarParams {
                 step: 0.0,
@@ -143,7 +152,10 @@ fn validate_rejects_each_parameter_outside_its_domain() {
     ];
     for (p, word) in bad {
         let e = p.validate().expect_err(&format!("{p:?} accepted"));
-        assert!(e.contains(word), "{p:?}: message {e:?} does not name {word}");
+        assert!(
+            e.contains(word),
+            "{p:?}: message {e:?} does not name {word}"
+        );
     }
 }
 
@@ -174,7 +186,9 @@ fn check_inputs_rejects_a_horizon_grid_of_another_shape() {
         rows: 4,
         cols: 5,
         n_directions: 8,
-        azimuths: (0..8).map(|d| d as f64 * std::f64::consts::PI / 4.0).collect(),
+        azimuths: (0..8)
+            .map(|d| d as f64 * std::f64::consts::PI / 4.0)
+            .collect(),
     };
     let e = check_inputs(&dem, &slope, &aspect, &lat, &lon, Some(&h), &params())
         .expect_err("mismatched horizon grid accepted");

@@ -4,7 +4,10 @@
 
 use clap::{Parser, Subcommand};
 use rsun_core::horizon::compute_horizons;
-use rsun_core::io::{compute_latlon_grid, read_geotiff, write_geotiff};
+use rsun_core::horizon::HorizonGrid;
+use rsun_core::io::{
+    compute_latlon_grid, read_geotiff, write_geotiff, write_geotiff_with_metadata,
+};
 use rsun_core::terrain::slope_aspect;
 use rsun_core::types::{Grid, SolarParams, MONTHS, MONTH_DAYS, MONTH_DAYS_LEAP};
 use std::time::Instant;
@@ -29,7 +32,7 @@ enum Commands {
         #[arg(long)]
         day: String,
 
-        /// Time step in decimal hours (default: 0.5)
+        /// Time step in decimal hours, in (0, 1] (default: 0.5; 15 minutes is 0.25)
         #[arg(long, default_value_t = 0.5)]
         step: f64,
 
@@ -41,7 +44,10 @@ enum Commands {
         #[arg(long, default_value_t = 0.2)]
         albedo: f64,
 
-        /// GPU mode: "auto" (default), "cpu", or GPU device index
+        /// Backend: "auto" (default: CUDA, else wgpu, else CPU), "cpu", "cuda[:N]" (CUDA
+        /// device N, default 0) or "wgpu[:N]" (wgpu adapter N as listed by `rsun info`).
+        /// The backends differ in floating-point precision (CPU f64, GPU f32); the one used
+        /// is printed and written to every output raster's RSUN_BACKEND metadata item.
         #[arg(long, default_value = "auto")]
         gpu: String,
 
@@ -126,13 +132,20 @@ fn run() -> Result<(), String> {
             println!("Backend: rsun-core (Rust port of GRASS GIS r.sun)");
             println!("GDAL support: enabled");
             println!();
+            #[cfg(not(feature = "cuda"))]
+            {
+                println!("CUDA: not compiled in (built without the `cuda` feature)");
+                println!();
+            }
 
             // CUDA devices
             #[cfg(feature = "cuda")]
             {
                 let cuda_devs = rsun_cuda::CudaHorizonContext::list_devices();
-                if cuda_devs.is_empty() {
-                    println!("CUDA: not available");
+                if let Err(e) = rsun_cuda::cuda_available() {
+                    println!("CUDA: not available ({e})");
+                } else if cuda_devs.is_empty() {
+                    println!("CUDA: not available (no device)");
                 } else {
                     println!("CUDA devices ({}):", cuda_devs.len());
                     for d in &cuda_devs {
@@ -194,6 +207,8 @@ fn run() -> Result<(), String> {
         } => {
             let days = parse_days(&day, year)?;
             let multi_day = days.len() > 1;
+            check_cli_params(step, linke, albedo)?;
+            BackendRequest::parse(&gpu)?;
 
             if multi_day && output_dir.is_none() {
                 return Err("--output-dir required for multi-day computation".to_string());
@@ -233,259 +248,94 @@ fn run() -> Result<(), String> {
             eprintln!("Computing slope and aspect...");
             let (slope_grid, aspect_grid) = slope_aspect(&dem_grid, geo.x_res, geo.y_res);
 
-            // Try GPU (need context before horizons so we can use GPU horizon pipeline)
-            // Try GPU
-            let use_gpu = gpu != "cpu";
-            let gpu_ctx = if use_gpu {
-                eprintln!("Initializing GPU...");
-                let ctx_opt = if let Ok(idx) = gpu.parse::<usize>() {
-                    eprintln!("  Requesting GPU device index {idx}...");
-                    rsun_gpu::context::GpuContext::with_index(idx)
-                } else {
-                    rsun_gpu::context::GpuContext::new()
-                };
-                match ctx_opt {
-                    Some(ctx) => {
-                        eprintln!(
-                            "GPU: {} ({}, max_buffer={}MB)",
-                            ctx.adapter_name,
-                            ctx.backend,
-                            ctx.vram_bytes / (1024 * 1024)
-                        );
-                        Some(ctx)
-                    }
-                    None => {
-                        eprintln!("No GPU available, falling back to CPU");
-                        None
-                    }
-                }
-            } else {
-                eprintln!("GPU disabled (--gpu cpu), using CPU backend");
-                None
-            };
+            let request = BackendRequest::parse(&gpu)?;
 
-            // Horizon pre-computation (optional topographic shading)
-            // Priority: CUDA (no buffer limits) > wgpu (2GB limit) > CPU (rayon)
-            let horizon_grid = if horizons > 0 {
+            // Horizon pre-computation (optional topographic shading).
+            let (horizon_grid, horizon_backend) = if horizons > 0 {
                 eprintln!("Computing horizon angles ({horizons} directions)...");
                 let t0 = Instant::now();
-                let horizon_buf_bytes = (n_pixels as u64) * (horizons as u64) * 4;
-
-                let hg = compute_horizons_best(
-                    &dem_grid,
-                    &slope_grid,
-                    &aspect_grid,
-                    &lat_grid,
-                    &lon_grid,
-                    &geo,
-                    horizons,
-                    horizon_buf_bytes,
-                    &gpu,
-                    &gpu_ctx,
-                )?;
-
-                eprintln!("  Horizons computed in {:.1}s", t0.elapsed().as_secs_f64());
-                Some(hg)
+                let inputs = [&dem_grid, &slope_grid, &aspect_grid, &lat_grid, &lon_grid];
+                let (hg, label) = compute_horizons_with(request, inputs, &geo, horizons)?;
+                eprintln!(
+                    "  Horizons computed in {:.1}s on {label}",
+                    t0.elapsed().as_secs_f64()
+                );
+                (Some(hg), Some(label))
             } else {
-                None
+                (None, None)
             };
+
+            let engine = RadiationEngine::select(
+                request,
+                &dem_grid,
+                &slope_grid,
+                &aspect_grid,
+                &lat_grid,
+                &lon_grid,
+                horizon_grid.as_ref(),
+            )?;
+            let backend = match &horizon_backend {
+                Some(h) => format!("radiation={}; horizons={h}", engine.label()),
+                None => format!("radiation={}; horizons=none", engine.label()),
+            };
+            eprintln!("Backend: {backend}");
+            let metadata = [
+                ("RSUN_BACKEND", backend.as_str()),
+                ("RSUN_VERSION", env!("CARGO_PKG_VERSION")),
+            ];
 
             let total_days = days.len();
             let start_time = Instant::now();
-
-            // Try CUDA radiation (supports horizons natively)
-            let use_cuda = gpu != "cpu";
-            #[cfg(feature = "cuda")]
-            let cuda_radiation = if use_cuda {
-                let cuda_device = if let Ok(idx) = gpu.parse::<usize>() {
-                    idx
-                } else {
-                    0
+            eprintln!("Processing {total_days} days...");
+            for (i, &d) in days.iter().enumerate() {
+                let params = SolarParams {
+                    day: d,
+                    step,
+                    linke,
+                    albedo,
+                    solar_constant: 1367.0,
                 };
-                match rsun_cuda::CudaRadiationContext::new(
-                    cuda_device,
-                    &dem_grid,
-                    &slope_grid,
-                    &aspect_grid,
-                    &lat_grid,
-                    horizon_grid.as_ref(),
-                ) {
-                    Ok(ctx) => {
-                        eprintln!(
-                            "CUDA radiation pipeline ready on {} ({} pixels uploaded)",
-                            ctx.device_name, n_pixels
-                        );
-                        Some(ctx)
-                    }
-                    Err(e) => {
-                        eprintln!("CUDA radiation unavailable: {e}");
-                        None
-                    }
-                }
-            } else {
-                None
-            };
-            #[cfg(not(feature = "cuda"))]
-            let cuda_radiation: Option<()> = None;
-
-            // Fallback: wgpu GPU radiation (no horizon support)
-            let use_wgpu_radiation =
-                cuda_radiation.is_none() && gpu_ctx.is_some() && horizon_grid.is_none();
-
-            if false {
-                let _ = &cuda_radiation;
-            } // suppress unused warning
-
-            #[cfg(feature = "cuda")]
-            if let Some(ref cuda_ctx) = cuda_radiation {
-                // === CUDA RADIATION PATH (with horizon shading) ===
-                eprintln!(
-                    "Processing {} days on CUDA{}...",
-                    total_days,
-                    if horizon_grid.is_some() {
-                        " with horizon shading"
-                    } else {
-                        ""
-                    }
-                );
-
-                for (i, &d) in days.iter().enumerate() {
-                    let params = SolarParams {
-                        day: d,
-                        step,
-                        linke,
-                        albedo,
-                        solar_constant: 1367.0,
-                    };
-
-                    let result = cuda_ctx.compute_day(&params)?;
-
-                    if (i + 1) % 50 == 0 || i + 1 == total_days || total_days == 1 {
-                        let elapsed = start_time.elapsed().as_secs_f64();
-                        let rate = (i + 1) as f64 / elapsed;
-                        eprintln!(
-                            "  Day {}/{} (DOY {}) — {:.1} days/sec",
-                            i + 1,
-                            total_days,
-                            d,
-                            rate
-                        );
-                    }
-
-                    write_outputs(&result, d, &glob_rad, &insol_time, &output_dir, &geo, &dem)?;
-                }
-            } else if use_wgpu_radiation {
-                let ctx = gpu_ctx.as_ref().unwrap();
-                // === wgpu GPU RADIATION PATH (no horizons) ===
-                eprintln!("Uploading data to wgpu GPU...");
-                let buffers = rsun_gpu::buffers::GpuBuffers::new(
-                    ctx,
+                let result = engine.compute_day(
                     &dem_grid,
                     &slope_grid,
                     &aspect_grid,
                     &lat_grid,
                     &lon_grid,
-                );
-                let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(ctx);
-                eprintln!(
-                    "wgpu radiation pipeline ready. Processing {} days...",
-                    total_days
-                );
+                    horizon_grid.as_ref(),
+                    &params,
+                )?;
 
-                for (i, &d) in days.iter().enumerate() {
-                    let params = SolarParams {
-                        day: d,
-                        step,
-                        linke,
-                        albedo,
-                        solar_constant: 1367.0,
-                    };
-                    let result = pipeline.compute_day(ctx, &buffers, &params);
-
-                    if (i + 1) % 50 == 0 || i + 1 == total_days || total_days == 1 {
-                        let elapsed = start_time.elapsed().as_secs_f64();
-                        let rate = (i + 1) as f64 / elapsed;
-                        eprintln!(
-                            "  Day {}/{} (DOY {}) — {:.1} days/sec",
-                            i + 1,
-                            total_days,
-                            d,
-                            rate
-                        );
-                    }
-                    write_outputs(&result, d, &glob_rad, &insol_time, &output_dir, &geo, &dem)?;
-                }
-            } else {
-                // === CPU RADIATION PATH ===
-                if horizon_grid.is_some() {
+                if (i + 1) % 50 == 0 || i + 1 == total_days || total_days == 1 {
+                    let elapsed = start_time.elapsed().as_secs_f64();
+                    let rate = (i + 1) as f64 / elapsed;
                     eprintln!(
-                        "Processing {} days on CPU with horizon shading...",
-                        total_days
-                    );
-                } else {
-                    eprintln!("Processing {} days on CPU...", total_days);
-                }
-
-                for (i, &d) in days.iter().enumerate() {
-                    let params = SolarParams {
-                        day: d,
-                        step,
-                        linke,
-                        albedo,
-                        solar_constant: 1367.0,
-                    };
-
-                    let result = rsun_core::compute_day(
-                        &dem_grid,
-                        &slope_grid,
-                        &aspect_grid,
-                        &lat_grid,
-                        &lon_grid,
-                        horizon_grid.as_ref(),
-                        &params,
-                    );
-
-                    if (i + 1) % 50 == 0 || i + 1 == total_days || total_days == 1 {
-                        let elapsed = start_time.elapsed().as_secs_f64();
-                        let rate = (i + 1) as f64 / elapsed;
-                        eprintln!(
-                            "  Day {}/{} (DOY {}) — {:.1} days/sec",
-                            i + 1,
-                            total_days,
-                            d,
-                            rate
-                        );
-                    }
-
-                    write_outputs(
-                        &rsun_core::types::DayResult {
-                            day: d,
-                            glob_rad: result.glob_rad,
-                            insol_time: result.insol_time,
-                        },
+                        "  Day {}/{} (DOY {}) — {:.1} days/sec",
+                        i + 1,
+                        total_days,
                         d,
-                        &glob_rad,
-                        &insol_time,
-                        &output_dir,
-                        &geo,
-                        &dem,
-                    )?;
+                        rate
+                    );
                 }
+
+                write_outputs(
+                    &result,
+                    d,
+                    &glob_rad,
+                    &insol_time,
+                    &output_dir,
+                    &geo,
+                    &dem,
+                    &metadata,
+                )?;
             }
 
             let total_elapsed = start_time.elapsed();
             eprintln!(
-                "Done. {} days in {:.1}s ({:.1} days/sec, {} backend)",
+                "Done. {} days in {:.1}s ({:.1} days/sec, {})",
                 total_days,
                 total_elapsed.as_secs_f64(),
                 total_days as f64 / total_elapsed.as_secs_f64(),
-                if cuda_radiation.is_some() {
-                    "CUDA"
-                } else if use_wgpu_radiation {
-                    "wgpu"
-                } else {
-                    "CPU"
-                }
+                backend
             );
 
             // Monthly sum generation
@@ -541,6 +391,7 @@ fn run() -> Result<(), String> {
     Ok(())
 }
 
+#[allow(clippy::too_many_arguments)]
 fn write_outputs(
     result: &rsun_core::types::DayResult,
     day: u16,
@@ -549,6 +400,7 @@ fn write_outputs(
     output_dir: &Option<String>,
     geo: &rsun_core::types::GeoTransform,
     dem_path: &str,
+    metadata: &[(&str, &str)],
 ) -> Result<(), String> {
     let (glob_path, insol_path) = if let Some(ref out_dir) = output_dir {
         (
@@ -560,93 +412,349 @@ fn write_outputs(
     };
 
     if let Some(ref path) = glob_path {
-        write_geotiff(path, &result.glob_rad, geo, Some(dem_path))?;
+        write_geotiff_with_metadata(path, &result.glob_rad, geo, Some(dem_path), metadata)?;
     }
     if let Some(ref path) = insol_path {
-        write_geotiff(path, &result.insol_time, geo, Some(dem_path))?;
+        write_geotiff_with_metadata(path, &result.insol_time, geo, Some(dem_path), metadata)?;
     }
     Ok(())
 }
 
-/// Compute horizons using the best available backend: CUDA > wgpu > CPU.
-fn compute_horizons_best(
-    dem_grid: &Grid,
-    slope_grid: &Grid,
-    aspect_grid: &Grid,
-    lat_grid: &Grid,
-    lon_grid: &Grid,
-    geo: &rsun_core::types::GeoTransform,
-    horizons: usize,
-    horizon_buf_bytes: u64,
-    gpu_flag: &str,
-    gpu_ctx: &Option<rsun_gpu::context::GpuContext>,
-) -> Result<rsun_core::horizon::HorizonGrid, String> {
-    // Try CUDA first (no buffer size limits)
-    #[cfg(feature = "cuda")]
-    {
-        let cuda_device = if let Ok(idx) = gpu_flag.parse::<usize>() {
-            idx
-        } else {
-            0
+/// The CLI's step range [h]: r.sun accepts (0, 24], but a step above one hour is almost
+/// always a step in minutes passed as hours (15 instead of 0.25), which integrates one
+/// sample per 15 h.
+const CLI_MAX_STEP_H: f64 = 1.0;
+
+/// Check the radiation parameters before any file is read: rsun-core's domain
+/// (SolarParams::validate) plus the CLI's step limit.
+fn check_cli_params(step: f64, linke: f64, albedo: f64) -> Result<(), String> {
+    SolarParams {
+        day: 1,
+        step,
+        linke,
+        albedo,
+        solar_constant: 1367.0,
+    }
+    .validate()
+    .map_err(|e| format!("invalid parameter: {e}"))?;
+    if step > CLI_MAX_STEP_H {
+        return Err(format!(
+            "--step {step} is in decimal hours and must be at most {CLI_MAX_STEP_H} \
+             (15 minutes is --step 0.25)"
+        ));
+    }
+    Ok(())
+}
+
+/// The backend asked for with `--gpu`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum BackendRequest {
+    /// CUDA if available, else wgpu, else CPU (each fallback is printed).
+    Auto,
+    /// rsun-core on the CPU for horizons and radiation.
+    Cpu,
+    /// CUDA device N for horizons and radiation; an error if unavailable.
+    Cuda(usize),
+    /// wgpu adapter N (or the default adapter); an error if unavailable.
+    Wgpu(Option<usize>),
+}
+
+impl BackendRequest {
+    fn parse(s: &str) -> Result<Self, String> {
+        let index = |n: &str| {
+            n.parse::<usize>()
+                .map_err(|_| format!("--gpu {s}: '{n}' is not a device index"))
         };
-        match rsun_cuda::CudaHorizonContext::new(cuda_device) {
-            Ok(ctx) => {
-                eprintln!(
-                    "  Using CUDA horizon pipeline ({:.1} GB, {})...",
-                    horizon_buf_bytes as f64 / 1e9,
-                    ctx.device_name
-                );
-                return ctx.compute_horizons(dem_grid, geo.x_res, geo.y_res, horizons);
-            }
-            Err(e) => {
-                eprintln!("  CUDA unavailable: {e}");
+        match s {
+            "auto" => Ok(Self::Auto),
+            "cpu" => Ok(Self::Cpu),
+            "cuda" => Ok(Self::Cuda(0)),
+            "wgpu" => Ok(Self::Wgpu(None)),
+            _ => {
+                if let Some(n) = s.strip_prefix("cuda:") {
+                    Ok(Self::Cuda(index(n)?))
+                } else if let Some(n) = s.strip_prefix("wgpu:") {
+                    Ok(Self::Wgpu(Some(index(n)?)))
+                } else if s.parse::<usize>().is_ok() {
+                    Err(format!(
+                        "--gpu {s}: a bare index is ambiguous (CUDA device or wgpu adapter); \
+                         use --gpu cuda:{s} or --gpu wgpu:{s}"
+                    ))
+                } else {
+                    Err(format!(
+                        "--gpu {s}: expected auto, cpu, cuda, cuda:N, wgpu or wgpu:N"
+                    ))
+                }
             }
         }
     }
+}
 
-    // Try wgpu (2 GB buffer limit)
-    let wgpu_ok = gpu_ctx.is_some() && horizon_buf_bytes < (2 << 30);
-    if wgpu_ok {
-        let ctx = gpu_ctx.as_ref().unwrap();
-        eprintln!(
-            "  Using wgpu horizon pipeline ({:.1} GB buffer)...",
-            horizon_buf_bytes as f64 / 1e9
-        );
-        let buffers = rsun_gpu::buffers::GpuBuffers::new(
-            ctx,
-            dem_grid,
-            slope_grid,
-            aspect_grid,
-            lat_grid,
-            lon_grid,
-        );
-        let h_pipeline = rsun_gpu::pipeline::HorizonPipeline::new(ctx);
-        let h_buf = h_pipeline.create_buffer(ctx, buffers.n_pixels, horizons as u32);
-        h_pipeline.compute(ctx, &buffers, &h_buf, geo.x_res, geo.y_res);
-        let angles_flat = h_pipeline.readback(ctx, &h_buf);
+/// A wgpu context for `request`, or why there is none.
+fn wgpu_context(index: Option<usize>) -> Result<rsun_gpu::context::GpuContext, String> {
+    let ctx = match index {
+        Some(i) => rsun_gpu::context::GpuContext::with_index(i),
+        None => rsun_gpu::context::GpuContext::new(),
+    };
+    ctx.ok_or_else(|| match index {
+        Some(i) => format!("wgpu adapter {i} is not available"),
+        None => "no wgpu adapter is available".to_string(),
+    })
+}
 
-        use std::f64::consts::PI;
-        let azimuths: Vec<f64> = (0..horizons)
-            .map(|d| 2.0 * PI * d as f64 / horizons as f64)
+/// Compute the horizon grid on the requested backend. Returns the grid and a label of the
+/// backend that computed it.
+fn compute_horizons_with(
+    request: BackendRequest,
+    [dem_grid, slope, aspect, lat, lon]: [&Grid; 5],
+    geo: &rsun_core::types::GeoTransform,
+    horizons: usize,
+) -> Result<(HorizonGrid, String), String> {
+    let n_pixels = dem_grid.rows * dem_grid.cols;
+    let cpu = || -> Result<(HorizonGrid, String), String> {
+        Ok((
+            compute_horizons(dem_grid, geo.x_res, geo.y_res, horizons),
+            "cpu".to_string(),
+        ))
+    };
+    let buf_bytes = (n_pixels as u64) * (horizons as u64) * 4;
+    #[cfg(feature = "cuda")]
+    let cuda = |dev: usize| -> Result<(HorizonGrid, String), String> {
+        let ctx = rsun_cuda::CudaHorizonContext::new(dev)?;
+        let hg = ctx.compute_horizons(dem_grid, geo.x_res, geo.y_res, horizons)?;
+        Ok((hg, format!("cuda:{dev} ({})", ctx.device_name)))
+    };
+    #[cfg(not(feature = "cuda"))]
+    let cuda = |_dev: usize| -> Result<(HorizonGrid, String), String> {
+        Err("this rsun was built without the `cuda` feature".to_string())
+    };
+    let wgpu = |index: Option<usize>| -> Result<(HorizonGrid, String), String> {
+        let ctx = wgpu_context(index)?;
+        let limit = ctx.device.limits().max_storage_buffer_binding_size as u64;
+        if buf_bytes > limit {
+            return Err(format!(
+                "horizon buffer of {buf_bytes} bytes exceeds the wgpu binding limit of {limit}"
+            ));
+        }
+        let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem_grid, slope, aspect, lat, lon);
+        let h_pipeline = rsun_gpu::pipeline::HorizonPipeline::new(&ctx);
+        let h_buf = h_pipeline.create_buffer(&ctx, buffers.n_pixels, horizons as u32);
+        h_pipeline.compute(&ctx, &buffers, &h_buf, geo.x_res, geo.y_res);
+        let angles = h_pipeline.readback(&ctx, &h_buf);
+        let azimuths = (0..horizons)
+            .map(|d| 2.0 * std::f64::consts::PI * d as f64 / horizons as f64)
             .collect();
-        return Ok(rsun_core::horizon::HorizonGrid {
-            angles: angles_flat,
-            rows: dem_grid.rows,
-            cols: dem_grid.cols,
-            n_directions: horizons,
-            azimuths,
-        });
+        Ok((
+            HorizonGrid {
+                angles,
+                rows: dem_grid.rows,
+                cols: dem_grid.cols,
+                n_directions: horizons,
+                azimuths,
+            },
+            format!("wgpu ({})", ctx.adapter_name),
+        ))
+    };
+    match request {
+        BackendRequest::Cpu => cpu(),
+        BackendRequest::Cuda(dev) => cuda(dev),
+        BackendRequest::Wgpu(index) => wgpu(index),
+        BackendRequest::Auto => cuda(0)
+            .or_else(|e| {
+                eprintln!("  CUDA horizons unavailable: {e}");
+                wgpu(None)
+            })
+            .or_else(|e| {
+                eprintln!("  wgpu horizons unavailable: {e}; using the CPU");
+                cpu()
+            }),
+    }
+}
+
+/// The radiation backend, with whatever it uploaded once for all days.
+enum RadiationEngine {
+    Cpu,
+    Wgpu {
+        ctx: rsun_gpu::context::GpuContext,
+        buffers: rsun_gpu::buffers::GpuBuffers,
+        pipeline: rsun_gpu::pipeline::RadiationPipeline,
+    },
+    #[cfg(feature = "cuda")]
+    Cuda {
+        ctx: rsun_cuda::CudaRadiationContext,
+        device: usize,
+    },
+}
+
+impl RadiationEngine {
+    fn select(
+        request: BackendRequest,
+        dem: &Grid,
+        slope: &Grid,
+        aspect: &Grid,
+        lat: &Grid,
+        lon: &Grid,
+        horizons: Option<&HorizonGrid>,
+    ) -> Result<Self, String> {
+        #[cfg(feature = "cuda")]
+        let cuda = |dev: usize| -> Result<Self, String> {
+            let ctx = rsun_cuda::CudaRadiationContext::new(dev, dem, slope, aspect, lat, horizons)?;
+            Ok(Self::Cuda { ctx, device: dev })
+        };
+        #[cfg(not(feature = "cuda"))]
+        let cuda = |_dev: usize| -> Result<Self, String> {
+            Err("this rsun was built without the `cuda` feature".to_string())
+        };
+        let wgpu = |index: Option<usize>| -> Result<Self, String> {
+            if horizons.is_some() {
+                return Err(
+                    "the wgpu radiation shader has no horizon shading (use --gpu cpu or cuda)"
+                        .to_string(),
+                );
+            }
+            let ctx = wgpu_context(index)?;
+            let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon);
+            let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
+            Ok(Self::Wgpu {
+                ctx,
+                buffers,
+                pipeline,
+            })
+        };
+        match request {
+            BackendRequest::Cpu => Ok(Self::Cpu),
+            BackendRequest::Cuda(dev) => cuda(dev),
+            BackendRequest::Wgpu(index) => wgpu(index),
+            BackendRequest::Auto => cuda(0)
+                .or_else(|e| {
+                    eprintln!("CUDA radiation unavailable: {e}");
+                    wgpu(None)
+                })
+                .or_else(|e| {
+                    eprintln!("wgpu radiation unavailable: {e}; using the CPU");
+                    Ok(Self::Cpu)
+                }),
+        }
     }
 
-    // Fall back to CPU
-    if gpu_ctx.is_some() {
-        eprintln!(
-            "  Horizon buffer {:.1} GB exceeds wgpu limit, falling back to CPU...",
-            horizon_buf_bytes as f64 / 1e9
+    fn label(&self) -> String {
+        match self {
+            Self::Cpu => "cpu".to_string(),
+            Self::Wgpu { ctx, .. } => format!("wgpu ({})", ctx.adapter_name),
+            #[cfg(feature = "cuda")]
+            Self::Cuda { ctx, device } => format!("cuda:{device} ({})", ctx.device_name),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn compute_day(
+        &self,
+        dem: &Grid,
+        slope: &Grid,
+        aspect: &Grid,
+        lat: &Grid,
+        lon: &Grid,
+        horizons: Option<&HorizonGrid>,
+        params: &SolarParams,
+    ) -> Result<rsun_core::types::DayResult, String> {
+        match self {
+            Self::Cpu => {
+                rsun_core::check_inputs(dem, slope, aspect, lat, lon, horizons, params)?;
+                Ok(rsun_core::compute_day(
+                    dem, slope, aspect, lat, lon, horizons, params,
+                ))
+            }
+            Self::Wgpu {
+                ctx,
+                buffers,
+                pipeline,
+            } => {
+                params.validate()?;
+                Ok(pipeline.compute_day(ctx, buffers, params))
+            }
+            #[cfg(feature = "cuda")]
+            Self::Cuda { ctx, .. } => ctx.compute_day(params),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backend_request_parses_the_documented_forms() {
+        assert_eq!(BackendRequest::parse("auto"), Ok(BackendRequest::Auto));
+        assert_eq!(BackendRequest::parse("cpu"), Ok(BackendRequest::Cpu));
+        assert_eq!(BackendRequest::parse("cuda"), Ok(BackendRequest::Cuda(0)));
+        assert_eq!(BackendRequest::parse("cuda:2"), Ok(BackendRequest::Cuda(2)));
+        assert_eq!(
+            BackendRequest::parse("wgpu"),
+            Ok(BackendRequest::Wgpu(None))
+        );
+        assert_eq!(
+            BackendRequest::parse("wgpu:1"),
+            Ok(BackendRequest::Wgpu(Some(1)))
         );
     }
-    eprintln!("  Using CPU horizon computation (rayon parallel)...");
-    Ok(compute_horizons(dem_grid, geo.x_res, geo.y_res, horizons))
+
+    #[test]
+    fn backend_request_rejects_ambiguous_and_unknown_values() {
+        let e = BackendRequest::parse("1").unwrap_err();
+        assert!(e.contains("cuda:1") && e.contains("wgpu:1"), "{e}");
+        assert!(BackendRequest::parse("bogus").is_err());
+        assert!(BackendRequest::parse("cuda:x").is_err());
+    }
+
+    #[test]
+    fn cli_params_reject_minutes_as_hours_and_out_of_range_values() {
+        assert_eq!(check_cli_params(0.5, 1.9, 0.2), Ok(()));
+        assert_eq!(check_cli_params(0.25, 1.9, 0.2), Ok(()));
+        let e = check_cli_params(15.0, 1.9, 0.2).unwrap_err();
+        assert!(e.contains("--step 0.25"), "{e}");
+        assert!(check_cli_params(0.0, 1.9, 0.2).is_err());
+        assert!(check_cli_params(-0.5, 1.9, 0.2).is_err());
+        assert!(check_cli_params(0.5, 0.3, 0.2).is_err());
+        assert!(check_cli_params(0.5, 1.9, 1.5).is_err());
+    }
+
+    /// The CPU engine exists in every build (with and without the `cuda` feature) and
+    /// computes: a build without `cuda` used to compile the whole radiation chain out.
+    #[test]
+    fn cpu_engine_computes_in_every_build() {
+        let mut dem = Grid::new(5, 5, f32::NAN);
+        let mut lat = Grid::new(5, 5, f32::NAN);
+        for r in 0..5 {
+            for c in 0..5 {
+                dem.set(r, c, 1000.0);
+                lat.set(r, c, 40.0_f32.to_radians());
+            }
+        }
+        let lon = Grid {
+            data: vec![0.0; 25],
+            rows: 5,
+            cols: 5,
+            nodata: f32::NAN,
+        };
+        let (slope, aspect) = rsun_core::terrain::slope_aspect(&dem, 10.0, 10.0);
+        let engine =
+            RadiationEngine::select(BackendRequest::Cpu, &dem, &slope, &aspect, &lat, &lon, None)
+                .unwrap();
+        assert_eq!(engine.label(), "cpu");
+        let params = SolarParams {
+            day: 172,
+            step: 0.5,
+            linke: 1.9,
+            albedo: 0.2,
+            solar_constant: 1367.0,
+        };
+        let r = engine
+            .compute_day(&dem, &slope, &aspect, &lat, &lon, None, &params)
+            .unwrap();
+        // Interior cell of a flat plain at 40 N on day 172: about 8 kWh m-2.
+        let g = r.glob_rad.get(2, 2);
+        assert!(g > 5000.0 && g < 12000.0, "glob {g}");
+    }
 }
 
 /// Sum a set of daily GeoTIFFs into a single Grid (pixel-wise addition).

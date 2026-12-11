@@ -50,7 +50,21 @@ pub fn write_geotiff(
     geo: &GeoTransform,
     source_path: Option<&str>,
 ) -> Result<(), String> {
+    write_geotiff_with_metadata(path, grid, geo, source_path, &[])
+}
+
+/// [`write_geotiff`], plus GDAL metadata items (default domain) on the dataset, e.g. the
+/// backend that computed the raster.
+#[cfg(feature = "io")]
+pub fn write_geotiff_with_metadata(
+    path: &str,
+    grid: &Grid,
+    geo: &GeoTransform,
+    source_path: Option<&str>,
+    metadata: &[(&str, &str)],
+) -> Result<(), String> {
     use gdal::DriverManager;
+    use gdal::Metadata;
 
     let driver = DriverManager::get_driver_by_name("GTiff")
         .map_err(|e| format!("GTiff driver not found: {e}"))?;
@@ -81,6 +95,12 @@ pub fn write_geotiff(
 
     if !geo.crs_wkt.is_empty() {
         let _ = dataset.set_projection(&geo.crs_wkt);
+    }
+
+    for (key, value) in metadata {
+        dataset
+            .set_metadata_item(key, value, "")
+            .map_err(|e| format!("Failed to set metadata {key}: {e}"))?;
     }
 
     let mut band = dataset
