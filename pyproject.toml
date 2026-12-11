@@ -1,8 +1,23 @@
 # SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# Repository-wide tool configuration. The installable package metadata
-# ([project], [build-system]) is added with the shared EEMT core package.
+# Repository-wide tool configuration and the installable "eemt" distribution:
+# eemt_core (equations, pure NumPy) and eemt_workflow (I/O, drivers, Makeflow).
+
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eemt"
+version = "3.0.0"
+description = "Effective Energy and Mass Transfer (EEMT): equations and workflows"
+license = "BSD-3-Clause"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
