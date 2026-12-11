@@ -278,5 +278,26 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     assert res.returncode == 5, res.stderr
     args = (tmp_path / "rsun-args").read_text().splitlines()
     assert args[:1] == ["compute"]
-    return_step = args[args.index("--step") + 1]
-    assert return_step == "15.0"
+    assert args[args.index("--step") + 1] == "0.25"  # hours (SDR-017)
+    res = shim(["--engine", "gpu", "--step-minutes", "3", str(dem)], env)
+    args = (tmp_path / "rsun-args").read_text().splitlines()
+    assert args[args.index("--step") + 1] == "0.05"
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        ([], "0.25"),
+        (["--step-minutes", "3"], "0.05"),
+        (["--step-minutes", "60"], "1.0"),
+    ],
+)
+def test_rsun_step_is_hours(stub: Path, dem: Path, argv, expected: str) -> None:
+    """F-C-001, F-C-039, F-C-090 (SDR-017 A): minutes are converted once, so the
+    default 15 minutes is r.sun step=0.25 in every daily rule."""
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out), *argv]) == 0
+    rules = rsun_rules(parse_makeflow((out / layout.WORK_MAKEFLOW).read_text()))
+    assert {option(r.argv, "-s") for r in rules} == {expected}
+    params = json.loads((out / layout.PROVENANCE).read_text())["parameters"]
+    assert params["step_hours"] == float(expected)

@@ -562,9 +562,8 @@ def run_workflow(args: argparse.Namespace) -> int:
         )
         return 2
 
-    # Legacy behaviour kept by this refactor (F-C-001): the step value reaches
-    # r.sun step= unchanged, although r.sun reads decimal hours.
-    step_hours = float(args.step_minutes)
+    # The one conversion from the user's minutes to r.sun's decimal hours (SDR-017).
+    step_hours = float(step_minutes_to_hours(args.step_minutes))
     days = args.test_days or tuple(layout.DAYS)
     dem_sha = provenance.sha256_file(args.dem)
     prov = provenance.Provenance(
@@ -614,7 +613,8 @@ def gpu_rsun_command(
 ) -> list[str]:
     """Argument list for the Rust ``rsun compute`` engine over days 1-365.
 
-    ``rsun --step`` is in decimal hours, like ``r.sun step=``.
+    ``rsun --step`` is in decimal hours, like ``r.sun step=``: the step is given
+    in minutes and converted once (SDR-017).
     """
     return [
         rsun,
@@ -624,7 +624,7 @@ def gpu_rsun_command(
         "--day",
         "1-365",
         "--step",
-        repr(float(step_minutes)),
+        repr(float(step_minutes_to_hours(float(step_minutes)))),
         "--linke",
         repr(float(linke)),
         "--albedo",
