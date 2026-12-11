@@ -56,7 +56,7 @@ status is the exit code of the Job pod's `workflow` container; a pod that cannot
 start (image pull failure, bad configuration, not scheduled within the start
 timeout) fails the job with the reason Kubernetes gives. Cancel deletes the Job
 (`propagationPolicy: Background`). The web pod's service account needs `jobs`
-(create, get, list, delete), `pods` (get, list) and `pods/log` (get) in its
+(create, get, list, delete), `pods` (list) and `pods/log` (get) in its
 namespace, which the chart grants. The workflow image cannot be checked in advance,
 so the status page shows it as "not checked".
 

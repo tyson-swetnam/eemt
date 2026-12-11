@@ -7,7 +7,7 @@ The web pod talks to the Kubernetes API of its own cluster with plain HTTPS call
 (bound tokens are rotated by the kubelet) and the API server's certificate is checked
 against the service-account CA. The Helm chart (docker/kubernetes/helm/eemt) grants
 the web pod's service account exactly what this module uses, in its own namespace:
-``jobs`` (create, get, list, delete), ``pods`` (get, list) and ``pods/log`` (get).
+``jobs`` (create, get, list, delete), ``pods`` (list) and ``pods/log`` (get).
 
 A job's DEM and output directory live on the shared PersistentVolumeClaim that the
 web pod mounts at ``EEMT_DATA_DIR``. The Job pod mounts the same claim twice, with

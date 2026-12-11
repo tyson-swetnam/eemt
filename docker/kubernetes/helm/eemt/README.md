@@ -1,0 +1,116 @@
+# EEMT Helm chart
+
+Runs the EEMT web interface on Kubernetes. Each solar or EEMT workflow run submitted
+through the web interface becomes one Kubernetes Job of the workflow image; the web
+pod and the Job pods share one PersistentVolumeClaim. The chart and image versions
+follow `docker/VERSION` (3.0.0).
+
+What it installs (all in the release namespace):
+
+| Object | Name | Purpose |
+|---|---|---|
+| Deployment | `<release>-eemt-web` | the web app (`eemt-web` image), one replica, `EEMT_BACKEND=kubernetes` |
+| Service | `<release>-eemt-web` | ClusterIP, port 5000 |
+| ServiceAccount | `<release>-eemt-web` | identity of the web pod only |
+| Role, RoleBinding | `<release>-eemt-jobs` | `jobs`: create, get, list, delete; `pods`: list; `pods/log`: get |
+| PersistentVolumeClaim | `<release>-eemt-data` | job database, uploads, results (kept on uninstall) |
+
+The release name `eemt` gives the names `eemt-web`, `eemt-jobs`, `eemt-data`.
+
+## Images
+
+The chart uses `eemt-web:<appVersion>` and `eemt:<appVersion>`, the tags
+`docker/build.sh` gives. Nothing publishes them to a registry. Either load them into
+the cluster's nodes (kind: `kind load docker-image eemt-web:3.0.0 eemt:3.0.0`), or
+push them to a registry you control and set `image.registry` (for example
+`--set image.registry=ghcr.io/example`; add `image.pullSecrets` if it is private).
+
+## Install
+
+```bash
+docker/build.sh workflow && docker/build.sh web
+kubectl create namespace eemt
+# Optional: your own API token (otherwise one is generated in the data volume).
+kubectl -n eemt create secret generic eemt-api-token --from-literal=token="$(openssl rand -hex 32)"
+helm install eemt docker/kubernetes/helm/eemt -n eemt --set apiToken.existingSecret=eemt-api-token
+kubectl -n eemt rollout status deploy/eemt-web
+kubectl -n eemt port-forward service/eemt-web 5000:5000   # http://127.0.0.1:5000/
+```
+
+`helm install` prints these commands again (NOTES), including how to read the token.
+
+## Values
+
+| Key | Default | Meaning |
+|---|---|---|
+| `image.registry` | `""` | registry prefix of both images |
+| `image.pullPolicy` | `IfNotPresent` | for the web pod and the workflow Jobs |
+| `image.pullSecrets` | `[]` | names of existing image pull Secrets (web pod) |
+| `image.web.repository`, `image.web.tag` | `eemt-web`, appVersion | web image |
+| `image.workflow.repository`, `image.workflow.tag` | `eemt`, appVersion | workflow image (`EEMT_WORKFLOW_IMAGE`) |
+| `apiToken.existingSecret`, `apiToken.key` | `""`, `token` | Secret holding the API token; empty: generated at `/data/api-token` |
+| `podSecurityContext.runAsUser`, `.runAsGroup`, `.fsGroup` | 1000 | user of the web pod and of every Job pod |
+| `web.maxUploadMB` | 2048 | largest DEM upload |
+| `web.resources`, `web.nodeSelector`, `web.tolerations` | see `values.yaml` | web pod scheduling |
+| `service.type`, `service.port` | `ClusterIP`, 5000 | the web Service |
+| `jobs.memory` | `8Gi` | memory request and limit of a Job pod |
+| `jobs.maxCpus` | 4 | CPU request and limit of a Job pod: the job's thread count, capped here |
+| `jobs.ttlSecondsAfterFinished` | 3600 | backstop; the web app deletes finished Jobs itself |
+| `jobs.startTimeoutSeconds` | 900 | a Job pod not started by then fails its job |
+| `persistence.existingClaim` | `""` | use this claim instead of creating one |
+| `persistence.size`, `persistence.storageClass` | `20Gi`, `""` | new claim (`""`: default class, `-`: none) |
+| `persistence.accessMode` | `ReadWriteOnce` | `ReadWriteOnce` or `ReadWriteMany` |
+| `persistence.keep` | `true` | annotate the claim `helm.sh/resource-policy: keep` |
+
+`values.schema.json` rejects unknown keys and out-of-range values.
+
+### Storage
+
+With `ReadWriteOnce` (the default, which kind, k3s local-path and cloud block
+storage provide) the volume is attached to one node, so the web app pins every Job
+pod to the web pod's node (`EEMT_K8S_NODE_NAME`). With a `ReadWriteMany` class (NFS,
+CephFS, EFS, Azure Files) set `persistence.accessMode=ReadWriteMany` and Job pods may
+run on any node. `ReadWriteOncePod` cannot work: Job pods mount the same claim.
+
+## How a job runs
+
+The web pod creates `batch/v1` Job `eemt-job-<job id>` (labels
+`app.kubernetes.io/part-of=eemt`, `app.kubernetes.io/managed-by=eemt-web`,
+`org.eemt/job-id`), which runs `eemt-workflow solar|eemt ...` with the DEM mounted
+read-only at `/data/input/<file>` and the job's result directory at `/data/output`
+(`subPath` on the shared claim). The job status is the exit code of the Job pod's
+`workflow` container; an image pull failure or a pod that cannot be scheduled fails
+the job with Kubernetes' reason. Cancel deletes the Job (background propagation).
+Job pods get no service-account token, run as non-root, drop all capabilities and
+use the RuntimeDefault seccomp profile.
+
+```bash
+kubectl -n eemt get jobs,pods -l app.kubernetes.io/part-of=eemt,app.kubernetes.io/managed-by=eemt-web
+```
+
+## Clean-up of old jobs
+
+The retention clean-up is the web image's `cleanup_jobs.py` on the same data
+directory the web pod uses (`/data`); it reports only, unless `--apply` is given:
+
+```bash
+kubectl -n eemt exec deploy/eemt-web -- python /app/cleanup_jobs.py --data-dir /data
+kubectl -n eemt exec deploy/eemt-web -- python /app/cleanup_jobs.py --data-dir /data --apply
+```
+
+`POST /api/cleanup` (with the token) runs the same function.
+
+## Uninstall
+
+```bash
+helm uninstall eemt -n eemt
+kubectl -n eemt delete pvc eemt-data      # only if the data should go too
+```
+
+`helm uninstall` leaves the data claim (`helm.sh/resource-policy: keep`); it never
+deletes the namespace or anything the release did not create.
+
+## Checks
+
+`tests/kubernetes/` tests the rendered chart (with `helm` on `PATH`) and the Job
+backend against a fake Kubernetes API.
