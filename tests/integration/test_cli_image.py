@@ -90,3 +90,26 @@ def test_a_failing_rule_fails_the_run(installed, dem: Path, tmp_path: Path) -> N
     sidecar = (out / "eemt-provenance.json").read_text()
     assert '"status": "failed"' in sidecar
     assert not list((out / "global" / "daily").iterdir())
+
+
+def test_image_carries_no_local_state(installed) -> None:
+    """F-A-012 (workflow image): no password file, job database, raster, log or git
+    metadata from the build host is baked into /opt/eemt or /data."""
+    found = []
+    for root in (Path("/opt/eemt/sol"), Path("/opt/eemt/eemt"), Path("/data")):
+        if not root.exists():
+            continue
+        for p in root.rglob("*"):
+            name = p.name.lower()
+            if name in (
+                ".eemt-makeflow-password",
+                "jobs.db",
+                ".git",
+                ".env",
+            ) or name.endswith((".tif", ".tiff", ".db", ".log", ".password")):
+                found.append(str(p))
+    import eemt_workflow
+
+    pkg = Path(eemt_workflow.__file__).resolve().parent
+    found += [str(p) for p in pkg.rglob("*") if p.suffix in (".tif", ".db", ".log")]
+    assert found == []
