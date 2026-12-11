@@ -112,6 +112,14 @@ def test_scalar_in_scalar_out(fn: Callable[..., Any], sample: Any) -> None:
     assert np.asarray(fn(*[s[1] for s in sample])).ndim == 0
 
 
+@pytest.mark.parametrize(("fn", "sample"), CASES, ids=IDS)
+def test_list_inputs(fn: Callable[..., Any], sample: Any) -> None:
+    got = np.asarray(fn(*[list(s) for s in sample]))
+    want = np.asarray(fn(*[np.array(s, dtype=np.float64) for s in sample]))
+    assert got.dtype == np.float64
+    assert np.array_equal(got, want)
+
+
 @pytest.mark.parametrize("n_args", [0, 3, 47])
 def test_trad_annual_rejects_ragged_records(n_args: int) -> None:
     with pytest.raises(TypeError):

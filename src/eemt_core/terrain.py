@@ -46,10 +46,17 @@ _PI = 3.141592653589793
 
 def _floats(*xs: ArrayLike) -> list[NDArray[np.floating[Any]]]:
     """The inputs as arrays of one common floating dtype (never modifies an input)."""
-    dt = np.result_type(*xs)
+    # Python scalars stay weak (a float32 array with a Python float stays float32);
+    # lists and other sequences become arrays first: np.result_type would read a list
+    # as a structured-dtype description.
+    ys = [
+        x if isinstance(x, (int, float, np.ndarray, np.generic)) else np.asarray(x)
+        for x in xs
+    ]
+    dt = np.result_type(*ys)
     if not np.issubdtype(dt, np.floating):
         dt = np.dtype(np.float64)
-    return [np.asarray(x, dtype=dt) for x in xs]
+    return [np.asarray(y, dtype=dt) for y in ys]
 
 
 def _out(a: Any) -> Any:

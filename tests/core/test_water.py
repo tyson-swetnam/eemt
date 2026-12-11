@@ -131,6 +131,15 @@ def test_scalar_in_scalar_out(fn: Callable[..., Any], sample: Any, nout: int) ->
         assert o.ndim == 0
 
 
+@pytest.mark.parametrize(("fn", "sample", "nout"), CASES, ids=IDS)
+def test_list_inputs(fn: Callable[..., Any], sample: Any, nout: int) -> None:
+    lists = [list(s) for s in sample]
+    arrays = [np.array(s, dtype=np.float64) for s in sample]
+    for a, b in zip(_call(fn, lists, nout), _call(fn, arrays, nout), strict=True):
+        assert a.dtype == np.float64
+        assert np.array_equal(a, b)
+
+
 # ---------------------------------------------------------------- properties
 
 
