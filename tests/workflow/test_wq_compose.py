@@ -35,7 +35,7 @@ def test_distributed_services(compose) -> None:
     assert dist == {"eemt-wq-manager", "eemt-wq-worker"}
     manager = services["eemt-wq-manager"]
     (cmd,) = manager["command"]
-    assert cmd.startswith("exec eemt-workflow ")
+    assert cmd.startswith("set -f; exec eemt-workflow ")
     for part in (
         "--batch-type wq",
         "--password-file /run/secrets/eemt-wq-password",
@@ -50,6 +50,54 @@ def test_distributed_services(compose) -> None:
         assert svc["user"] == "${EEMT_UID:-1000}:${EEMT_GID:-1000}"
         assert "ports" not in svc  # nothing published (F-C-111)
         assert svc["secrets"] == ["eemt-wq-password"]
+
+
+def test_manager_script_never_contains_interpolated_values(compose) -> None:
+    """Operator values (DEM name, workflow, extra arguments) reach the manager as
+    environment variables that bash expands at run time; compose never pastes them
+    into the bash -c text, where a ';' or '$(...)' in a value would run as code."""
+    manager = compose["services"]["eemt-wq-manager"]
+    (cmd,) = manager["command"]
+    assert "${" not in cmd  # no compose interpolation inside the script
+    env = manager["environment"]
+    for var in ("EEMT_WQ_WORKFLOW", "EEMT_WQ_STEP_MINUTES"):
+        assert f'"$${var}"' in cmd, var  # quoted: one word, never split
+    assert '"/data/input/$$EEMT_WQ_DEM"' in cmd
+    for var in ("EEMT_WQ_WORKFLOW", "EEMT_WQ_DEM", "EEMT_WQ_STEP_MINUTES"):
+        assert env[var].startswith(f"${{{var}:-"), var
+    assert cmd.rstrip().endswith("$$EEMT_WQ_EXTRA_ARGS")
+    assert env["EEMT_WQ_EXTRA_ARGS"] == "${EEMT_WQ_EXTRA_ARGS:-}"
+
+
+@pytest.mark.skipif(shutil.which("bash") is None, reason="no bash")
+def test_manager_script_does_not_evaluate_values(compose, tmp_path: Path) -> None:
+    """Run the manager's script, as compose hands it to bash, with a stub
+    eemt-workflow and hostile values: nothing in a value is executed or globbed."""
+    (cmd,) = compose["services"]["eemt-wq-manager"]["command"]
+    script = cmd.replace("$$", "$")
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    stub = bindir / "eemt-workflow"
+    stub.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$ARGS_OUT"\n')
+    stub.chmod(0o755)
+    marker = tmp_path / "pwned"
+    (tmp_path / "glob-target").write_text("")
+    env = {
+        "PATH": f"{bindir}:/usr/bin:/bin",
+        "ARGS_OUT": str(tmp_path / "args"),
+        "EEMT_WQ_WORKFLOW": "solar",
+        "EEMT_WQ_DEM": f"a b;touch {marker}1",
+        "EEMT_WQ_STEP_MINUTES": "15",
+        "EEMT_WQ_EXTRA_ARGS": f"--x $(touch {marker}2) glob-*",
+    }
+    res = subprocess.run(
+        ["bash", "-c", script], env=env, cwd=tmp_path, capture_output=True, timeout=30
+    )
+    assert res.returncode == 0, res.stderr
+    args = (tmp_path / "args").read_text().splitlines()
+    assert not list(tmp_path.glob("pwned*"))
+    assert args[:3] == ["solar", "--dem", f"/data/input/a b;touch {marker}1"]
+    assert args[-4:] == ["--x", "$(touch", f"{marker}2)", "glob-*"]
 
 
 def test_worker_command(compose) -> None:

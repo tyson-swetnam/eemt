@@ -127,16 +127,26 @@ services:
     profiles:
       - distributed
     user: "${EEMT_UID:-1000}:${EEMT_GID:-1000}"
+    # The values reach the script as environment variables, expanded by the shell
+    # at run time ($$ is a literal $ for compose), never pasted into the script
+    # text: a value is not parsed as shell code. EEMT_WQ_EXTRA_ARGS is split on
+    # blanks with globbing off (set -f).
     entrypoint: ["/opt/eemt/bin/entrypoint.sh", "/bin/bash", "-c"]
+    environment:
+      EEMT_WQ_WORKFLOW: ${EEMT_WQ_WORKFLOW:-solar}
+      EEMT_WQ_DEM: ${EEMT_WQ_DEM:-EEMT_WQ_DEM-is-not-set}
+      EEMT_WQ_STEP_MINUTES: ${EEMT_WQ_STEP_MINUTES:-15}
+      EEMT_WQ_EXTRA_ARGS: ${EEMT_WQ_EXTRA_ARGS:-}
     command:
       - >-
-        exec eemt-workflow "${EEMT_WQ_WORKFLOW:-solar}"
-        --dem "/data/input/${EEMT_WQ_DEM:-EEMT_WQ_DEM-is-not-set}"
+        set -f;
+        exec eemt-workflow "$$EEMT_WQ_WORKFLOW"
+        --dem "/data/input/$$EEMT_WQ_DEM"
         --output /data/output
-        --step-minutes "${EEMT_WQ_STEP_MINUTES:-15}"
+        --step-minutes "$$EEMT_WQ_STEP_MINUTES"
         --batch-type wq --password-file /run/secrets/eemt-wq-password
         --port 9123 --project-name eemt-compose
-        ${EEMT_WQ_EXTRA_ARGS:-}
+        $$EEMT_WQ_EXTRA_ARGS
     volumes:
       - type: bind
         source: ${EEMT_WQ_INPUT_DIR:-/EEMT_WQ_INPUT_DIR-is-not-set}
