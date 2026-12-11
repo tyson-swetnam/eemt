@@ -155,3 +155,74 @@ fn horizon_includes_the_earth_curvature_drop() {
         expected.to_degrees()
     );
 }
+
+/// Exact half-cell positions go away from the pixel along columns and towards it along rows
+/// (r.horizon's resolution of them, SDR-037 A); everything else rounds to the nearest cell.
+#[test]
+fn cell_offset_resolves_half_cells_as_r_horizon() {
+    use rsun_core::horizon::cell_offset;
+    for (x, col, row) in [
+        (0.5, 1.0, 0.0),
+        (-0.5, -1.0, 0.0),
+        (1.5, 2.0, 1.0),
+        (-1.5, -2.0, -1.0),
+        (2.4999999, 2.0, 2.0),
+        (2.5000001, 3.0, 3.0),
+        (-2.5000001, -3.0, -3.0),
+        (0.0, 0.0, 0.0),
+        (3.0, 3.0, 3.0),
+    ] {
+        assert_eq!(cell_offset(x, true), col, "column offset of {x}");
+        assert_eq!(cell_offset(x, false), row, "row offset of {x}");
+    }
+}
+
+/// A DEM and its east-west and north-south mirror images have mirrored horizons in every
+/// direction, including the 30-degree directions whose march lands exactly on half-cell
+/// positions (round-half-up broke this: compass 30 and 330 sampled different cells).
+#[test]
+fn horizons_are_mirror_symmetric() {
+    let (rows, cols) = (41usize, 37usize);
+    // Deterministic rough terrain without symmetry of its own.
+    let z = |r: usize, c: usize| -> f32 {
+        let (x, y) = (c as f32, r as f32);
+        100.0 + 7.0 * (0.37 * x).sin() * (0.23 * y).cos() + 0.9 * ((x * 13.0 + y * 7.0) % 11.0)
+    };
+    let mut dem = Grid::new(rows, cols, f32::NAN);
+    let mut ew = Grid::new(rows, cols, f32::NAN);
+    let mut ns = Grid::new(rows, cols, f32::NAN);
+    for r in 0..rows {
+        for c in 0..cols {
+            dem.set(r, c, z(r, c));
+            ew.set(r, cols - 1 - c, z(r, c));
+            ns.set(rows - 1 - r, c, z(r, c));
+        }
+    }
+    let n = 36;
+    let h = compute_horizons(&dem, 10.0, 10.0, n);
+    let h_ew = compute_horizons(&ew, 10.0, 10.0, n);
+    let h_ns = compute_horizons(&ns, 10.0, 10.0, n);
+    let mut mismatches = Vec::new();
+    for r in 0..rows {
+        for c in 0..cols {
+            let a = h.get_angles(r, c);
+            let b = h_ew.get_angles(r, cols - 1 - c);
+            let d = h_ns.get_angles(rows - 1 - r, c);
+            for k in 0..n {
+                // compass 10k: E-W mirror 360 - 10k, N-S mirror 180 - 10k
+                if a[k] != b[(n - k) % n] {
+                    mismatches.push(format!("EW ({r},{c}) dir {}", 10 * k));
+                }
+                if a[k] != d[(n + n / 2 - k) % n] {
+                    mismatches.push(format!("NS ({r},{c}) dir {}", 10 * k));
+                }
+            }
+        }
+    }
+    assert!(
+        mismatches.is_empty(),
+        "{} asymmetric angles, e.g. {:?}",
+        mismatches.len(),
+        &mismatches[..mismatches.len().min(5)]
+    );
+}

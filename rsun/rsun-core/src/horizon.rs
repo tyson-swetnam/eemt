@@ -110,6 +110,33 @@ pub fn march_steps(ew_res: f64, ns_res: f64, azimuths: &[f64]) -> Vec<(f32, f32)
         .collect()
 }
 
+/// Whole-cell offset of a march position `x` cells from the pixel along one axis: the
+/// nearest integer; a position exactly half-way between two cells goes away from the pixel
+/// when `away` is true and towards it otherwise.
+///
+/// The march uses `away = true` for columns (east-west) and `false` for rows (north-south),
+/// as GRASS r.horizon resolves these positions in effect. r.horizon derives each direction
+/// from a 1e-4 rad step in latitude and longitude projected back to the grid (main.c:
+/// 1170-1206), scaling the east component by the prime-vertical radius N and the north
+/// component by the meridional radius M < N; every direction is turned slightly towards the
+/// east-west axis, so its exact half-cell positions fall just beyond the half east-west and
+/// just short of it north-south. With this rule rsun reproduces r.horizon in the
+/// 30-degree directions where the march lands on half-cell positions (on `mcn_10m`
+/// relabelled to a CRS without meridian convergence: cells off by more than 1/300 rad
+/// 0.62-0.64 -> 0.003-0.013 in compass 120, 210, 240, 330); round-half-up
+/// (`floor(x + 0.5)`, rsun before) differed there on about two thirds of the cells
+/// (rsun/scripts/compare_horizons_grass.sh, SDR-037 A). The rule is symmetric under
+/// east-west and north-south mirroring; rsun keeps grid directions otherwise.
+pub fn cell_offset(x: f64, away: bool) -> f64 {
+    let fl = x.floor();
+    let fr = x - fl;
+    if fr > 0.5 || (fr == 0.5 && (x > 0.0) == away) {
+        fl + 1.0
+    } else {
+        fl
+    }
+}
+
 /// Compute horizon angles for every pixel in `dem` using ray-marching.
 ///
 /// # Arguments
@@ -186,7 +213,7 @@ pub fn pixel_horizons(
 
 /// The ray march of one pixel (r.horizon semantics, SDR-037 A). Step k of direction d is at
 /// raster position `(col + k dcol, row + k drow)`, computed by multiplication (no accumulated
-/// rounding) and rounded half up to a cell (`floor(x + 0.5)`, the same rule in all three
+/// rounding) and rounded to the nearest cell by [`cell_offset`] (the same rule in all three
 /// back ends). A sampled cell contributes at the distance between its centre and the pixel's
 /// centre, `L = hypot(Δcol ew_res, Δrow ns_res)` (not the nominal march length, which
 /// overstates the horizon off the cardinal directions), with the Earth-curvature drop; nodata
@@ -227,10 +254,11 @@ fn march_samples(
     let (rows, cols) = (dem.rows as f64, dem.cols as f64);
     (1..)
         .map(move |k| {
+            // k * d is exact in f64 (d is an f32 value), so ties are seen exactly.
             let kf = k as f64;
             (
-                (row as f64 + kf * drow + 0.5).floor(),
-                (col as f64 + kf * dcol + 0.5).floor(),
+                row as f64 + cell_offset(kf * drow, false),
+                col as f64 + cell_offset(kf * dcol, true),
             )
         })
         .take_while(move |&(r, c)| r >= 0.0 && r < rows && c >= 0.0 && c < cols)
