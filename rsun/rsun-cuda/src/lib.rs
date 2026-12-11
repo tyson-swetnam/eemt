@@ -4,14 +4,17 @@
 
 //! CUDA-accelerated solar radiation computation for rsun.
 //!
-//! Uses cudarc for CUDA runtime access with NVRTC for JIT kernel compilation.
-//! No buffer size limits beyond available VRAM (80 GB on A100, 160 GB with NVLink).
+//! Uses cudarc for CUDA runtime access with NVRTC for JIT kernel compilation (libcuda and
+//! libnvrtc 12.x are loaded at run time; see [`cuda_available`]). Grids are limited by the
+//! device memory; indices into the horizon table are 64-bit.
 //!
 //! Two pipelines:
 //! - `CudaHorizonContext::compute_horizons()` — horizon pre-computation
 //! - `CudaRadiationContext::compute_day()` — full daily radiation with horizon shading
 
-use cudarc::driver::{CudaContext, CudaFunction, CudaModule, CudaSlice, LaunchConfig, PushKernelArg};
+use cudarc::driver::{
+    CudaContext, CudaFunction, CudaModule, CudaSlice, LaunchConfig, PushKernelArg,
+};
 use cudarc::nvrtc;
 use rsun_core::horizon::HorizonGrid;
 use rsun_core::types::{DayResult, Grid, SolarParams};
@@ -19,6 +22,45 @@ use std::sync::Arc;
 
 const HORIZON_KERNEL_SRC: &str = include_str!("kernels/horizon.cu");
 const RADIATION_KERNEL_SRC: &str = include_str!("kernels/radiation.cu");
+
+/// Whether the CUDA driver library (`libcuda`) and NVRTC (`libnvrtc`) can be loaded.
+///
+/// cudarc loads both lazily and *panics* when a library is missing, so without this check
+/// every constructor and [`CudaHorizonContext::list_devices`] aborted the process on hosts
+/// without an NVIDIA driver instead of returning an error. The probe runs once, with the
+/// panic hook silenced for its duration, and the result is cached. Every public entry point
+/// of this crate calls it before touching cudarc.
+pub fn cuda_available() -> Result<(), String> {
+    use std::sync::OnceLock;
+    static PROBE: OnceLock<Result<(), String>> = OnceLock::new();
+    PROBE
+        .get_or_init(|| {
+            let hook = std::panic::take_hook();
+            std::panic::set_hook(Box::new(|_| {}));
+            let probe = |what: &str, f: fn()| {
+                std::panic::catch_unwind(f).map_err(|p| {
+                    let msg = p
+                        .downcast_ref::<String>()
+                        .map(String::as_str)
+                        .or_else(|| p.downcast_ref::<&str>().copied())
+                        .unwrap_or("unknown error");
+                    format!("{what} cannot be loaded: {msg}")
+                })
+            };
+            // SAFETY: culib() only loads the shared library and resolves its symbols.
+            let r = probe("CUDA driver library (libcuda)", || unsafe {
+                cudarc::driver::sys::culib();
+            })
+            .and_then(|_| {
+                probe("NVRTC (libnvrtc 12.x)", || unsafe {
+                    cudarc::nvrtc::sys::culib();
+                })
+            });
+            std::panic::set_hook(hook);
+            r
+        })
+        .clone()
+}
 
 // ==========================================================================
 // Horizon Pipeline
@@ -33,11 +75,17 @@ pub struct CudaHorizonContext {
 
 impl CudaHorizonContext {
     pub fn new(device_idx: usize) -> Result<Self, String> {
+        cuda_available()?;
         let ctx = CudaContext::new(device_idx)
             .map_err(|e| format!("Failed to create CUDA context on device {device_idx}: {e}"))?;
-        let device_name = ctx.name()
+        let device_name = ctx
+            .name()
             .unwrap_or_else(|_| format!("CUDA device {device_idx}"));
-        Ok(CudaHorizonContext { ctx, device_name, vram_bytes: 0 })
+        Ok(CudaHorizonContext {
+            ctx,
+            device_name,
+            vram_bytes: 0,
+        })
     }
 
     pub fn compute_horizons(
@@ -52,60 +100,102 @@ impl CudaHorizonContext {
         let n_pixels = rows * cols;
 
         let validity: Vec<i32> = (0..n_pixels)
-            .map(|i| if dem.is_nodata(i / cols, i % cols) { 0i32 } else { 1i32 })
+            .map(|i| {
+                if dem.is_nodata(i / cols, i % cols) {
+                    0i32
+                } else {
+                    1i32
+                }
+            })
             .collect();
 
         let ptx = nvrtc::compile_ptx(HORIZON_KERNEL_SRC)
             .map_err(|e| format!("NVRTC horizon compilation failed: {e}"))?;
-        let module = self.ctx.load_module(ptx)
+        let module = self
+            .ctx
+            .load_module(ptx)
             .map_err(|e| format!("Failed to load horizon module: {e}"))?;
-        let func = module.load_function("compute_horizon")
+        let func = module
+            .load_function("compute_horizon")
             .map_err(|e| format!("Failed to load compute_horizon: {e}"))?;
 
         let stream = self.ctx.default_stream();
-        let d_dem = stream.memcpy_stod(&dem.data)
+        let d_dem = stream
+            .memcpy_stod(&dem.data)
             .map_err(|e| format!("Failed to upload DEM: {e}"))?;
-        let d_validity = stream.memcpy_stod(&validity)
+        let d_validity = stream
+            .memcpy_stod(&validity)
             .map_err(|e| format!("Failed to upload validity: {e}"))?;
 
         let total_angles = n_pixels * n_directions;
-        let mut d_angles: CudaSlice<f32> = stream.alloc_zeros(total_angles)
-            .map_err(|e| format!("Failed to allocate horizon buffer ({:.1} GB): {e}",
-                (total_angles * 4) as f64 / 1e9))?;
+        let mut d_angles: CudaSlice<f32> = stream.alloc_zeros(total_angles).map_err(|e| {
+            format!(
+                "Failed to allocate horizon buffer ({:.1} GB): {e}",
+                (total_angles * 4) as f64 / 1e9
+            )
+        })?;
 
         let block_size = 256u32;
-        let grid_size = ((n_pixels as u32) + block_size - 1) / block_size;
-        let cfg = LaunchConfig { grid_dim: (grid_size, 1, 1), block_dim: (block_size, 1, 1), shared_mem_bytes: 0 };
+        let grid_size = (n_pixels as u32).div_ceil(block_size);
+        let cfg = LaunchConfig {
+            grid_dim: (grid_size, 1, 1),
+            block_dim: (block_size, 1, 1),
+            shared_mem_bytes: 0,
+        };
 
         let rows_i32 = rows as i32;
         let cols_i32 = cols as i32;
         let n_dirs_i32 = n_directions as i32;
         let ew_res_f32 = ew_res as f32;
         let ns_res_f32 = ns_res as f32;
-
-        for dir in 0..n_directions {
-            let dir_i32 = dir as i32;
-            unsafe {
-                stream.launch_builder(&func)
-                    .arg(&d_dem).arg(&d_validity).arg(&mut d_angles)
-                    .arg(&rows_i32).arg(&cols_i32).arg(&n_dirs_i32)
-                    .arg(&dir_i32).arg(&ew_res_f32).arg(&ns_res_f32)
-                    .launch(cfg)
-            }.map_err(|e| format!("Horizon kernel failed (dir {dir}): {e}"))?;
-        }
-
-        self.ctx.synchronize().map_err(|e| format!("CUDA sync failed: {e}"))?;
-        let angles_flat: Vec<f32> = stream.memcpy_dtov(&d_angles)
-            .map_err(|e| format!("Failed to read back horizons: {e}"))?;
-
         let azimuths: Vec<f64> = (0..n_directions)
             .map(|d| 2.0 * std::f64::consts::PI * d as f64 / n_directions as f64)
             .collect();
+        // The same f32 march steps as rsun-core, so CPU and CUDA sample the same cells.
+        let steps = rsun_core::horizon::march_steps(ew_res, ns_res, &azimuths);
 
-        Ok(HorizonGrid { angles: angles_flat, rows, cols, n_directions, azimuths })
+        for (dir, &(dcol, drow)) in steps.iter().enumerate() {
+            let dir_i32 = dir as i32;
+            unsafe {
+                stream
+                    .launch_builder(&func)
+                    .arg(&d_dem)
+                    .arg(&d_validity)
+                    .arg(&mut d_angles)
+                    .arg(&rows_i32)
+                    .arg(&cols_i32)
+                    .arg(&n_dirs_i32)
+                    .arg(&dir_i32)
+                    .arg(&ew_res_f32)
+                    .arg(&ns_res_f32)
+                    .arg(&dcol)
+                    .arg(&drow)
+                    .launch(cfg)
+            }
+            .map_err(|e| format!("Horizon kernel failed (dir {dir}): {e}"))?;
+        }
+
+        self.ctx
+            .synchronize()
+            .map_err(|e| format!("CUDA sync failed: {e}"))?;
+        let angles_flat: Vec<f32> = stream
+            .memcpy_dtov(&d_angles)
+            .map_err(|e| format!("Failed to read back horizons: {e}"))?;
+
+        Ok(HorizonGrid {
+            angles: angles_flat,
+            rows,
+            cols,
+            n_directions,
+            azimuths,
+        })
     }
 
+    /// One line per CUDA device; empty when CUDA is unavailable (see [`cuda_available`]).
     pub fn list_devices() -> Vec<String> {
+        if cuda_available().is_err() {
+            return Vec::new();
+        }
         let count = CudaContext::device_count().unwrap_or(0) as usize;
         (0..count)
             .filter_map(|i| {
@@ -129,7 +219,8 @@ impl CudaHorizonContext {
 /// reused across multiple days.
 pub struct CudaRadiationContext {
     ctx: Arc<CudaContext>,
-    module: Arc<CudaModule>,
+    /// Kept so the compiled module outlives every launch of `func`.
+    _module: Arc<CudaModule>,
     func: CudaFunction,
     // Persistent GPU buffers (uploaded once, reused for all days)
     d_dem: CudaSlice<f32>,
@@ -137,7 +228,7 @@ pub struct CudaRadiationContext {
     d_aspect: CudaSlice<f32>,
     d_lat: CudaSlice<f32>,
     d_validity: CudaSlice<i32>,
-    d_horizons: CudaSlice<f32>,  // may be empty if no horizons
+    d_horizons: CudaSlice<f32>, // may be empty if no horizons
     n_pixels: usize,
     rows: usize,
     cols: usize,
@@ -158,17 +249,31 @@ impl CudaRadiationContext {
         lat_grid: &Grid,
         horizons: Option<&HorizonGrid>,
     ) -> Result<Self, String> {
+        // The kernel indexes every input with the DEM's pixel index (and the horizon table with
+        // pixel * n_directions): reject grids of another shape before anything is uploaded.
+        let no_lon = Grid {
+            data: vec![0.0; dem.rows * dem.cols],
+            rows: dem.rows,
+            cols: dem.cols,
+            nodata: f32::NAN,
+        };
+        let probe = SolarParams::default();
+        rsun_core::check_inputs(dem, slope, aspect, lat_grid, &no_lon, horizons, &probe)?;
+        cuda_available()?;
         let ctx = CudaContext::new(device_idx)
             .map_err(|e| format!("Failed to create CUDA context: {e}"))?;
-        let device_name = ctx.name()
+        let device_name = ctx
+            .name()
             .unwrap_or_else(|_| format!("CUDA device {device_idx}"));
 
         // Compile radiation kernel
         let ptx = nvrtc::compile_ptx(RADIATION_KERNEL_SRC)
             .map_err(|e| format!("NVRTC radiation compilation failed: {e}"))?;
-        let module = ctx.load_module(ptx)
+        let module = ctx
+            .load_module(ptx)
             .map_err(|e| format!("Failed to load radiation module: {e}"))?;
-        let func = module.load_function("compute_day_radiation")
+        let func = module
+            .load_function("compute_day_radiation")
             .map_err(|e| format!("Failed to load compute_day_radiation: {e}"))?;
 
         let rows = dem.rows;
@@ -177,41 +282,66 @@ impl CudaRadiationContext {
 
         // Build validity mask
         let validity: Vec<i32> = (0..n_pixels)
-            .map(|i| if dem.is_nodata(i / cols, i % cols) { 0i32 } else { 1i32 })
+            .map(|i| {
+                if dem.is_nodata(i / cols, i % cols) {
+                    0i32
+                } else {
+                    1i32
+                }
+            })
             .collect();
 
         let stream = ctx.default_stream();
 
         // Upload all input grids
-        let d_dem = stream.memcpy_stod(&dem.data)
+        let d_dem = stream
+            .memcpy_stod(&dem.data)
             .map_err(|e| format!("Failed to upload DEM: {e}"))?;
-        let d_slope = stream.memcpy_stod(&slope.data)
+        let d_slope = stream
+            .memcpy_stod(&slope.data)
             .map_err(|e| format!("Failed to upload slope: {e}"))?;
-        let d_aspect = stream.memcpy_stod(&aspect.data)
+        let d_aspect = stream
+            .memcpy_stod(&aspect.data)
             .map_err(|e| format!("Failed to upload aspect: {e}"))?;
-        let d_lat = stream.memcpy_stod(&lat_grid.data)
+        let d_lat = stream
+            .memcpy_stod(&lat_grid.data)
             .map_err(|e| format!("Failed to upload lat: {e}"))?;
-        let d_validity = stream.memcpy_stod(&validity)
+        let d_validity = stream
+            .memcpy_stod(&validity)
             .map_err(|e| format!("Failed to upload validity: {e}"))?;
 
         // Upload horizon grid if provided
         let (d_horizons, n_directions) = if let Some(hg) = horizons {
-            let dh = stream.memcpy_stod(&hg.angles)
+            let dh = stream
+                .memcpy_stod(&hg.angles)
                 .map_err(|e| format!("Failed to upload horizons: {e}"))?;
             (dh, hg.n_directions as i32)
         } else {
             // Allocate a tiny dummy buffer (CUDA needs a valid pointer)
-            let dh: CudaSlice<f32> = stream.alloc_zeros(1)
+            let dh: CudaSlice<f32> = stream
+                .alloc_zeros(1)
                 .map_err(|e| format!("Failed to allocate dummy: {e}"))?;
             (dh, 0i32)
         };
 
-        ctx.synchronize().map_err(|e| format!("Upload sync failed: {e}"))?;
+        ctx.synchronize()
+            .map_err(|e| format!("Upload sync failed: {e}"))?;
 
         Ok(CudaRadiationContext {
-            ctx, module, func,
-            d_dem, d_slope, d_aspect, d_lat, d_validity, d_horizons,
-            n_pixels, rows, cols, n_directions, device_name,
+            ctx,
+            _module: module,
+            func,
+            d_dem,
+            d_slope,
+            d_aspect,
+            d_lat,
+            d_validity,
+            d_horizons,
+            n_pixels,
+            rows,
+            cols,
+            n_directions,
+            device_name,
         })
     }
 
@@ -221,19 +351,22 @@ impl CudaRadiationContext {
     /// the full sunrise→sunset time loop, solar geometry, beam/diffuse/reflected
     /// radiation, and horizon shadow checks per pixel.
     pub fn compute_day(&self, params: &SolarParams) -> Result<DayResult, String> {
+        // A step <= 0 never ends the kernel's time loop; reject what rsun-core rejects.
+        params.validate()?;
         let stream = self.ctx.default_stream();
 
         // Allocate output buffers (fresh each day since kernel overwrites)
-        let mut d_glob_rad: CudaSlice<f32> = stream.alloc_zeros(self.n_pixels)
+        let mut d_glob_rad: CudaSlice<f32> = stream
+            .alloc_zeros(self.n_pixels)
             .map_err(|e| format!("Failed to allocate glob_rad: {e}"))?;
-        let mut d_insol: CudaSlice<f32> = stream.alloc_zeros(self.n_pixels)
+        let mut d_insol: CudaSlice<f32> = stream
+            .alloc_zeros(self.n_pixels)
             .map_err(|e| format!("Failed to allocate insol_time: {e}"))?;
 
         // Pre-compute day-level constants on CPU (cheap)
         let decl = rsun_core::solar::declination(params.day) as f32;
-        let g_norm_extra = rsun_core::solar::corrected_solar_constant(
-            params.day, params.solar_constant
-        ) as f32;
+        let g_norm_extra =
+            rsun_core::solar::corrected_solar_constant(params.day, params.solar_constant) as f32;
 
         let n_pixels_i32 = self.n_pixels as i32;
         let cols_i32 = self.cols as i32;
@@ -245,7 +378,7 @@ impl CudaRadiationContext {
         let n_dirs = self.n_directions;
 
         let block_size = 256u32;
-        let grid_size = ((self.n_pixels as u32) + block_size - 1) / block_size;
+        let grid_size = (self.n_pixels as u32).div_ceil(block_size);
         let cfg = LaunchConfig {
             grid_dim: (grid_size, 1, 1),
             block_dim: (block_size, 1, 1),
@@ -253,7 +386,8 @@ impl CudaRadiationContext {
         };
 
         unsafe {
-            stream.launch_builder(&self.func)
+            stream
+                .launch_builder(&self.func)
                 .arg(&self.d_dem)
                 .arg(&self.d_slope)
                 .arg(&self.d_aspect)
@@ -273,14 +407,19 @@ impl CudaRadiationContext {
                 .arg(&decl)
                 .arg(&g_norm_extra)
                 .launch(cfg)
-        }.map_err(|e| format!("Radiation kernel failed: {e}"))?;
+        }
+        .map_err(|e| format!("Radiation kernel failed: {e}"))?;
 
-        self.ctx.synchronize().map_err(|e| format!("Radiation sync failed: {e}"))?;
+        self.ctx
+            .synchronize()
+            .map_err(|e| format!("Radiation sync failed: {e}"))?;
 
         // Read back results
-        let glob_data: Vec<f32> = stream.memcpy_dtov(&d_glob_rad)
+        let glob_data: Vec<f32> = stream
+            .memcpy_dtov(&d_glob_rad)
             .map_err(|e| format!("Failed to read glob_rad: {e}"))?;
-        let insol_data: Vec<f32> = stream.memcpy_dtov(&d_insol)
+        let insol_data: Vec<f32> = stream
+            .memcpy_dtov(&d_insol)
             .map_err(|e| format!("Failed to read insol_time: {e}"))?;
 
         let mut glob_grid = Grid::new(self.rows, self.cols, f32::NAN);
@@ -288,6 +427,10 @@ impl CudaRadiationContext {
         let mut insol_grid = Grid::new(self.rows, self.cols, f32::NAN);
         insol_grid.data = insol_data;
 
-        Ok(DayResult { day: params.day, glob_rad: glob_grid, insol_time: insol_grid })
+        Ok(DayResult {
+            day: params.day,
+            glob_rad: glob_grid,
+            insol_time: insol_grid,
+        })
     }
 }

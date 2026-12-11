@@ -18,7 +18,7 @@ pub struct GpuBuffers {
     pub dem: wgpu::Buffer,
     /// Slope [f32, rows*cols] in radians
     pub slope: wgpu::Buffer,
-    /// Aspect [f32, rows*cols] in radians (r.sun internal convention)
+    /// Aspect [f32, rows*cols]: compass degrees (0 = North, clockwise), as terrain::slope_aspect writes it
     pub aspect: wgpu::Buffer,
     /// Latitude [f32, rows*cols] in radians
     pub latitude: wgpu::Buffer,
@@ -50,52 +50,91 @@ impl GpuBuffers {
         aspect: &Grid,
         lat: &Grid,
         lon: &Grid,
-    ) -> Self {
-        let n_pixels = (dem.rows * dem.cols) as u32;
+    ) -> Result<Self, String> {
+        // The shaders index every input with the DEM's pixel index: a grid of another shape
+        // would be read out of range (wgpu clamps, so the result would be plausible and
+        // wrong). Same contract as rsun_core::check_inputs.
+        for (name, g) in [
+            ("slope", slope),
+            ("aspect", aspect),
+            ("latitude", lat),
+            ("longitude", lon),
+        ] {
+            if !dem.same_shape(g) {
+                return Err(format!(
+                    "GpuBuffers::new: {name} grid is {} x {} ({} values), DEM is {} x {}",
+                    g.rows,
+                    g.cols,
+                    g.data.len(),
+                    dem.rows,
+                    dem.cols
+                ));
+            }
+        }
+        let n_pixels = u32::try_from(dem.rows * dem.cols).map_err(|_| {
+            format!(
+                "GpuBuffers::new: {} x {} cells exceed the shaders' u32 pixel index",
+                dem.rows, dem.cols
+            )
+        })?;
         let buf_size = (n_pixels as u64) * 4; // f32 = 4 bytes
+                                              // Every grid is bound whole: a binding above the device limit is a wgpu validation
+                                              // error, which wgpu turns into a panic (F-C-451). Refuse it here instead.
+        ctx.check_binding("each input grid", buf_size)?;
+        ctx.push_error_scopes();
 
         // Build validity mask
         let validity_data: Vec<u32> = (0..dem.rows)
-            .flat_map(|r| {
-                (0..dem.cols).map(move |c| if dem.is_nodata(r, c) { 0u32 } else { 1u32 })
-            })
+            .flat_map(|r| (0..dem.cols).map(move |c| if dem.is_nodata(r, c) { 0u32 } else { 1u32 }))
             .collect();
 
-        let dem_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("dem"),
-            contents: bytemuck::cast_slice(&dem.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let dem_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("dem"),
+                contents: bytemuck::cast_slice(&dem.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let slope_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("slope"),
-            contents: bytemuck::cast_slice(&slope.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let slope_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("slope"),
+                contents: bytemuck::cast_slice(&slope.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let aspect_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("aspect"),
-            contents: bytemuck::cast_slice(&aspect.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let aspect_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("aspect"),
+                contents: bytemuck::cast_slice(&aspect.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let lat_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("latitude"),
-            contents: bytemuck::cast_slice(&lat.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let lat_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("latitude"),
+                contents: bytemuck::cast_slice(&lat.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let lon_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("longitude"),
-            contents: bytemuck::cast_slice(&lon.data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let lon_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("longitude"),
+                contents: bytemuck::cast_slice(&lon.data),
+                usage: wgpu::BufferUsages::STORAGE,
+            });
 
-        let validity_buf = ctx.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("validity"),
-            contents: bytemuck::cast_slice(&validity_data),
-            usage: wgpu::BufferUsages::STORAGE,
-        });
+        let validity_buf = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some("validity"),
+                contents: bytemuck::cast_slice(&validity_data),
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+            });
 
         let glob_rad_buf = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("glob_rad"),
@@ -118,7 +157,9 @@ impl GpuBuffers {
             mapped_at_creation: false,
         });
 
-        GpuBuffers {
+        ctx.pop_error_scopes("GpuBuffers::new")?;
+
+        Ok(GpuBuffers {
             dem: dem_buf,
             slope: slope_buf,
             aspect: aspect_buf,
@@ -131,54 +172,56 @@ impl GpuBuffers {
             rows: dem.rows as u32,
             cols: dem.cols as u32,
             n_pixels,
-        }
+        })
     }
 
-    /// Read back a GPU buffer to CPU as Vec<f32>.
-    pub fn readback(&self, ctx: &GpuContext, source: &wgpu::Buffer) -> Vec<f32> {
+    /// Read back a GPU buffer (one f32 per pixel) to the CPU.
+    pub fn readback(&self, ctx: &GpuContext, source: &wgpu::Buffer) -> Result<Vec<f32>, String> {
+        self.readback_as(ctx, source)
+    }
+
+    fn readback_as<T: bytemuck::Pod>(
+        &self,
+        ctx: &GpuContext,
+        source: &wgpu::Buffer,
+    ) -> Result<Vec<T>, String> {
         let buf_size = (self.n_pixels as u64) * 4;
 
-        let mut encoder = ctx.device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
-            label: Some("readback_encoder"),
-        });
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("readback_encoder"),
+            });
         encoder.copy_buffer_to_buffer(source, 0, &self.staging, 0, buf_size);
         ctx.queue.submit(Some(encoder.finish()));
 
-        let buffer_slice = self.staging.slice(..);
-        let (tx, rx) = std::sync::mpsc::channel();
-        buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
-            tx.send(result).unwrap();
-        });
-        ctx.device.poll(wgpu::Maintain::Wait);
-        rx.recv().unwrap().expect("Buffer readback failed");
-
-        let data = buffer_slice.get_mapped_range();
-        let result: Vec<f32> = bytemuck::cast_slice(&data).to_vec();
-        drop(data);
-        self.staging.unmap();
-
-        result
+        crate::context::read_staging(ctx, &self.staging, "buffer readback")
     }
 
     /// Read back glob_rad buffer as a Grid.
-    pub fn readback_glob_rad(&self, ctx: &GpuContext) -> Grid {
-        let data = self.readback(ctx, &self.glob_rad);
-        Grid {
+    pub fn readback_glob_rad(&self, ctx: &GpuContext) -> Result<Grid, String> {
+        let data = self.readback(ctx, &self.glob_rad)?;
+        Ok(Grid {
             data,
             rows: self.rows as usize,
             cols: self.cols as usize,
             nodata: f32::NAN,
-        }
+        })
     }
 
     /// Read back insol_time buffer as a Grid.
-    pub fn readback_insol_time(&self, ctx: &GpuContext) -> Grid {
-        let data = self.readback(ctx, &self.insol_time);
-        Grid {
+    pub fn readback_insol_time(&self, ctx: &GpuContext) -> Result<Grid, String> {
+        let data = self.readback(ctx, &self.insol_time)?;
+        Ok(Grid {
             data,
             rows: self.rows as usize,
             cols: self.cols as usize,
             nodata: f32::NAN,
-        }
+        })
+    }
+
+    /// Read back the validity mask (1 = valid, 0 = nodata), one value per pixel.
+    pub fn readback_validity(&self, ctx: &GpuContext) -> Result<Vec<u32>, String> {
+        self.readback_as(ctx, &self.validity)
     }
 }

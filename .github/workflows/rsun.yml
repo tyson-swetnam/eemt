@@ -1,0 +1,117 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# rsun (Rust port of GRASS r.sun): formatting, lints and tests on the CPU.
+#
+# * cargo fmt --check, cargo clippy -D warnings (default features, no default features,
+#   rsun-core with GDAL I/O);
+# * rsun-core tests, including refvec_tests (Lean reference vectors in equations/refvec/)
+#   and grass_fixture_tests (GRASS 8.5.0 r.sun / r.slope.aspect on the synthetic fixtures in
+#   tests/fixtures/grass/), with and without the `io` feature; the Gordon Gulch DEM tests run
+#   when the DEM can be fetched (SHA-256 checked) and print SKIPPED otherwise;
+# * rsun-cli (with and without CUDA support compiled in), rsun-gpu, rsun-cuda and rsun-wasm
+#   tests, and a wasm32 build. There is no GPU here: the GPU tests print SKIPPED; the
+#   CPU / WGSL / CUDA comparison (rsun-cli/tests/backend_parity.rs) runs on a GPU host with
+#   RSUN_GPU_TESTS=1.
+#
+# The toolchain is rsun/rust-toolchain.toml (rustup installs it on first use).
+
+name: rsun
+
+on:
+  push:
+    paths:
+      - "rsun/**"
+      - "sol/examples/mcn_10m.tif"
+      - "tests/fixtures/grass/**"
+      - "equations/refvec/**"
+      - "equations/generated/registry.json"
+      - ".github/workflows/rsun.yml"
+  pull_request:
+    paths:
+      - "rsun/**"
+      - "sol/examples/mcn_10m.tif"
+      - "tests/fixtures/grass/**"
+      - "equations/refvec/**"
+      - "equations/generated/registry.json"
+      - ".github/workflows/rsun.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rsun-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: rsun
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: System libraries for the io feature (GDAL bindings via bindgen)
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgdal-dev libclang-dev clang pkg-config
+
+      - name: Toolchain from rust-toolchain.toml
+        run: |
+          # Installs the toolchain named in rust-toolchain.toml (implicit installation by
+          # other rustup commands is deprecated).
+          rustup toolchain install
+          rustc --version
+          cargo --version
+
+      - name: Cargo cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            rsun/target
+          key: rsun-${{ runner.os }}-${{ hashFiles('rsun/Cargo.lock', 'rsun/rust-toolchain.toml') }}
+
+      - name: cargo fmt --check
+        run: cargo fmt --check
+
+      - name: cargo clippy (default features)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: cargo clippy (no default features)
+        run: cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings
+
+      - name: cargo clippy (rsun-core with io)
+        run: cargo clippy -p rsun-core --all-targets --features io --locked -- -D warnings
+
+      - name: Fetch the Gordon Gulch DEM (optional; SHA-256 checked)
+        id: gordon
+        continue-on-error: true
+        run: |
+          bash scripts/fetch_gordon_gulch_dem.sh "$RUNNER_TEMP/rsun-data" > "$RUNNER_TEMP/gg.env"
+          sed -n 's/^export //p' "$RUNNER_TEMP/gg.env" >> "$GITHUB_ENV"
+
+      - name: rsun-core tests (refvec, GRASS fixtures, validation, horizons)
+        run: cargo test -p rsun-core --locked -- --nocapture
+
+      - name: rsun-core tests with GDAL I/O (mcn_10m; Gordon Gulch when fetched)
+        run: cargo test -p rsun-core --features io --locked
+
+      - name: rsun-cli tests (CUDA compiled in, no GPU at run time)
+        run: cargo test -p rsun-cli --locked
+
+      - name: rsun-cli tests without the cuda feature
+        run: cargo test -p rsun-cli --no-default-features --locked
+
+      - name: rsun-gpu, rsun-cuda and rsun-wasm tests (GPU tests skip)
+        run: cargo test -p rsun-gpu -p rsun-cuda -p rsun-wasm --locked
+
+      - name: rsun-wasm for wasm32
+        run: cargo build -p rsun-wasm --target wasm32-unknown-unknown --profile wasm-release --locked

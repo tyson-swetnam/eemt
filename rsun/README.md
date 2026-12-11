@@ -4,152 +4,135 @@ A Rust port of [GRASS GIS r.sun](https://grass.osgeo.org/grass-stable/manuals/r.
 
 ## Overview
 
-`rsun` implements the same algorithms as GRASS `rsunlib.c`, producing pixel-compatible output validated against the original (see [Validation](#validation)). Every core equation has been formally verified in Lean 4 — see [Formal Verification](#formal-verification).
+`rsun` implements the r.sun clear-sky model of GRASS `rsunlib.c` / `main.c` (beam, diffuse and
+ground-reflected irradiance, daily sums, insolation time). It is checked against GRASS GIS
+8.5.0 on synthetic fixtures and on `sol/examples/mcn_10m.tif` (see [Validation](#validation));
+it is not a byte-for-byte copy of r.sun. Known differences: horizons are pre-computed in a
+fixed number of directions and interpolated, which corresponds to r.sun with r.horizon maps,
+not to r.sun's default line-of-sight test at the exact solar azimuth (the two GRASS modes
+differ from each other by as much as rsun differs from the line of sight); rsun marches in
+grid directions, r.horizon in true-north directions; and the GPU back ends compute in single
+precision.
 
-**Key advantages over GRASS r.sun:**
-
-- **Parallel by default** — Rayon auto-parallelism over all pixels
-- **GPU acceleration** — wgpu compute shaders (Vulkan/Metal/DX12/WebGPU) via `rsun-gpu`
-- **Multi-target** — CLI binary, Python wheel, WebAssembly module
-- **No GRASS dependency** — standalone binary reads/writes GeoTIFF directly
+- **Parallel by default**: Rayon over all pixels
+- **GPU back ends**: CUDA (`rsun-cuda`, NVRTC) and wgpu compute shaders (`rsun-gpu`, WGSL)
+- **Multi-target**: CLI binary, Python wheel, WebAssembly module
+- **No GRASS dependency**: reads and writes GeoTIFF through GDAL
 
 ## Architecture
 
-Five-crate Cargo workspace:
+Six-crate Cargo workspace:
 
 ```
 rsun/
 ├── rsun-core/     CPU reference library (solar, radiation, horizon, terrain, I/O)
 ├── rsun-cli/      Command-line binary with compute/terrain/info subcommands
-├── rsun-gpu/      GPU acceleration via wgpu compute shaders (WGSL)
+├── rsun-gpu/      wgpu compute shaders (WGSL): radiation without shading, horizons
+├── rsun-cuda/     CUDA kernels (NVRTC at run time): radiation with shading, horizons
 ├── rsun-py/       Python bindings via PyO3 + maturin (numpy arrays)
 └── rsun-wasm/     WebAssembly module for browser demos (CPU-only, <1M pixels)
 ```
+
+### Conventions (SDR-021, SDR-030, SDR-037; the same in CPU, WGSL and CUDA)
+
+- **One direction frame**: terrain aspect, solar azimuth and horizon directions are compass
+  azimuths, 0 = North, clockwise. Aspect is `atan2(-p, -q)` with `p = dz/dx` (east) and
+  `q = dz/dy` (north), Horn's gradient; flat cells are flagged by slope 0.
+- **Incidence**: the dot product of the surface normal and the sun vector (no 12-hour-shift
+  branch), with geographic latitude and declination.
+- **Daily sums**: samples at the centres of the step intervals as r.sun does (first sample
+  `(floor(t_sr/Δt) + 1/2) Δt`, or the next centre when sunrise is in the second half of the
+  interval), each weighted by the step; the step is in decimal hours.
+- **Shading**: a sample is shaded when the interpolated horizon is strictly above the sun.
+  Horizons use r.horizon's sampling (SDR-037 A): the ray's positions rounded to the
+  nearest cell (a position exactly between two cells goes away from the pixel east-west and
+  towards it north-south, as r.horizon resolves it), the cell-centre distance of every
+  sampled cell, the Earth-curvature drop `L²/(2R)`, nodata cells never obstruct, march to
+  the grid edge. Unlike r.horizon, rsun does not turn its directions to true north and has
+  no search-length limit.
+- **Defaults**: step 0.5 h, Linke turbidity 1.9 (SDR-069), albedo 0.2, solar constant
+  1367 W m⁻².
 
 ### Core Modules (`rsun-core/src/`)
 
 | Module | Purpose |
 |--------|---------|
-| `solar.rs` | Declination, sunrise/sunset, solar position, hour angle |
-| `radiation.rs` | Beam (direct), diffuse, reflected radiation; cos incidence (Jenco) |
-| `horizon.rs` | Ray-marching horizon angle computation, azimuthal interpolation |
-| `terrain.rs` | Slope/aspect from DEM via Horn's method |
+| `lib.rs` | `irradiance_at` (one sample), `sample_times`, `cell_day`, `compute_day`, `check_inputs` |
+| `solar.rs` | Declination, sunrise/sunset, solar altitude and compass azimuth |
+| `radiation.rs` | Beam, diffuse, reflected irradiance; cosine of incidence |
+| `horizon.rs` | Ray-marched horizons (r.horizon semantics), interpolation, shadow test |
+| `terrain.rs` | Slope and compass aspect via Horn's method |
 | `io.rs` | GeoTIFF read/write via GDAL, coordinate reprojection (behind `io` feature) |
-| `types.rs` | `Grid`, `SolarParams`, `DayResult`, `GeoTransform` |
+| `types.rs` | `Grid`, `SolarParams` (with `validate`), `DayResult`, `GeoTransform` |
 
 ## Build Instructions
 
 ### Prerequisites
 
-- Rust 1.75+ (`rustup` recommended)
-- GDAL development libraries (for CLI and `io` feature)
-
-### CLI Binary
-
-```bash
-cargo build --release --bin rsun
-```
-
-The binary is at `target/release/rsun`.
-
-### Core Library Only (no GDAL)
+- Rust 1.85 or newer; `rust-toolchain.toml` pins the tested 1.100.0 (rustup installs it)
+- GDAL development libraries, libclang and pkg-config (for the CLI, Python and `io` feature)
+- For CUDA at run time: an NVIDIA driver (libcuda) and NVRTC 12.x (libnvrtc)
 
 ```bash
-cargo build -p rsun-core
-```
-
-### Python Wheel
-
-Requires Python 3.8+ and [maturin](https://www.maturin.rs/):
-
-```bash
-cd rsun-py
-pip install maturin
-maturin develop --release
-```
-
-### WebAssembly
-
-Requires [wasm-pack](https://rustwasm.github.io/wasm-pack/):
-
-```bash
-wasm-pack build --target web rsun-wasm
+cargo build --release --bin rsun                 # CLI, with CUDA support compiled in
+cargo build --release --bin rsun --no-default-features   # CLI without CUDA
+cargo build -p rsun-core                         # core library only (no GDAL)
+cd rsun-py && pip install maturin==1.16.0 && maturin develop --release   # Python
+cargo build -p rsun-wasm --target wasm32-unknown-unknown --profile wasm-release
 ```
 
 ## Usage
 
-### CLI — Compute Solar Radiation
+### CLI
 
 ```bash
-# Single day (summer solstice)
-rsun compute --dem dem.tif --day 172 \
+# Single day; the step is in decimal hours (15 minutes = 0.25)
+rsun compute --dem dem.tif --day 172 --step 0.25 \
     --glob-rad glob_rad_172.tif --insol-time insol_172.tif
 
-# Full year (writes to output directory)
-rsun compute --dem dem.tif --day all --output-dir results/
+# Full year with 36-direction terrain shading and complete-month sums
+rsun compute --dem dem.tif --day all --horizons 36 --output-dir results/ --monthly-sums
 
-# Day range with custom parameters
-rsun compute --dem dem.tif --day 1-90 \
-    --step 0.25 --linke 2.5 --albedo 0.3 --output-dir results/
+# Choose the back end: auto (CUDA, else wgpu, else CPU), cpu, cuda[:N], wgpu[:N]
+rsun compute --dem dem.tif --day 172 --gpu cpu --glob-rad output.tif
 
-# Force CPU mode (skip GPU detection)
-rsun compute --dem dem.tif --day 172 --gpu cpu \
-    --glob-rad output.tif
-```
-
-### CLI — Terrain Analysis
-
-```bash
 rsun terrain --dem dem.tif --slope-out slope.tif --aspect-out aspect.tif
-```
-
-### CLI — GPU Info
-
-```bash
 rsun info
 ```
+
+The back end used is printed and written to every output raster's `RSUN_BACKEND` metadata
+item. Invalid parameters (step outside (0, 1] h on the CLI, Linke outside [1, 8], albedo
+outside [0, 1], day outside 1..366) are errors.
 
 ### Python
 
 ```python
-import rsun
 import numpy as np
+import rsun
 
-# From file (requires GDAL)
-result = rsun.compute_day_from_file("dem.tif", day=172)
-print(f"Mean radiation: {np.nanmean(result.glob_rad):.1f} Wh/m²")
+# From file (requires GDAL); cell size and latitude come from the GeoTIFF
+result = rsun.compute_day_from_file("dem.tif", day=172, step=0.25)
+print(result.backend, np.nanmean(result.glob_rad))
 
-# From numpy arrays
-dem = np.random.uniform(2000, 3000, (100, 100)).astype(np.float32)
-slope = np.zeros_like(dem)
-aspect = np.zeros_like(dem)
+# From numpy arrays: the cell size is required (keyword-only)
+dem = np.full((100, 100), 2500.0, dtype=np.float32)
 lat = np.full_like(dem, np.radians(40.0))
 lon = np.full_like(dem, np.radians(-105.0))
+result = rsun.compute_day(dem, lat, lon, 172, ew_res=10.0, ns_res=10.0, step=0.25)
 
-result = rsun.compute_day(dem, slope, aspect, lat, lon, day=172)
-print(result.glob_rad.shape)   # (100, 100)
-print(result.insol_time.shape) # (100, 100)
-
-# Terrain computation
 slope, aspect = rsun.compute_terrain(dem, ew_res=10.0, ns_res=10.0)
-
-# GPU availability
-gpus = rsun.gpu_info()
-print(gpus)
+print(rsun.gpu_info())
 ```
 
 ### WebAssembly (JavaScript)
 
 ```javascript
-import init, { compute_day, declination, sunrise_sunset } from './rsun_wasm.js';
-
+import init, { compute_day } from './rsun_wasm.js';
 await init();
-
-// Flat 50x50 DEM at 2500m elevation, latitude 40°N
-const dem = new Float32Array(2500).fill(2500.0);
-const result = compute_day(dem, 50, 50, 0.6981, -1.8326, 172, 0.5);
-
-console.log(`Day ${result.day}: mean radiation = ${mean(result.glob_rad)} Wh/m²`);
+const dem = new Float32Array(2500).fill(2500.0);   // 50 x 50 cells of 10 m
+// (dem, rows, cols, lat [rad], lon [rad], day, step [h], ew_res [m], ns_res [m]);
+// throws an Error on invalid input
+const result = compute_day(dem, 50, 50, 0.6981, -1.8326, 172, 0.5, 10.0, 10.0);
 ```
 
 ## Parameters
@@ -157,82 +140,81 @@ console.log(`Day ${result.day}: mean radiation = ${mean(result.glob_rad)} Wh/m²
 | Parameter | Default | Range | Description |
 |-----------|---------|-------|-------------|
 | `day` | — | 1–366 | Day of year |
-| `step` | 0.5 | 0.05–1.0 | Time step [hours]; smaller = more accurate |
-| `linke` | 3.0 | 1.0–8.0 | Linke turbidity factor (atmospheric clarity) |
+| `step` | 0.5 | (0, 24] h; CLI (0, 1] h | Time step in decimal hours |
+| `linke` | 1.9 | 1.0–8.0 | Linke turbidity factor (SDR-069) |
 | `albedo` | 0.2 | 0.0–1.0 | Surface reflectance |
-| `solar_constant` | 1367.0 | — | Extraterrestrial irradiance [W/m²] |
+| `solar_constant` | 1367.0 | > 0 | Extraterrestrial irradiance [W/m²] |
 
 ## Validation
 
-The `validation/compare.sh` script compares rsun output pixel-by-pixel against GRASS r.sun on the `mcn_10m.tif` test DEM for 4 representative days (winter/spring/summer/fall):
+- `rsun-core/tests/grass_fixture_tests.rs` rebuilds the synthetic fixtures of
+  `tests/fixtures/grass/` (30-degree planes facing N/E/S/W; plains with a 150 m wall on one
+  side; SHA-256 checked) and compares with GRASS 8.5.0: r.slope.aspect slope and aspect,
+  r.sun mode 1 incidence angle, beam and global irradiance at 09/12/15 h on days 80, 172 and
+  355 (36 cases, within 0.005 W m⁻²), the 60 noon shadow decisions at the wall probes, and
+  daily totals of r.sun `-p` on the planes (these totals are copied from the S1 run with
+  GRASS 8.3.2 recorded in `equations/decisions.toml`, not read from the fixture JSON). The
+  wall probes are at noon only, so cast
+  shadows away from noon are compared with GRASS only through `mcn_10m` below.
+- `rsun-core/tests/refvec_tests.rs` checks every rsun function that has a registry row against
+  the reference vectors computed from the Lean kernels (`equations/refvec/`).
+- `rsun-cli/tests/backend_parity.rs` (needs an NVIDIA GPU, `RSUN_GPU_TESTS=1`) compares CPU,
+  WGSL and CUDA on the fixture planes and `sol/examples/mcn_10m.tif` for days 1, 80, 172,
+  266 and 355: horizon angles and daily global irradiation and insolation time.
+- `scripts/compare_horizons_grass.sh` compares the horizons with GRASS r.horizon (SDR-037 A,
+  tolerance 1/300 rad). On `mcn_10m`, 36 directions, the share of cells differing by more
+  than 1/300 rad (median difference 0 in every direction):
 
-```bash
-cd rsun && bash validation/compare.sh
-```
+  | r.horizon run on | all 36 | 30° family (8) | cardinal (4) | other (24) |
+  |---|---|---|---|---|
+  | the DEM's CRS (UTM 13N; true north +0.95° from grid north) | 0.167 | 0.366 | 0.054 | 0.120 |
+  | the same cells in a Mercator CRS (no meridian convergence) | 0.013 | 0.008 | 0.000 | 0.016 |
 
-**Acceptance criteria:** Max relative error < 5% per pixel.
+  So most of the difference in the DEM's own CRS is r.horizon's true-north rotation (which
+  also decides the side of half-cell positions, hence the 30° family there). The residual
+  without it was not separated further; r.horizon differs from rsun in accumulating its
+  positions in floating point, in tilting its directions slightly towards east-west on the
+  ellipsoid, and in stopping where terrain could no longer rise 0.5° above the horizon.
+- `scripts/compare_radiation_grass.sh` compares daily totals with GRASS r.sun on `mcn_10m`
+  (47,112 cells; days 1, 80, 172, 266, 355; step 0.25 h; Linke 1.9; albedo 0.2):
 
-Output format:
+  | rsun | GRASS r.sun | means (rsun / GRASS), Wh m⁻² | rel. difference median, p99 | insolation > 0.26 h apart |
+  |---|---|---|---|---|
+  | no horizons | `-p` | equal within 0.01 | ≤ 4.1e-6, ≤ 3.4e-5 | 0 cells |
+  | 36 horizons | r.horizon maps, 10° | d1 3103 / 3096, d172 9313 / 9313, d355 3036 / 3028 | ≤ 6.2e-6, 0.019-0.43 | 3.0-15.2 % |
+  | 36 horizons | line of sight (default) | d1 3103 / 3164, d172 9313 / 9363, d355 3036 / 3094 | 1.5e-6 to 7.6e-3, 0.084-0.45 | 27.7-39.1 % |
 
-```
-Day    rsun_mean   grass_mean   RMSE        MaxRelErr%  Status
-  1      1234.5      1238.2       12.3          3.21      PASS
- 91      3456.7      3462.1        8.7          2.54      PASS
-172      5678.9      5684.3        6.2          1.87      PASS
-274      2345.6      2350.1       10.1          2.98      PASS
-```
-
+  rsun agrees with GRASS's horizon-map mode (the residual follows the horizon differences
+  above and r.sun's 1/150 rad storage of horizon maps), not with its default line-of-sight
+  mode, which is 0.5-2 % brighter than both. GRASS's own two modes differ as much (means
+  +0.5 to +2.2 %, insolation > 0.26 h apart on 29-36 % of the cells); matching the line of
+  sight would need SDR-037 option C, which is not approved.
 ## Formal Verification
 
-The mathematical equations used in rsun have been formally verified using the [Lean 4](https://lean-lang.org/) theorem prover. The proofs are at `lean4-verification/EEMTVerify/Solar/` and cover:
-
-| Lean 4 File | Verified Properties |
-|-------------|-------------------|
-| `Declination.lean` | Declination bounded to ±23.44°; day angle monotonicity |
-| `SolarConstant.lean` | Eccentricity factor ∈ [0.967, 1.033]; corrected constant ∈ [1321, 1413] W/m² |
-| `SunriseSunset.lean` | Sunrise + sunset = 24h; day length ∈ [0, 24]; equinox = 12h |
-| `SolarPosition.lean` | Solar altitude ∈ [-π/2, π/2]; noon altitude is daily maximum |
-| `AirMass.lean` | Beam transmittance ∈ (0, 1]; elevation correction positive and decreasing |
-| `BeamRadiation.lean` | Beam ≥ 0; beam = 0 when surface faces away or at night; beam ≤ G_ext |
-| `DiffuseRadiation.lean` | Sky + terrain view factors = 1; reflected = 0 on flat ground |
-| `CosIncidence.lean` | \|cos(incidence)\| ≤ 1; flat surface reduces to sin(altitude) |
-| `TotalRadiation.lean` | Daily radiation ≥ 0; insolation ≤ day length |
-
-Additionally, `rsun-core/tests/lean4_validation_tests.rs` contains ~23 unit tests that verify the Rust implementation produces values within these Lean 4-proven bounds.
+The equations rsun implements are defined as Lean 4 kernels in `lean4-verification/`; the
+proofs, their audit (which theorems depend on `sorry`) and the reference vectors are
+generated there (see `equations/`). rsun links to them through `refvec_tests.rs`, which
+evaluates rsun on the vector inputs; a passing row means rsun computes the kernel's numbers,
+not that a property of rsun was proved.
 
 ## Testing
 
 ```bash
-# Core tests (solar, radiation, terrain, horizon, I/O, integration)
-cargo test -p rsun-core
-
-# Lean 4 validation tests only
-cargo test -p rsun-core -- lean4
-
-# GPU tests (requires GPU)
-cargo test -p rsun-gpu
-
-# All workspace tests
-cargo test
+cargo test -p rsun-core                    # unit, refvec and GRASS fixture tests
+cargo test -p rsun-core --features io      # + GeoTIFF I/O (mcn_10m)
+eval "$(scripts/fetch_gordon_gulch_dem.sh)"  # Gordon Gulch DEM (SHA-256 checked) ...
+cargo test -p rsun-core --features io      # ... then its tests run instead of skipping
+cargo test -p rsun-cli                     # CLI (with and without --no-default-features)
+RSUN_GPU_TESTS=1 cargo test -p rsun-gpu -p rsun-cli   # on a GPU host
+python -m unittest discover -s rsun-py/tests          # after installing the wheel
+# Against GRASS 8.5.0 (Docker; RSUN_RUST_IMAGE has the toolchain and GDAL):
+scripts/compare_horizons_grass.sh /tmp/hz    # r.horizon, mcn_10m
+scripts/compare_radiation_grass.sh /tmp/rad  # r.sun -p, horizon maps, line of sight
 ```
-
-### Test Modules
-
-| Module | Tests |
-|--------|-------|
-| `rsun-core/tests/solar_tests.rs` | Declination, solar constant, sunrise/sunset, solar position |
-| `rsun-core/tests/radiation_tests.rs` | Beam, diffuse, reflected radiation |
-| `rsun-core/tests/terrain_tests.rs` | Slope/aspect via Horn's method |
-| `rsun-core/tests/horizon_tests.rs` | Horizon angle computation and interpolation |
-| `rsun-core/tests/io_tests.rs` | GeoTIFF read/write round-trip |
-| `rsun-core/tests/integration_tests.rs` | Full-day computation on synthetic DEMs |
-| `rsun-core/tests/lean4_validation_tests.rs` | Lean 4 proven bounds validation |
-| `rsun-gpu/tests/` | GPU vs CPU comparison, buffer management, benchmarks |
 
 ## References
 
 - Hofierka, J. & Suri, M. (2002). The solar radiation model for Open Source GIS: implementation and applications. *Proceedings of the Open Source GIS - GRASS Users Conference*.
-- Spencer, J.W. (1971). Fourier series representation of the position of the Sun. *Search*, 2(5), 172.
 - Kasten, F. & Young, A.T. (1989). Revised optical air mass tables and approximation formula. *Applied Optics*, 28(22), 4735–4738.
 - Jenco, M. (1992). Distribution of direct solar radiation on georelief and its modelling by means of complex digital model of terrain. *Geograficky Casopis*, 44, 342–355.
 

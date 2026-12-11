@@ -8,23 +8,24 @@
 //! Validates physically plausible radiation values, seasonal patterns,
 //! terrain derivatives, and nodata handling.
 //!
-//! Requires the `io` feature (GDAL) and the DEM at:
-//!   data/gordon_gulch/gordongulch_dem_10m_3dep_cog.tif
+//! Requires the `io` feature (GDAL) and the DEM, which is not in the repository: fetch it
+//! with `rsun/scripts/fetch_gordon_gulch_dem.sh` (SHA-256 checked) and set
+//! `RSUN_GORDON_GULCH_DEM` to its path. Without the variable every test here prints
+//! "SKIPPED" and returns; with the variable set to a missing or different file they fail.
 
 #![cfg(feature = "io")]
+
+mod common;
 
 use rsun_core::io::{compute_latlon_grid, read_geotiff};
 use rsun_core::terrain::slope_aspect;
 use rsun_core::types::SolarParams;
 
-const DEM_PATH: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../data/gordon_gulch/gordongulch_dem_10m_3dep_cog.tif"
-);
-
 /// Load the Gordon Gulch DEM and compute all derived grids.
 /// Returns (dem, slope, aspect, lat_grid, lon_grid, geo).
-fn load_gordon_gulch() -> (
+fn load_gordon_gulch(
+    path: &str,
+) -> (
     rsun_core::types::Grid,
     rsun_core::types::Grid,
     rsun_core::types::Grid,
@@ -32,7 +33,7 @@ fn load_gordon_gulch() -> (
     rsun_core::types::Grid,
     rsun_core::types::GeoTransform,
 ) {
-    let (dem, geo) = read_geotiff(DEM_PATH).expect("Failed to read Gordon Gulch DEM");
+    let (dem, geo) = read_geotiff(path).expect("Failed to read Gordon Gulch DEM");
     assert_eq!(dem.cols, 434, "Expected 434 columns");
     assert_eq!(dem.rows, 296, "Expected 296 rows");
 
@@ -74,30 +75,52 @@ fn grid_stats(grid: &rsun_core::types::Grid) -> (f64, f64, f64, usize) {
 
 #[test]
 fn test_gordon_gulch_dem_dimensions() {
-    let (dem, geo) = read_geotiff(DEM_PATH).expect("Failed to read DEM");
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, geo) = read_geotiff(&path).expect("Failed to read DEM");
     assert_eq!(dem.rows, 296);
     assert_eq!(dem.cols, 434);
-    assert!((geo.x_res - 10.0).abs() < 0.1, "Expected ~10m x_res, got {}", geo.x_res);
-    assert!((geo.y_res - 10.0).abs() < 0.1, "Expected ~10m y_res, got {}", geo.y_res);
+    assert!(
+        (geo.x_res - 10.0).abs() < 0.1,
+        "Expected ~10m x_res, got {}",
+        geo.x_res
+    );
+    assert!(
+        (geo.y_res - 10.0).abs() < 0.1,
+        "Expected ~10m y_res, got {}",
+        geo.y_res
+    );
 }
 
 #[test]
 fn test_gordon_gulch_elevation_range() {
-    let (dem, _) = read_geotiff(DEM_PATH).expect("Failed to read DEM");
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, _) = read_geotiff(&path).expect("Failed to read DEM");
     let (mean, min, max, count) = grid_stats(&dem);
 
-    eprintln!("Gordon Gulch DEM: {count} valid pixels, elevation {min:.0}–{max:.0}m, mean {mean:.0}m");
+    eprintln!(
+        "Gordon Gulch DEM: {count} valid pixels, elevation {min:.0}–{max:.0}m, mean {mean:.0}m"
+    );
 
     // Gordon Gulch: ~2377–2792m elevation (3DEP 10m DEM)
     assert!(min > 2300.0, "Min elevation {min} too low");
     assert!(max < 2900.0, "Max elevation {max} too high");
-    assert!(mean > 2500.0 && mean < 2700.0, "Mean elevation {mean} out of expected range");
+    assert!(
+        mean > 2500.0 && mean < 2700.0,
+        "Mean elevation {mean} out of expected range"
+    );
     assert!(count > 100_000, "Expected >100K valid pixels, got {count}");
 }
 
 #[test]
 fn test_gordon_gulch_terrain_derivatives() {
-    let (_dem, slope, aspect, _, _, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (_dem, slope, aspect, _, _, _) = load_gordon_gulch(&path);
 
     let (slope_mean, slope_min, slope_max, slope_count) = grid_stats(&slope);
     let (asp_mean, _asp_min, asp_max, asp_count) = grid_stats(&aspect);
@@ -109,13 +132,19 @@ fn test_gordon_gulch_terrain_derivatives() {
     // Edge pixels are nodata, so fewer than DEM valid pixels
     assert!(slope_count > 0, "No valid slope pixels");
     assert!(slope_min >= 0.0, "Slope should be non-negative");
-    assert!(slope_max < std::f64::consts::FRAC_PI_2, "Slope should be < 90°");
+    assert!(
+        slope_max < std::f64::consts::FRAC_PI_2,
+        "Slope should be < 90°"
+    );
     assert!(asp_max <= 360.0, "Aspect should be ≤ 360°");
 }
 
 #[test]
 fn test_gordon_gulch_latlon_grid() {
-    let (_, _, _, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (_, _, _, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     // Gordon Gulch center: ~40.01°N, -105.47°W
     let center_lat = lat_grid.get(148, 217) as f64; // center pixel
@@ -126,8 +155,14 @@ fn test_gordon_gulch_latlon_grid() {
 
     eprintln!("Center pixel: {lat_deg:.4}°N, {lon_deg:.4}°W");
 
-    assert!(lat_deg > 39.9 && lat_deg < 40.1, "Latitude {lat_deg}° out of range");
-    assert!(lon_deg > -105.6 && lon_deg < -105.4, "Longitude {lon_deg}° out of range");
+    assert!(
+        lat_deg > 39.9 && lat_deg < 40.1,
+        "Latitude {lat_deg}° out of range"
+    );
+    assert!(
+        lon_deg > -105.6 && lon_deg < -105.4,
+        "Longitude {lon_deg}° out of range"
+    );
 }
 
 // ============================================================================
@@ -136,7 +171,10 @@ fn test_gordon_gulch_latlon_grid() {
 
 #[test]
 fn test_gordon_gulch_summer_solstice() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 172, // summer solstice
@@ -152,14 +190,22 @@ fn test_gordon_gulch_summer_solstice() {
     let (mean_insol, _, max_insol, _) = grid_stats(&result.insol_time);
 
     eprintln!("Summer solstice (day 172):");
-    eprintln!("  glob_rad: mean={mean_rad:.0}, min={min_rad:.0}, max={max_rad:.0} Wh/m² ({count} pixels)");
+    eprintln!(
+        "  glob_rad: mean={mean_rad:.0}, min={min_rad:.0}, max={max_rad:.0} Wh/m² ({count} pixels)"
+    );
     eprintln!("  insol_time: mean={mean_insol:.1}, max={max_insol:.1} hours");
 
     // Summer at 40°N, ~2600m: expect substantial radiation
-    assert!(mean_rad > 4000.0, "Mean radiation {mean_rad} too low for summer");
+    assert!(
+        mean_rad > 4000.0,
+        "Mean radiation {mean_rad} too low for summer"
+    );
     assert!(mean_rad < 10000.0, "Mean radiation {mean_rad} too high");
     assert!(min_rad >= 0.0, "Radiation should be non-negative");
-    assert!(max_rad < 12000.0, "Max radiation {max_rad} unreasonably high");
+    assert!(
+        max_rad < 12000.0,
+        "Max radiation {max_rad} unreasonably high"
+    );
 
     // Insolation: ~14-15h at this latitude in summer
     assert!(mean_insol > 8.0, "Mean insolation {mean_insol}h too low");
@@ -168,7 +214,10 @@ fn test_gordon_gulch_summer_solstice() {
 
 #[test]
 fn test_gordon_gulch_winter_solstice() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 355, // near winter solstice
@@ -187,9 +236,15 @@ fn test_gordon_gulch_winter_solstice() {
 
     // Winter at 40°N: much lower radiation
     assert!(mean_rad > 500.0, "Mean radiation {mean_rad} too low");
-    assert!(mean_rad < 5000.0, "Mean radiation {mean_rad} too high for winter");
+    assert!(
+        mean_rad < 5000.0,
+        "Mean radiation {mean_rad} too high for winter"
+    );
     assert!(mean_insol > 4.0, "Mean insolation {mean_insol}h too low");
-    assert!(mean_insol < 10.0, "Mean insolation {mean_insol}h too high for winter");
+    assert!(
+        mean_insol < 10.0,
+        "Mean insolation {mean_insol}h too high for winter"
+    );
 }
 
 // ============================================================================
@@ -198,7 +253,10 @@ fn test_gordon_gulch_winter_solstice() {
 
 #[test]
 fn test_gordon_gulch_seasonal_pattern() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let seasonal_days = [355u16, 80, 172, 266]; // winter, spring, summer, fall
     let labels = ["Winter (355)", "Spring (80)", "Summer (172)", "Fall (266)"];
@@ -226,22 +284,26 @@ fn test_gordon_gulch_seasonal_pattern() {
     assert!(
         mean_rads[0] < mean_rads[1],
         "Winter ({:.0}) should be < Spring ({:.0})",
-        mean_rads[0], mean_rads[1]
+        mean_rads[0],
+        mean_rads[1]
     );
     assert!(
         mean_rads[1] < mean_rads[2],
         "Spring ({:.0}) should be < Summer ({:.0})",
-        mean_rads[1], mean_rads[2]
+        mean_rads[1],
+        mean_rads[2]
     );
     assert!(
         mean_rads[2] > mean_rads[3],
         "Summer ({:.0}) should be > Fall ({:.0})",
-        mean_rads[2], mean_rads[3]
+        mean_rads[2],
+        mean_rads[3]
     );
     assert!(
         mean_rads[0] < mean_rads[3],
         "Winter ({:.0}) should be < Fall ({:.0})",
-        mean_rads[0], mean_rads[3]
+        mean_rads[0],
+        mean_rads[3]
     );
 }
 
@@ -251,7 +313,10 @@ fn test_gordon_gulch_seasonal_pattern() {
 
 #[test]
 fn test_gordon_gulch_aspect_effect() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 172,
@@ -281,7 +346,7 @@ fn test_gordon_gulch_aspect_effect() {
 
             if a >= 315.0 || a <= 45.0 {
                 north_rads.push(rad);
-            } else if a >= 135.0 && a <= 225.0 {
+            } else if (135.0..=225.0).contains(&a) {
                 south_rads.push(rad);
             }
         }
@@ -290,8 +355,16 @@ fn test_gordon_gulch_aspect_effect() {
     let north_mean: f64 = north_rads.iter().sum::<f64>() / north_rads.len() as f64;
     let south_mean: f64 = south_rads.iter().sum::<f64>() / south_rads.len() as f64;
 
-    eprintln!("North-facing: {:.0} Wh/m² ({} pixels)", north_mean, north_rads.len());
-    eprintln!("South-facing: {:.0} Wh/m² ({} pixels)", south_mean, south_rads.len());
+    eprintln!(
+        "North-facing: {:.0} Wh/m² ({} pixels)",
+        north_mean,
+        north_rads.len()
+    );
+    eprintln!(
+        "South-facing: {:.0} Wh/m² ({} pixels)",
+        south_mean,
+        south_rads.len()
+    );
 
     // In Northern Hemisphere summer, south-facing slopes get more radiation
     assert!(
@@ -306,13 +379,20 @@ fn test_gordon_gulch_aspect_effect() {
 
 #[test]
 fn test_gordon_gulch_nodata_preservation() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams::default();
     let result = rsun_core::compute_day(&dem, &slope, &aspect, &lat_grid, &lon_grid, None, &params);
 
     // Count nodata in DEM vs output
-    let dem_nodata: usize = dem.data.iter().filter(|v| v.is_nan()).count();
+    // The DEM's nodata is its GeoTIFF sentinel (or NaN), not only NaN.
+    let dem_nodata: usize = (0..dem.rows)
+        .flat_map(|r| (0..dem.cols).map(move |c| (r, c)))
+        .filter(|&(r, c)| dem.is_nodata(r, c))
+        .count();
     let rad_nodata: usize = result.glob_rad.data.iter().filter(|v| v.is_nan()).count();
 
     eprintln!("DEM nodata: {dem_nodata}, output nodata: {rad_nodata}");

@@ -47,8 +47,7 @@ pub fn brad(
 
     // Optical air mass (Kasten & Young 1989)
     let optical_air_mass = elevation_corr
-        / (h0refract.sin()
-            + 0.50572 * (h0refract * RAD2DEG + 6.07995).powf(-1.6364));
+        / (h0refract.sin() + 0.50572 * (h0refract * RAD2DEG + 6.07995).powf(-1.6364));
 
     // Rayleigh optical thickness
     let air_mass_2_linke = 0.8662 * linke;
@@ -57,15 +56,14 @@ pub fn brad(
             + optical_air_mass
                 * (1.7513
                     + optical_air_mass
-                        * (-0.1202
-                            + optical_air_mass * (0.0065 - optical_air_mass * 0.00013))))
+                        * (-0.1202 + optical_air_mass * (0.0065 - optical_air_mass * 0.00013))))
     } else {
         1.0 / (10.4 + 0.718 * optical_air_mass)
     };
 
     // Horizontal beam irradiance
-    let beam_h = cbh * g_norm_extra * sin_solar_alt
-        * (-rayl * optical_air_mass * air_mass_2_linke).exp();
+    let beam_h =
+        cbh * g_norm_extra * sin_solar_alt * (-rayl * optical_air_mass * air_mass_2_linke).exp();
 
     // Beam on tilted surface
     let beam = beam_h * s0 / sin_solar_alt;
@@ -81,13 +79,15 @@ pub fn brad(
 /// * `s0` - cos(incidence angle) on tilted surface
 /// * `beam_h` - Horizontal beam irradiance from `brad()`
 /// * `solar_alt` - Solar altitude [radians]
-/// * `solar_azimuth` - Solar azimuth [radians]
+/// * `solar_azimuth` - Solar compass azimuth [radians, 0 = North, clockwise]
 /// * `slope` - Surface slope [radians]
-/// * `aspect` - Surface aspect [radians]
+/// * `aspect` - Surface compass aspect [radians, 0 = North, clockwise]; `solar_azimuth -
+///   aspect` is the sun-surface azimuth difference `A_LN` of the low-sun diffuse term
 /// * `linke` - Linke turbidity factor
 /// * `albedo` - Ground albedo
 /// * `cdh` - Real-sky diffuse coefficient (1.0 for clear sky)
 /// * `g_norm_extra` - Corrected extraterrestrial irradiance
+#[allow(clippy::too_many_arguments)] // mirrors GRASS drad(); a struct would hide the 1:1 port
 pub fn drad(
     s0: f64,
     beam_h: f64,
@@ -107,11 +107,7 @@ pub fn drad(
     // Diffuse transmission function (Suri model)
     let tn = -0.015843 + linke * (0.030543 + 0.0003797 * linke);
     let a1b = 0.26463 + linke * (-0.061581 + 0.0031408 * linke);
-    let a1 = if a1b * tn < 0.0022 {
-        0.0022 / tn
-    } else {
-        a1b
-    };
+    let a1 = if a1b * tn < 0.0022 { 0.0022 / tn } else { a1b };
     let a2 = 2.04020 + linke * (0.018945 - 0.011161 * linke);
     let a3 = -1.3025 + linke * (0.039231 + 0.0085079 * linke);
 
@@ -119,8 +115,9 @@ pub fn drad(
     let dh = cdh * g_norm_extra * fd * tn; // horizontal diffuse
     let gh = beam_h + dh; // global horizontal
 
-    // Flat surface: no geometric correction needed
-    if slope.abs() < 1e-6 {
+    // Flat surface: no geometric correction needed. Flat is slope == 0 exactly (SDR-021 A,
+    // registry radiation.horizontal_branch_predicate), as in GRASS, not a tolerance.
+    if slope == 0.0 {
         return (dh, 0.0);
     }
 
@@ -135,15 +132,13 @@ pub fn drad(
         a_ln += 2.0 * PI;
     }
 
-    let fg = sin_slope - slope * cos_slope
-        - PI * (0.5 * slope).sin() * (0.5 * slope).sin();
+    let fg = sin_slope - slope * cos_slope - PI * (0.5 * slope).sin() * (0.5 * slope).sin();
 
     let fx = if s0 <= 0.0 {
         // In shadow
         r_sky + fg * 0.252271
     } else if solar_alt >= 0.1 {
-        ((0.00263 - kb * (0.712 + 0.6883 * kb)) * fg + r_sky) * (1.0 - kb)
-            + kb * s0 / sin_solar_alt
+        ((0.00263 - kb * (0.712 + 0.6883 * kb)) * fg + r_sky) * (1.0 - kb) + kb * s0 / sin_solar_alt
     } else {
         // Low sun
         ((0.00263 - 0.712 * kb - 0.6883 * kb * kb) * fg + r_sky) * (1.0 - kb)
@@ -156,14 +151,21 @@ pub fn drad(
     (diffuse, reflected)
 }
 
-/// Cosine of the angle of incidence on a tilted surface.
+/// Cosine of the angle of incidence on a tilted surface (the r.sun `s0`; registry row
+/// `radiation.cos_incidence`, SDR-021 A).
 ///
-/// From GRASS `lumcline2()` / Jenco formula. Returns the "s0" value
-/// used by brad() and drad(). When s0 <= 0, the surface faces away from the sun.
+/// The dot product of the unit surface normal of a slope `slope` facing the compass azimuth
+/// `aspect` and the unit sun vector, written in Jenco's equivalent-surface terms:
+/// `sin φ' = sin φ cos γ + cos φ sin γ cos A`, `p = sin γ sin A`,
+/// `q = cos φ cos γ - sin φ sin γ cos A`, `s0 = sin φ' sin δ + cos δ (q cos T - p sin T)`
+/// (Hofierka & Suri 2002 Eq. 16-18 expanded). It has no inverse trigonometry and no
+/// branch, so it is exact at cardinal aspects, where GRASS's `arctan(p/q)` with the 12-hour
+/// shift decides the branch from the sign of a rounding residue. When `s0 <= 0` the surface
+/// faces away from the sun.
 ///
 /// # Arguments
 /// * `slope` - Surface slope [radians]
-/// * `aspect` - Surface aspect [radians, 0=east counterclockwise in GRASS convention]
+/// * `aspect` - Compass aspect of the surface [radians, 0 = North, clockwise]
 /// * `latitude` - Geographic latitude [radians]
 /// * `declination` - Solar declination [radians]
 /// * `time_angle` - Hour angle [radians, 0 = noon]
@@ -174,43 +176,12 @@ pub fn cos_incidence(
     declination: f64,
     time_angle: f64,
 ) -> f64 {
-    let sin_lat = latitude.sin();
-    let cos_lat = latitude.cos();
-    let cos_decl = declination.cos();
-    let sin_decl = declination.sin();
-
-    // Equivalent slope geometry (Jenco transformation)
-    let cos_u = (PI / 2.0 - slope).cos(); // = sin(slope)
-    let sin_u = (PI / 2.0 - slope).sin(); // = cos(slope)
-    let cos_v = (PI / 2.0 + aspect).cos();
-    let sin_v = (PI / 2.0 + aspect).sin();
-
-    let sin_phi_l = -cos_lat * cos_u * sin_v + sin_lat * sin_u;
-    let q1 = sin_lat * cos_u * sin_v + cos_lat * sin_u;
-
-    let longit_l = if q1.abs() > 1e-10 {
-        (-cos_u * cos_v / q1).atan()
-    } else {
-        PI / 2.0
-    };
-
-    // Determine if we need 12-hour shift
-    let is_best_am = if q1.abs() > 1e-10 {
-        (-cos_u * cos_v / q1) > 0.0
-    } else {
-        true
-    };
-    let should_be_best_am = aspect > 0.0 && aspect <= PI;
-    let time_offset = if should_be_best_am != is_best_am {
-        PI
-    } else {
-        0.0
-    };
-
-    let latid_l = sin_phi_l.asin();
-    let lum_c31_l = latid_l.cos() * cos_decl;
-    let lum_c33_l = sin_phi_l * sin_decl;
-
-    let s0 = lum_c31_l * (-time_angle - longit_l + time_offset).cos() + lum_c33_l;
-    s0
+    let (sin_lat, cos_lat) = latitude.sin_cos();
+    let (sin_g, cos_g) = slope.sin_cos();
+    let (sin_a, cos_a) = aspect.sin_cos();
+    let sin_lat_eq = sin_lat * cos_g + cos_lat * sin_g * cos_a;
+    let p = sin_g * sin_a;
+    let q = cos_lat * cos_g - sin_lat * sin_g * cos_a;
+    sin_lat_eq * declination.sin()
+        + declination.cos() * (q * time_angle.cos() - p * time_angle.sin())
 }

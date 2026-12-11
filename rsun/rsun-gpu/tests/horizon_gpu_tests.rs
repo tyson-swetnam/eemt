@@ -2,14 +2,17 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+mod support;
+
 use rsun_core::types::Grid;
 use rsun_gpu::buffers::GpuBuffers;
-use rsun_gpu::context::GpuContext;
 use rsun_gpu::pipeline::HorizonPipeline;
 
 #[test]
 fn test_gpu_horizon_flat_terrain() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
 
     let mut dem = Grid::new(20, 20, f32::NAN);
     for r in 0..20 {
@@ -22,37 +25,52 @@ fn test_gpu_horizon_flat_terrain() {
     let lat = Grid::new(20, 20, f32::NAN);
     let lon = Grid::new(20, 20, f32::NAN);
     // Initialize non-NaN for validity
-    let mut slope = slope; let mut aspect = aspect; let mut lat = lat; let mut lon = lon;
-    for r in 0..20 { for c in 0..20 {
-        slope.set(r, c, 0.0); aspect.set(r, c, 0.0);
-        lat.set(r, c, 0.7); lon.set(r, c, -1.8);
-    }}
+    let mut slope = slope;
+    let mut aspect = aspect;
+    let mut lat = lat;
+    let mut lon = lon;
+    for r in 0..20 {
+        for c in 0..20 {
+            slope.set(r, c, 0.0);
+            aspect.set(r, c, 0.0);
+            lat.set(r, c, 0.7);
+            lon.set(r, c, -1.8);
+        }
+    }
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = HorizonPipeline::new(&ctx);
     let n_dirs = 8u32;
-    let horizon_buf = pipeline.create_buffer(&ctx, buffers.n_pixels, n_dirs);
+    let horizon_buf = pipeline
+        .create_buffer(&ctx, buffers.n_pixels, n_dirs)
+        .unwrap();
 
-    pipeline.compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0);
+    pipeline
+        .compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0)
+        .unwrap();
 
-    let data = pipeline.readback(&ctx, &horizon_buf);
+    let data = pipeline.readback(&ctx, &horizon_buf).unwrap();
     assert_eq!(data.len(), 400 * 8); // 20*20 pixels * 8 directions
 
-    // Interior pixel (10, 10): all horizon angles should be ~0 on flat terrain
-    let pixel_idx = 10 * 20 + 10;
-    for d in 0..n_dirs as usize {
-        let angle = data[pixel_idx * n_dirs as usize + d];
+    // On flat terrain every sample lies below the pixel's horizontal plane (the curvature
+    // drop makes its tangent negative), so the horizon is exactly 0 in every direction of
+    // every pixel, as rsun-core computes it.
+    for (i, &angle) in data.iter().enumerate() {
         assert!(
-            angle.abs() < 0.05,
-            "Flat terrain horizon should be ~0, got {angle} at direction {d}"
+            angle == 0.0,
+            "flat terrain: pixel {} direction {}: horizon {angle} rad, expected 0",
+            i / n_dirs as usize,
+            i % n_dirs as usize
         );
     }
-    eprintln!("GPU horizon flat terrain: all angles near zero — PASS");
+    eprintln!("GPU horizon flat terrain: all angles 0 — PASS");
 }
 
 #[test]
 fn test_gpu_horizon_wall() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
 
     // 20x20 DEM with a 1000m wall on east side (cols >= 15)
     let mut dem = Grid::new(20, 20, f32::NAN);
@@ -69,26 +87,37 @@ fn test_gpu_horizon_wall() {
     let mut aspect = Grid::new(20, 20, f32::NAN);
     let mut lat = Grid::new(20, 20, f32::NAN);
     let mut lon = Grid::new(20, 20, f32::NAN);
-    for r in 0..20 { for c in 0..20 {
-        slope.set(r, c, 0.0); aspect.set(r, c, 0.0);
-        lat.set(r, c, 0.7); lon.set(r, c, -1.8);
-    }}
+    for r in 0..20 {
+        for c in 0..20 {
+            slope.set(r, c, 0.0);
+            aspect.set(r, c, 0.0);
+            lat.set(r, c, 0.7);
+            lon.set(r, c, -1.8);
+        }
+    }
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = HorizonPipeline::new(&ctx);
     let n_dirs = 16u32;
-    let horizon_buf = pipeline.create_buffer(&ctx, buffers.n_pixels, n_dirs);
+    let horizon_buf = pipeline
+        .create_buffer(&ctx, buffers.n_pixels, n_dirs)
+        .unwrap();
 
-    pipeline.compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0);
+    pipeline
+        .compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0)
+        .unwrap();
 
-    let data = pipeline.readback(&ctx, &horizon_buf);
+    let data = pipeline.readback(&ctx, &horizon_buf).unwrap();
 
-    // Pixel (10, 5): looking east (direction 0: azimuth 0 = +x = increasing col) should have high angle
+    // Pixel (10, 5): looking east must see the wall. Direction d has compass azimuth
+    // 2 pi d / 16 (0 = North, clockwise, as rsun-core and CUDA): east is d = 4.
     let pixel_idx = 10 * 20 + 5;
-    let east_dir = 0; // direction 0: azimuth=0, dx=+1, dy=0 → east (increasing column)
+    let east_dir = 4;
     let east_angle = data[pixel_idx * n_dirs as usize + east_dir];
-    eprintln!("GPU horizon wall: east angle at (10,5) = {east_angle:.3} rad ({:.1} deg)",
-        east_angle.to_degrees());
+    eprintln!(
+        "GPU horizon wall: east angle at (10,5) = {east_angle:.3} rad ({:.1} deg)",
+        east_angle.to_degrees()
+    );
 
     assert!(
         east_angle > 0.3,
@@ -118,12 +147,29 @@ fn test_gpu_horizon_wall() {
         .fold(0.0_f32, f32::max);
     let cpu_max: f32 = cpu_angles.iter().copied().fold(0.0_f32, f32::max);
 
-    eprintln!("GPU max horizon angle: {gpu_max:.3} rad ({:.1} deg)", gpu_max.to_degrees());
-    eprintln!("CPU max horizon angle: {cpu_max:.3} rad ({:.1} deg)", cpu_max.to_degrees());
+    eprintln!(
+        "GPU max horizon angle: {gpu_max:.3} rad ({:.1} deg)",
+        gpu_max.to_degrees()
+    );
+    eprintln!(
+        "CPU max horizon angle: {cpu_max:.3} rad ({:.1} deg)",
+        cpu_max.to_degrees()
+    );
 
     let max_err = (gpu_max - cpu_max).abs();
     assert!(
         max_err < 0.05,
         "GPU vs CPU max horizon angle difference too large: {max_err:.3} rad"
     );
+
+    // Same index frame: every direction agrees with the CPU (a mirrored or rotated index
+    // puts the wall's angle in another direction).
+    // The tolerance is f32 rounding of positions and atan (backend_parity.rs: < 1e-5 rad).
+    for d in 0..n_dirs as usize {
+        let (g, c) = (data[pixel_idx * n_dirs as usize + d], cpu_angles[d]);
+        assert!(
+            (g - c).abs() < 1e-5,
+            "direction {d}: GPU {g:.7} rad, CPU {c:.7} rad"
+        );
+    }
 }

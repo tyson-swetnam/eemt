@@ -4,6 +4,12 @@
   "components": [
     {
       "bom-ref": "library:rsun-cli@0.1.0",
+      "description": "Command-line front end of rsun (daily r.sun-style solar radiation rasters)",
+      "licenses": [
+        {
+          "expression": "GPL-2.0-or-later"
+        }
+      ],
       "name": "rsun-cli",
       "properties": [
         {
@@ -118,7 +124,7 @@
     },
     {
       "bom-ref": "library:rsun-wasm@0.1.0",
-      "description": "WebAssembly solar radiation demo via WebGPU (small DEMs only)",
+      "description": "WebAssembly bindings of rsun-core (CPU, small DEMs) for browser demos",
       "licenses": [
         {
           "expression": "GPL-2.0-or-later"
@@ -1541,76 +1547,6 @@
       "version": "1.15.0"
     },
     {
-      "bom-ref": "pkg:cargo/env_filter@1.0.1",
-      "description": "Filter log events using environment variables",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://crates.io/api/v1/crates/env_filter/1.0.1/download"
-        },
-        {
-          "type": "vcs",
-          "url": "https://github.com/rust-cli/env_logger"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "32e90c2accc4b07a8456ea0debdc2e7587bdd890680d71173a15d4ae604f6eef"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "name": "env_filter",
-      "purl": "pkg:cargo/env_filter@1.0.1",
-      "supplier": {
-        "name": "crates.io",
-        "url": [
-          "https://crates.io"
-        ]
-      },
-      "type": "library",
-      "version": "1.0.1"
-    },
-    {
-      "bom-ref": "pkg:cargo/env_logger@0.11.10",
-      "description": "A logging implementation for `log` which is configured via an environment variable.",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://crates.io/api/v1/crates/env_logger/0.11.10/download"
-        },
-        {
-          "type": "vcs",
-          "url": "https://github.com/rust-cli/env_logger"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "0621c04f2196ac3f488dd583365b9c09be011a4ab8b9f37248ffcc8f6198b56a"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "name": "env_logger",
-      "purl": "pkg:cargo/env_logger@0.11.10",
-      "supplier": {
-        "name": "crates.io",
-        "url": [
-          "https://crates.io"
-        ]
-      },
-      "type": "library",
-      "version": "0.11.10"
-    },
-    {
       "bom-ref": "pkg:cargo/equivalent@1.0.2",
       "description": "Traits for key comparison in maps.",
       "externalReferences": [
@@ -2554,76 +2490,6 @@
       },
       "type": "library",
       "version": "0.12.1"
-    },
-    {
-      "bom-ref": "pkg:cargo/jiff-static@0.2.23",
-      "description": "Create static TimeZone values for Jiff (useful in core-only environments).",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://crates.io/api/v1/crates/jiff-static/0.2.23/download"
-        },
-        {
-          "type": "vcs",
-          "url": "https://github.com/BurntSushi/jiff"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "2a8c8b344124222efd714b73bb41f8b5120b27a7cc1c75593a6ff768d9d05aa4"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "Unlicense OR MIT"
-        }
-      ],
-      "name": "jiff-static",
-      "purl": "pkg:cargo/jiff-static@0.2.23",
-      "supplier": {
-        "name": "crates.io",
-        "url": [
-          "https://crates.io"
-        ]
-      },
-      "type": "library",
-      "version": "0.2.23"
-    },
-    {
-      "bom-ref": "pkg:cargo/jiff@0.2.23",
-      "description": "A date-time library that encourages you to jump into the pit of success. This library is heavily inspired by the Temporal project.",
-      "externalReferences": [
-        {
-          "type": "distribution",
-          "url": "https://crates.io/api/v1/crates/jiff/0.2.23/download"
-        },
-        {
-          "type": "vcs",
-          "url": "https://github.com/BurntSushi/jiff"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "1a3546dc96b6d42c5f24902af9e2538e82e39ad350b0c766eb3fbf2d8f3d8359"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "Unlicense OR MIT"
-        }
-      ],
-      "name": "jiff",
-      "purl": "pkg:cargo/jiff@0.2.23",
-      "supplier": {
-        "name": "crates.io",
-        "url": [
-          "https://crates.io"
-        ]
-      },
-      "type": "library",
-      "version": "0.2.23"
     },
     {
       "bom-ref": "pkg:cargo/jni-sys-macros@0.4.1",
@@ -6770,8 +6636,6 @@
         "pkg:cargo/cudarc@0.16.6",
         "pkg:cargo/document-features@0.2.12",
         "pkg:cargo/either@1.15.0",
-        "pkg:cargo/env_filter@1.0.1",
-        "pkg:cargo/env_logger@0.11.10",
         "pkg:cargo/equivalent@1.0.2",
         "pkg:cargo/foldhash@0.1.5",
         "pkg:cargo/foreign-types-macros@0.2.3",
@@ -6799,8 +6663,6 @@
         "pkg:cargo/indexmap@2.13.0",
         "pkg:cargo/is_terminal_polyfill@1.70.2",
         "pkg:cargo/itertools@0.12.1",
-        "pkg:cargo/jiff-static@0.2.23",
-        "pkg:cargo/jiff@0.2.23",
         "pkg:cargo/jni-sys-macros@0.4.1",
         "pkg:cargo/jni-sys@0.3.1",
         "pkg:cargo/jni-sys@0.4.1",
@@ -6944,7 +6806,6 @@
         "library:rsun-core@0.1.0",
         "pkg:cargo/approx@0.5.1",
         "pkg:cargo/bytemuck@1.25.0",
-        "pkg:cargo/env_logger@0.11.10",
         "pkg:cargo/log@0.4.29",
         "pkg:cargo/pollster@0.4.0",
         "pkg:cargo/wgpu@24.0.5"
@@ -6955,8 +6816,7 @@
       "dependsOn": [
         "library:rsun-core@0.1.0",
         "pkg:cargo/approx@0.5.1",
-        "pkg:cargo/cudarc@0.16.6",
-        "pkg:cargo/log@0.4.29"
+        "pkg:cargo/cudarc@0.16.6"
       ],
       "ref": "library:rsun-cuda@0.1.0"
     },
@@ -7038,16 +6898,6 @@
         "pkg:cargo/strsim@0.11.1"
       ],
       "ref": "pkg:cargo/clap_builder@4.6.0"
-    },
-    {
-      "dependsOn": [
-        "pkg:cargo/anstream@1.0.0",
-        "pkg:cargo/anstyle@1.0.14",
-        "pkg:cargo/env_filter@1.0.1",
-        "pkg:cargo/jiff@0.2.23",
-        "pkg:cargo/log@0.4.29"
-      ],
-      "ref": "pkg:cargo/env_logger@0.11.10"
     },
     {
       "dependsOn": [
@@ -7447,16 +7297,6 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/jiff-static@0.2.23",
-        "pkg:cargo/log@0.4.29",
-        "pkg:cargo/portable-atomic-util@0.2.6",
-        "pkg:cargo/portable-atomic@1.13.1",
-        "pkg:cargo/serde_core@1.0.228"
-      ],
-      "ref": "pkg:cargo/jiff@0.2.23"
-    },
-    {
-      "dependsOn": [
         "pkg:cargo/jni-sys-macros@0.4.1"
       ],
       "ref": "pkg:cargo/jni-sys@0.4.1"
@@ -7592,13 +7432,6 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/log@0.4.29",
-        "pkg:cargo/regex@1.12.3"
-      ],
-      "ref": "pkg:cargo/env_filter@1.0.1"
-    },
-    {
-      "dependsOn": [
         "pkg:cargo/malloc_buf@0.0.6"
       ],
       "ref": "pkg:cargo/objc@0.2.7"
@@ -7701,14 +7534,6 @@
         "pkg:cargo/syn@2.0.117"
       ],
       "ref": "pkg:cargo/foreign-types-macros@0.2.3"
-    },
-    {
-      "dependsOn": [
-        "pkg:cargo/proc-macro2@1.0.106",
-        "pkg:cargo/quote@1.0.45",
-        "pkg:cargo/syn@2.0.117"
-      ],
-      "ref": "pkg:cargo/jiff-static@0.2.23"
     },
     {
       "dependsOn": [
@@ -8195,7 +8020,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:e3d9ad94-5dd8-5bdb-948c-63a83991af36",
+  "serialNumber": "urn:uuid:1d7caf7d-990c-5a4f-aff5-b544f2913201",
   "specVersion": "1.7",
   "version": 1
 }

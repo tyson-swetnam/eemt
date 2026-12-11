@@ -6,6 +6,9 @@
 name = "rsun-gpu"
 version = "0.1.0"
 edition = "2021"
+# The locked dependency set needs Rust 1.85 (clap 4.6 is edition 2024); CI uses 1.100.0
+# from rsun/rust-toolchain.toml.
+rust-version = "1.85"
 description = "GPU-accelerated solar radiation via wgpu compute shaders"
 license = "GPL-2.0-or-later"
 
@@ -15,7 +18,6 @@ wgpu = "24"
 pollster = "0.4"  # block on async wgpu calls
 bytemuck = { version = "1", features = ["derive"] }
 log = "0.4"
-env_logger = "0.11"
 
 [dev-dependencies]
 approx = "0.5"

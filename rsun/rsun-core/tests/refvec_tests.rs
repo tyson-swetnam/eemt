@@ -23,205 +23,15 @@
 //! summary. No GDAL and no `io` feature are needed. The JSON reader below is minimal and
 //! local so that the test adds no dependency.
 
+mod common;
+
+use common::json::{parse, J};
 use rsun_core::horizon::HorizonGrid;
 use rsun_core::types::{Grid, SolarParams, MONTH_DAYS, MONTH_DAYS_LEAP};
 use rsun_core::{radiation, solar, terrain};
 use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::path::{Path, PathBuf};
-
-// ---------------------------------------------------------------------------------------------
-// Minimal JSON reader (objects, arrays, strings, numbers, true/false/null)
-// ---------------------------------------------------------------------------------------------
-
-#[derive(Debug, Clone)]
-enum J {
-    Null,
-    Bool(bool),
-    Num(f64),
-    Str(String),
-    Arr(Vec<J>),
-    Obj(Vec<(String, J)>),
-}
-
-impl J {
-    fn get(&self, k: &str) -> Option<&J> {
-        match self {
-            J::Obj(kv) => kv.iter().find(|(key, _)| key == k).map(|(_, v)| v),
-            _ => None,
-        }
-    }
-    fn s(&self) -> &str {
-        match self {
-            J::Str(s) => s,
-            other => panic!("expected a string, got {other:?}"),
-        }
-    }
-    fn arr(&self) -> &[J] {
-        match self {
-            J::Arr(a) => a,
-            other => panic!("expected an array, got {other:?}"),
-        }
-    }
-    fn num(&self) -> f64 {
-        match self {
-            J::Num(x) => *x,
-            other => panic!("expected a number, got {other:?}"),
-        }
-    }
-    fn obj(&self) -> &[(String, J)] {
-        match self {
-            J::Obj(kv) => kv,
-            other => panic!("expected an object, got {other:?}"),
-        }
-    }
-}
-
-struct Parser<'a> {
-    b: &'a [u8],
-    i: usize,
-}
-
-impl<'a> Parser<'a> {
-    fn ws(&mut self) {
-        while self.i < self.b.len() && (self.b[self.i] as char).is_ascii_whitespace() {
-            self.i += 1;
-        }
-    }
-    fn expect(&mut self, c: u8) {
-        self.ws();
-        assert_eq!(
-            self.b[self.i], c,
-            "JSON: expected '{}' at {}",
-            c as char, self.i
-        );
-        self.i += 1;
-    }
-    fn value(&mut self) -> J {
-        self.ws();
-        match self.b[self.i] {
-            b'{' => {
-                self.i += 1;
-                let mut kv = Vec::new();
-                self.ws();
-                if self.b[self.i] == b'}' {
-                    self.i += 1;
-                    return J::Obj(kv);
-                }
-                loop {
-                    self.ws();
-                    let k = self.string();
-                    self.expect(b':');
-                    let v = self.value();
-                    kv.push((k, v));
-                    self.ws();
-                    if self.b[self.i] == b',' {
-                        self.i += 1;
-                    } else {
-                        self.expect(b'}');
-                        return J::Obj(kv);
-                    }
-                }
-            }
-            b'[' => {
-                self.i += 1;
-                let mut a = Vec::new();
-                self.ws();
-                if self.b[self.i] == b']' {
-                    self.i += 1;
-                    return J::Arr(a);
-                }
-                loop {
-                    a.push(self.value());
-                    self.ws();
-                    if self.b[self.i] == b',' {
-                        self.i += 1;
-                    } else {
-                        self.expect(b']');
-                        return J::Arr(a);
-                    }
-                }
-            }
-            b'"' => J::Str(self.string()),
-            b't' => {
-                self.i += 4;
-                J::Bool(true)
-            }
-            b'f' => {
-                self.i += 5;
-                J::Bool(false)
-            }
-            b'n' => {
-                self.i += 4;
-                J::Null
-            }
-            _ => {
-                let st = self.i;
-                while self.i < self.b.len() && b"+-0123456789.eE".contains(&self.b[self.i]) {
-                    self.i += 1;
-                }
-                let t = std::str::from_utf8(&self.b[st..self.i]).unwrap();
-                J::Num(
-                    t.parse()
-                        .unwrap_or_else(|_| panic!("JSON: bad number {t:?}")),
-                )
-            }
-        }
-    }
-    fn string(&mut self) -> String {
-        self.expect(b'"');
-        let mut out = String::new();
-        loop {
-            let c = self.b[self.i];
-            self.i += 1;
-            match c {
-                b'"' => return out,
-                b'\\' => {
-                    let e = self.b[self.i];
-                    self.i += 1;
-                    match e {
-                        b'n' => out.push('\n'),
-                        b't' => out.push('\t'),
-                        b'r' => out.push('\r'),
-                        b'b' => out.push('\u{8}'),
-                        b'f' => out.push('\u{c}'),
-                        b'u' => {
-                            let h = std::str::from_utf8(&self.b[self.i..self.i + 4]).unwrap();
-                            self.i += 4;
-                            let mut cp = u32::from_str_radix(h, 16).unwrap();
-                            if (0xd800..0xdc00).contains(&cp) && self.b[self.i] == b'\\' {
-                                let h2 =
-                                    std::str::from_utf8(&self.b[self.i + 2..self.i + 6]).unwrap();
-                                self.i += 6;
-                                let lo = u32::from_str_radix(h2, 16).unwrap();
-                                cp = 0x10000 + ((cp - 0xd800) << 10) + (lo - 0xdc00);
-                            }
-                            out.push(char::from_u32(cp).unwrap_or('\u{fffd}'));
-                        }
-                        other => out.push(other as char),
-                    }
-                }
-                _ => {
-                    // copy one UTF-8 sequence
-                    let st = self.i - 1;
-                    let len = match c {
-                        0x00..=0x7f => 1,
-                        0xc0..=0xdf => 2,
-                        0xe0..=0xef => 3,
-                        _ => 4,
-                    };
-                    self.i = st + len;
-                    out.push_str(std::str::from_utf8(&self.b[st..self.i]).unwrap());
-                }
-            }
-        }
-    }
-}
-
-fn parse(path: &Path) -> J {
-    let text = std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
-    Parser { b: &text, i: 0 }.value()
-}
 
 // ---------------------------------------------------------------------------------------------
 // Vectors and registry
@@ -334,6 +144,70 @@ fn rust_rows() -> Vec<(String, String, String)> {
         }
     }
     out
+}
+
+/// Rows whose rsun code this branch has fixed while the registry (owned by Area B, applied by
+/// the integrator) still says `divergent`. For these rows "rsun matches every case" passes
+/// with a note instead of failing; once the registry says `linked` they pass as usual. Each
+/// entry names the decision that fixed it. A row listed here that still differs fails.
+const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[
+    (
+        "terrain.aspect_compass",
+        "SDR-021 A: terrain::slope_aspect returns atan2(-p, -q) (E/W mirror fixed)",
+    ),
+    (
+        "radiation.cos_incidence",
+        "SDR-021 A: compass-frame dot product, compute_day passes the compass aspect",
+    ),
+    (
+        "terrain.aspect_kernel_frame",
+        "SDR-021 A: the kernel takes the compass aspect, no 90-/450- conversion",
+    ),
+    (
+        "solar.azimuth",
+        "SDR-021 A: solar_position returns the compass azimuth (north component -L_y)",
+    ),
+    (
+        "horizon.shadow_test",
+        "SDR-021 A: shadow iff H > h (horizon::is_shadowed), was h <= H",
+    ),
+    (
+        "horizon.height",
+        "SDR-037 A: curvature drop L^2/(2R), cell-centre distances, nodata never obstructs",
+    ),
+    (
+        "radiation.daily_sample_times",
+        "SDR-030 A: half-step-centred samples and r.sun's do-while (was ceil(t_sr/Δt)Δt)",
+    ),
+];
+
+/// Legacy oracles of rsun code that a decision has replaced: rsun must now *differ* from the
+/// Lean transcription of its former behaviour on at least one case (the strict inverse of a
+/// legacy check), which proves the old formula is gone.
+const RETIRED_LEGACY: &[(&str, &str)] = &[
+    (
+        "terrain-horizon_legacy.json:EEMT.Legacy.Terrain.aspectRsunDeg",
+        "SDR-021 A",
+    ),
+    (
+        "terrain-horizon_legacy.json:EEMT.Legacy.Terrain.kernelAspectRsun",
+        "SDR-021 A",
+    ),
+    (
+        "radiation_legacy.json:EEMT.Radiation.Legacy.rsunPipelineCosIncidence",
+        "SDR-021 A",
+    ),
+    (
+        "solar_legacy.json:EEMT.Solar.Legacy.Rsun.solarAzimuth",
+        "SDR-021 A",
+    ),
+];
+
+fn pending_note(id: &str) -> Option<&'static str> {
+    FIXED_PENDING_REGISTRY
+        .iter()
+        .find(|(r, _)| *r == id)
+        .map(|(_, why)| *why)
 }
 
 fn agrees(got: f64, want: f64, rel: f64, abs: f64, exact: bool) -> bool {
@@ -488,13 +362,78 @@ fn adapters() -> Vec<Adapter> {
         },
         Adapter {
             target: "radiation.cos_incidence",
-            how: "compute_day's chain: compass A_N (rad) -> degrees -> lib.rs:77-86 conversion -> \
-                  radiation::cos_incidence(γ, a, lat, decl, T)",
+            how: "radiation::cos_incidence(γ, A_N, lat, decl, T): compass aspect, as compute_day \
+                  passes it",
             run: |x| {
-                let a = rsun_aspect_internal(x[4].to_degrees());
                 Some(vec![(
                     "s0",
-                    radiation::cos_incidence(x[3], a, x[0], x[1], x[2]),
+                    radiation::cos_incidence(x[3], x[4], x[0], x[1], x[2]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "terrain.aspect_kernel_frame",
+            how: "radiation::cos_incidence(β, a, φ, δ, ω): the kernel's argument a is the compass \
+                  aspect (n(β, a)·s(φ, δ, ω))",
+            run: |x| {
+                Some(vec![(
+                    "cos_incidence",
+                    radiation::cos_incidence(x[0], x[1], x[2], x[3], x[4]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "horizon.height",
+            how: "horizon::horizon_tan(z0, [(L1, z1), (L2, z2), (L3, z3)]) and its arctangent \
+                  (the fold compute_horizons applies to the cells of a ray)",
+            run: |x| {
+                let t = rsun_core::horizon::horizon_tan(
+                    x[0],
+                    [(x[1], x[2]), (x[3], x[4]), (x[5], x[6])],
+                );
+                Some(vec![("tan_H", t), ("H_rad", t.atan())])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "radiation.daily_sample_times",
+            how: "rsun_core::sample_times(Δt, t_sr, t_ss): first, last and count",
+            run: |x| {
+                let t = rsun_core::sample_times(x[0], x[1], x[2]);
+                Some(vec![
+                    ("t_first_h", t[0]),
+                    ("t_last_h", *t.last().unwrap()),
+                    ("n_samples", t.len() as f64),
+                ])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "horizon.shadow_test",
+            how: "horizon::is_shadowed(H, h) as 1/0",
+            run: |x| {
+                Some(vec![(
+                    "shadow",
+                    if rsun_core::horizon::is_shadowed(x[0], x[1]) {
+                        1.0
+                    } else {
+                        0.0
+                    },
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "solar.azimuth",
+            how:
+                "solar::azimuth_from_vector(Lx, Ly), which solar_position calls with the east and \
+                  north components",
+            run: |x| {
+                Some(vec![(
+                    "azimuth_rad",
+                    solar::azimuth_from_vector(x[0], x[1]),
                 )])
             },
             f32_tol: None,
@@ -504,6 +443,30 @@ fn adapters() -> Vec<Adapter> {
             how: "terrain::slope_aspect on the f32 plane z = p x + q y (cell 1 m); slope only",
             run: |x| Some(vec![("beta_rad", plane_slope_aspect(x[0], x[1]).0)]),
             f32_tol: Some(PLANE_SLOPE),
+        },
+        Adapter {
+            target: "terrain.horn_dzdx",
+            how: "terrain::horn_dzdx(z_NW, z_W, z_SW, z_NE, z_E, z_SE, dx), which slope_aspect \
+                  calls",
+            run: |x| {
+                Some(vec![(
+                    "p",
+                    terrain::horn_dzdx(x[0], x[1], x[2], x[3], x[4], x[5], x[6]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "terrain.horn_dzdy",
+            how: "terrain::horn_dzdy(z_NW, z_N, z_NE, z_SW, z_S, z_SE, dy), which slope_aspect \
+                  calls",
+            run: |x| {
+                Some(vec![(
+                    "q",
+                    terrain::horn_dzdy(x[0], x[1], x[2], x[3], x[4], x[5], x[6]),
+                )])
+            },
+            f32_tol: None,
         },
         Adapter {
             target: "terrain.aspect_compass",
@@ -599,7 +562,8 @@ fn adapters() -> Vec<Adapter> {
         },
         Adapter {
             target: "radiation_legacy.json:EEMT.Radiation.Legacy.rsunPipelineCosIncidence",
-            how: "same chain as the radiation.cos_incidence adapter",
+            how: "the former compute_day chain (lib.rs:77-86 conversion) into today's \
+                  radiation::cos_incidence",
             run: |x| {
                 let a = rsun_aspect_internal(x[4].to_degrees());
                 Some(vec![(
@@ -709,9 +673,25 @@ fn refvec_canonical_rows() {
         let o = evaluate(a, e);
         assert!(o.cases > 0, "{}: no case representable", a.target);
         let verdict = match (st, o.mismatches.is_empty()) {
+            ("divergent", false) if pending_note(a.target).is_some() => {
+                n_fail += 1;
+                failures.push(format!(
+                    "{}: listed as fixed ({}) but {} of {} cases still differ:\n  {}",
+                    a.target,
+                    pending_note(a.target).unwrap(),
+                    o.mismatches.len(),
+                    o.cases,
+                    o.mismatches.join("\n  ")
+                ));
+                "FAIL (listed as fixed, still differs)"
+            }
             ("divergent", false) => {
                 n_div += 1;
                 "expected-divergent (differs, as registered)"
+            }
+            ("divergent", true) if pending_note(a.target).is_some() => {
+                n_pass += 1;
+                "pass (fixed in rsun; registry update to `linked` pending)"
             }
             ("divergent", true) => {
                 n_fail += 1;
@@ -786,15 +766,26 @@ fn refvec_rsun_legacy_oracles() {
             .unwrap_or_else(|| panic!("{file}: no {decl}"));
         let o = evaluate(a, &e);
         assert!(o.cases > 0, "{}: no case representable", a.target);
+        let retired = RETIRED_LEGACY.iter().find(|(t, _)| *t == a.target);
         println!(
-            "  {:72} {:3} cases {:2} differ [{}]",
+            "  {:72} {:3} cases {:2} differ [{}]{}",
             a.target,
             o.cases,
             o.mismatches.len(),
-            a.how
+            a.how,
+            retired.map_or(String::new(), |(_, sdr)| format!(
+                " (retired by {sdr}: must differ)"
+            ))
         );
-        if !o.mismatches.is_empty() {
-            failures.push(format!("{}:\n  {}", a.target, o.mismatches.join("\n  ")));
+        match retired {
+            None if !o.mismatches.is_empty() => {
+                failures.push(format!("{}:\n  {}", a.target, o.mismatches.join("\n  ")));
+            }
+            Some((_, sdr)) if o.mismatches.is_empty() => failures.push(format!(
+                "{}: retired by {sdr}, but rsun still equals the legacy transcription",
+                a.target
+            )),
+            _ => {}
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
