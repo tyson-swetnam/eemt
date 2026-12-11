@@ -85,7 +85,7 @@ pub fn compute_day(
     let params = SolarParams {
         day,
         step,
-        linke: 3.0,
+        linke: SolarParams::DEFAULT_LINKE, // 1.9, SDR-069
         albedo: 0.2,
         solar_constant: 1367.0,
     };

@@ -208,3 +208,10 @@ fn slope_aspect_accepts_empty_and_thin_grids() {
         assert!(a.data.iter().all(|v| v.is_nan()), "no interior cell");
     }
 }
+
+/// SDR-069 A: the default Linke turbidity factor is 1.9 (was 3.0).
+#[test]
+fn default_linke_is_1_9() {
+    assert_eq!(SolarParams::DEFAULT_LINKE, 1.9);
+    assert_eq!(SolarParams::default().linke, 1.9);
+}

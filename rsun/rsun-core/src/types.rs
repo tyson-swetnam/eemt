@@ -55,12 +55,19 @@ impl SolarParams {
     }
 }
 
+impl SolarParams {
+    /// Default Linke turbidity factor (SDR-069 A, owner decision 2026-11-15: 1.9 in every
+    /// pipeline, CLI and binding, replacing 3.0); overridable per run within
+    /// [`SolarParams::LINKE_RANGE`].
+    pub const DEFAULT_LINKE: f64 = 1.9;
+}
+
 impl Default for SolarParams {
     fn default() -> Self {
         Self {
             day: 1,
             step: 0.5,
-            linke: 3.0,
+            linke: Self::DEFAULT_LINKE,
             albedo: 0.2,
             solar_constant: 1367.0,
         }

@@ -104,6 +104,16 @@ class ArrayInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dem must be a 2-D array"):
             rsun.compute_day(self.dem.ravel(), self.lat, self.lon, 172, gpu=False)
 
+    def test_default_linke_is_1_9(self) -> None:
+        """SDR-069 A: the default Linke turbidity factor is 1.9 (was 3.0)."""
+        default = rsun.compute_day(self.dem, self.lat, self.lon, 172, gpu=False)
+        explicit = rsun.compute_day(
+            self.dem, self.lat, self.lon, 172, linke=1.9, gpu=False
+        )
+        old = rsun.compute_day(self.dem, self.lat, self.lon, 172, linke=3.0, gpu=False)
+        np.testing.assert_array_equal(default.glob_rad, explicit.glob_rad)
+        self.assertFalse(np.array_equal(default.glob_rad, old.glob_rad))
+
     def test_result_records_the_backend(self) -> None:
         res = rsun.compute_day(self.dem, self.lat, self.lon, 172, gpu=False)
         self.assertEqual(res.backend, "cpu")

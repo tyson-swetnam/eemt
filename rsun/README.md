@@ -158,7 +158,7 @@ console.log(`Day ${result.day}: mean radiation = ${mean(result.glob_rad)} Wh/m²
 |-----------|---------|-------|-------------|
 | `day` | — | 1–366 | Day of year |
 | `step` | 0.5 | 0.05–1.0 | Time step [hours]; smaller = more accurate |
-| `linke` | 3.0 | 1.0–8.0 | Linke turbidity factor (atmospheric clarity) |
+| `linke` | 1.9 | 1.0–8.0 | Linke turbidity factor (atmospheric clarity; default 1.9 per SDR-069) |
 | `albedo` | 0.2 | 0.0–1.0 | Surface reflectance |
 | `solar_constant` | 1367.0 | — | Extraterrestrial irradiance [W/m²] |
 

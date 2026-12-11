@@ -36,8 +36,8 @@ enum Commands {
         #[arg(long, default_value_t = 0.5)]
         step: f64,
 
-        /// Linke turbidity factor (default: 3.0)
-        #[arg(long, default_value_t = 3.0)]
+        /// Linke turbidity factor, in [1, 8] (default: 1.9, SDR-069)
+        #[arg(long, default_value_t = SolarParams::DEFAULT_LINKE)]
         linke: f64,
 
         /// Surface albedo (default: 0.2)
@@ -723,6 +723,19 @@ impl RadiationEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// SDR-069 A: `rsun compute` defaults to Linke 1.9 (was 3.0).
+    #[test]
+    fn compute_defaults_to_linke_1_9() {
+        let cli = Cli::try_parse_from(["rsun", "compute", "--dem", "d.tif", "--day", "1"]).unwrap();
+        match cli.command {
+            Commands::Compute { linke, step, .. } => {
+                assert_eq!(linke, 1.9);
+                assert_eq!(step, 0.5);
+            }
+            _ => panic!("not the compute subcommand"),
+        }
+    }
 
     #[test]
     fn output_flags_that_would_be_ignored_are_errors() {

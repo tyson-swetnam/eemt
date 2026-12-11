@@ -124,14 +124,14 @@ fn run_day(
 ///     lon: 2D numpy array of longitude [radians]
 ///     day: Day of year (1-366)
 ///     step: Time step in decimal hours (default 0.5)
-///     linke: Linke turbidity factor (default 3.0)
+///     linke: Linke turbidity factor in [1, 8] (default 1.9, SDR-069)
 ///     albedo: Surface albedo (default 0.2)
 ///     gpu: Use GPU if available (default True)
 ///
 /// Returns:
 ///     DayResult with .glob_rad and .insol_time numpy arrays
 #[pyfunction]
-#[pyo3(signature = (dem, lat, lon, day, step=0.5, linke=3.0, albedo=0.2, gpu=true))]
+#[pyo3(signature = (dem, lat, lon, day, step=0.5, linke=1.9, albedo=0.2, gpu=true))]
 #[allow(clippy::too_many_arguments)]
 fn compute_day(
     py: Python<'_>,
@@ -177,14 +177,14 @@ fn compute_day(
 ///     dem_path: Path to GeoTIFF DEM file
 ///     day: Day of year (1-366)
 ///     step: Time step in decimal hours (default 0.5)
-///     linke: Linke turbidity factor (default 3.0)
+///     linke: Linke turbidity factor in [1, 8] (default 1.9, SDR-069)
 ///     albedo: Surface albedo (default 0.2)
 ///     gpu: Use GPU if available (default True)
 ///
 /// Returns:
 ///     DayResult with .glob_rad and .insol_time numpy arrays
 #[pyfunction]
-#[pyo3(signature = (dem_path, day, step=0.5, linke=3.0, albedo=0.2, gpu=true))]
+#[pyo3(signature = (dem_path, day, step=0.5, linke=1.9, albedo=0.2, gpu=true))]
 fn compute_day_from_file(
     dem_path: &str,
     day: u16,
