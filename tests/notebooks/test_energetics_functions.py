@@ -86,3 +86,19 @@ def test_landscape_summary_uses_the_given_area(fns) -> None:
     assert s["n_trees"] == 2 and s["total_energy_mj"] == 400.0
     assert s["energy_mj_per_ha"] == 200.0 and s["energy_mj_per_m2"] == 0.02
     assert s["area_km2"] == 0.02 and s["mean_tree_energy_mj"] == 200.0
+
+
+def test_searched_area_excludes_edges_and_filled_cells(fns) -> None:
+    """SDR-060 (2): A is the detection extent. 20 x 30 cells of 0.5 m, edge 4: the
+    interior is 12 x 22 = 264 cells; 10 filled cells inside it and 5 in the edge strip
+    (already outside) leave 254 cells = 63.5 m2."""
+    fill = np.zeros((20, 30), dtype=bool)
+    fill[8, 5:15] = True  # 10 interior cells
+    fill[0, 0:5] = True  # 5 cells inside the edge strip
+    area = fns["searched_area_m2"](fill.shape, 0.5, 4)
+    assert area == 264 * 0.25
+    assert fns["searched_area_m2"](fill.shape, 0.5, 4, exclude=fill) == 254 * 0.25
+    assert (
+        fns["searched_area_m2"](fill.shape, 0.5, 0, exclude=fill) == (600 - 15) * 0.25
+    )
+    assert not fill[0, 5]  # the input mask is not modified
