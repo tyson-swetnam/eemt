@@ -11,7 +11,9 @@ SDR-017) are never mixed in one tree (CONTRACT-W2 "Caches and existing outputs")
 
 The code version is the package version plus a sha256 over the package's own source
 files (``eemt_core``, ``eemt_workflow`` and the task scripts), so it changes with any
-code change even when the version string does not.
+code change even when the version string does not, plus the sha256 of the image's
+conda lock (the GRASS, GDAL and CCTools builds), so a tree is not resumed with
+another toolchain.
 """
 
 from __future__ import annotations
@@ -33,6 +35,7 @@ __all__ = [
     "ProvenanceMismatch",
     "check_reuse",
     "code_version",
+    "toolchain_lock",
     "read",
     "sha256_file",
     "write",
@@ -89,11 +92,22 @@ def sha256_file(path: Path, *, chunk: int = 1 << 20) -> str:
     return h.hexdigest()
 
 
+def toolchain_lock() -> Path:
+    """The conda lock the workflow image was built from: GRASS, GDAL, PROJ and CCTools
+    builds (``$EEMT_PREFIX/../share/eemt/conda-lock.yml``; docker/workflow/Dockerfile
+    copies it there)."""
+    prefix = Path(os.environ.get("EEMT_PREFIX", "/opt/eemt/env"))
+    return prefix.parent / "share" / "eemt" / "conda-lock.yml"
+
+
 def code_version() -> dict[str, str]:
-    """Package version and a sha256 over the installed package sources.
+    """Package version, a sha256 over the installed package sources and the sha256
+    of the image's conda lock (``"none"`` outside the image).
 
     Hashes every ``*.py`` and ``*.sh`` file of ``eemt_core`` and ``eemt_workflow``
-    by relative path and content, in sorted order (bytecode caches are ignored).
+    by relative path and content, in sorted order (bytecode caches are ignored). The
+    lock pins the GRASS and CCTools builds that compute the rasters, so a tree is
+    not resumed in an image with another toolchain.
     """
     import eemt_core
     import eemt_workflow
@@ -110,7 +124,12 @@ def code_version() -> dict[str, str]:
             rel = f"{root.name}/{p.relative_to(root).as_posix()}"
             h.update(rel.encode() + b"\0")
             h.update(hashlib.sha256(p.read_bytes()).digest())
-    return {"version": __version__, "source_sha256": h.hexdigest()}
+    lock = toolchain_lock()
+    return {
+        "version": __version__,
+        "source_sha256": h.hexdigest(),
+        "toolchain_lock_sha256": sha256_file(lock) if lock.is_file() else "none",
+    }
 
 
 def read(out_dir: Path) -> dict[str, Any] | None:

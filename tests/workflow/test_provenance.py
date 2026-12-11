@@ -134,3 +134,30 @@ def test_code_version_tracks_sources() -> None:
     assert v["version"]
     assert len(v["source_sha256"]) == 64
     assert provenance.code_version() == v  # deterministic
+
+
+def test_code_version_tracks_the_image_toolchain(tmp_path: Path, monkeypatch) -> None:
+    """GRASS, GDAL and CCTools come from the image's conda lock: a tree resumed in
+    an image built from another lock (same eemt sources) is refused, so outputs of
+    two GRASS builds are never mixed."""
+    prefix = tmp_path / "opt" / "eemt" / "env"
+    share = tmp_path / "opt" / "eemt" / "share" / "eemt"
+    prefix.mkdir(parents=True)
+    share.mkdir(parents=True)
+    monkeypatch.setenv("EEMT_PREFIX", str(prefix))
+    assert provenance.code_version()["toolchain_lock_sha256"] == "none"
+    (share / "conda-lock.yml").write_text("grass 8.5.0\n")
+    first = provenance.code_version()
+    assert first["toolchain_lock_sha256"] == provenance.sha256_file(
+        share / "conda-lock.yml"
+    )
+    (share / "conda-lock.yml").write_text("grass 8.5.1\n")
+    second = provenance.code_version()
+    assert second["source_sha256"] == first["source_sha256"]
+    assert second["toolchain_lock_sha256"] != first["toolchain_lock_sha256"]
+    out = tmp_path / "out"
+    out.mkdir()
+    provenance.write(out, prov(code=first))
+    (out / "global").mkdir()
+    with pytest.raises(ProvenanceMismatch, match="code"):
+        provenance.check_reuse(out, prov(code=second))
