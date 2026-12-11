@@ -667,6 +667,17 @@ def run_workflow(args: argparse.Namespace) -> int:
         rules = makeflow.solar_rules(params, days)
     # Every task checks that it runs the code recorded in the sidecar (F-C-546).
     rules = makeflow.with_code_check(rules, provenance.code_digest(prov.code))
+    if args.batch_type == "wq" and prov.code.get("toolchain_lock_sha256") == "none":
+        # Outside the image both sides record "none": the check then covers the
+        # eemt sources only, not the GRASS, GDAL or CCTools builds of the workers.
+        print(
+            f"eemt-workflow: warning: no toolchain lock at "
+            f"{provenance.toolchain_lock()}: the workers' code check covers the "
+            "eemt sources only, not their GRASS, GDAL or CCTools builds; run the "
+            "workers from the manager's image",
+            file=sys.stderr,
+            flush=True,
+        )
     (out / layout.WORK_MAKEFLOW).write_text(makeflow.render(rules))
     provenance.write(out, prov)
     emit_progress("generate", 1, 1)

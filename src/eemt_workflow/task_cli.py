@@ -19,8 +19,10 @@ Every task also accepts ``--expect-code DIGEST`` (the generator always passes it
 the :func:`eemt_workflow.provenance.code_digest` of the code version the manager
 records in the sidecar. A task whose own code version (eemt sources and the image's
 toolchain lock) has another digest exits with :data:`EXIT_CODE_MISMATCH` before it
-computes anything, so a Work Queue worker running other eemt or GRASS builds cannot
-add rasters to a tree whose sidecar names the manager's code (F-C-546).
+computes anything, so a Work Queue worker running other eemt sources, or another
+image's toolchain, cannot add rasters to a tree whose sidecar names the manager's
+code (F-C-546). Outside the image there is no toolchain lock (``"none"`` on both
+sides), so there only the eemt sources are compared.
 
 Every task writes exactly the paths given on its command line (the generator takes
 them from :mod:`eemt_workflow.layout`). The GRASS tasks run the packaged scripts in

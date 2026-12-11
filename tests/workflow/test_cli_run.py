@@ -235,6 +235,38 @@ def test_project_name_warning_names_every_catalog_server(
     assert "backup-catalog.cse.nd.edu" in " ".join(capsys.readouterr().out.split())
 
 
+@pytest.mark.parametrize(
+    ("batch", "lock", "warned"),
+    [("wq", False, True), ("wq", True, False), ("local", False, False)],
+)
+def test_wq_without_toolchain_lock_warns_the_check_is_partial(
+    stub: Path, dem: Path, capsys, monkeypatch, batch, lock, warned
+) -> None:
+    """F-C-546 residual: outside the image there is no conda lock, so manager and
+    workers both record toolchain_lock_sha256 "none" and --expect-code cannot tell
+    their GRASS, GDAL or CCTools builds apart. A Work Queue run says so; inside the
+    image (lock present) and in local batch mode (one host) it does not."""
+    prefix = stub / "prefix" / "env"
+    if lock:
+        (prefix.parent / "share" / "eemt").mkdir(parents=True)
+        (prefix.parent / "share" / "eemt" / "conda-lock.yml").write_text("lock\n")
+    monkeypatch.setenv("EEMT_PREFIX", str(prefix))
+    argv = ["solar", "--dem", str(dem), "--output", str(stub / "o")]
+    if batch == "wq":
+        pw = stub / "pw"
+        assert cli.main(["wq-password", "init", str(pw)]) == 0
+        argv += ["--batch-type", "wq", "--password-file", str(pw)]
+    capsys.readouterr()
+    assert run(argv) == 0
+    side = json.loads((stub / "o" / layout.PROVENANCE).read_text())
+    assert (side["code"]["toolchain_lock_sha256"] == "none") is not lock
+    err = capsys.readouterr().err
+    assert ("no toolchain lock" in err) is warned
+    if warned:
+        assert str(prefix.parent / "share" / "eemt" / "conda-lock.yml") in err
+        assert "manager's image" in err
+
+
 def test_progress_lines(stub: Path, dem: Path, capsys) -> None:
     assert run(["solar", "--dem", str(dem), "--output", str(stub / "o")]) == 0
     events = [
