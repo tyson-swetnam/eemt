@@ -253,6 +253,10 @@ class JobStore:
             (status, utc_now(), exit_code, error),
         )
 
+    def cancel(self, job_id: str) -> bool:
+        """pending/running -> cancelled; False if the job had already finished."""
+        return self.finish(job_id, JobStatus.CANCELLED, error="cancelled by user")
+
     def active_ids(self) -> list[str]:
         with self._tx() as conn:
             rows = conn.execute(

@@ -181,6 +181,10 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             logger.exception("job %s: submit failed", job_id)
             store.finish(job_id, JobStatus.FAILED, error=f"submit failed: {exc}")
             return
+        job = store.get(job_id)
+        if job is not None and job["status"] == JobStatus.CANCELLED:
+            # Cancelled while the container was being created: stop it now.
+            await asyncio.to_thread(backend.cancel, job_id)
         try:
             with (spec.output_dir / JOB_LOG).open("a", encoding="utf-8") as log:
                 async for line in backend.follow(job_id):
@@ -366,6 +370,16 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         return FileResponse(
             dest, media_type="application/zip", filename=f"eemt_results_{job_id}.zip"
         )
+
+    @app.post("/api/jobs/{job_id}/cancel", dependencies=authorized)
+    async def cancel_job(job_id: str) -> dict[str, str]:
+        """Mark the job cancelled, then stop its container. The status is set
+        first, so the container's exit (143) can no longer complete or fail it."""
+        get_job_or_404(job_id)
+        if not store.cancel(job_id):
+            raise HTTPException(status_code=409, detail="Job is not active")
+        stopped = await asyncio.to_thread(backend.cancel, job_id)
+        return {"status": JobStatus.CANCELLED, "container_stopped": str(stopped)}
 
     @app.delete("/api/jobs/{job_id}", dependencies=authorized)
     async def delete_job(job_id: str) -> dict[str, str]:
