@@ -68,8 +68,10 @@ def test_no_equation_is_written_in_the_notebook() -> None:
         "bm.crown_diameter_from_height(",
         "bm.jucker_agb(",
         "bm.tree_energy(",
+        "bm.pixel_centre(",
     ):
         assert used in text
+    assert "+ 0.5) *" not in text  # no inline pixel-centre arithmetic
 
 
 def test_landscape_summary_uses_the_given_area(fns) -> None:

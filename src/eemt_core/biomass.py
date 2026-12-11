@@ -18,7 +18,8 @@ The landscape energetics of notebooks/energetics.ipynb, as shared core functions
 * tree energy ``AGB x HHV`` (:func:`tree_energy`), the landscape sum
   (:func:`landscape_energy_sum`) and the energy density over the searched area
   (:func:`energy_density`, :func:`energy_density_mj_per_ha`, SDR-060 A (2): A is the
-  detection extent, :func:`search_mask`).
+  detection extent, :func:`search_mask`);
+* the map coordinates of a tree top, the centre of its cell (:func:`pixel_centre`).
 
 The scalar kernels are the Lean kernels of ``lean4-verification/EEMTKernel/
 BiomassSupport.lean`` (namespace ``EEMT.Biomass``), written with the same operations in
@@ -51,6 +52,7 @@ __all__ = [
     "energy_density_mj_per_ha",
     "jucker_agb",
     "landscape_energy_sum",
+    "pixel_centre",
     "search_mask",
     "tree_energy",
     "treetop_local_maxima",
@@ -231,6 +233,30 @@ def energy_density_mj_per_ha(e_total_mj: ArrayLike, area_m2: ArrayLike) -> Float
     """
     e, a = floats(e_total_mj, area_m2)
     return out(e / (a / 10000.0))
+
+
+@equation("biomass.pixel_centre_georef")
+def pixel_centre(origin_m: ArrayLike, size_m: ArrayLike, idx: ArrayLike) -> Float:
+    """Map coordinate of the centre of a raster cell, ``x = c + (col + 1/2) a`` [m].
+
+    One axis of a north-up affine geotransform (GDAL order ``(c, a, b, f, d, e)``
+    with ``b = d = 0``): call it with ``(c, a, col)`` for the easting and with
+    ``(f, e, row)`` for the northing of a tree top (``e < 0``).
+
+    Args:
+        origin_m: coordinate of the raster's outer edge, ``c`` or ``f`` [m].
+        size_m: signed cell size, ``a`` (> 0) or ``e`` (< 0 for north-up) [m].
+        idx: zero-based column or row index of the cell [1].
+
+    Returns:
+        Coordinate of the cell centre [m].
+
+    Source: GDAL affine geotransform convention, AREA_OR_POINT = Area (recalled;
+    registry row biomass.pixel_centre_georef, checked on the published census).
+    Lean: ``EEMT.Biomass.pixelCentre``.
+    """
+    o, a, i = floats(origin_m, size_m, idx)
+    return out(o + (i + 0.5) * a)
 
 
 # --- tree-top detection ---------------------------------------------------------------

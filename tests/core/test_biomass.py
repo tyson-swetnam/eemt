@@ -41,6 +41,7 @@ ROWS = {
     "biomass.landscape_energy_sum": bm.landscape_energy_sum,
     "biomass.energy_density": bm.energy_density,
     "biomass.density_rasterisation": bm.energy_density_mj_per_ha,
+    "biomass.pixel_centre_georef": bm.pixel_centre,
     "biomass.treetop_local_maxima": bm.treetop_local_maxima,
 }
 
@@ -121,6 +122,28 @@ def test_energy_density_units() -> None:
     )
     # = 224 MJ m-2, the Lean comment's corrected figure (SDR-060 (3))
     assert bm.energy_density(5.822634e8, 2.6e6) == pytest.approx(224.0, rel=1e-3)
+
+
+def test_pixel_centre_census_anchors() -> None:
+    """Registry biomass.pixel_centre_georef, checked on the published census: CHM
+    origin (457358.125, 4431077.0), 0.5 m cells. The first tree (col 4, row 4) is at
+    457358.125 + 4.5 * 0.5 = 457360.375 and 4431077.0 - 4.5 * 0.5 = 4431074.75; the
+    last column (8675) centre is 457358.125 + 8675.5 * 0.5 = 461695.875. Every value
+    is exact in binary, so equality is exact."""
+    assert bm.pixel_centre(457358.125, 0.5, 4) == 457360.375
+    assert bm.pixel_centre(4431077.0, -0.5, 4) == 4431074.75
+    assert bm.pixel_centre(457358.125, 0.5, 8675) == 461695.875
+    # integer index arrays (np.nonzero) give float64, in input order (no flip)
+    cols = np.array([0, 1, 2], dtype=np.int64)
+    got = bm.pixel_centre(100.0, 10.0, cols)
+    assert got.dtype == np.float64 and got.tolist() == [105.0, 115.0, 125.0]
+    rows = np.array([0, 3])
+    assert bm.pixel_centre(500.0, -10.0, rows).tolist() == [495.0, 465.0]
+    # the notebook's former inline form, bit for bit
+    rng = np.random.default_rng(7)
+    idx = rng.integers(0, 9000, 1000)
+    c, a = 457358.125, 0.5
+    np.testing.assert_array_equal(bm.pixel_centre(c, a, idx), c + (idx + 0.5) * a)
 
 
 def test_scalar_contract() -> None:
