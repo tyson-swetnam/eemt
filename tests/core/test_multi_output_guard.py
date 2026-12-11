@@ -6,8 +6,11 @@ A multi-output result (``HamonPet``, ``PenmanPet``, ``SunriseSunset``, ``Slope``
 is a NamedTuple. Without a guard, ``np.asarray`` turns it into an extra leading axis and
 the function silently returns every field's result stacked: for example
 ``hamon_period(31, hamon_haith_shoemaker(...))`` gave a (2, n) array whose row 0 is the
-PET *without* the SDR-068 A freezing rule. Every registered elementwise function must
-raise ``TypeError`` instead, for each of its inputs.
+PET *without* the SDR-068 A freezing rule. Every registered function must raise
+``TypeError`` instead, for each of its array inputs: the rows with a canonical
+reference-vector case whose inputs are the positional parameters (``ROWS``) are checked
+generically, every other row by an explicit call in ``EXPLICIT`` (or a series test), and
+:func:`test_every_registered_row_is_checked` fails when a row is in none of them.
 """
 
 from __future__ import annotations
@@ -220,3 +223,115 @@ def test_plain_tuples_and_lists_still_broadcast() -> None:
     assert np.allclose(units.j_to_mj((1.0e6, 2.0e6)), [1.0, 2.0])
     assert np.allclose(units.j_to_mj([1.0e6, 2.0e6]), [1.0, 2.0])
     assert np.allclose(annual_rate_to_period((365.0, 730.0), 1.0, 365.0), [1.0, 2.0])
+
+
+# --- every other registered row: explicit calls ---------------------------------------
+
+_V = np.array([1.0, 2.0])
+_SER = np.arange(1.0, 9.0)
+_CHM = np.random.default_rng(0).uniform(0.0, 30.0, (40, 40))
+_X = np.full(2, -4560250.0)
+_Y = np.full(2, 4984000.0)
+
+
+def _each(n: int) -> list[Any]:
+    """One call per position of an ``n``-input function, a Pair at that position."""
+    return [
+        (lambda f, b, i=i: f(*[b if j == i else _V for j in range(n)]))
+        for i in range(n)
+    ]
+
+
+#: Row id -> calls ``(fn, bad) -> result`` that each pass a whole NamedTuple ``bad``
+#: (or one built from the right kind of value) as one input; each must raise the guard.
+EXPLICIT: dict[str, list[Any]] = {
+    "biomass.landscape_energy_sum": [lambda f, b: f(b, _V), lambda f, b: f(_V, b)],
+    "biomass.treetop_local_maxima": [
+        lambda f, b: f(Pair(_CHM, _CHM)),
+        lambda f, b: f(_CHM, exclude=Pair(_CHM > 1, _CHM > 1)),
+    ],
+    "climate.reference_elevation": [
+        lambda f, b: f(b, _V, _V, _V),
+        lambda f, b: f(_V, _V, _V, b),
+    ],
+    "climate.s_topo": _each(2),
+    "npp_eemt.eemt_annual": [lambda f, b: f(b, _V, _V, _V)],
+    "npp_eemt.eemt_annual_from_monthly_totals": [
+        lambda f, b: f(b, *([_V] * 11)),
+        lambda f, b: f(*([_V] * 11), b),
+    ],
+    "npp_eemt.eemt_qc_range": [
+        lambda f, b: f(b),
+        lambda f, b: f(_V, lo=Pair(0.1, 0.2)),
+        lambda f, b: f(_V, hi=Pair(1.0, 2.0)),
+    ],
+    "npp_eemt.npp_trad_annual": [lambda f, b: f(b, _V, _V, 31.0)],
+    "support.daymet_bbox_window": [
+        lambda f, b: f(Pair(-110.0, -110.0), 40.0, -109.0, 41.0),
+        lambda f, b: f(-110.0, 40.0, -109.0, Pair(41.0, 41.0)),
+    ],
+    "support.daymet_grid_index": [
+        lambda f, b: f(Pair(_X, _X), _Y),
+        lambda f, b: f(_X, Pair(_Y, _Y)),
+    ],
+    "support.ols_trend": [
+        lambda f, b: f(Pair(_SER, _SER), _SER),
+        lambda f, b: f(_SER, Pair(_SER, _SER)),
+    ],
+    "support.pearson_r2": [
+        lambda f, b: f(Pair(_SER, _SER), _SER),
+        lambda f, b: f(_SER, Pair(_SER, _SER)),
+    ],
+    "support.rolling_mean_5yr": [lambda f, b: f(Pair(_SER, _SER))],
+    "support.variance_estimators": [lambda f, b: f(Pair(_SER, _SER))],
+    "support.welch_p_value": _each(2),
+    "support.welch_satterthwaite_df": _each(4),
+    "support.welch_t_statistic": _each(6),
+    "support.zscore_monthly": [lambda f, b: f(Pair(_SER, _SER))],
+    "terrain.aspect_frame_conversion": [lambda f, b: f(b)],
+    "time.annual_mean_weighted": [
+        lambda f, b: f(b, *([1.0] * 12)),
+        lambda f, b: f(0, *([1.0] * 11), b),
+    ],
+    "water.mcwi_alpha": [lambda f, b: f(b, _V, _V, _V, _V)],
+}
+#: Rows whose inputs are scalar floats: ``float()`` of a NamedTuple already raises
+#: ``TypeError`` (not the guard's message).
+SCALAR_ROWS = {"support.daymet_bbox_window"}
+
+
+def test_every_registered_row_is_checked() -> None:
+    """A registered row dropped by ``_elementwise_rows`` (no reference-vector case,
+    variadic signature, inputs not the parameters) must have explicit calls, a series
+    test or an unchecked module with a reason; otherwise a new function without
+    vectors would silently leave the check."""
+    missing = sorted(
+        rid
+        for rid, fn in REGISTRY.items()
+        if callable(fn)
+        and rid not in ROWS
+        and rid not in SERIES_ROWS
+        and rid not in EXPLICIT
+        and fn.__module__ not in UNCHECKED_MODULES
+    )
+    assert not missing, f"rows not checked for the NamedTuple guard: {missing}"
+    stale = sorted(set(EXPLICIT) - set(REGISTRY))
+    assert not stale, f"EXPLICIT names rows that are not registered: {stale}"
+
+
+@pytest.mark.parametrize("rid", sorted(EXPLICIT))
+def test_explicit_rows_refuse_named_tuples(rid: str) -> None:
+    fn = REGISTRY[rid]
+    match = None if rid in SCALAR_ROWS else GUARD
+    for call in EXPLICIT[rid]:
+        with pytest.raises(TypeError, match=match):
+            call(fn, Pair(_V, _V))
+
+
+def test_eemt_in_range_refuses_a_whole_result() -> None:
+    """The review's reproduction: before the guard a Pair gave a (2, 2) result."""
+    from eemt_core.qc import eemt_in_range
+
+    with pytest.raises(TypeError, match=GUARD):
+        eemt_in_range(Pair(np.array([100.0, 600.0]), np.array([100.0, 600.0])))
+    assert eemt_in_range(np.array([100.0, 600.0])).tolist() == [True, False]

@@ -54,6 +54,7 @@ from typing import Any, NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import reject_multi_output
 from eemt_core._registry import equation
 from eemt_core.aggregate import monthly_mean, monthly_sum
 from eemt_core.calendar import daymet_calendar
@@ -196,6 +197,7 @@ def grid_index(x: ArrayLike, y: ArrayLike, *, strict: bool = True) -> GridIndex:
     Source: SDR-064 A (fixed 1000 m step from the grid origin, nearest centre instead of
     truncation); S1 execution evidence (registry row support.daymet_grid_index).
     """
+    reject_multi_output(x, y)
     xa = np.asarray(x, dtype=np.float64)
     ya = np.asarray(y, dtype=np.float64)
     if not (np.all(np.isfinite(xa)) and np.all(np.isfinite(ya))):
