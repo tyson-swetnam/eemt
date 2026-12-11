@@ -70,6 +70,12 @@ eemt-workflow wq-password init [PATH]
   (`wq`) is opt-in and requires `--password-file` to a file the user created
   (`eemt-workflow wq-password init`, mode 0600; group/other-readable files are refused).
   No password file ships in the repository or in an image, and none is a default.
+- `--project-name` is opt-in. With it, the Work Queue manager advertises itself (host,
+  port, project and working directory) to the CCTools catalog servers (`$CATALOG_HOST`,
+  by default catalog.cse.nd.edu and backup-catalog.cse.nd.edu) and the CLI warns so.
+  Without it nothing is advertised; workers connect by host and port
+  (`work_queue_worker --password=FILE <manager> 9123`). Every task checks that it runs
+  the manager's code (`--expect-code`) and refuses otherwise.
 - Progress: one line per event on stdout, `::eemt-progress:: {"stage": ..., "done": n,
   "total": m}`. The exit code is the job status; no log text is interpreted as status.
 - In a container: `eemt-workflow <solar|eemt> ...` with the DEM at `/data/input/<file>`

@@ -90,6 +90,12 @@ eemt-workflow wq-password init [PATH]
   Work Queue (`--batch-type wq`) needs `--password-file` naming a file you create with
   `eemt-workflow wq-password init PATH` (random secret, mode 0600); no password file ships
   with the repository or the images, and none is a default.
+- `--project-name` is opt-in. With it, the Work Queue manager advertises itself (host,
+  port, project and working directory) to the CCTools catalog servers (`$CATALOG_HOST`,
+  by default catalog.cse.nd.edu and backup-catalog.cse.nd.edu) and the CLI warns so.
+  Without it nothing is advertised; workers connect by host and port
+  (`work_queue_worker --password=FILE <manager> 9123`). Every task checks that it runs
+  the manager's code (`--expect-code`) and refuses otherwise.
 - Without `--daymet-dir` the EEMT workflow downloads Daymet V4 R1 from the public
   single-pixel service (no credentials, windows up to 121 cells, including the cell
   elevations the lapse-rate adjustment needs). Larger DEMs need staged Daymet files and

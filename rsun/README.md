@@ -241,7 +241,7 @@ RSUN_GPU_TESTS=1 RSUN_CUDA_LARGE_TESTS=1 cargo test --release -p rsun-cuda \
 python -m venv .venv && .venv/bin/pip install --require-hashes --no-deps -r rsun-py/requirements-ci.txt
 .venv/bin/maturin build --release --locked --auditwheel skip -m rsun-py/Cargo.toml -i .venv/bin/python -o dist
 .venv/bin/pip install --no-deps dist/rsun-*.whl && (cd rsun-py/tests && ../../.venv/bin/python -m pytest .)
-scripts/lock_rsun_py.sh        # regenerate rsun-py/requirements-ci.txt after editing requirements-ci.in
+(cd .. && scripts/locks/refresh.sh pip)  # after editing rsun-py/requirements-ci.in: regenerates the lock and scripts/locks/inputs.sha256
 # Against GRASS 8.5.0 (Docker; RSUN_RUST_IMAGE has the toolchain and GDAL):
 scripts/compare_horizons_grass.sh /tmp/hz    # r.horizon, mcn_10m
 scripts/compare_radiation_grass.sh /tmp/rad  # r.sun -p, horizon maps, line of sight

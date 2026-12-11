@@ -85,8 +85,9 @@ Queue mode (`eemt-workflow solar|eemt ... --batch-type wq --password-file FILE
 --port 9123`, the manager), the chart can run workers that connect to that manager:
 
 ```bash
-eemt-workflow wq-password init ./wq-password          # random secret, mode 0600
-kubectl -n eemt create secret generic eemt-wq-password --from-file=password=./wq-password
+eemt-workflow wq-password init     # random secret, mode 0600, in $XDG_CONFIG_HOME/eemt/wq-password
+kubectl -n eemt create secret generic eemt-wq-password \
+  --from-file=password="${XDG_CONFIG_HOME:-$HOME/.config}/eemt/wq-password"
 helm upgrade eemt docker/kubernetes/helm/eemt -n eemt --reuse-values \
   --set workQueue.workers.enabled=true \
   --set workQueue.workers.managerHost=manager.example.org \
