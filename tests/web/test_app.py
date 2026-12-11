@@ -355,3 +355,11 @@ def test_blocking_backend_calls_do_not_stall_the_server(tmp_path: Path) -> None:
     code, elapsed = asyncio.run(scenario())
     assert code == 200
     assert elapsed < 0.5
+
+
+def test_dead_cache_routes_are_gone(client) -> None:
+    """F-C-284: NoCacheStaticFiles and the duplicate /app.js, /style.css routes."""
+    assert "NoCacheStaticFiles" not in (WEB / "app.py").read_text()
+    for path in ("/app.js", "/style.css"):
+        assert client.get(path).status_code == 404
+    assert client.get("/static/app.js").status_code == 200
