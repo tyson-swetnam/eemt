@@ -45,6 +45,7 @@ import io
 import math
 import os
 import time as _time
+from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -73,6 +74,8 @@ __all__ = [
     "Window",
     "bbox_window",
     "cell_centres",
+    "download",
+    "download_main",
     "fetch",
     "grid_index",
     "lcc_forward",
@@ -917,3 +920,139 @@ def fetch(
             var, year, win, out, session=session, timeout=timeout, retries=retries
         )
     raise ValueError(f"unknown backend {backend!r}")
+
+
+# ------------------------------------------------------------------ download command
+
+
+def _bbox_of(win: Window) -> tuple[float, float, float, float]:
+    """An LCC box whose intersecting footprints are exactly the cells of ``win``."""
+    x, y = cell_centres(win)
+    inset = STEP_M / 2.0 - 1.0
+    return (x[0] - inset, y[-1] - inset, x[-1] + inset, y[0] + inset)
+
+
+def download(
+    *,
+    out_dir: str | os.PathLike[str],
+    years: Sequence[int],
+    variables: Sequence[str] = tuple(VARIABLES),
+    window: Window,
+    backend: str = "auto",
+    session: Any = None,
+    log: Any = print,
+) -> list[str]:
+    """Fetch every ``{var}_{year}.nc`` of ``window`` into ``out_dir``; return the
+    failures (``"var year: reason"``).
+
+    An existing file is kept only when it reads back as a complete Daymet file on
+    exactly this window; a partial, corrupt or other-window file is fetched again
+    (F-C-249). A failure is recorded and the remaining files are still fetched.
+    """
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    want_x, want_y = cell_centres(window)
+    failures: list[str] = []
+    for year in years:
+        for var in variables:
+            path = out / f"{var}_{int(year)}.nc"
+            if path.exists():
+                try:
+                    d = read(path, var)
+                    if np.array_equal(d.x, want_x) and np.array_equal(d.y, want_y):
+                        log(f"  {path.name}: present")
+                        continue
+                    log(f"  {path.name}: other window, fetching again")
+                except Exception as exc:  # noqa: BLE001 - any unreadable file
+                    log(f"  {path.name}: unreadable ({exc}), fetching again")
+            try:
+                fetch(
+                    var,
+                    int(year),
+                    _bbox_of(window),
+                    path,
+                    backend=backend,
+                    session=session,
+                )
+                log(f"  {path.name}: fetched")
+            except Exception as exc:  # noqa: BLE001 - reported, then continue
+                path.unlink(missing_ok=True)
+                failures.append(f"{var} {year}: {exc}")
+                log(f"  {path.name}: FAILED ({exc})")
+    return failures
+
+
+def download_main(
+    argv: Sequence[str] | None = None,
+    *,
+    prog: str,
+    default_bbox: tuple[float, float, float, float] | None = None,
+    session: Any = None,
+) -> int:
+    """Command line of the Daymet download scripts; exit 1 if any file failed."""
+    import argparse
+
+    ap = argparse.ArgumentParser(
+        prog=prog,
+        description="Download Daymet V4 R1 daily tmin, tmax, prcp, vp as "
+        "{var}_{year}.nc (+ elevation.nc with the single-pixel backend).",
+    )
+    where = ap.add_mutually_exclusive_group(required=default_bbox is None)
+    where.add_argument(
+        "--dem",
+        type=Path,
+        help="cover this DEM (its boundary in LCC plus --buffer cells)",
+    )
+    where.add_argument(
+        "--bbox",
+        type=float,
+        nargs=4,
+        metavar=("WEST", "SOUTH", "EAST", "NORTH"),
+        help="longitude/latitude box (degrees)",
+    )
+    ap.add_argument("--out-dir", type=Path, required=True)
+    ap.add_argument("--start-year", type=int)
+    ap.add_argument("--end-year", type=int)
+    ap.add_argument("--year", type=int)
+    ap.add_argument(
+        "--vars", nargs="+", default=list(VARIABLES), choices=list(VARIABLES)
+    )
+    ap.add_argument(
+        "--buffer", type=int, default=2, help="cells added on every side (default 2)"
+    )
+    ap.add_argument(
+        "--backend", choices=("auto", "single-pixel", "earthdata"), default="auto"
+    )
+    args = ap.parse_args(argv)
+    if args.year is not None:
+        years = [args.year]
+    elif args.start_year is not None and args.end_year is not None:
+        years = list(range(args.start_year, args.end_year + 1))
+    else:
+        ap.error("give --year or --start-year and --end-year")
+    if args.dem is not None:
+        from eemt_workflow import raster
+
+        win = window_for_grid(raster.info(args.dem), buffer=args.buffer)
+    else:
+        w, s, e, n = args.bbox if args.bbox is not None else default_bbox
+        win = bbox_window(w, s, e, n, buffer=args.buffer)
+    ncell = (win.row_max - win.row_min + 1) * (win.col_max - win.col_min + 1)
+    print(
+        f"Daymet window rows {win.row_min}..{win.row_max}, cols "
+        f"{win.col_min}..{win.col_max} ({ncell} cells), years {years[0]}..{years[-1]}"
+    )
+    failures = download(
+        out_dir=args.out_dir,
+        years=years,
+        variables=args.vars,
+        window=win,
+        backend=args.backend,
+        session=session,
+    )
+    if failures:
+        print(f"{len(failures)} file(s) failed:")
+        for f in failures:
+            print(f"  {f}")
+        return 1
+    return 0
