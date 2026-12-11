@@ -6,10 +6,13 @@ A Rust port of [GRASS GIS r.sun](https://grass.osgeo.org/grass-stable/manuals/r.
 
 `rsun` implements the r.sun clear-sky model of GRASS `rsunlib.c` / `main.c` (beam, diffuse and
 ground-reflected irradiance, daily sums, insolation time). It is checked against GRASS GIS
-8.5.0 on synthetic fixtures (see [Validation](#validation)); it is not a byte-for-byte copy
-of r.sun. Known differences: horizons are pre-computed in a fixed number of directions and
-interpolated (r.sun's default traces the line of sight at the exact solar azimuth), and the
-GPU back ends compute in single precision.
+8.5.0 on synthetic fixtures and on `sol/examples/mcn_10m.tif` (see [Validation](#validation));
+it is not a byte-for-byte copy of r.sun. Known differences: horizons are pre-computed in a
+fixed number of directions and interpolated, which corresponds to r.sun with r.horizon maps,
+not to r.sun's default line-of-sight test at the exact solar azimuth (the two GRASS modes
+differ from each other by as much as rsun differs from the line of sight); rsun marches in
+grid directions, r.horizon in true-north directions; and the GPU back ends compute in single
+precision.
 
 - **Parallel by default**: Rayon over all pixels
 - **GPU back ends**: CUDA (`rsun-cuda`, NVRTC) and wgpu compute shaders (`rsun-gpu`, WGSL)
@@ -41,8 +44,12 @@ rsun/
   `(floor(t_sr/Δt) + 1/2) Δt`, or the next centre when sunrise is in the second half of the
   interval), each weighted by the step; the step is in decimal hours.
 - **Shading**: a sample is shaded when the interpolated horizon is strictly above the sun.
-  Horizons follow r.horizon: the cell-centre distance of every sampled cell, the
-  Earth-curvature drop `L²/(2R)`, nodata cells never obstruct.
+  Horizons use r.horizon's sampling (SDR-037 A): the ray's positions rounded to the
+  nearest cell (a position exactly between two cells goes away from the pixel east-west and
+  towards it north-south, as r.horizon resolves it), the cell-centre distance of every
+  sampled cell, the Earth-curvature drop `L²/(2R)`, nodata cells never obstruct, march to
+  the grid edge. Unlike r.horizon, rsun does not turn its directions to true north and has
+  no search-length limit.
 - **Defaults**: step 0.5 h, Linke turbidity 1.9 (SDR-069), albedo 0.2, solar constant
   1367 W m⁻².
 
@@ -145,13 +152,43 @@ const result = compute_day(dem, 50, 50, 0.6981, -1.8326, 172, 0.5, 10.0, 10.0);
   side; SHA-256 checked) and compares with GRASS 8.5.0: r.slope.aspect slope and aspect,
   r.sun mode 1 incidence angle, beam and global irradiance at 09/12/15 h on days 80, 172 and
   355 (36 cases, within 0.005 W m⁻²), the 60 noon shadow decisions at the wall probes, and
-  daily totals of r.sun `-p` on the planes.
+  daily totals of r.sun `-p` on the planes (these totals are copied from the S1 run with
+  GRASS 8.3.2 recorded in `equations/decisions.toml`, not read from the fixture JSON). The
+  wall probes are at noon only, so cast
+  shadows away from noon are compared with GRASS only through `mcn_10m` below.
 - `rsun-core/tests/refvec_tests.rs` checks every rsun function that has a registry row against
   the reference vectors computed from the Lean kernels (`equations/refvec/`).
 - `rsun-cli/tests/backend_parity.rs` (needs an NVIDIA GPU, `RSUN_GPU_TESTS=1`) compares CPU,
   WGSL and CUDA on the fixture planes and `sol/examples/mcn_10m.tif` for days 1, 80, 172,
   266 and 355: horizon angles and daily global irradiation and insolation time.
+- `scripts/compare_horizons_grass.sh` compares the horizons with GRASS r.horizon (SDR-037 A,
+  tolerance 1/300 rad). On `mcn_10m`, 36 directions, the share of cells differing by more
+  than 1/300 rad (median difference 0 in every direction):
 
+  | r.horizon run on | all 36 | 30° family (8) | cardinal (4) | other (24) |
+  |---|---|---|---|---|
+  | the DEM's CRS (UTM 13N; true north +0.95° from grid north) | 0.167 | 0.366 | 0.054 | 0.120 |
+  | the same cells in a Mercator CRS (no meridian convergence) | 0.013 | 0.008 | 0.000 | 0.016 |
+
+  So most of the difference in the DEM's own CRS is r.horizon's true-north rotation (which
+  also decides the side of half-cell positions, hence the 30° family there). The residual
+  without it was not separated further; r.horizon differs from rsun in accumulating its
+  positions in floating point, in tilting its directions slightly towards east-west on the
+  ellipsoid, and in stopping where terrain could no longer rise 0.5° above the horizon.
+- `scripts/compare_radiation_grass.sh` compares daily totals with GRASS r.sun on `mcn_10m`
+  (47,112 cells; days 1, 80, 172, 266, 355; step 0.25 h; Linke 1.9; albedo 0.2):
+
+  | rsun | GRASS r.sun | means (rsun / GRASS), Wh m⁻² | rel. difference median, p99 | insolation > 0.26 h apart |
+  |---|---|---|---|---|
+  | no horizons | `-p` | equal within 0.01 | ≤ 4.1e-6, ≤ 3.4e-5 | 0 cells |
+  | 36 horizons | r.horizon maps, 10° | d1 3103 / 3096, d172 9313 / 9313, d355 3036 / 3028 | ≤ 6.2e-6, 0.019-0.43 | 3.0-15.2 % |
+  | 36 horizons | line of sight (default) | d1 3103 / 3164, d172 9313 / 9363, d355 3036 / 3094 | 1.5e-6 to 7.6e-3, 0.084-0.45 | 27.7-39.1 % |
+
+  rsun agrees with GRASS's horizon-map mode (the residual follows the horizon differences
+  above and r.sun's 1/150 rad storage of horizon maps), not with its default line-of-sight
+  mode, which is 0.5-2 % brighter than both. GRASS's own two modes differ as much (means
+  +0.5 to +2.2 %, insolation > 0.26 h apart on 29-36 % of the cells); matching the line of
+  sight would need SDR-037 option C, which is not approved.
 ## Formal Verification
 
 The equations rsun implements are defined as Lean 4 kernels in `lean4-verification/`; the
@@ -170,6 +207,9 @@ cargo test -p rsun-core --features io      # ... then its tests run instead of s
 cargo test -p rsun-cli                     # CLI (with and without --no-default-features)
 RSUN_GPU_TESTS=1 cargo test -p rsun-gpu -p rsun-cli   # on a GPU host
 python -m unittest discover -s rsun-py/tests          # after installing the wheel
+# Against GRASS 8.5.0 (Docker; RSUN_RUST_IMAGE has the toolchain and GDAL):
+scripts/compare_horizons_grass.sh /tmp/hz    # r.horizon, mcn_10m
+scripts/compare_radiation_grass.sh /tmp/rad  # r.sun -p, horizon maps, line of sight
 ```
 
 ## References
