@@ -568,6 +568,31 @@ def daymet_dir(tmp_path: Path, years: list[int]) -> Path:
     return d
 
 
+def test_every_task_checks_the_managers_code(stub: Path, dem: Path) -> None:
+    """F-C-546: every eemt-task rule carries the digest of the code version recorded
+    in the sidecar, so a worker running other code refuses the task."""
+    from eemt_workflow import provenance
+
+    for workflow, extra in (("solar", []), ("eemt", ["--start-year", "2020"])):
+        out = stub / f"out-{workflow}"
+        argv = [workflow, "--dem", str(dem), "--output", str(out), *extra]
+        if workflow == "eemt":
+            argv += [
+                "--end-year",
+                "2020",
+                "--daymet-dir",
+                str(daymet_dir(stub, [2020])),
+            ]
+        assert run(argv) == 0
+        side = json.loads((out / layout.PROVENANCE).read_text())
+        digest = provenance.code_digest(side["code"])
+        rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+        assert rules
+        for r in rules:
+            assert r.argv[0] == "eemt-task"
+            assert r.argv[2:4] == ["--expect-code", digest], r.argv[:4]
+
+
 def test_eemt_with_staged_daymet(stub: Path, dem: Path) -> None:
     """F-C-034, F-C-035, F-C-037, F-C-044..F-C-046, F-C-092: the EEMT workflow is
     generated and run in local mode; staged Daymet files replace the downloads."""

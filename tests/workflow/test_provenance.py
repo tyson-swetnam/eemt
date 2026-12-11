@@ -161,3 +161,15 @@ def test_code_version_tracks_the_image_toolchain(tmp_path: Path, monkeypatch) ->
     (out / "global").mkdir()
     with pytest.raises(ProvenanceMismatch, match="code"):
         provenance.check_reuse(out, prov(code=second))
+
+
+def test_code_digest_covers_every_component() -> None:
+    """F-C-546: one digest of the code mapping, passed to every task, changes with
+    the version, the sources, the toolchain lock and any extra component."""
+    base = {"version": "3.0.0", "source_sha256": "a" * 64, "toolchain_lock_sha256": "c"}
+    d = provenance.code_digest(base)
+    assert len(d) == 64 and int(d, 16) >= 0
+    assert provenance.code_digest(dict(reversed(list(base.items())))) == d
+    for key in base:
+        assert provenance.code_digest(base | {key: "x"}) != d, key
+    assert provenance.code_digest(base | {"rsun_sha256": "e"}) != d

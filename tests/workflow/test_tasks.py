@@ -352,3 +352,55 @@ def test_legacy_eemt_files_are_gone(path: str) -> None:
     F-C-068, F-C-070..F-C-080, F-C-083, F-C-084, F-C-088: replaced by the generator,
     eemt-task and the drivers; no r.mapcalc arithmetic is left."""
     assert not (Path(__file__).resolve().parents[2] / path).exists()
+
+
+# --- the worker checks it runs the manager's code (F-C-546) ------------------------
+
+
+def _rsun_day_argv() -> list[str]:
+    argv = ["rsun-day", "--dem", "d.tif", "--slope", "s.tif", "--aspect", "a.tif"]
+    argv += ["-d", "1", "-s", "0.25", "-l", "1.9", "-a", "0.2"]
+    return argv + [
+        "--total",
+        "t.tif",
+        "--hours",
+        "h.tif",
+        "--beam",
+        "b",
+        "--diffuse",
+        "f",
+    ]
+
+
+def test_expect_code_mismatch_refuses_before_running(captured, capsys) -> None:
+    """F-C-546: a task whose own code version (eemt sources + toolchain lock) is not
+    the manager's exits non-zero before it computes anything, so a worker with
+    another eemt-task or GRASS build cannot add rasters to the tree."""
+    from eemt_workflow import provenance
+
+    argv = _rsun_day_argv()
+    other = "0" * 64
+    rc = task_cli.main([argv[0], "--expect-code", other, *argv[1:]])
+    assert rc == task_cli.EXIT_CODE_MISMATCH != 0
+    assert captured == []
+    err = capsys.readouterr().err
+    assert other in err
+    assert provenance.code_digest(provenance.code_version()) in err
+
+
+def test_expect_code_match_runs(captured) -> None:
+    from eemt_workflow import provenance
+
+    argv = _rsun_day_argv()
+    own = provenance.code_digest(provenance.code_version())
+    assert task_cli.main([argv[0], "--expect-code", own, *argv[1:]]) == 0
+    assert len(captured) == 1
+
+
+@pytest.mark.parametrize(
+    "task", ["rsun-prep", "rsun-day", "rsum", "twi", "daymet-fetch", "eemt-month"]
+)
+def test_every_task_accepts_expect_code(task: str) -> None:
+    parser = task_cli.build_parser()
+    sub = parser._subparsers._group_actions[0].choices[task]  # type: ignore[union-attr]
+    assert "--expect-code" in sub._option_string_actions
