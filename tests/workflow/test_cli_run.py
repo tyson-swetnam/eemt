@@ -453,17 +453,22 @@ def test_gpu_tree_has_its_own_provenance(stub: Path, dem: Path) -> None:
     out = stub / "gpu"
     env = gpu_env(stub)
     res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
-    assert res.returncode == 0, res.stderr
+    # the stub writes day 1 only, so the run is incomplete (status failed); the
+    # complete run is test_shim_gpu_engine_writes_the_pipeline_layout (needs GDAL)
+    assert res.returncode == 1, res.stderr
     assert (out / layout.daily_total(1)).read_text() == "GPU"
     side = json.loads((out / layout.PROVENANCE).read_text())
-    assert side["workflow"] == "solar-gpu" and side["status"] == "complete"
+    assert side["workflow"] == "solar-gpu" and side["status"] == "failed"
     assert side["parameters"]["step_hours"] == 0.25
     assert side["parameters"]["linke"] == 1.9
     assert side["inputs"]["dem"] == cli.provenance.sha256_file(dem)
     rsun = Path(env["PATH"].split(os.pathsep)[0]) / "rsun"
     assert side["code"]["rsun_sha256"] == cli.provenance.sha256_file(rsun)
-    # the same run again resumes (same key)
-    assert shim(["--engine", "gpu", "-O", str(out), str(dem)], env).returncode == 0
+    # the same run again resumes (same key): not refused, rsun runs again
+    (stub / "rsun-ran").unlink()
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    assert res.returncode == 1 and "refusing" not in res.stderr
+    assert (stub / "rsun-ran").exists()
     # the Makeflow pipeline refuses the GPU tree
     assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 2
     assert not (out / layout.WORK_MAKEFLOW).exists()
@@ -473,6 +478,34 @@ def test_gpu_tree_has_its_own_provenance(stub: Path, dem: Path) -> None:
     res = shim(step30, env)
     assert res.returncode == 2 and "parameters" in res.stderr
     assert not (stub / "rsun-ran").exists()
+
+
+@pytest.mark.parametrize("writes", ["nothing", "day 1"])
+def test_gpu_run_without_every_output_is_not_complete(tmp_path: Path, writes) -> None:
+    """F-C-544 follow-up: rsun exiting 0 is not success. ``rsun-cli
+    --no-default-features`` computes nothing and exits 0 (INTERFACES, S1); like the
+    Makeflow path (check_outcome), the GPU run fails and its sidecar says failed
+    unless the 365 daily totals and insolation times and the 24 monthly sums exist."""
+    env = gpu_env(tmp_path)
+    if writes == "nothing":
+        (tmp_path / "gpu-bin" / "rsun").write_text('#!/bin/sh\n: > "$RSUN_RAN"\n')
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    out = tmp_path / "o"
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    assert (tmp_path / "rsun-ran").exists()
+    assert res.returncode == 1, res.stderr
+    assert "rsun exited 0 but" in res.stderr and "missing" in res.stderr
+    assert json.loads((out / layout.PROVENANCE).read_text())["status"] == "failed"
+
+
+def test_gpu_expected_outputs_are_the_pipeline_layout() -> None:
+    want = [layout.daily_total(d) for d in layout.DAYS]
+    want += [layout.daily_hours(d) for d in layout.DAYS]
+    want += [layout.monthly_total(m) for m in range(1, 13)]
+    want += [layout.monthly_hours(m) for m in range(1, 13)]
+    assert cli.gpu_expected_outputs() == want
+    assert len(want) == 2 * 365 + 24
 
 
 def test_gpu_engine_refuses_files_of_unknown_origin(tmp_path: Path) -> None:
@@ -772,6 +805,7 @@ def test_shim_gpu_engine_writes_the_pipeline_layout(tmp_path: Path) -> None:
     res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
     assert res.returncode == 0, res.stderr
     assert "24 monthly sums" in res.stdout
+    assert json.loads((out / layout.PROVENANCE).read_text())["status"] == "complete"
     assert not (out / "insol").exists()
     assert (out / layout.daily_hours(365)).is_file()
 

@@ -843,6 +843,17 @@ def gpu_monthly_sums(output: Path, *, block_cells: int = 1 << 16) -> list[Path]:
     return written
 
 
+def gpu_expected_outputs() -> list[str]:
+    """Paths, relative to the output directory, that a complete GPU run leaves: the
+    daily totals and insolation times of every day, then the monthly sums of both
+    (:func:`gpu_monthly_sums` writes all 24 when every day exists)."""
+    paths = [layout.daily_total(d) for d in layout.DAYS]
+    paths += [layout.daily_hours(d) for d in layout.DAYS]
+    paths += [layout.monthly_total(m) for m in range(1, 13)]
+    paths += [layout.monthly_hours(m) for m in range(1, 13)]
+    return paths
+
+
 def run_gpu_engine(
     rsun: str,
     dem: Path,
@@ -865,7 +876,9 @@ def run_gpu_engine(
     parameters or another rsun build, and a run into a non-empty directory without
     a sidecar are refused before anything is written (F-C-544; CONTRACT-W2: pre-fix
     and post-fix products are never mixed silently). ``rsun --gpu auto`` chooses its
-    backend at run time; the choice is not part of the sidecar.
+    backend at run time; the choice is not part of the sidecar. The sidecar says
+    ``complete`` only when rsun exits 0 and every :func:`gpu_expected_outputs` file
+    exists; otherwise ``failed``, with exit status 1 when rsun itself exited 0.
     """
     cmd = gpu_rsun_command(
         rsun, dem, output, step_minutes=step_minutes, linke=linke, albedo=albedo
@@ -907,6 +920,17 @@ def run_gpu_engine(
     if rc == 0:
         written = gpu_monthly_sums(out)
         print(f"run-workflow: {len(written)} monthly sums in {out}")
+        # rsun's exit status alone is not the outcome: a build without a compute
+        # backend (rsun-cli --no-default-features) writes nothing and exits 0.
+        missing = [p for p in gpu_expected_outputs() if not (out / p).is_file()]
+        if missing:
+            print(
+                f"run-workflow: rsun exited 0 but {len(missing)} of "
+                f"{len(gpu_expected_outputs())} expected outputs are missing "
+                f"(first: {missing[0]})",
+                file=sys.stderr,
+            )
+            rc = 1
     provenance.write(out, replace(prov, status="complete" if rc == 0 else "failed"))
     return rc
 
