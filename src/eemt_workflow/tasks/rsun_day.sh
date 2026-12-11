@@ -6,7 +6,8 @@
 # rsun_prep.sh computed once.
 #
 #   grass --tmp-project DEM --exec bash rsun_day.sh \
-#       DEM SLOPE ASPECT DAY STEP_HOURS LINKE ALBEDO NPROCS TOTAL_OUT HOURS_OUT [FLAT_OUT]
+#       DEM SLOPE ASPECT DAY STEP_HOURS LINKE ALBEDO NPROCS TOTAL_OUT HOURS_OUT \
+#       BEAM_OUT DIFF_OUT [FLAT_OUT]
 #
 # Run by `eemt-task rsun-day` inside a temporary GRASS project created from the DEM,
 # which GRASS deletes when the script ends. STEP_HOURS goes to `r.sun step=` unchanged:
@@ -14,14 +15,18 @@
 # caller converts from minutes. Writes:
 #   TOTAL_OUT  glob_rad [Wh m-2 d-1] on the terrain, with cast shadows
 #   HOURS_OUT  insol_time [h]
+#   BEAM_OUT   beam_rad [Wh m-2 d-1] on the terrain, with cast shadows
+#   DIFF_OUT   diff_rad [Wh m-2 d-1] on the terrain
+#              (S_topo of SDR-009 A is BEAM + DIFF: glob_rad also holds the
+#              ground-reflected part; the EEMT driver adds the two)
 #   FLAT_OUT   (optional) glob_rad of a horizontal, unshaded surface at the same
 #              elevation: slope = aspect = 0 wherever the DEM has a value, r.sun -p
 # Each output is written to a temporary name and renamed after a successful export.
 set -euo pipefail
 
-if [[ $# -ne 10 && $# -ne 11 ]]; then
+if [[ $# -ne 12 && $# -ne 13 ]]; then
     echo "usage: rsun_day.sh DEM SLOPE ASPECT DAY STEP_HOURS LINKE ALBEDO NPROCS" \
-        "TOTAL_OUT HOURS_OUT [FLAT_OUT]" >&2
+        "TOTAL_OUT HOURS_OUT BEAM_OUT DIFF_OUT [FLAT_OUT]" >&2
     exit 64
 fi
 dem="$1"
@@ -34,7 +39,9 @@ albedo="$7"
 nprocs="$8"
 total_out="$9"
 hours_out="${10}"
-flat_out="${11:-}"
+beam_out="${11}"
+diff_out="${12}"
+flat_out="${13:-}"
 
 parts=()
 cleanup() {
@@ -62,9 +69,11 @@ g.region raster=dem
 echo "rsun_day.sh: day=${day} step=${step} linke_value=${linke} albedo_value=${albedo}"
 r.sun elevation=dem aspect=aspect_dec slope=slope_dec day="${day}" step="${step}" \
     linke_value="${linke}" albedo_value="${albedo}" nprocs="${nprocs}" \
-    insol_time=hours_sun glob_rad=total_sun
+    insol_time=hours_sun glob_rad=total_sun beam_rad=beam_sun diff_rad=diff_sun
 export_map total_sun "${total_out}"
 export_map hours_sun "${hours_out}"
+export_map beam_sun "${beam_out}"
+export_map diff_sun "${diff_out}"
 
 if [[ -n "${flat_out}" ]]; then
     r.mapcalc expression="flat0 = if(isnull(dem), null(), 0)"

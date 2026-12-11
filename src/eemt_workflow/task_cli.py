@@ -6,7 +6,8 @@
 
     eemt-task rsun-prep --dem DEM --slope OUT --aspect OUT
     eemt-task rsun-day  --dem DEM --slope S --aspect A -d DAY -s STEP_HOURS -l LINKE
-                        -a ALBEDO [-n NPROCS] --total OUT --hours OUT [--flat OUT]
+                        -a ALBEDO [-n NPROCS] --total OUT --hours OUT --beam OUT
+                        --diffuse OUT [--flat OUT]
     eemt-task rsum      --sum OUT IN [IN ...] [--sum OUT IN [IN ...]] ...
     eemt-task twi       --dem DEM --out OUT
     eemt-task daymet-fetch --dem DEM --year Y --file VAR OUT [--file VAR OUT ...]
@@ -124,6 +125,8 @@ def rsun_day(args: argparse.Namespace) -> int:
         str(args.nprocs),
         _abs(args.total),
         _abs(args.hours),
+        _abs(args.beam),
+        _abs(args.diffuse),
     ]
     if args.flat:
         argv.append(_abs(args.flat))
@@ -306,6 +309,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("-n", "--nprocs", type=int, default=1)
     p.add_argument("--total", required=True)
     p.add_argument("--hours", required=True)
+    p.add_argument("--beam", required=True, help="r.sun beam_rad (SDR-009 A)")
+    p.add_argument("--diffuse", required=True, help="r.sun diff_rad (SDR-009 A)")
     p.add_argument("--flat")
     p.set_defaults(func=rsun_day)
 

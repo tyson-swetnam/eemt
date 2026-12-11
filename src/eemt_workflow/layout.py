@@ -12,9 +12,13 @@ Layout (``{d}`` = r.sun day 1..365, no zero padding; ``{mon}`` = ``jan`` .. ``de
 
     global/daily/total_sun_day_{d}.tif       r.sun glob_rad, shaded [Wh m-2 d-1]
     global/daily/hours_sun_day_{d}.tif       r.sun insol_time [h]
+    global/daily/beam_sun_day_{d}.tif        r.sun beam_rad, shaded [Wh m-2 d-1]
+    global/daily/diff_sun_day_{d}.tif        r.sun diff_rad [Wh m-2 d-1]
     flat/daily/flat_total_sun_day_{d}.tif    r.sun glob_rad, horizontal, -p
     global/monthly/total_sun_{mon}_sum.tif   sums over the non-leap month table
     global/monthly/hours_sun_{mon}_sum.tif
+    global/monthly/beam_sun_{mon}_sum.tif
+    global/monthly/diff_sun_{mon}_sum.tif
     flat/monthly/flat_total_sun_{mon}_sum.tif
     global/monthly_leap/..., flat/monthly_leap/...   over the Daymet leap table
     terrain/twi.tif                          wetness index (eemt only)
@@ -26,6 +30,12 @@ Layout (``{d}`` = r.sun day 1..365, no zero padding; ``{mon}`` = ``jan`` .. ``de
     eemt-job.log                             the web app's job log (not written here)
     _workflow/                               Makeflow file and logs, DEM copy,
                                              slope and aspect for r.sun
+
+S_topo, the numerator of the solar index S_i, is beam + diffuse on the terrain with
+cast shadows (SDR-009 A), i.e. ``beam_sun + diff_sun``, not ``total_sun``: r.sun's
+glob_rad also holds the ground-reflected part. The consumer adds the two sums. S_flat,
+the denominator, is ``flat_total_sun``: on a horizontal surface r.sun's reflected part
+is 0, so its glob_rad is beam + diffuse.
 
 All paths are POSIX strings relative to the output directory, because that directory is
 Makeflow's working directory and, under Work Queue, the names under which files are
@@ -48,12 +58,16 @@ __all__ = [
     "WORK_DEM",
     "WORK_MAKEFLOW",
     "WORK_SLOPE",
+    "daily_beam",
+    "daily_diffuse",
     "daily_flat",
     "daily_hours",
     "daily_total",
     "daymet_elevation",
     "daymet_file",
     "eemt_month",
+    "monthly_beam",
+    "monthly_diffuse",
     "monthly_flat",
     "monthly_hours",
     "monthly_total",
@@ -121,6 +135,16 @@ def daily_hours(day: int) -> str:
     return f"global/daily/hours_sun_day_{_day(day)}.tif"
 
 
+def daily_beam(day: int) -> str:
+    """r.sun ``beam_rad`` on the terrain, shaded, for day ``day`` (SDR-009 A)."""
+    return f"global/daily/beam_sun_day_{_day(day)}.tif"
+
+
+def daily_diffuse(day: int) -> str:
+    """r.sun ``diff_rad`` on the terrain for day ``day`` (SDR-009 A)."""
+    return f"global/daily/diff_sun_day_{_day(day)}.tif"
+
+
 def daily_flat(day: int) -> str:
     """r.sun ``glob_rad`` on a horizontal, unshaded surface (SDR-009 A denominator)."""
     return f"flat/daily/flat_total_sun_day_{_day(day)}.tif"
@@ -138,6 +162,16 @@ def monthly_total(month: int, *, leap: bool = False) -> str:
 def monthly_hours(month: int, *, leap: bool = False) -> str:
     """Sum of :func:`daily_hours` over the days of ``month``."""
     return f"{_monthly_dir('global', leap)}/hours_sun_{_month(month)}_sum.tif"
+
+
+def monthly_beam(month: int, *, leap: bool = False) -> str:
+    """Sum of :func:`daily_beam` over the days of ``month``."""
+    return f"{_monthly_dir('global', leap)}/beam_sun_{_month(month)}_sum.tif"
+
+
+def monthly_diffuse(month: int, *, leap: bool = False) -> str:
+    """Sum of :func:`daily_diffuse` over the days of ``month``."""
+    return f"{_monthly_dir('global', leap)}/diff_sun_{_month(month)}_sum.tif"
 
 
 def monthly_flat(month: int, *, leap: bool = False) -> str:
@@ -182,11 +216,15 @@ def solar_outputs(
     for d in days:
         yield daily_total(d)
         yield daily_hours(d)
+        yield daily_beam(d)
+        yield daily_diffuse(d)
         yield daily_flat(d)
     for leap, ms in ((False, months), (True, leap_months)):
         for m in ms:
             yield monthly_total(m, leap=leap)
             yield monthly_hours(m, leap=leap)
+            yield monthly_beam(m, leap=leap)
+            yield monthly_diffuse(m, leap=leap)
             yield monthly_flat(m, leap=leap)
 
 

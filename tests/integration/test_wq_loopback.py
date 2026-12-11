@@ -88,11 +88,13 @@ def test_real_slice_through_a_loopback_worker(
     logs = (tmp_path / "manager.log").read_text()[-3000:]
     assert rc == 0, logs
     daily = sorted((out / "global" / "daily").iterdir())
-    assert len(daily) == 62
+    assert len(daily) == 31 * 4  # total, hours, beam, diffuse
     assert len(list((out / "flat" / "daily").iterdir())) == 31
     jan = out / "global" / "monthly" / "total_sun_jan_sum.tif"
     assert jan.is_file()
     assert (out / "flat" / "monthly" / "flat_total_sun_jan_sum.tif").is_file()
+    for kind in ("beam", "diff"):
+        assert (out / "global" / "monthly" / f"{kind}_sun_jan_sum.tif").is_file()
     # The sum the worker computed equals the sum of the 31 files it fetched back.
     from osgeo import gdal
 

@@ -16,6 +16,13 @@ def test_contract_paths() -> None:
     assert layout.daily_total(1) == "global/daily/total_sun_day_1.tif"
     assert layout.daily_hours(151) == "global/daily/hours_sun_day_151.tif"
     assert layout.daily_flat(365) == "flat/daily/flat_total_sun_day_365.tif"
+    assert layout.daily_beam(172) == "global/daily/beam_sun_day_172.tif"
+    assert layout.daily_diffuse(172) == "global/daily/diff_sun_day_172.tif"
+    assert layout.monthly_beam(6) == "global/monthly/beam_sun_jun_sum.tif"
+    assert (
+        layout.monthly_diffuse(2, leap=True)
+        == "global/monthly_leap/diff_sun_feb_sum.tif"
+    )
     assert layout.monthly_total(5) == "global/monthly/total_sun_may_sum.tif"
     assert layout.monthly_hours(12) == "global/monthly/hours_sun_dec_sum.tif"
     assert layout.monthly_flat(1) == "flat/monthly/flat_total_sun_jan_sum.tif"
@@ -61,7 +68,7 @@ def test_unknown_names_are_refused() -> None:
 
 def test_solar_outputs_are_unique_and_complete() -> None:
     paths = list(layout.solar_outputs(months=range(1, 13), leap_months=range(1, 13)))
-    assert len(paths) == len(set(paths)) == 365 * 3 + 12 * 3 * 2
+    assert len(paths) == len(set(paths)) == 365 * 5 + 12 * 5 * 2
     assert all(not p.startswith("/") and ".." not in p for p in paths)
 
 

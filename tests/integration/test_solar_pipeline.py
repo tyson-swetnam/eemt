@@ -10,7 +10,9 @@ albedo 0.2) and its own ``r.slope.aspect``; the flat oracle uses r.sun's constan
 ``slope_value=0 aspect_value=0`` instead of the pipeline's mask raster. Values are
 compared at named pixels (row, col), so a flipped, mirrored or transposed raster
 fails. The May sum is compared with the numpy sum of its 31 daily files, which proves
-day 151 is in it.
+day 151 is in it. The beam and diffuse rasters (S_topo of SDR-009 A is their sum)
+are compared with the oracle's beam_rad and diff_rad, and beam + diffuse + the
+oracle's refl_rad must give the pipeline's glob_rad.
 """
 
 from __future__ import annotations
@@ -52,10 +54,11 @@ r.slope.aspect elevation=dem slope=slope aspect=aspect
 for day in "$@"; do
     r.sun elevation=dem slope=slope aspect=aspect day="$day" step="$step" \
         linke_value="$linke" albedo_value="$albedo" nprocs=1 \
-        glob_rad="g$day" insol_time="h$day"
+        glob_rad="g$day" insol_time="h$day" beam_rad="b$day" diff_rad="d$day" \
+        refl_rad="r$day"
     r.sun -p elevation=dem slope_value=0 aspect_value=0 day="$day" step="$step" \
         linke_value="$linke" albedo_value="$albedo" nprocs=1 glob_rad="f$day"
-    for m in "g$day" "h$day" "f$day"; do
+    for m in "g$day" "h$day" "b$day" "d$day" "r$day" "f$day"; do
         r.out.gdal -c --quiet input="$m" output="$out/$m.tif" format=GTiff
     done
 done
@@ -120,24 +123,21 @@ def test_exit_status_and_progress(run) -> None:
 
 @pytest.mark.fullyear
 def test_declared_products_and_nothing_else(run) -> None:
-    """365 daily x (total, hours, flat) and 12 monthly x 3; internal files under
-    _workflow/ only (F-C-022)."""
+    """365 daily x (total, hours, beam, diffuse, flat) and 12 monthly x 5; internal
+    files under _workflow/ only (F-C-022)."""
     out, rc, _ = run
     assert rc == 0
     assert sorted(p.name for p in out.iterdir()) == sorted(
         ["_workflow", "eemt-provenance.json", "flat", "global"]
     )
+    kinds = ("total", "hours", "beam", "diff")
     daily = {p.name for p in (out / "global" / "daily").iterdir()}
-    assert daily == {f"total_sun_day_{d}.tif" for d in range(1, 366)} | {
-        f"hours_sun_day_{d}.tif" for d in range(1, 366)
-    }
+    assert daily == {f"{k}_sun_day_{d}.tif" for k in kinds for d in range(1, 366)}
     flat = {p.name for p in (out / "flat" / "daily").iterdir()}
     assert flat == {f"flat_total_sun_day_{d}.tif" for d in range(1, 366)}
     months = ("jan feb mar apr may jun jul aug sep oct nov dec").split()
     monthly = {p.name for p in (out / "global" / "monthly").iterdir()}
-    assert monthly == {f"total_sun_{m}_sum.tif" for m in months} | {
-        f"hours_sun_{m}_sum.tif" for m in months
-    }
+    assert monthly == {f"{k}_sun_{m}_sum.tif" for k in kinds for m in months}
     flat_monthly = {p.name for p in (out / "flat" / "monthly").iterdir()}
     assert flat_monthly == {f"flat_total_sun_{m}_sum.tif" for m in months}
     sidecar = json.loads((out / "eemt-provenance.json").read_text())
@@ -155,6 +155,8 @@ def test_daily_rasters_equal_the_oracle_at_named_pixels(run, oracle, dem, day) -
     pairs = [
         (out / "global" / "daily" / f"total_sun_day_{day}.tif", oracle / f"g{day}.tif"),
         (out / "global" / "daily" / f"hours_sun_day_{day}.tif", oracle / f"h{day}.tif"),
+        (out / "global" / "daily" / f"beam_sun_day_{day}.tif", oracle / f"b{day}.tif"),
+        (out / "global" / "daily" / f"diff_sun_day_{day}.tif", oracle / f"d{day}.tif"),
         (
             out / "flat" / "daily" / f"flat_total_sun_day_{day}.tif",
             oracle / f"f{day}.tif",
@@ -170,6 +172,28 @@ def test_daily_rasters_equal_the_oracle_at_named_pixels(run, oracle, dem, day) -
                 name,
                 got_path.name,
             )
+
+
+@pytest.mark.fullyear
+@pytest.mark.parametrize("day", ORACLE_DAYS)
+def test_global_is_beam_plus_diffuse_plus_reflected(run, oracle, day) -> None:
+    """SDR-009 A takes S_topo = beam + diffuse, without r.sun's ground-reflected
+    part: the pipeline's total minus its beam and diffuse is the oracle's refl_rad,
+    which is positive on slopes (so total_sun is not S_topo)."""
+    out, rc, _ = run
+    assert rc == 0
+    daily = out / "global" / "daily"
+    total = read(daily / f"total_sun_day_{day}.tif")
+    beam = read(daily / f"beam_sun_day_{day}.tif")
+    diffuse = read(daily / f"diff_sun_day_{day}.tif")
+    refl = read(oracle / f"r{day}.tif")
+    for name, (r, c) in PROBES.items():
+        assert beam[r, c] + diffuse[r, c] + refl[r, c] == pytest.approx(
+            total[r, c], rel=1e-5
+        ), name
+    r, c = PROBES["south_facing"]
+    assert refl[r, c] > 0
+    assert beam[r, c] + diffuse[r, c] < total[r, c]
 
 
 @pytest.mark.fullyear
@@ -207,6 +231,17 @@ def test_may_sum_includes_day_151(run) -> None:
     ]
     r, c = PROBES["centre"]
     assert flat_may[r, c] == pytest.approx(np.sum(flat_days, axis=0)[r, c], rel=1e-5)
+    for kind in ("beam", "diff"):
+        got = read(out / "global" / "monthly" / f"{kind}_sun_may_sum.tif")
+        want = np.sum(
+            [
+                read(out / "global" / "daily" / f"{kind}_sun_day_{d}.tif")
+                for d in range(121, 152)
+            ],
+            axis=0,
+        )
+        for name, (r, c) in PROBES.items():
+            assert got[r, c] == pytest.approx(want[r, c], rel=1e-5), (kind, name)
 
 
 @pytest.mark.fullyear

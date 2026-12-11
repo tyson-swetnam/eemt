@@ -50,4 +50,5 @@ def test_eemt_2020_with_the_daymet_fixture(
         f"{p}_{m}_2020.tif" for p in ("EEMT_Trad", "EEMT_Topo") for m in MONTHS
     }
     assert (out / "terrain" / "twi.tif").is_file()
-    assert len(list((out / "global" / "monthly_leap").iterdir())) == 24
+    # total, hours, beam, diffuse over the Daymet leap table
+    assert len(list((out / "global" / "monthly_leap").iterdir())) == 48

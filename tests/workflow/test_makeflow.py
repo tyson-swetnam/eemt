@@ -126,7 +126,8 @@ def test_no_literal_none_and_no_absolute_paths(year) -> None:
 def test_commands_write_exactly_the_declared_outputs(year) -> None:
     """Scripts write the paths on their command line: declared == written."""
     for r in rsun_rules(year):
-        written = [option(r.argv, f) for f in ("--total", "--hours", "--flat")]
+        flags = ("--total", "--hours", "--beam", "--diffuse", "--flat")
+        written = [option(r.argv, f) for f in flags]
         assert written == r.outputs
     for r in sum_rules(year):
         groups = options(r.argv, "--sum")
@@ -141,8 +142,10 @@ def test_declared_outputs_equal_the_layout(year) -> None:
     expected = {layout.WORK_SLOPE, layout.WORK_ASPECT}
     for d in layout.DAYS:
         expected |= {layout.daily_total(d), layout.daily_hours(d), layout.daily_flat(d)}
+        expected |= {layout.daily_beam(d), layout.daily_diffuse(d)}
     for m in range(1, 13):
         expected |= {layout.monthly_total(m), layout.monthly_hours(m)}
+        expected |= {layout.monthly_beam(m), layout.monthly_diffuse(m)}
         expected |= {layout.monthly_flat(m)}
     assert declared == expected
     assert declared == {layout.WORK_SLOPE, layout.WORK_ASPECT} | set(
@@ -156,10 +159,35 @@ def test_flat_run_for_every_day_and_month(year) -> None:
     flats = {option(r.argv, "--flat") for r in rsun_rules(year)}
     assert flats == {layout.daily_flat(d) for d in layout.DAYS}
     for r in sum_rules(year):
-        total, hours, flat = options(r.argv, "--sum")
+        total, hours, beam, diffuse, flat = options(r.argv, "--sum")
         days_of = [p.rsplit("_", 1)[1] for p in total[1:]]
         assert [p.rsplit("_", 1)[1] for p in flat[1:]] == days_of
         assert flat[0].startswith("flat/monthly/flat_total_sun_")
+
+
+def test_beam_and_diffuse_for_every_day_and_month(year) -> None:
+    """SDR-009 A: S_topo = sum_month (beam_rad + diff_rad) on the terrain with cast
+    shadows, so the reflected part of glob_rad is excluded. Every terrain r.sun rule
+    writes beam and diffuse; every monthly summary sums them over the same days as
+    the totals (the addition is the driver's, not the pipeline's)."""
+    rules = rsun_rules(year)
+    assert {option(r.argv, "--beam") for r in rules} == {
+        layout.daily_beam(d) for d in layout.DAYS
+    }
+    assert {option(r.argv, "--diffuse") for r in rules} == {
+        layout.daily_diffuse(d) for d in layout.DAYS
+    }
+    sums = sum_rules(year)
+    assert len(sums) == 12
+    for r in sums:
+        total, _, beam, diffuse, _ = options(r.argv, "--sum")
+        month = layout.MONTHS.index(total[0].split("_")[-2]) + 1
+        days = [int(p.rsplit("_", 1)[1][:-4]) for p in total[1:]]
+        assert beam == [layout.monthly_beam(month), *map(layout.daily_beam, days)]
+        assert diffuse == [
+            layout.monthly_diffuse(month),
+            *map(layout.daily_diffuse, days),
+        ]
 
 
 def test_parameters_are_written_exactly(year) -> None:
@@ -282,6 +310,8 @@ def test_eemt_month_declares_what_it_reads_and_writes() -> None:
             layout.monthly_total(month, leap=leap),
             layout.monthly_hours(month, leap=leap),
             layout.monthly_flat(month, leap=leap),
+            layout.monthly_beam(month, leap=leap),
+            layout.monthly_diffuse(month, leap=leap),
             *(layout.daymet_file(v, year) for v in layout.DAYMET_VARS),
             layout.daymet_elevation(),
         }

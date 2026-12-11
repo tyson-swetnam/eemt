@@ -86,17 +86,19 @@ def test_rsun_day_arguments(captured) -> None:
     argv = ["rsun-day", "--dem", "d.tif", "--slope", "s.tif", "--aspect", "a.tif"]
     argv += ["-d", "151", "-s", "0.25", "-l", "1.9", "-a", "0.2", "-n", "2"]
     argv += ["--total", "t.tif", "--hours", "h.tif"]
+    argv += ["--beam", "b.tif", "--diffuse", "df.tif"]
     assert task_cli.main(argv) == 0
     (cmd,) = captured
     body = cmd[8:]
     assert body[3:8] == ["151", "0.25", "1.9", "0.2", "2"]
-    assert [Path(p).name for p in body[8:]] == ["t.tif", "h.tif"]
+    assert [Path(p).name for p in body[8:]] == ["t.tif", "h.tif", "b.tif", "df.tif"]
 
 
 def test_rsun_day_with_flat_output(captured) -> None:
     argv = ["rsun-day", "--dem", "d.tif", "--slope", "s.tif", "--aspect", "a.tif"]
     argv += ["-d", "1", "-s", "0.25", "-l", "1.9", "-a", "0.2"]
     argv += ["--total", "t.tif", "--hours", "h.tif", "--flat", "f.tif"]
+    argv += ["--beam", "b.tif", "--diffuse", "df.tif"]
     assert task_cli.main(argv) == 0
     assert Path(captured[0][-1]).name == "f.tif"
 
@@ -107,10 +109,31 @@ def test_rsun_day_with_flat_output(captured) -> None:
 def test_rsun_day_validates(captured, bad: list[str]) -> None:
     argv = ["rsun-day", "--dem", "d", "--slope", "s", "--aspect", "a"]
     argv += ["-d", "1", "-s", "0.25", "-l", "1.9", "-a", "0.2", "--total", "t"]
-    argv += ["--hours", "h", *bad]
+    argv += ["--hours", "h", "--beam", "b", "--diffuse", "df", *bad]
     with pytest.raises(SystemExit):
         task_cli.main(argv)
     assert captured == []
+
+
+def test_rsun_day_needs_beam_and_diffuse(captured) -> None:
+    """SDR-009 A: S_topo is beam + diffuse, so every terrain run writes both."""
+    argv = ["rsun-day", "--dem", "d", "--slope", "s", "--aspect", "a"]
+    argv += ["-d", "1", "-s", "0.25", "-l", "1.9", "-a", "0.2", "--total", "t"]
+    argv += ["--hours", "h"]
+    with pytest.raises(SystemExit):
+        task_cli.main(argv)
+    assert captured == []
+
+
+def test_rsun_day_script_writes_beam_and_diffuse() -> None:
+    """The r.sun call of the terrain run names beam_rad and diff_rad outputs and
+    the script exports them to the BEAM and DIFF arguments."""
+    text = (task_cli.TASKS_DIR / "rsun_day.sh").read_text()
+    call = text[text.index("r.sun elevation=dem aspect=aspect_dec") :]
+    call = call[: call.index("export_map")]
+    assert "beam_rad=beam_sun" in call and "diff_rad=diff_sun" in call
+    assert 'export_map beam_sun "${beam_out}"' in text
+    assert 'export_map diff_sun "${diff_out}"' in text
 
 
 def test_rsum_groups(captured) -> None:
