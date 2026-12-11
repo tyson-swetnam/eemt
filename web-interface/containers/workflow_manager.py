@@ -136,7 +136,9 @@ class ExecutionBackend(ABC):
 
     @abstractmethod
     def cancel(self, job_id: str) -> bool:
-        """Stop the job; True if a running job was stopped."""
+        """Stop the job: True once it is stopped, False if the backend has no such
+        job (not created yet, or already removed). Raises BackendError when the
+        job may still be running (the stop was refused or could not be sent)."""
 
     @abstractmethod
     def remove(self, job_id: str) -> None:
@@ -295,7 +297,13 @@ class DockerCliBackend(ExecutionBackend):
         result = self._cli(
             "stop", "--time", "10", self.container_name(job_id), timeout=60
         )
-        return result.returncode == 0
+        if result.returncode == 0:
+            return True
+        if "no such container" in result.stderr.lower():
+            return False
+        raise BackendError(
+            f"docker stop failed ({result.returncode}): {result.stderr.strip()[:300]}"
+        )
 
     def remove(self, job_id: str) -> None:
         self._cli("rm", "--force", self.container_name(job_id))

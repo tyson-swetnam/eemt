@@ -404,6 +404,20 @@ def test_cancel_deletes_the_job_in_the_background(
     k8s_backend.remove(spec.job_id)  # 404 is fine
 
 
+def test_cancel_reports_a_failed_delete(fake, k8s_backend, k8s_config) -> None:
+    """Only 404 (the Job is already gone) is a quiet False; any other refusal is
+    an error, so the app reports it and keeps trying."""
+    from containers.workflow_manager import BackendError
+    from fake_api import Script
+
+    fake.script = Script(hold=True)
+    spec = spec_for(k8s_config)
+    k8s_backend.submit(spec)
+    fake.fail[("DELETE", "/apis/batch/v1/")] = 403
+    with pytest.raises(BackendError, match="403"):
+        k8s_backend.cancel(spec.job_id)
+
+
 def test_list_jobs_selects_this_instance_only(fake, k8s_backend, k8s_config) -> None:
     k8s_backend.submit(spec_for(k8s_config, job_id="c" * 32))
     fake.add_job(

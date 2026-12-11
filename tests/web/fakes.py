@@ -118,6 +118,7 @@ if cmd == "wait":
     print(read("exit_code", "0").strip())
     sys.exit(0)
 if cmd in ("stop", "rm"):
+    sys.stderr.write(read(cmd + "_stderr"))
     sys.exit(int(read(cmd + "_rc", "0")))
 if cmd == "ps":
     sys.stdout.write(read("ps.txt"))

@@ -663,7 +663,11 @@ class KubernetesJobBackend(ExecutionBackend):
 
     def cancel(self, job_id: str) -> bool:
         r = self._delete_job(job_id)
-        return r.status_code in (200, 202)
+        if r.status_code in (200, 202):
+            return True
+        if r.status_code == 404:
+            return False  # already deleted
+        raise self._error("deleting the Kubernetes Job failed", r)
 
     def remove(self, job_id: str) -> None:
         r = self._delete_job(job_id)

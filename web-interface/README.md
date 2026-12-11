@@ -125,8 +125,8 @@ field is refused too, because older clients sent minutes that r.sun read as hour
 | `GET /api/jobs/{id}` | | one job, with parameters, exit code and error |
 | `GET /api/jobs/{id}/logs?tail=N` | | last N lines of the job output, `text/plain` |
 | `GET /api/jobs/{id}/results` | | ZIP of the results of a completed job |
-| `POST /api/jobs/{id}/cancel` | yes | stop the job's container (delete its Kubernetes Job); status `cancelled` |
-| `DELETE /api/jobs/{id}` | yes | delete a finished job, its results and an unused upload |
+| `POST /api/jobs/{id}/cancel` | yes | stop the job's container (delete its Kubernetes Job); status `cancelled`. 502 if the stop failed: the server keeps retrying it, and cancel may be sent again |
+| `DELETE /api/jobs/{id}` | yes | delete a finished job, its results and an unused upload (409 while a cancelled job's container has not stopped) |
 | `POST /api/cleanup[?dry_run=false]` | yes | retention clean-up (dry run by default) |
 
 Uploads are stored as `uploads/<upload id>.tif`; the file name sent by the client is

@@ -28,6 +28,7 @@ import shutil
 import tempfile
 import zipfile
 from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -42,7 +43,12 @@ from containers.workflow_manager import (
     docker_backend,
 )
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from settings import EEMT_VERSION, Settings
@@ -55,6 +61,18 @@ PROGRESS_PREFIX = "::eemt-progress::"
 JOB_LOG = "eemt-job.log"
 # First bytes of a TIFF / BigTIFF, little- and big-endian.
 TIFF_MAGIC = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
+# After a cancel whose stop failed: first and longest wait between further stops.
+CANCEL_RETRY_SECONDS = (1.0, 30.0)
+
+
+@dataclass
+class _Run:
+    """A job this process follows, and whether its container was stopped."""
+
+    task: asyncio.Task[None] | None = None
+    stop_requested: asyncio.Event = field(default_factory=asyncio.Event)
+    stopped: bool = False
+    exited: bool = False
 
 
 def parse_progress(line: str) -> int | None:
@@ -228,6 +246,9 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     app.state.store = store
     app.state.backend = backend
     app.state.tasks = set()
+    # Jobs this process follows, until their container is removed.
+    runs: dict[str, _Run] = {}
+    app.state.runs = runs
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next: Any) -> Any:
@@ -257,24 +278,49 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     # --- job execution -----------------------------------------------------------
 
-    async def run_job(spec: JobSpec) -> None:
+    async def try_stop(job_id: str, run: _Run) -> str:
+        """One attempt to stop the job's container; the error text if it failed."""
+        try:
+            if await asyncio.to_thread(backend.cancel, job_id):
+                run.stopped = True
+        except BackendError as exc:
+            logger.warning("job %s: stopping its container failed: %s", job_id, exc)
+            return str(exc)
+        return ""
+
+    async def keep_stopping(job_id: str, run: _Run) -> None:
+        """Once a cancel is requested, retry the stop with back-off until it
+        succeeds. run_job cancels this task when the container has exited."""
+        await run.stop_requested.wait()
+        delay, longest = CANCEL_RETRY_SECONDS
+        while not run.stopped:
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, longest)
+            await try_stop(job_id, run)
+
+    async def run_job(spec: JobSpec, run: _Run) -> None:
         job_id = spec.job_id
         if not store.mark_running(job_id):
+            run.exited = True
             return  # cancelled before it started
         try:
             await asyncio.to_thread(backend.submit, spec)
         except BackendError as exc:
+            run.exited = True
             store.finish(job_id, JobStatus.FAILED, error=str(exc))
             return
         except Exception as exc:  # pragma: no cover - defensive
+            run.exited = True
             logger.exception("job %s: submit failed", job_id)
             store.finish(job_id, JobStatus.FAILED, error=f"submit failed: {exc}")
             return
-        job = store.get(job_id)
-        if job is not None and job["status"] == JobStatus.CANCELLED:
-            # Cancelled while the container was being created: stop it now.
-            await asyncio.to_thread(backend.cancel, job_id)
+        stopper = asyncio.create_task(keep_stopping(job_id, run))
         try:
+            job = store.get(job_id)
+            if job is not None and job["status"] == JobStatus.CANCELLED:
+                # Cancelled while the container was being created: stop it now.
+                await try_stop(job_id, run)
+                run.stop_requested.set()
             with (spec.output_dir / JOB_LOG).open("a", encoding="utf-8") as log:
                 async for line in backend.follow(job_id):
                     log.write(line + "\n")
@@ -283,6 +329,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                     if progress is not None:
                         store.set_progress(job_id, progress)
             code = await backend.wait(job_id)
+            run.exited = True
             if code == 0:
                 store.finish(job_id, JobStatus.COMPLETED, exit_code=0)
             else:
@@ -296,15 +343,23 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             logger.exception("job %s: monitoring failed", job_id)
             store.finish(job_id, JobStatus.FAILED, error=f"monitoring failed: {exc}")
         finally:
+            stopper.cancel()
             try:
                 await asyncio.to_thread(backend.remove, job_id)
             except Exception:  # pragma: no cover - best effort
                 logger.warning("job %s: could not remove its container", job_id)
 
     def start(spec: JobSpec) -> None:
-        task = asyncio.create_task(run_job(spec))
+        run = _Run()
+        runs[spec.job_id] = run
+        run.task = task = asyncio.create_task(run_job(spec, run))
         app.state.tasks.add(task)
-        task.add_done_callback(app.state.tasks.discard)
+
+        def done(t: asyncio.Task[None]) -> None:
+            app.state.tasks.discard(t)
+            runs.pop(spec.job_id, None)
+
+        task.add_done_callback(done)
 
     # --- pages -------------------------------------------------------------------
 
@@ -478,14 +533,38 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         )
 
     @app.post("/api/jobs/{job_id}/cancel", dependencies=authorized)
-    async def cancel_job(job_id: str) -> dict[str, str]:
+    async def cancel_job(job_id: str) -> JSONResponse:
         """Mark the job cancelled, then stop its container. The status is set
-        first, so the container's exit (143) can no longer complete or fail it."""
+        first, so the container's exit (143) can no longer complete or fail it.
+
+        If the stop fails the answer is 502, the server keeps retrying the stop
+        while the container runs, and cancel may be sent again until it stopped.
+        """
         get_job_or_404(job_id)
+        run = runs.get(job_id)
         if not store.cancel(job_id):
-            raise HTTPException(status_code=409, detail="Job is not active")
-        stopped = await asyncio.to_thread(backend.cancel, job_id)
-        return {"status": JobStatus.CANCELLED, "container_stopped": str(stopped)}
+            job = store.get(job_id)
+            retry = (
+                job is not None
+                and job["status"] == JobStatus.CANCELLED
+                and run is not None
+                and not run.stopped
+                and not run.exited
+            )
+            if not retry:
+                raise HTTPException(status_code=409, detail="Job is not active")
+        if run is None:
+            run = _Run()  # not followed here: nothing retries the stop
+        error = await try_stop(job_id, run)
+        run.stop_requested.set()
+        body = {"status": JobStatus.CANCELLED, "container_stopped": str(run.stopped)}
+        if error:
+            body["detail"] = (
+                f"Job cancelled, but stopping its container failed ({error}); "
+                "the server keeps trying"
+            )
+            return JSONResponse(body, status_code=502)
+        return JSONResponse(body)
 
     @app.delete("/api/jobs/{job_id}", dependencies=authorized)
     async def delete_job(job_id: str) -> dict[str, str]:
@@ -493,6 +572,13 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         if job["status"] in ACTIVE:
             raise HTTPException(
                 status_code=409, detail="Job is active; cancel it first"
+            )
+        run = runs.get(job_id)
+        if run is not None and not run.exited:
+            # Cancelled, but its container may still be writing the results.
+            raise HTTPException(
+                status_code=409,
+                detail="The job's container has not stopped yet; try again later",
             )
         # Files first, the row last: a failure leaves the job listed and retryable.
         await asyncio.to_thread(shutil.rmtree, results_path(job_id), True)
