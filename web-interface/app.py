@@ -531,11 +531,13 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     async def system_status() -> dict[str, Any]:
         st = await asyncio.to_thread(backend.status)
         return {
+            "backend": st.info.get("backend", "docker"),
             "docker_available": st.available,
             "image_name": st.image,
             "image_exists": st.image_present,
             "detail": st.detail,
-            "ready": st.available and st.image_present,
+            # image_exists is None when the backend cannot check it (Kubernetes).
+            "ready": st.available and st.image_present is not False,
             "active_jobs": len(store.active_ids()),
             "server_cpus": os.cpu_count(),
         }

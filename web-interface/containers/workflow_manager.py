@@ -69,9 +69,12 @@ class JobSpec:
 
 @dataclass(frozen=True)
 class BackendStatus:
+    """``image_present`` is None when the backend cannot check it in advance
+    (Kubernetes: the kubelet pulls the image when a job starts)."""
+
     available: bool
     image: str
-    image_present: bool
+    image_present: bool | None
     detail: str = ""
     info: dict[str, str] = field(default_factory=dict)
 
