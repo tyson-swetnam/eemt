@@ -1,450 +1,222 @@
-"""
-Data Access Utilities for EEMT Notebooks
-========================================
-
-This module provides functions for downloading and accessing public geospatial
-datasets commonly used in EEMT calculations.
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+"""Data access helpers for the EEMT notebooks.
 
 Functions:
-- download_3dep(): Access USGS 3DEP elevation data
-- download_daymet(): Access DAYMET climate data
-- download_opentopo(): Access OpenTopography global DEMs
-- validate_dataset(): Quality control for downloaded data
+
+- :func:`load_dem` - read a single-band DEM into a float64 array with NaN for nodata,
+  with its cell size, CRS and bounds.
+- :func:`download_opentopo_dem` - download a global DEM from the OpenTopography
+  ``globaldem`` API (an API key is required; free registration at
+  https://portal.opentopography.org).
+- :func:`validate_dataset` / :func:`print_validation_report` - basic quality checks of
+  an elevation, temperature or precipitation array that honour nodata.
+
+There is no synthetic "download": every function either reads a real file or calls a
+real service, and raises :class:`DataAccessError` when it cannot.
 """
 
+from __future__ import annotations
+
 import os
-import sys
-import requests
-import numpy as np
-import rasterio
+from dataclasses import dataclass
 from pathlib import Path
-import tempfile
-import urllib.request
-from typing import Tuple, Optional, Dict, List
+from typing import Any
+
+import numpy as np
+
+__all__ = [
+    "OPENTOPO_URL",
+    "DataAccessError",
+    "Dem",
+    "download_opentopo_dem",
+    "load_dem",
+    "print_validation_report",
+    "validate_dataset",
+]
+
+#: OpenTopography global DEM API (https://portal.opentopography.org/apidocs/).
+OPENTOPO_URL = "https://portal.opentopography.org/API/globaldem"
+#: Environment variable read for the API key when none is passed.
+OPENTOPO_KEY_ENV = "OPENTOPOGRAPHY_API_KEY"
+
+#: Plausible value ranges per data type (inclusive): elevation in m (Dead Sea shore to
+#: Everest summit), daily air temperature in degC, daily precipitation in mm.
+RANGES: dict[str, tuple[float, float]] = {
+    "elevation": (-430.0, 8850.0),
+    "temperature": (-90.0, 60.0),
+    "precipitation": (0.0, 2000.0),
+}
 
 
-class DataAccessError(Exception):
-    """Custom exception for data access errors"""
-    pass
+class DataAccessError(RuntimeError):
+    """A file or service could not provide the requested data."""
 
 
-def ensure_output_directory(output_path: str) -> Path:
+@dataclass(frozen=True)
+class Dem:
+    """A DEM band with NaN for nodata. ``dx``/``dy`` are the cell sizes in CRS units
+    (both positive); row 0 is the northern edge for a north-up raster."""
+
+    elevation: np.ndarray
+    dx: float
+    dy: float
+    crs_wkt: str
+    is_projected: bool
+    bounds: tuple[float, float, float, float]  # west, south, east, north
+    nodata: float | None
+    path: Path
+
+
+def load_dem(path: str | os.PathLike[str]) -> Dem:
+    """Read band 1 of a raster with rasterio; nodata (declared value) becomes NaN.
+
+    Raises :class:`DataAccessError` if the raster is rotated (not north-up)."""
+    import rasterio
+
+    p = Path(path)
+    if not p.is_file():
+        raise DataAccessError(f"no such file: {p}")
+    with rasterio.open(p) as src:
+        a = src.read(1).astype(np.float64)
+        t = src.transform
+        if t.b != 0.0 or t.d != 0.0 or t.e >= 0.0:
+            raise DataAccessError(f"{p}: not a north-up raster (transform {tuple(t)})")
+        nodata = src.nodata
+        if nodata is not None and not np.isnan(nodata):
+            a[a == nodata] = np.nan
+        crs = src.crs
+        b = src.bounds
+        return Dem(
+            elevation=a,
+            dx=float(t.a),
+            dy=float(-t.e),
+            crs_wkt=crs.to_wkt() if crs else "",
+            is_projected=bool(crs and crs.is_projected),
+            bounds=(b.left, b.bottom, b.right, b.top),
+            nodata=nodata,
+            path=p,
+        )
+
+
+def download_opentopo_dem(
+    bbox: tuple[float, float, float, float],
+    out_path: str | os.PathLike[str],
+    dem_type: str = "SRTMGL1",
+    api_key: str | None = None,
+    timeout: float = 120.0,
+) -> Path:
+    """Download a GeoTIFF from the OpenTopography global DEM API.
+
+    ``bbox`` is (west, south, east, north) in decimal degrees (WGS 84). The API key is
+    ``api_key`` or the environment variable ``OPENTOPOGRAPHY_API_KEY``; without one this
+    raises :class:`DataAccessError` before any request is made. The response must be a
+    GeoTIFF (HTTP 200 and the TIFF signature), otherwise :class:`DataAccessError`
+    carries the service's message. The key is sent only to OpenTopography and is never
+    printed: a failed request (DNS, TLS, timeout, ...) raises :class:`DataAccessError`
+    naming only the exception class, because the HTTP client's own message holds the
+    request URL with the key; the original exception is not chained. The key is also
+    masked in the service's error text.
     """
-    Ensure output directory exists
-    
-    Parameters:
-    output_path: Path to output directory
-    
-    Returns:
-    Path object for output directory
-    """
-    output_dir = Path(output_path)
-    output_dir.mkdir(parents=True, exist_ok=True)
-    return output_dir
+    import requests
 
-
-def download_sample_dem(output_dir: str = "data/elevation") -> str:
-    """
-    Download a small sample DEM for testing
-    
-    Parameters:
-    output_dir: Output directory path
-    
-    Returns:
-    Path to downloaded DEM file
-    """
-    output_dir = ensure_output_directory(output_dir)
-    dem_file = output_dir / "sample_dem.tif"
-    
-    if not dem_file.exists():
-        print("Creating synthetic sample DEM...")
-        
-        # Create synthetic elevation data
-        size = 100
-        x = np.linspace(0, 10, size)
-        y = np.linspace(0, 10, size)
-        X, Y = np.meshgrid(x, y)
-        
-        # Synthetic terrain with realistic elevation values
-        elevation = (500 + 200 * np.sin(X) * np.cos(Y) + 
-                    100 * np.sin(2*X) * np.sin(3*Y) +
-                    50 * np.random.random((size, size)))
-        
-        # Create GeoTIFF
-        from rasterio.transform import from_bounds
-        
-        transform = from_bounds(-110.5, 32.0, -110.0, 32.5, size, size)
-        
-        profile = {
-            'driver': 'GTiff',
-            'height': size,
-            'width': size,
-            'count': 1,
-            'dtype': 'float32',
-            'crs': 'EPSG:4326',
-            'transform': transform,
-            'compress': 'lzw'
-        }
-        
-        with rasterio.open(dem_file, 'w', **profile) as dst:
-            dst.write(elevation.astype(np.float32), 1)
-        
-        print(f"✅ Sample DEM created: {dem_file}")
-    
-    return str(dem_file)
-
-
-def download_opentopo_dem(bbox: List[float], dem_type: str = 'SRTMGL1', 
-                         output_dir: str = "data/elevation") -> str:
-    """
-    Download DEM from OpenTopography API
-    
-    Parameters:
-    bbox: [west, south, east, north] in decimal degrees
-    dem_type: 'SRTMGL1', 'SRTMGL3', 'ALOS', 'COP30', 'COP90'
-    output_dir: Output directory
-    
-    Returns:
-    Path to downloaded DEM file
-    """
-    output_dir = ensure_output_directory(output_dir)
-    
-    # Validate bounding box
+    key = api_key or os.environ.get(OPENTOPO_KEY_ENV)
+    if not key:
+        raise DataAccessError(
+            f"OpenTopography needs an API key: pass api_key= or set {OPENTOPO_KEY_ENV}"
+        )
     west, south, east, north = bbox
-    if west >= east or south >= north:
-        raise DataAccessError("Invalid bounding box: west >= east or south >= north")
-    
-    if east - west > 5 or north - south > 5:
-        raise DataAccessError("Bounding box too large (>5 degrees). Use smaller area.")
-    
-    # Construct URL
-    base_url = "https://cloud.sdsc.edu/v1/AUTH_opentopography/Raster/API/globaldem"
-    
+    if not (west < east and south < north):
+        raise DataAccessError(f"bbox must be (west, south, east, north), got {bbox}")
     params = {
-        'demtype': dem_type,
-        'west': west,
-        'south': south,
-        'east': east,
-        'north': north,
-        'outputFormat': 'GTiff'
+        "demtype": dem_type,
+        "west": west,
+        "south": south,
+        "east": east,
+        "north": north,
+        "outputFormat": "GTiff",
+        "API_Key": key,
     }
-    
-    # Generate filename
-    filename = f"{dem_type}_{west}_{south}_{east}_{north}.tif"
-    output_file = output_dir / filename
-    
-    if output_file.exists():
-        print(f"✅ DEM already exists: {output_file}")
-        return str(output_file)
-    
+    failure: str | None = None
     try:
-        print(f"🌍 Downloading {dem_type} DEM for bbox {bbox}...")
-        
-        response = requests.get(base_url, params=params, timeout=120)
-        response.raise_for_status()
-        
-        # Check if response is actually a GeoTIFF
-        if not response.headers.get('content-type', '').startswith('image'):
-            raise DataAccessError(f"Invalid response format: {response.headers.get('content-type')}")
-        
-        with open(output_file, 'wb') as f:
-            f.write(response.content)
-        
-        # Validate the downloaded file
-        try:
-            with rasterio.open(output_file) as src:
-                if src.count == 0:
-                    raise DataAccessError("Downloaded file has no data bands")
-                
-                # Read a small sample to verify data
-                sample = src.read(1, window=((0, min(10, src.height)), (0, min(10, src.width))))
-                if np.all(np.isnan(sample)):
-                    raise DataAccessError("Downloaded file contains only NaN values")
-        
-        except rasterio.RasterioIOError as e:
-            raise DataAccessError(f"Downloaded file is not a valid GeoTIFF: {e}")
-        
-        print(f"✅ Successfully downloaded: {output_file}")
-        return str(output_file)
-        
-    except requests.exceptions.RequestException as e:
-        raise DataAccessError(f"Failed to download DEM: {e}")
-    except Exception as e:
-        # Clean up partial download
-        if output_file.exists():
-            output_file.unlink()
-        raise DataAccessError(f"Error processing DEM download: {e}")
+        r = requests.get(OPENTOPO_URL, params=params, timeout=timeout)
+        body = r.content
+    except Exception as e:  # noqa: BLE001  (the message would carry the key)
+        failure = type(e).__name__
+    if failure is not None:
+        # Raised outside the except block, so the exception has no __context__ that
+        # would carry the URL with the key into a traceback or notebook output.
+        raise DataAccessError(
+            f"OpenTopography request failed ({failure}); check the network and retry"
+        )
+    if r.status_code != 200 or body[:4] not in (b"II*\x00", b"MM\x00*"):
+        msg = body[:300].decode("utf-8", "replace").strip().replace(key, "***")
+        raise DataAccessError(f"OpenTopography returned HTTP {r.status_code}: {msg}")
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(body)
+    return out
 
 
-def download_sample_climate_data(bbox: List[float], year: int = 2020,
-                                output_dir: str = "data/climate") -> Dict[str, str]:
+def validate_dataset(
+    data: np.ndarray | str | os.PathLike[str],
+    data_type: str,
+    nodata: float | None = None,
+    min_coverage_pct: float = 95.0,
+) -> dict[str, Any]:
+    """Quality checks of an elevation, temperature or precipitation array.
+
+    ``data`` is an array (NaN = missing) or a raster path (read with
+    :func:`load_dem`, whose declared nodata becomes NaN). ``nodata`` marks further
+    missing cells. Checks: coverage of valid cells >= ``min_coverage_pct``; every valid
+    value inside the plausible range of ``data_type`` (:data:`RANGES`). Statistics are
+    over valid cells only. ``passed`` is True only if every check passes.
     """
-    Create sample climate data for testing
-    
-    Parameters:
-    bbox: [west, south, east, north] in decimal degrees
-    year: Year for data
-    output_dir: Output directory
-    
-    Returns:
-    Dictionary with paths to climate files
-    """
-    output_dir = ensure_output_directory(output_dir)
-    
-    # Generate synthetic climate data
-    import xarray as xr
-    from datetime import datetime, timedelta
-    
-    # Create coordinate system
-    west, south, east, north = bbox
-    resolution = 0.01  # ~1km resolution
-    
-    lons = np.arange(west, east, resolution)
-    lats = np.arange(south, north, resolution)
-    
-    # Create time series for year
-    start_date = datetime(year, 1, 1)
-    dates = [start_date + timedelta(days=i) for i in range(365)]
-    
-    # Synthetic climate patterns
-    lon_grid, lat_grid = np.meshgrid(lons, lats)
-    
-    climate_files = {}
-    
-    for variable in ['tmin', 'tmax', 'prcp']:
-        filename = f"sample_{variable}_{year}.nc"
-        filepath = output_dir / filename
-        
-        if not filepath.exists():
-            print(f"Creating sample {variable} data...")
-            
-            if variable == 'tmin':
-                # Minimum temperature (°C)
-                base_temp = 10 + (lat_grid - lat_grid.mean()) * -0.5
-                data = np.array([base_temp + 10 * np.sin(2 * np.pi * i / 365) + 
-                               np.random.normal(0, 2, base_temp.shape) 
-                               for i in range(365)])
-            
-            elif variable == 'tmax':
-                # Maximum temperature (°C)  
-                base_temp = 20 + (lat_grid - lat_grid.mean()) * -0.5
-                data = np.array([base_temp + 15 * np.sin(2 * np.pi * i / 365) + 
-                               np.random.normal(0, 3, base_temp.shape)
-                               for i in range(365)])
-            
-            elif variable == 'prcp':
-                # Precipitation (mm/day)
-                base_precip = 2.0 + (lat_grid - lat_grid.mean()) * 0.1
-                seasonal = 1 + 0.5 * np.sin(2 * np.pi * np.arange(365) / 365)
-                data = np.array([np.maximum(0, base_precip * seasonal[i] + 
-                               np.random.exponential(1, base_precip.shape))
-                               for i in range(365)])
-            
-            # Create xarray Dataset
-            ds = xr.Dataset({
-                variable: (['time', 'y', 'x'], data)
-            }, coords={
-                'time': dates,
-                'y': lats,
-                'x': lons
-            })
-            
-            # Set attributes
-            ds.attrs['title'] = f'Sample {variable.upper()} data for EEMT tutorials'
-            ds[variable].attrs['units'] = '°C' if 'temp' in variable else 'mm/day'
-            ds[variable].attrs['long_name'] = {
-                'tmin': 'Daily minimum temperature',
-                'tmax': 'Daily maximum temperature', 
-                'prcp': 'Daily precipitation'
-            }[variable]
-            
-            # Save to NetCDF
-            ds.to_netcdf(filepath, format='NETCDF4', engine='netcdf4')
-            print(f"✅ Created: {filepath}")
-        
-        climate_files[variable] = str(filepath)
-    
-    return climate_files
+    if data_type not in RANGES:
+        raise ValueError(
+            f"data_type must be one of {sorted(RANGES)}, got {data_type!r}"
+        )
+    a = (
+        load_dem(data).elevation
+        if isinstance(data, (str, os.PathLike))
+        else np.asarray(data, dtype=np.float64)
+    )
+    valid = np.isfinite(a)
+    if nodata is not None:
+        valid &= a != nodata
+    n = int(a.size)
+    nv = int(valid.sum())
+    v = a[valid]
+    lo, hi = RANGES[data_type]
+    coverage = 100.0 * nv / n if n else 0.0
+    out: dict[str, Any] = {
+        "data_type": data_type,
+        "cells": n,
+        "valid_cells": nv,
+        "coverage_pct": coverage,
+        "min": float(v.min()) if nv else float("nan"),
+        "max": float(v.max()) if nv else float("nan"),
+        "mean": float(v.mean()) if nv else float("nan"),
+        "out_of_range_cells": int(((v < lo) | (v > hi)).sum()),
+        "checks": {},
+    }
+    out["checks"]["coverage"] = coverage >= min_coverage_pct
+    out["checks"]["plausible_range"] = nv > 0 and out["out_of_range_cells"] == 0
+    out["passed"] = all(out["checks"].values())
+    return out
 
 
-def validate_dataset(filepath: str, data_type: str = 'auto') -> Dict:
-    """
-    Validate downloaded dataset for quality issues
-    
-    Parameters:
-    filepath: Path to data file
-    data_type: 'elevation', 'temperature', 'precipitation', or 'auto'
-    
-    Returns:
-    Dictionary with validation results
-    """
-    filepath = Path(filepath)
-    
-    if not filepath.exists():
-        return {'valid': False, 'error': 'File does not exist'}
-    
-    try:
-        if filepath.suffix.lower() in ['.tif', '.tiff']:
-            # Raster data validation
-            with rasterio.open(filepath) as src:
-                data = src.read(1)
-                profile = src.profile
-                
-                # Auto-detect data type
-                if data_type == 'auto':
-                    if np.nanmin(data) < -100 or np.nanmax(data) > 10000:
-                        data_type = 'elevation'
-                    elif np.nanmin(data) < 0 and np.nanmax(data) < 100:
-                        data_type = 'temperature'
-                    else:
-                        data_type = 'unknown'
-                
-                results = {
-                    'valid': True,
-                    'file': str(filepath),
-                    'data_type': data_type,
-                    'crs': str(profile['crs']),
-                    'shape': data.shape,
-                    'dtype': str(profile['dtype']),
-                    'nodata': profile.get('nodata'),
-                    'valid_pixels': int(np.sum(~np.isnan(data))),
-                    'coverage_pct': float(np.sum(~np.isnan(data)) / data.size * 100),
-                    'min_value': float(np.nanmin(data)),
-                    'max_value': float(np.nanmax(data)),
-                    'mean_value': float(np.nanmean(data))
-                }
-                
-                # Type-specific validation
-                if data_type == 'elevation':
-                    results.update({
-                        'has_negative_elev': bool(np.any(data < -500)),
-                        'elevation_range': float(np.nanmax(data) - np.nanmin(data)),
-                        'likely_units': 'meters' if np.nanmax(data) > 100 else 'unknown'
-                    })
-                
-                elif data_type == 'temperature':
-                    results.update({
-                        'realistic_range': bool(np.all((data >= -50) & (data <= 60))),
-                        'temp_range': float(np.nanmax(data) - np.nanmin(data)),
-                        'likely_units': 'Celsius' if np.nanmax(data) < 100 else 'unknown'
-                    })
-                
-                elif data_type == 'precipitation':
-                    results.update({
-                        'no_negative': bool(np.all(data >= 0)),
-                        'max_daily': float(np.nanmax(data)),
-                        'likely_units': 'mm/day' if np.nanmax(data) < 1000 else 'unknown'
-                    })
-                
-                return results
-        
-        elif filepath.suffix.lower() in ['.nc', '.nc4']:
-            # NetCDF validation
-            import xarray as xr
-            
-            with xr.open_dataset(filepath) as ds:
-                results = {
-                    'valid': True,
-                    'file': str(filepath),
-                    'data_type': 'netcdf',
-                    'variables': list(ds.data_vars.keys()),
-                    'dimensions': dict(ds.dims),
-                    'coordinates': list(ds.coords.keys()),
-                    'time_range': None,
-                    'spatial_extent': None
-                }
-                
-                # Check for time dimension
-                if 'time' in ds.dims:
-                    time_var = ds.coords['time']
-                    results['time_range'] = [str(time_var.min().values), str(time_var.max().values)]
-                
-                # Check for spatial dimensions
-                if all(dim in ds.dims for dim in ['x', 'y']) or all(dim in ds.dims for dim in ['lon', 'lat']):
-                    x_dim = 'x' if 'x' in ds.dims else 'lon'
-                    y_dim = 'y' if 'y' in ds.dims else 'lat'
-                    
-                    x_coords = ds.coords[x_dim]
-                    y_coords = ds.coords[y_dim]
-                    
-                    results['spatial_extent'] = {
-                        'west': float(x_coords.min()),
-                        'east': float(x_coords.max()),
-                        'south': float(y_coords.min()),
-                        'north': float(y_coords.max())
-                    }
-                
-                return results
-        
-        else:
-            return {'valid': False, 'error': f'Unsupported file type: {filepath.suffix}'}
-    
-    except Exception as e:
-        return {'valid': False, 'error': str(e)}
-
-
-def print_validation_report(validation_result: Dict):
-    """
-    Print a formatted validation report
-    
-    Parameters:
-    validation_result: Result from validate_dataset()
-    """
-    result = validation_result
-    
-    print(f"📊 Dataset Validation Report")
-    print(f"{'='*50}")
-    
-    if not result.get('valid', False):
-        print(f"❌ INVALID: {result.get('error', 'Unknown error')}")
-        return
-    
-    print(f"✅ File: {Path(result['file']).name}")
-    print(f"📁 Type: {result.get('data_type', 'unknown')}")
-    
-    if 'shape' in result:
-        print(f"📐 Shape: {result['shape']}")
-        print(f"🎯 Coverage: {result['coverage_pct']:.1f}%")
-        print(f"📊 Range: {result['min_value']:.2f} to {result['max_value']:.2f}")
-        
-        # Type-specific information
-        if result['data_type'] == 'elevation':
-            print(f"🏔️  Elevation range: {result.get('elevation_range', 0):.1f} m")
-            if result.get('has_negative_elev'):
-                print(f"⚠️  Warning: Contains elevations below -500m")
-        
-        elif result['data_type'] == 'temperature':
-            print(f"🌡️  Temperature range: {result.get('temp_range', 0):.1f}°")
-            if not result.get('realistic_range', True):
-                print(f"⚠️  Warning: Unrealistic temperature values")
-        
-        elif result['data_type'] == 'precipitation':
-            print(f"🌧️  Max daily precipitation: {result.get('max_daily', 0):.1f} mm")
-            if not result.get('no_negative', True):
-                print(f"⚠️  Warning: Contains negative precipitation values")
-    
-    if 'variables' in result:
-        print(f"📊 Variables: {', '.join(result['variables'])}")
-        if result.get('time_range'):
-            print(f"📅 Time range: {result['time_range'][0]} to {result['time_range'][1]}")
-    
-    print(f"{'='*50}")
-
-
-if __name__ == "__main__":
-    # Test the utilities
-    print("Testing EEMT data access utilities...")
-    
-    # Test sample DEM creation
-    dem_file = download_sample_dem()
-    validation = validate_dataset(dem_file, 'elevation')
-    print_validation_report(validation)
-    
-    # Test sample climate data
-    bbox = [-110.5, 32.0, -110.0, 32.5]
-    climate_files = download_sample_climate_data(bbox)
-    
-    for var, filepath in climate_files.items():
-        print(f"\n{var.upper()} validation:")
-        validation = validate_dataset(filepath)
-        print_validation_report(validation)
+def print_validation_report(result: dict[str, Any]) -> None:
+    """Print the result of :func:`validate_dataset`."""
+    print(f"Data type: {result['data_type']}")
+    print(
+        f"Valid cells: {result['valid_cells']} of {result['cells']} "
+        f"({result['coverage_pct']:.1f}%)"
+    )
+    print(
+        f"Range: {result['min']:.2f} to {result['max']:.2f}, mean {result['mean']:.2f}"
+    )
+    print(f"Values outside the plausible range: {result['out_of_range_cells']}")
+    for name, ok in result["checks"].items():
+        print(f"  {name}: {'pass' if ok else 'FAIL'}")
+    print(f"Overall: {'pass' if result['passed'] else 'FAIL'}")

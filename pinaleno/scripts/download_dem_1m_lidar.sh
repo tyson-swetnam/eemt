@@ -1,11 +1,13 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+
 # STAGED — DO NOT RUN UNTIL DISK SPACE IS AVAILABLE
 #
 # Download USGS 3DEP 1m lidar DEM tiles for Pinaleño + Santa Teresa Mountains.
 #
 # Estimated footprint: ~30-50 GB raw / 8-15 GB COG-LZW for full mountain range.
-# Requires the /opt/tswetnam mount (or alternate ≥100 GB volume) since /home
-# is reserved for active 10m work.
+# Needs a volume with at least 100 GB free (checked before downloading).
 #
 # Strategy:
 #   1. Query USGS TNM (The National Map) Access API for 1m project tiles
@@ -16,10 +18,15 @@
 #   4. Mosaic to VRT, then warp to UTM 12N COG @ 1m.
 #
 # Bounding box (WGS84): 32.50-33.15 N, -110.40 to -109.75 W
+#
+# Usage: PINALENO_LIDAR_DIR=/data/pinaleno/lidar_1m pinaleno/scripts/download_dem_1m_lidar.sh
+#   (or PINALENO_ROOT: $PINALENO_ROOT/lidar_1m)
+# A failed tile stops the script with exit 1 before the mosaic; downloads go to .part
+# files first, so an interrupted tile is never taken for a complete one.
 
-set -e
+set -euo pipefail
 
-DATA_DIR="${PINALENO_LIDAR_DIR:-/opt/tswetnam/pinaleno/lidar_1m}"
+DATA_DIR="${PINALENO_LIDAR_DIR:-${PINALENO_ROOT:?set PINALENO_ROOT or PINALENO_LIDAR_DIR}/lidar_1m}"
 TILES_DIR="${DATA_DIR}/tiles"
 INDEX_JSON="${DATA_DIR}/tnm_index.json"
 mkdir -p "$TILES_DIR"
@@ -41,7 +48,7 @@ echo "Output: $DATA_DIR"
 echo ""
 
 # Disk space check — bail out if less than 100 GB free
-AVAIL_KB=$(df -P "$DATA_DIR" 2>/dev/null | awk 'NR==2 {print $4}')
+AVAIL_KB=$(df -P "$DATA_DIR" | awk 'NR==2 {print $4}')
 AVAIL_GB=$((AVAIL_KB / 1024 / 1024))
 if [ "$AVAIL_GB" -lt 100 ]; then
     echo "ERROR: Only ${AVAIL_GB} GB free at $DATA_DIR — need ≥100 GB."
@@ -61,7 +68,7 @@ curl -fsSL \
     -G "$TNM_API" \
     -o "$INDEX_JSON"
 
-NUM_TILES=$(python3 -c "import json; d=json.load(open('$INDEX_JSON')); print(len(d.get('items', [])))")
+NUM_TILES=$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1])).get("items", [])))' "$INDEX_JSON")
 echo "  Found $NUM_TILES 1m tiles"
 echo ""
 
@@ -72,16 +79,14 @@ if [ "$NUM_TILES" -eq 0 ]; then
 fi
 
 # 2. Extract download URLs and titles
-python3 - <<PYEOF > "${DATA_DIR}/download_list.txt"
-import json
-with open("$INDEX_JSON") as f:
-    d = json.load(f)
-for item in d.get("items", []):
-    url = item.get("downloadURL") or item.get("urls", {}).get("TIFF") or item.get("urls", {}).get("IMG")
-    title = item.get("title", "unknown")
+python3 -I -c '
+import json, sys
+for item in json.load(open(sys.argv[1])).get("items", []):
+    urls = item.get("urls", {})
+    url = item.get("downloadURL") or urls.get("TIFF") or urls.get("IMG")
     if url:
-        print(f"{url}\t{title}")
-PYEOF
+        print(url + "\t" + item.get("title", "unknown"))
+' "$INDEX_JSON" > "${DATA_DIR}/download_list.txt"
 
 NUM_URLS=$(wc -l < "${DATA_DIR}/download_list.txt")
 echo "  $NUM_URLS downloadable tiles"
@@ -89,21 +94,29 @@ echo ""
 
 # 3. Download tiles in parallel (8 concurrent)
 echo "[DOWNLOAD] Pulling tiles to $TILES_DIR..."
-cat "${DATA_DIR}/download_list.txt" | while IFS=$'\t' read -r url title; do
+while IFS=$'\t' read -r url title; do
     fname=$(basename "$url")
     out="${TILES_DIR}/${fname}"
-    if [ -f "$out" ] && [ "$(stat -c%s "$out")" -gt 100000 ]; then
+    if [ -s "$out" ] && gdalinfo "$out" > /dev/null 2>&1; then
         continue
     fi
     echo "  $fname"
-    curl -fsSL --retry 3 -o "$out" "$url" || echo "    FAILED: $title"
-done
+    rm -f "$out.part"
+    if ! curl -fsSL --retry 3 -o "$out.part" "$url"; then
+        rm -f "$out.part"
+        echo "ERROR: download failed: $title ($url)" >&2
+        exit 1
+    fi
+    mv "$out.part" "$out"
+done < "${DATA_DIR}/download_list.txt"
 
 # 4. Mosaic and reproject to UTM 12N @ 1m
 echo ""
 echo "[MOSAIC] Building VRT..."
-gdalbuildvrt -overwrite "${DATA_DIR}/pinaleno_lidar_mosaic.vrt" \
-    "${TILES_DIR}"/*.tif "${TILES_DIR}"/*.img 2>/dev/null
+shopt -s nullglob
+TILE_FILES=("${TILES_DIR}"/*.tif "${TILES_DIR}"/*.img)
+[ "${#TILE_FILES[@]}" -gt 0 ] || { echo "ERROR: no tiles in $TILES_DIR" >&2; exit 1; }
+gdalbuildvrt -overwrite "${DATA_DIR}/pinaleno_lidar_mosaic.vrt" "${TILE_FILES[@]}"
 
 echo "[WARP] Reprojecting to UTM 12N @ 1m COG..."
 gdalwarp -overwrite \

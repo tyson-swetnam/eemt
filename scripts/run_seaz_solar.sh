@@ -1,161 +1,225 @@
-#!/bin/bash
-# Run 365-day r.sun solar radiation for SE Arizona DEM
-# Uses GRASS GIS 8.4 in --tmp-project session mode
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
 #
-# Output: /opt/tswetnam/data/seaz/10m/dem/global/daily/total_sun_day_*.tif
-#         /opt/tswetnam/data/seaz/10m/dem/insol/daily/hours_sun_day_*.tif
-#         /opt/tswetnam/data/seaz/10m/dem/global/monthly/total_sun_*_sum.tif
-#         /opt/tswetnam/data/seaz/10m/dem/insol/monthly/hours_sun_*_sum.tif
+# r.sun daily radiation and monthly sums for one DEM (SE Arizona, Pinaleno or any
+# other projected DEM), in the layout the EEMT drivers read (eemt_workflow.drivers):
+#
+#   $OUTDIR/global/daily/beam_sun_day_{d}.tif    r.sun beam_rad, cast shadows on the
+#                                                real slope/aspect
+#   $OUTDIR/global/daily/diff_sun_day_{d}.tif    r.sun diff_rad on the real slope/aspect
+#                                                (S_topo = beam_sun + diff_sun, SDR-009 A;
+#                                                the drivers add the two)
+#   $OUTDIR/global/daily/total_sun_day_{d}.tif   r.sun glob_rad (includes the ground-
+#                                                reflected part; NOT S_topo; diagnostic)
+#   $OUTDIR/global/daily/hours_sun_day_{d}.tif   r.sun insol_time (diagnostic only)
+#   $OUTDIR/flat/daily/flat_total_sun_day_{d}.tif S_flat: beam + diffuse on a flat
+#                                                surface (slope = aspect = 0, -p)
+# This is the pipeline lane's layout (eemt_workflow.layout).
+#   $OUTDIR/{global,flat}/monthly/*_{mon}_sum.tif       non-leap month table
+#   $OUTDIR/{global,flat}/monthly_leap/*_{mon}_sum.tif  Daymet leap table: Feb 29
+#                                                kept, Dec 31 dropped (SDR-018 A)
+#   $OUTDIR/solar_provenance.json                parameters, DEM sha256, GRASS version
+#
+# r.sun step= is in decimal HOURS (SDR-017 A): STEP_HOURS=0.25 is 15 minutes. The
+# Linke turbidity default is 1.9 (SDR-069 A). Monthly sums use `r.series -n`, so a
+# NULL day makes the month NULL (SDR-041 A), and are built only when all 365 days
+# exist.
+#
+# Usage (environment variables; nothing is hard-wired):
+#   EEMT_DEM=dem.tif EEMT_SOLAR_DIR=out/solar scripts/run_seaz_solar.sh
+# Optional: STEP_HOURS (0.25; 1/60..1), LINKE (1.9; 1..8), ALBEDO (0.2; 0..1),
+#   NPROCS (r.sun threads, 4), MAX_PARALLEL (days at once, 8),
+#   EEMT_SOLAR_DAYS ("1-365" or a list such as "172 355"), GRASS (grass),
+#   FORCE=1 (recompute the listed days even when outputs and provenance exist).
+# A directory with outputs but another (or no) provenance is refused (exit 3): r.sun
+# outputs of different steps or Linke values must never be summed together. With
+# FORCE=1 such a directory's solar GeoTIFFs (daily and monthly) are deleted first, so
+# a partial EEMT_SOLAR_DAYS list can never leave old days next to new ones.
+# Exit status: 0 all done, 1 a day or month failed, 2 bad arguments, 3 provenance.
+# Needs GRASS >= 8.4 (`grass --tmp-project`), as in the workflow image.
+set -euo pipefail
 
-set -e
+die() { echo "ERROR: $*" >&2; exit "${2:-2}"; }
 
-DEM="/opt/tswetnam/data/seaz/seaz_dem_10m.tif"
-OUTDIR="/opt/tswetnam/data/seaz/10m/dem"
-STEP=15
-LINKE=3.0
-ALBEDO=0.2
-NPROCS=16          # r.sun internal threads per day
-MAX_PARALLEL=${1:-8}  # concurrent day computations
+DEM=${EEMT_DEM:-}
+OUTDIR=${EEMT_SOLAR_DIR:-}
+[ -n "$DEM" ] || die "set EEMT_DEM to the DEM GeoTIFF"
+[ -n "$OUTDIR" ] || die "set EEMT_SOLAR_DIR to the output directory"
+[ -f "$DEM" ] || die "DEM not found: $DEM"
+STEP_HOURS=${STEP_HOURS:-0.25}
+LINKE=${LINKE:-1.9}
+ALBEDO=${ALBEDO:-0.2}
+NPROCS=${NPROCS:-4}
+MAX_PARALLEL=${MAX_PARALLEL:-8}
+DAYS=${EEMT_SOLAR_DAYS:-1-365}
+GRASS=${GRASS:-grass}
+FORCE=${FORCE:-0}
 
-echo "SEAZ Solar Radiation Pipeline"
-echo "============================="
-echo "DEM: $DEM (8004x9989, 10m, UTM 12N)"
-echo "Step: $STEP min, Linke: $LINKE, Albedo: $ALBEDO"
-echo "r.sun nprocs: $NPROCS, parallel days: $MAX_PARALLEL"
-echo "Start: $(date)"
-echo ""
+num_in() {  # value min max: numeric and within [min, max]
+    awk -v v="$1" -v lo="$2" -v hi="$3" \
+        'BEGIN { exit !(v ~ /^[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?$/ && v + 0 >= lo && v + 0 <= hi) }'
+}
+num_in "$STEP_HOURS" 0.016666 1 || die "STEP_HOURS=$STEP_HOURS: r.sun step is in hours; use 1/60..1 (0.25 = 15 min)"
+num_in "$LINKE" 1 8 || die "LINKE=$LINKE outside 1..8"
+num_in "$ALBEDO" 0 1 || die "ALBEDO=$ALBEDO outside 0..1"
+[[ "$NPROCS" =~ ^[1-9][0-9]*$ ]] || die "NPROCS must be a positive integer"
+[[ "$MAX_PARALLEL" =~ ^[1-9][0-9]*$ ]] || die "MAX_PARALLEL must be a positive integer"
 
-mkdir -p "$OUTDIR"/{global/{daily,monthly,annual},insol/{daily,monthly,annual}}
-
-# Pre-compute slope and aspect once
-SLOPE="$OUTDIR/slope_dec.tif"
-ASPECT="$OUTDIR/aspect_dec.tif"
-
-if [ ! -f "$SLOPE" ] || [ ! -f "$ASPECT" ]; then
-    echo "[PREP] Computing slope and aspect..."
-    grass --tmp-project EPSG:32612 --exec bash -c "
-        r.in.gdal input=$DEM output=dem -o
-        g.region -sa raster=dem
-        r.slope.aspect elevation=dem slope=slope_dec aspect=aspect_dec
-        r.out.gdal createopt='COMPRESS=LZW' -c input=slope_dec output=$SLOPE
-        r.out.gdal createopt='COMPRESS=LZW' -c input=aspect_dec output=$ASPECT
-    " 2>&1 | grep -v "^$"
-    echo "[PREP] Slope and aspect computed."
+if [[ "$DAYS" =~ ^([0-9]+)-([0-9]+)$ ]]; then
+    DAY_LIST=$(seq "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}")
 else
-    echo "[PREP] Slope and aspect already exist (cached)."
+    DAY_LIST=$DAYS
 fi
+for d in $DAY_LIST; do
+    [[ "$d" =~ ^[0-9]+$ ]] && [ "$d" -ge 1 ] && [ "$d" -le 365 ] || die "day $d outside 1..365"
+done
 
-# Function to run r.sun for a single day
+DEM=$(cd "$(dirname "$DEM")" && pwd)/$(basename "$DEM")
+mkdir -p "$OUTDIR"/global/daily "$OUTDIR"/flat/daily
+OUTDIR=$(cd "$OUTDIR" && pwd)
+
+# --- provenance --------------------------------------------------------------------
+DEM_SHA=$(sha256sum "$DEM" | cut -d' ' -f1)
+GRASS_VERSION=$("$GRASS" --version 2>/dev/null | head -1 || true)
+PROV="$OUTDIR/solar_provenance.json"
+WANT=$(printf '{"schema": "eemt-solar-provenance/2", "dem_sha256": "%s", "step_hours": %s, "linke": %s, "albedo": %s, "grass": "%s", "total_sun": "r.sun glob_rad", "s_topo": "beam_sun + diff_sun: r.sun beam_rad + diff_rad, cast shadows, real slope and aspect", "s_flat": "r.sun -p beam_rad + diff_rad, slope = aspect = 0"}' \
+    "$DEM_SHA" "$STEP_HOURS" "$LINKE" "$ALBEDO" "$GRASS_VERSION")
+other=""
+if [ -f "$PROV" ]; then
+    [ "$(cat "$PROV")" = "$WANT" ] || other="$PROV differs"
+elif compgen -G "$OUTDIR/global/daily/*.tif" > /dev/null \
+    || compgen -G "$OUTDIR/flat/daily/*.tif" > /dev/null; then
+    other="no $PROV (older runs used step=15 hours)"
+fi
+if [ -n "$other" ]; then
+    if [ "$FORCE" != 1 ]; then
+        die "$OUTDIR holds r.sun outputs of another run ($other); refusing to mix them; use another EEMT_SOLAR_DIR or FORCE=1" 3
+    fi
+    echo "FORCE=1: deleting the solar GeoTIFFs of the other run in $OUTDIR ($other)"
+    find "$OUTDIR/global" "$OUTDIR/flat" -mindepth 2 -maxdepth 2 -type f \
+        \( -name '*_sun_day_*.tif' -o -name '*_sun_*_sum.tif' \) -delete
+fi
+printf '%s' "$WANT" > "$PROV"
+
+echo "r.sun: DEM $DEM -> $OUTDIR"
+echo "step $STEP_HOURS h, Linke $LINKE, albedo $ALBEDO, $MAX_PARALLEL days in parallel"
+
+# --- one day -----------------------------------------------------------------------
 run_day() {
-    local day=$1
-    local glob_out="$OUTDIR/global/daily/total_sun_day_${day}.tif"
-    local insol_out="$OUTDIR/insol/daily/hours_sun_day_${day}.tif"
-
-    if [ -f "$glob_out" ] && [ -f "$insol_out" ]; then
+    local d=$1
+    local t="$OUTDIR/global/daily/total_sun_day_${d}.tif"
+    local h="$OUTDIR/global/daily/hours_sun_day_${d}.tif"
+    local b="$OUTDIR/global/daily/beam_sun_day_${d}.tif"
+    local df="$OUTDIR/global/daily/diff_sun_day_${d}.tif"
+    local f="$OUTDIR/flat/daily/flat_total_sun_day_${d}.tif"
+    if [ "$FORCE" != 1 ] && [ -f "$t" ] && [ -f "$h" ] && [ -f "$b" ] \
+        && [ -f "$df" ] && [ -f "$f" ]; then
         return 0
     fi
-
-    grass --tmp-project EPSG:32612 --exec bash -c "
-        r.in.gdal input=$DEM output=dem -o 2>/dev/null
-        r.in.gdal input=$SLOPE output=slope_dec -o 2>/dev/null
-        r.in.gdal input=$ASPECT output=aspect_dec -o 2>/dev/null
-        g.region -sa raster=dem 2>/dev/null
-        r.sun elevation=dem aspect=aspect_dec slope=slope_dec \
-            day=$day step=$STEP linke_value=$LINKE albedo_value=$ALBEDO \
-            insol_time=hours_sun glob_rad=total_sun nprocs=$NPROCS 2>/dev/null
-        r.out.gdal createopt='COMPRESS=LZW' -c input=total_sun output=$glob_out 2>/dev/null
-        r.out.gdal createopt='COMPRESS=LZW' -c input=hours_sun output=$insol_out 2>/dev/null
-    " 2>/dev/null
-
-    if [ -f "$glob_out" ]; then
-        echo "  Day $day: done"
+    local tmp
+    tmp=$(mktemp -d "$OUTDIR/.day${d}.XXXXXX")
+    if EEMT_D=$d EEMT_TMP=$tmp "$GRASS" --tmp-project "$DEM" --exec bash -euo pipefail -c '
+        r.in.gdal input="$DEM" output=dem --quiet
+        g.region raster=dem
+        r.slope.aspect elevation=dem slope=slope aspect=aspect --quiet
+        r.mapcalc "zero = if(isnull(dem), null(), 0)" --quiet
+        r.sun elevation=dem slope=slope aspect=aspect day="$EEMT_D" step="$STEP_HOURS" \
+            linke_value="$LINKE" albedo_value="$ALBEDO" beam_rad=b diff_rad=df \
+            glob_rad=t insol_time=h nprocs="$NPROCS" --quiet
+        r.sun -p elevation=dem slope=zero aspect=zero day="$EEMT_D" step="$STEP_HOURS" \
+            linke_value="$LINKE" albedo_value="$ALBEDO" beam_rad=fb diff_rad=fd \
+            nprocs="$NPROCS" --quiet
+        r.mapcalc "f = fb + fd" --quiet
+        for m in t h b df f; do
+            r.out.gdal input=$m output="$EEMT_TMP/$m.tif" type=Float32 \
+                createopt=COMPRESS=LZW --quiet
+        done
+    ' > "$tmp/log" 2>&1; then
+        mv "$tmp/t.tif" "$t" && mv "$tmp/h.tif" "$h" && mv "$tmp/b.tif" "$b" \
+            && mv "$tmp/df.tif" "$df" && mv "$tmp/f.tif" "$f"
+        rm -rf "$tmp"
+        echo "  day $d: done"
     else
-        echo "  Day $day: FAILED"
+        echo "  day $d: FAILED" >&2
+        sed 's/^/    /' "$tmp/log" >&2 || true
+        rm -rf "$tmp"
+        return 1
     fi
 }
+export -f run_day
+export DEM OUTDIR STEP_HOURS LINKE ALBEDO NPROCS GRASS FORCE
 
-# Run all 365 days with parallel throttling
-echo ""
-echo "[SOLAR] Running r.sun for 365 days..."
-active=0
-for day in $(seq 1 365); do
-    run_day $day &
-    active=$((active + 1))
-    if [ $active -ge $MAX_PARALLEL ]; then
-        wait -n 2>/dev/null || wait
-        active=$((active - 1))
-    fi
-done
-wait
+failed=0
+# xargs runs at most MAX_PARALLEL days at a time and returns 123 when any day failed
+printf '%s\n' $DAY_LIST | xargs -P "$MAX_PARALLEL" -I{} bash -c 'run_day "$1"' _ {} \
+    || failed=1
 
-# Count completed
-completed=$(ls "$OUTDIR/global/daily/total_sun_day_"*.tif 2>/dev/null | wc -l)
-echo ""
-echo "[SOLAR] Completed: $completed/365 daily files"
-
-# Monthly aggregation
-echo ""
-echo "[AGGREGATE] Computing monthly sums..."
-
-# Month name, start day, number of days
-declare -A MONTH_START=(
-    [jan]=1  [feb]=32 [mar]=60  [apr]=91  [may]=121 [jun]=152
-    [jul]=182 [aug]=213 [sep]=244 [oct]=274 [nov]=305 [dec]=335
-)
-declare -A MONTH_DAYS=(
-    [jan]=31 [feb]=28 [mar]=31 [apr]=30 [may]=31 [jun]=30
-    [jul]=31 [aug]=31 [sep]=30 [oct]=31 [nov]=30 [dec]=31
-)
-
-for month in jan feb mar apr may jun jul aug sep oct nov dec; do
-    start=${MONTH_START[$month]}
-    ndays=${MONTH_DAYS[$month]}
-    end=$((start + ndays - 1))
-
-    glob_monthly="$OUTDIR/global/monthly/total_sun_${month}_sum.tif"
-    insol_monthly="$OUTDIR/insol/monthly/hours_sun_${month}_sum.tif"
-
-    if [ -f "$glob_monthly" ] && [ -f "$insol_monthly" ]; then
-        echo "  $month: cached"
-        continue
-    fi
-
-    # Build list of daily files for this month
-    glob_files=""
-    insol_files=""
-    for d in $(seq $start $end); do
-        glob_files="$glob_files $OUTDIR/global/daily/total_sun_day_${d}.tif"
-        insol_files="$insol_files $OUTDIR/insol/daily/hours_sun_day_${d}.tif"
+missing=0
+for d in $(seq 1 365); do
+    for spec in global/daily/total_sun_day global/daily/hours_sun_day \
+                global/daily/beam_sun_day global/daily/diff_sun_day \
+                flat/daily/flat_total_sun_day; do
+        if [ ! -f "$OUTDIR/${spec}_${d}.tif" ]; then
+            missing=$((missing + 1))
+            break
+        fi
     done
-
-    # Sum using GRASS r.series
-    grass --tmp-project EPSG:32612 --exec bash -c "
-        i=1
-        for f in $glob_files; do
-            r.in.gdal input=\$f output=glob_\$i -o 2>/dev/null
-            i=\$((i+1))
-        done
-        g.region -sa raster=glob_1 2>/dev/null
-        input_list=\$(g.list type=raster pattern='glob_*' separator=comma)
-        r.series input=\$input_list output=glob_sum method=sum 2>/dev/null
-        r.out.gdal createopt='COMPRESS=LZW' -c input=glob_sum output=$glob_monthly 2>/dev/null
-    " 2>/dev/null
-
-    grass --tmp-project EPSG:32612 --exec bash -c "
-        i=1
-        for f in $insol_files; do
-            r.in.gdal input=\$f output=insol_\$i -o 2>/dev/null
-            i=\$((i+1))
-        done
-        g.region -sa raster=insol_1 2>/dev/null
-        input_list=\$(g.list type=raster pattern='insol_*' separator=comma)
-        r.series input=\$input_list output=insol_sum method=sum 2>/dev/null
-        r.out.gdal createopt='COMPRESS=LZW' -c input=insol_sum output=$insol_monthly 2>/dev/null
-    " 2>/dev/null
-
-    echo "  $month: done (days $start-$end)"
 done
+echo "daily: $((365 - missing))/365 days present"
+if [ "$failed" != 0 ]; then
+    echo "ERROR: at least one day failed; monthly sums not built" >&2
+    exit 1
+fi
+if [ "$missing" != 0 ]; then
+    echo "monthly sums need all 365 days ($missing missing): not built"
+    exit 0
+fi
 
-echo ""
-echo "Finished: $(date)"
-echo "Solar outputs: $OUTDIR"
+# --- monthly sums (non-leap and Daymet-leap tables) ------------------------------------
+MONTHS=(jan feb mar apr may jun jul aug sep oct nov dec)
+NONLEAP=(31 28 31 30 31 30 31 31 30 31 30 31)
+LEAP=(31 29 31 30 31 30 31 31 30 31 30 30)
+
+sum_month() {  # sub index first last
+    local sub=$1 mi=$2 first=$3 last=$4 mon=${MONTHS[$2]}
+    local spec
+    for spec in "global total_sun_day total_sun_${mon}_sum" \
+                "global hours_sun_day hours_sun_${mon}_sum" \
+                "global beam_sun_day beam_sun_${mon}_sum" \
+                "global diff_sun_day diff_sun_${mon}_sum" \
+                "flat flat_total_sun_day flat_total_sun_${mon}_sum"; do
+        set -- $spec
+        local top=$1 day=$2 out="$OUTDIR/$1/$sub/$3.tif"
+        mkdir -p "$OUTDIR/$top/$sub"
+        if [ "$FORCE" != 1 ] && [ -f "$out" ]; then continue; fi
+        local files="" d
+        for d in $(seq "$first" "$last"); do
+            files="$files $OUTDIR/$top/daily/${day}_${d}.tif"
+        done
+        EEMT_FILES=$files EEMT_OUT=$out.tmp.tif "$GRASS" --tmp-project "$DEM" --exec \
+            bash -euo pipefail -c '
+            i=0; names=""
+            for f in $EEMT_FILES; do
+                i=$((i + 1)); r.in.gdal input="$f" output="d$i" --quiet
+                names="$names${names:+,}d$i"
+            done
+            g.region raster=d1
+            r.series -n input="$names" output=s method=sum --quiet
+            r.out.gdal input=s output="$EEMT_OUT" type=Float32 \
+                createopt=COMPRESS=LZW --quiet
+        '
+        mv "$out.tmp.tif" "$out"
+    done
+}
+
+for table in monthly monthly_leap; do
+    start=1
+    for mi in $(seq 0 11); do
+        if [ "$table" = monthly ]; then n=${NONLEAP[$mi]}; else n=${LEAP[$mi]}; fi
+        sum_month "$table" "$mi" "$start" $((start + n - 1))
+        start=$((start + n))
+    done
+    echo "$table: 12 months summed"
+done
+echo "done: $OUTDIR"

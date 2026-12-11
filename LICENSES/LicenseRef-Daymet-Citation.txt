@@ -1,0 +1,24 @@
+LicenseRef-Daymet-Citation
+
+Daymet Version 4 R1 data distributed by the ORNL DAAC (NASA Earth Science Data
+and Information System). Not covered by the licence of this repository.
+
+Files carrying this identifier are, or are derived from, Daymet V4 R1 data
+(daily surface weather on a 1-km grid for North America). The NASA Common
+Metadata Repository record of the data set (short name Daymet_Daily_V4R1_2129,
+version 4.1) gives as its use constraint the NASA Earth science data use policy:
+
+    https://science.nasa.gov/earth-science/earth-science-data/data-information-policy
+
+and asks that the data be cited as:
+
+    Thornton, M.M., R. Shrestha, Y. Wei, P.E. Thornton, and S-C. Kao. 2022.
+    Daymet: Daily Surface Weather Data on a 1-km Grid for North America,
+    Version 4 R1. ORNL DAAC, Oak Ridge, Tennessee, USA.
+    https://doi.org/10.3334/ORNLDAAC/2129
+
+The author list matches the DataCite record of that DOI.
+
+Sources: https://cmr.earthdata.nasa.gov/search/collections.umm_json?doi=10.3334/ORNLDAAC/2129
+(fields UseConstraints and CollectionCitations) and
+https://api.datacite.org/dois/10.3334/ORNLDAAC/2129, both read 2026-12-10.

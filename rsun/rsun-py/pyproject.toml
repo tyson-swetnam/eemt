@@ -1,5 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 [build-system]
-requires = ["maturin>=1.0,<2.0"]
+# Exact build backend so wheel builds are reproducible (1.16.0 is the version tested).
+requires = ["maturin==1.16.0"]
 build-backend = "maturin"
 
 [project]
@@ -8,7 +13,8 @@ version = "0.1.0"
 description = "GPU-accelerated solar radiation modeling (Rust + wgpu)"
 requires-python = ">=3.9"
 license = "GPL-2.0-or-later"
-dependencies = ["numpy"]
+# rust-numpy 0.30 targets the NumPy 2 C API.
+dependencies = ["numpy>=2,<3"]
 
 [tool.maturin]
 features = ["pyo3/extension-module"]

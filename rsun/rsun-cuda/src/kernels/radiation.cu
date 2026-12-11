@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // CUDA kernel for full-day solar radiation computation with horizon shading.
 //
 // Port of rsun-core compute_day() + solar.rs + radiation.rs to CUDA.
@@ -11,20 +15,8 @@
 #define HOURANGLE (PI / 12.0f)
 #define RAD2DEG (180.0f / PI)
 
-// ---- Solar functions (from solar.rs) ----
-
-__device__ float declination(int day) {
-    float d1 = PI2 * (float)day / 365.25f;
-    float arg = d1 - 1.4f + 0.0355f * sinf(d1 - 0.0489f);
-    float x = 0.3978f * sinf(arg);
-    x = fminf(fmaxf(x, -1.0f), 1.0f);
-    return asinf(x);
-}
-
-__device__ float corrected_solar_constant(int day, float solar_constant) {
-    float d1 = PI2 * (float)day / 365.25f;
-    return solar_constant * (1.0f + 0.03344f * cosf(d1 - 0.048869f));
-}
+// ---- Solar functions (from solar.rs; the declination and the corrected solar constant are
+// day constants computed on the host by rsun-core in f64 and passed as kernel arguments) ----
 
 __device__ void sunrise_sunset(float latitude, float decl, float* rise, float* set) {
     float sin_lat = sinf(latitude);
@@ -52,6 +44,9 @@ __device__ void sunrise_sunset(float latitude, float decl, float* rise, float* s
     }
 }
 
+// Solar altitude and compass azimuth (0 = North, clockwise) with geographic latitude and
+// declination; lum_ly is the south component, so the north component is -lum_ly (SDR-021 A,
+// as rsun-core solar::solar_position).
 __device__ void solar_position(float latitude, float decl, float time_angle,
                                 float* solar_alt, float* solar_az) {
     float sin_lat = sinf(latitude);
@@ -68,15 +63,16 @@ __device__ void solar_position(float latitude, float decl, float time_angle,
     float cos_time = cosf(time_angle);
     float sin_time = sinf(time_angle);
 
-    float lum_lx = -lum_c22 * sin_time;
-    float lum_ly = lum_c11 * cos_time + lum_c13;
+    float lum_lx = -lum_c22 * sin_time;          // east
+    float lum_ly = lum_c11 * cos_time + lum_c13; // south
     float sin_solar_alt = lum_c31 * cos_time + lum_c33;
 
     *solar_alt = asinf(fminf(fmaxf(sin_solar_alt, -1.0f), 1.0f));
 
-    float pom = sqrtf(lum_lx * lum_lx + lum_ly * lum_ly);
+    float north = -lum_ly;
+    float pom = sqrtf(lum_lx * lum_lx + north * north);
     if (pom > 1e-4f) {
-        float az = acosf(fminf(fmaxf(lum_ly / pom, -1.0f), 1.0f));
+        float az = acosf(fminf(fmaxf(north / pom, -1.0f), 1.0f));
         if (lum_lx < 0.0f) az = PI2 - az;
         *solar_az = az;
     } else {
@@ -143,7 +139,7 @@ __device__ void drad(float s0, float beam_h_val, float solar_alt, float solar_az
     float dh = cdh * g_norm_extra * fd * tn;
     float gh = beam_h_val + dh;
 
-    if (fabsf(slope) < 1e-6f) {
+    if (slope == 0.0f) {  // flat: slope exactly 0 (SDR-021 A)
         *diffuse = dh; *reflected = 0.0f; return;
     }
 
@@ -172,32 +168,18 @@ __device__ void drad(float s0, float beam_h_val, float solar_alt, float solar_az
     *reflected = albedo * gh * (1.0f - cos_slope) / 2.0f;
 }
 
+// Cosine of incidence: dot product of the surface normal (slope, compass aspect) and the sun
+// vector (SDR-021 A; rsun-core radiation::cos_incidence). No inverse trigonometry and no
+// 12-hour-shift branch, so cardinal aspects are exact in f32 too.
 __device__ float cos_incidence(float slope, float aspect, float latitude,
                                 float decl, float time_angle) {
-    float sin_lat = sinf(latitude);
-    float cos_lat = cosf(latitude);
-    float cos_decl = cosf(decl);
-    float sin_decl = sinf(decl);
-
-    float cos_u = cosf(PI / 2.0f - slope); // = sin(slope)
-    float sin_u = sinf(PI / 2.0f - slope); // = cos(slope)
-    float cos_v = cosf(PI / 2.0f + aspect);
-    float sin_v = sinf(PI / 2.0f + aspect);
-
-    float sin_phi_l = -cos_lat * cos_u * sin_v + sin_lat * sin_u;
-    float q1 = sin_lat * cos_u * sin_v + cos_lat * sin_u;
-
-    float longit_l = (fabsf(q1) > 1e-10f) ? atanf(-cos_u * cos_v / q1) : (PI / 2.0f);
-
-    int is_best_am = (fabsf(q1) > 1e-10f) ? ((-cos_u * cos_v / q1) > 0.0f) : 1;
-    int should_be_best_am = (aspect > 0.0f && aspect <= PI) ? 1 : 0;
-    float time_offset = (should_be_best_am != is_best_am) ? PI : 0.0f;
-
-    float latid_l = asinf(fminf(fmaxf(sin_phi_l, -1.0f), 1.0f));
-    float lum_c31_l = cosf(latid_l) * cos_decl;
-    float lum_c33_l = sin_phi_l * sin_decl;
-
-    return lum_c31_l * cosf(-time_angle - longit_l + time_offset) + lum_c33_l;
+    float sin_lat = sinf(latitude), cos_lat = cosf(latitude);
+    float sin_g = sinf(slope), cos_g = cosf(slope);
+    float sin_a = sinf(aspect), cos_a = cosf(aspect);
+    float sin_lat_eq = sin_lat * cos_g + cos_lat * sin_g * cos_a;
+    float p = sin_g * sin_a;
+    float q = cos_lat * cos_g - sin_lat * sin_g * cos_a;
+    return sin_lat_eq * sinf(decl) + cosf(decl) * (q * cosf(time_angle) - p * sinf(time_angle));
 }
 
 // ---- Horizon interpolation ----
@@ -218,22 +200,19 @@ __device__ float horizon_interpolate(const float* angles, int n_directions,
 extern "C" __global__ void compute_day_radiation(
     const float* __restrict__ dem,           // elevation [n_pixels]
     const float* __restrict__ slope_grid,    // slope in radians [n_pixels]
-    const float* __restrict__ aspect_grid,   // aspect in degrees, GRASS CW from N [n_pixels]
+    const float* __restrict__ aspect_grid,   // compass aspect, degrees CW from N [n_pixels]
     const float* __restrict__ lat_grid,      // latitude in radians [n_pixels]
     const int*   __restrict__ validity,      // 1=valid, 0=nodata [n_pixels]
     const float* __restrict__ horizons,      // horizon angles [n_pixels * n_directions] (or NULL)
     float* __restrict__ glob_rad,            // output: global radiation Wh/m² [n_pixels]
     float* __restrict__ insol_time,          // output: insolation hours [n_pixels]
     int n_pixels,
-    int cols,
-    int day,
     float step_h,        // time step in hours
     float linke,
     float albedo_val,
-    float solar_constant,
     int n_directions,     // horizon directions (0 = no horizon shading)
-    float decl_rad,       // pre-computed declination
-    float g_norm_extra    // pre-computed corrected solar constant
+    float decl_rad,       // declination of the day (rsun_core::solar::declination)
+    float g_norm_extra    // corrected solar constant (rsun_core::solar::corrected_solar_constant)
 ) {
     int pixel_idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (pixel_idx >= n_pixels) return;
@@ -248,44 +227,36 @@ extern "C" __global__ void compute_day_radiation(
     float elev = dem[pixel_idx];
     float slope_rad = slope_grid[pixel_idx];
 
-    // Convert GRASS cartographic aspect (degrees CW from North) to
-    // r.sun internal convention (radians, 0 = east, CCW positive)
-    float asp_deg = aspect_grid[pixel_idx];
-    float aspect_rad;
-    if (asp_deg == 0.0f) {
-        aspect_rad = 0.0f;
-    } else if (asp_deg < 90.0f) {
-        aspect_rad = (90.0f - asp_deg) * (PI / 180.0f);
-    } else {
-        aspect_rad = (450.0f - asp_deg) * (PI / 180.0f);
-    }
+    // Compass aspect (degrees clockwise from North) in radians: the kernel works in the
+    // compass frame throughout (SDR-021 A), no frame conversion and no special case for 0.
+    float aspect_rad = aspect_grid[pixel_idx] * (PI / 180.0f);
 
     // Sunrise/sunset
     float sunrise_h, sunset_h;
     sunrise_sunset(lat, decl_rad, &sunrise_h, &sunset_h);
 
-    // Snap first time step
-    float first_h;
-    if (sunrise_h <= 0.0f) {
-        first_h = step_h;
-    } else {
-        float n_steps = ceilf(sunrise_h / step_h);
-        first_h = n_steps * step_h;
-    }
-
-    float ha_step = step_h * HOURANGLE;
-    float first_angle = (first_h - 12.0f) * HOURANGLE;
-    float last_angle = (sunset_h - 12.0f) * HOURANGLE;
+    // Sample times (SDR-030 A, as rsun-core first_sample_time / sample_times and GRASS
+    // main.c:1385-1392, 1405-1442): the centre of the step interval holding sunrise (or the
+    // next one when sunrise is in its second half), then every step until the first sample
+    // whose interval reaches past sunset; at least one sample. Sample k is at
+    // t_first + k * step, computed from k (registry radiation.daily_sample_times: t_k = t_1 +
+    // (k - 1) step): an f32 running sum t += step drifts from it at steps that are not
+    // binary fractions (0.1 h, 1/60 h), and samples at the edges of the day or of the lit
+    // period were gained or lost against the CPU (F-C-561).
+    float sr_n = floorf(sunrise_h / step_h);
+    float t_first = (0.5f * step_h < sunrise_h - sr_n * step_h) ? (sr_n + 1.5f) * step_h
+                                                                 : (sr_n + 0.5f) * step_h;
 
     // Pointer to this pixel's horizon angles (if available)
     const float* my_horizons = (n_directions > 0) ?
-        &horizons[pixel_idx * n_directions] : NULL;
+        &horizons[(long long)pixel_idx * n_directions] : NULL;  // 64-bit: n_pixels * n_dirs can pass 2^31
 
     float glob_acc = 0.0f;
     float insol_acc = 0.0f;
 
-    float time_angle = first_angle;
-    while (time_angle <= last_angle + 1e-9f) {
+    for (int k = 0;; ++k) {
+        float t = t_first + (float)k * step_h;
+        float time_angle = (t - 12.0f) * HOURANGLE;
         float solar_alt, solar_az;
         solar_position(lat, decl_rad, time_angle, &solar_alt, &solar_az);
 
@@ -294,7 +265,8 @@ extern "C" __global__ void compute_day_radiation(
             int shadowed = 0;
             if (my_horizons != NULL) {
                 float horizon_alt = horizon_interpolate(my_horizons, n_directions, solar_az);
-                shadowed = (solar_alt <= horizon_alt) ? 1 : 0;
+                // strictly below the horizon, as GRASS (rsunlib.c:361; SDR-021 A)
+                shadowed = (horizon_alt > solar_alt) ? 1 : 0;
             }
 
             float s0 = cos_incidence(slope_rad, aspect_rad, lat, decl_rad, time_angle);
@@ -324,7 +296,7 @@ extern "C" __global__ void compute_day_radiation(
             }
         }
 
-        time_angle += ha_step;
+        if (sunset_h < t + step_h) break;
     }
 
     glob_rad[pixel_idx] = glob_acc;

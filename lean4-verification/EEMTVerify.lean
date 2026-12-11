@@ -1,58 +1,80 @@
-/-
-  EEMT Formal Verification Library
-  ================================
-  Lean 4 + Mathlib proofs for the Effective Energy and Mass Transfer
-  geospatial modeling toolkit.
-
-  This library formally verifies ~60 mathematical equations spanning:
-  - Solar radiation (ESRA clear-sky model, GRASS GIS r.sun)
-  - Climate integration (Magnus, PET, Budyko, precipitation)
-  - Topographic analysis (TWI, slope, aspect, curvature)
-  - EEMT core (NPP, E_BIO, E_PPT, energy balance)
-  - Biomass energetics (allometric equations)
-  - Thermodynamic foundation (exergy, Critical Zone energy)
--/
-
--- Foundation
-import EEMTVerify.Foundation.Constants
-import EEMTVerify.Foundation.Trigonometry
-import EEMTVerify.Foundation.RealAnalysis
-import EEMTVerify.Foundation.Interval
-
--- Solar Radiation
-import EEMTVerify.Solar.Declination
-import EEMTVerify.Solar.SolarConstant
-import EEMTVerify.Solar.SunriseSunset
-import EEMTVerify.Solar.SolarPosition
-import EEMTVerify.Solar.CosIncidence
-import EEMTVerify.Solar.AirMass
-import EEMTVerify.Solar.BeamRadiation
-import EEMTVerify.Solar.DiffuseRadiation
-import EEMTVerify.Solar.TotalRadiation
-
--- Climate Integration
-import EEMTVerify.Climate.PrecipPartition
-import EEMTVerify.Climate.MagnusFormula
-import EEMTVerify.Climate.LapseRate
-import EEMTVerify.Climate.BudykoAET
-
--- Topographic Analysis
-import EEMTVerify.Topographic.TWI
-import EEMTVerify.Topographic.HornSlope
-
--- EEMT Core
-import EEMTVerify.EEMT.NPPLieth
-import EEMTVerify.EEMT.EBio
-import EEMTVerify.EEMT.EPpt
-import EEMTVerify.EEMT.EEMTCore
-import EEMTVerify.EEMT.ProcessRates
-
--- Biomass & Energetics
-import EEMTVerify.Biomass.Allometric
-import EEMTVerify.Biomass.LandscapeEnergy
-
--- Cross-Implementation Consistency
-import EEMTVerify.CrossImpl.RustWGSLConsistency
-
--- Global Properties
-import EEMTVerify.Properties.ConservationLaws
+-- SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+-- SPDX-License-Identifier: BSD-3-Clause
+import EEMTVerify.Attr
+import EEMTVerify.Atan2
+import EEMTVerify.RealInst
+import EEMTVerify.Units.Dim
+import EEMTVerify.Units.Qty
+import EEMTVerify.Units.SI
+import EEMTVerify.Units.Temperature
+import EEMTVerify.Solar.Conventions
+import EEMTVerify.Solar.Bridges
+import EEMTVerify.Solar.Lemmas
+import EEMTVerify.Solar.Units
+import EEMTVerify.Solar.Orbit
+import EEMTVerify.Solar.Position
+import EEMTVerify.Solar.Azimuth
+import EEMTVerify.Solar.Sunrise
+import EEMTVerify.Solar.Tier2
+import EEMTVerify.Solar.Legacy
+import EEMTVerify.NppEemt.LiethTemp
+import EEMTVerify.Radiation.Common
+import EEMTVerify.Radiation.Beam
+import EEMTVerify.Radiation.Diffuse
+import EEMTVerify.Radiation.Incidence
+import EEMTVerify.Radiation.Tilted
+import EEMTVerify.Radiation.Daily
+import EEMTVerify.Radiation.SkyView
+import EEMTVerify.Radiation.AirMassMono
+import EEMTVerify.TerrainHorizon.Gradient
+import EEMTVerify.TerrainHorizon.Slope
+import EEMTVerify.TerrainHorizon.Aspect
+import EEMTVerify.TerrainHorizon.Northness
+import EEMTVerify.TerrainHorizon.Curvature
+import EEMTVerify.TerrainHorizon.Horizon
+import EEMTVerify.TerrainHorizon.Directions
+import EEMTVerify.Time.Basic
+import EEMTVerify.Time.Calendar
+import EEMTVerify.Time.Aggregate
+import EEMTVerify.Time.Conversions
+import EEMTVerify.Time.Pressure
+import EEMTVerify.Climate.Bridges
+import EEMTVerify.Climate.Temperature
+import EEMTVerify.Climate.Vapour
+import EEMTVerify.Climate.Humidity
+import EEMTVerify.Climate.Atmosphere
+import EEMTVerify.Pet.Bridges
+import EEMTVerify.Pet.Hamon
+import EEMTVerify.Pet.Aero
+import EEMTVerify.Pet.Radiation
+import EEMTVerify.Pet.Penman
+import EEMTVerify.Pet.Docs
+import EEMTVerify.Pet.Legacy
+import EEMTVerify.Pet.Units
+import EEMTVerify.Pet.WaterDepth
+import EEMTVerify.Water.Bridges
+import EEMTVerify.Water.Lemmas
+import EEMTVerify.Water.Budyko
+import EEMTVerify.Water.Peff
+import EEMTVerify.Water.Rain
+import EEMTVerify.Water.Twi
+import EEMTVerify.Water.Mcwi
+import EEMTVerify.Water.Legacy
+import EEMTVerify.Water.Units
+import EEMTVerify.NppEemt.Common
+import EEMTVerify.NppEemt.LiethPrecip
+import EEMTVerify.NppEemt.NppTrad
+import EEMTVerify.NppEemt.NppTopo
+import EEMTVerify.NppEemt.NppCanopy
+import EEMTVerify.NppEemt.EBio
+import EEMTVerify.NppEemt.EPpt
+import EEMTVerify.NppEemt.Eemt
+import EEMTVerify.NppEemt.FBio
+import EEMTVerify.NppEemt.Energy
+import EEMTVerify.BiomassSupport.Common
+import EEMTVerify.BiomassSupport.Allometry
+import EEMTVerify.BiomassSupport.Energy
+import EEMTVerify.BiomassSupport.Process
+import EEMTVerify.BiomassSupport.Thermo
+import EEMTVerify.BiomassSupport.Stats
+import EEMTVerify.BiomassSupport.TreeTops

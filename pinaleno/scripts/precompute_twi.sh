@@ -1,38 +1,18 @@
-#!/bin/bash
-# Pre-compute TWI for Pinaleño 10m DEM using GRASS r.watershed (C, seconds vs hours).
-# Output goes to the path eemt_smoke_test.py looks for, so its slow numpy D8
-# code path is skipped via the on-disk cache check.
-
-set -e
-
-DEM="/opt/tswetnam/pinaleno/dem/pinaleno_dem_10m.tif"
-EEMT_DIR="/opt/tswetnam/pinaleno/eemt"
-INPUTS_DIR="${EEMT_DIR}/inputs"
-TWI_OUT="${INPUTS_DIR}/twi.tif"
-SLOPE_RAD="${INPUTS_DIR}/slope_rad.tif"
-
-mkdir -p "$INPUTS_DIR"
-
-if [ -f "$TWI_OUT" ]; then
-    echo "[CACHE] TWI already exists: $TWI_OUT"
-    gdalinfo -stats "$TWI_OUT" 2>/dev/null | grep STATISTICS
-    exit 0
-fi
-
-echo "[GRASS] Computing flow accumulation + TWI..."
-echo "Start: $(date)"
-
-grass --tmp-project EPSG:32612 --exec bash -c "
-    r.in.gdal input=$DEM output=dem -o
-    g.region -sa raster=dem
-    r.in.gdal input=$SLOPE_RAD output=slope_rad -o
-    r.watershed elevation=dem accumulation=flow_acc threshold=10000 memory=8000
-    # TWI = ln( (|flow_acc| * cell_area) / max(tan(slope_rad), 0.001) )
-    r.mapcalc \"twi = log( (abs(flow_acc) * 100.0) / max(tan(slope_rad), 0.001) )\"
-    r.out.gdal -c createopt='COMPRESS=LZW,TILED=YES' input=twi output=$TWI_OUT
-"
-
-echo ""
-echo "Finished: $(date)"
-gdalinfo -stats "$TWI_OUT" | grep -E "Size|STATISTICS"
-echo "TWI: $TWI_OUT"
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Topographic wetness index of the Pinaleno DEM (SDR-016 A: GRASS r.watershed MFD
+# accumulation, specific catchment area with the DEM's cell size, true slope tangent
+# in radians, 0.001 floor): python -m eemt_workflow.twi. The result is reused only
+# when its sidecar names the same DEM and code.
+#
+# Usage: PINALENO_ROOT=/data/pinaleno pinaleno/scripts/precompute_twi.sh
+#   (or EEMT_DEM and EEMT_OUTPUT_DIR; output: $EEMT_OUTPUT_DIR/inputs/twi.tif, the
+#   path scripts/run_all_years.sh uses)
+set -euo pipefail
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_pinaleno_env.sh"
+OUT="$EEMT_OUTPUT_DIR/inputs/twi.tif"
+mkdir -p "$(dirname "$OUT")"
+"${EEMT_PYTHON:-python3}" -m eemt_workflow.twi --dem "$EEMT_DEM" --out "$OUT" --reuse
+echo "TWI: $OUT"

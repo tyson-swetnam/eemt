@@ -1,0 +1,975 @@
+{
+ "family": "pet_legacy",
+ "grass": {
+  "grass_version": "GRASS 8.3.2 (2024)",
+  "image": "eemt:legacy-e7637f45c202",
+  "image_id": "sha256:e7637f45c202c89f7d05da5afc63d9b33f441811627eeaa209021439a0507bf4",
+  "lines": {
+   "E_ppt_trad": "if(prcp > 0 && tmean_loc > 0, (prcp - (PET_Trad*10))*4185.5*tmean_loc, 0)",
+   "PET_Trad": "if(e_s > 0, (29.8*hours_sun*e_s)/(tmean_loc+273.2), 0)",
+   "PET_topo": "if(tmean_topo > 0, (m_vp*total_sun_joules+p_a*1013*((vp_s_topo-vp_loc)/ra))/(2450000*(m_vp+g_psy)), 0)",
+   "e_s": "if(tmean_loc > 0, (es_tmax_loc+es_tmin_loc)/2, 0)",
+   "es_tmax_loc": "if(tmax_loc > 0, 0.6108*exp((17.27*tmax_loc)/(tmax_loc+237.3)), 0)",
+   "es_tmin_loc": "if(tmin_loc > 0, 0.6108*exp((17.27*tmin_loc)/(tmin_loc+237.3)), 0)",
+   "ra": "(4.72*(log(2/0.00137))*2)/(1+0.536*5)",
+   "tmax_loc": "tmax-0.00649*(dem_10m-dem_1km)",
+   "tmean_loc": "(tmax_loc+tmin_loc)/2",
+   "tmin_loc": "tmin-0.00649*(dem_10m-dem_1km)"
+  },
+  "source": {
+   "commit": "1bc6e9d183343d95580f279c8b1b6865f3da9e72",
+   "path": "eemt/eemt/reemt.sh",
+   "sha256": "17f092b439a54f4e7f0ef5f48dc047e9dfb436fb3e7719c2ee76c4cffd50f2c8"
+  }
+ },
+ "legacy_commit": "1bc6e9d183343d95580f279c8b1b6865f3da9e72",
+ "mappings": {
+  "EEMT.Legacy.Docs.petSimplifiedHamon": "not run: documentation code (docs/examples/index.md:406-407); transcription only.",
+  "EEMT.Legacy.Docs.raDocs": "not run: documentation code (docs/workflows/index.md:622); transcription only.",
+  "EEMT.Legacy.Pinaleno.petTopo": "python: compute_eemt_multiband statements eps, prcp_safe, pet_ratio with prcp = 1, tmean_topo = T_mean_degC (pet_ratio = PET / 1).",
+  "EEMT.Legacy.Reemt.petPeriod": "grass: reemt.sh line 'E_ppt_trad = ...' with PET_Trad = pet_mm_day, prcp = 2048, tmean_loc = 1; pet_mm_period = prcp - E_ppt_trad / 4185.5.",
+  "EEMT.Legacy.Reemt.petTopo": "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = T_mean_degC, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = RnG_J_m2, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used.",
+  "EEMT.Legacy.Reemt.petTopoLine": "grass: reemt.sh line 'PET_topo = ...' with tmean_topo = 1, m_vp = Delta_kPa_K, g_psy = gamma_kPa_K, total_sun_joules = 0, p_a = rho_a_kg_m3, vp_s_topo = 10 * vpd_kPa (hPa), vp_loc = 0, ra = r_a_s_m; tau_s is not used.",
+  "EEMT.Legacy.Reemt.petTrad": "grass: reemt.sh line 'PET_Trad = ...' with hours_sun = H_h, e_s = e_s_kPa, tmean_loc = T_degC. python: the PET_Trad statement of each of compute_eemt_month, compute_eemt_streaming and compute_eemt_multiband with the same names.",
+  "EEMT.Legacy.Reemt.petTradChain": "grass: reemt.sh lines tmin_loc, tmax_loc, tmean_loc, es_tmin_loc, es_tmax_loc, e_s, PET_Trad with tmin = T_min_degC, tmax = T_max_degC, hours_sun = hours_sun_h, dem_10m = dem_1km = 0. python: the statements tmin_loc, tmax_loc, tmean_loc, es_tmin, es_tmax, e_s, PET_Trad of each of the three functions with dem = dem_1km = 0.",
+  "EEMT.Legacy.Reemt.ra": "grass: reemt.sh line 'ra = ...', which hard-codes z_m = 2, z_0 = 0.00137, U = 5: only cases with exactly those inputs are run. python: the ra statements of the three functions (squared logarithm) are compared with the canonical EEMT.aeroResistanceOpenWater vector at (2, 0.00137, 5) instead.",
+  "EEMT.Legacy.Smoke.petTopoRad": "python: compute_eemt_month statements eps, g_psy, m_vp, ra, denom_pm (both), PET_topo with dem = z_m, tmean_topo = T_mean_degC, total_sun_joules = R_J_m2, p_a = 1, vp_s_topo = vp_loc = 0.",
+  "EEMT.Legacy.Smoke.petTradMonthly": "python: compute_eemt_month statements PET_Trad and E_ppt_trad with hours_sun = hours_sun_sum_h, e_s = e_s_kPa, tmean_loc = T_degC, prcp = 2048; pet_mm_period = prcp - E_ppt_trad / (C_WATER * tmean_loc) (T_degC > 0 in every case)."
+ },
+ "not_run": [
+  {
+   "case": "calm_U0",
+   "id": "pet.aero_resistance_open_water",
+   "lean_decl": "EEMT.Legacy.Reemt.ra",
+   "reason": "line hard-codes z_m = 2, z_0 = 0.00137, U = 5; the case uses other inputs",
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "zm_10m",
+   "id": "pet.aero_resistance_open_water",
+   "lean_decl": "EEMT.Legacy.Reemt.ra",
+   "reason": "line hard-codes z_m = 2, z_0 = 0.00137, U = 5; the case uses other inputs",
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  }
+ ],
+ "python": {
+  "numpy": "2.5.4",
+  "python": "3.14.10",
+  "sources": {
+   "pinaleno/scripts/eemt_pinaleno_year.py": {
+    "legacy_commit": "1bc6e9d183343d95580f279c8b1b6865f3da9e72",
+    "sha256": "3634e29348aedd910fc43aa022fa11084df85b5ecc74abfd634ab8a21b15d2d4"
+   },
+   "scripts/eemt_smoke_test.py": {
+    "legacy_commit": "1bc6e9d183343d95580f279c8b1b6865f3da9e72",
+    "sha256": "778ccbb73b7966f0a76cbb6bffd87b5907ef23f30b94439412199a392b91a1cf"
+   },
+   "scripts/seaz_eemt_streaming.py": {
+    "legacy_commit": "1bc6e9d183343d95580f279c8b1b6865f3da9e72",
+    "sha256": "4fddfa9ee9de4a4d6ad016a17de68bc2396ffcdb1a490378a01cc5623db6897c"
+   }
+  }
+ },
+ "results": [
+  {
+   "case": "freeze_above",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Pinaleno.petTopo",
+   "outputs": {
+    "pet_mm": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_at_zero",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Pinaleno.petTopo",
+   "outputs": {
+    "pet_mm": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_below",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Pinaleno.petTopo",
+   "outputs": {
+    "pet_mm": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "summer",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Pinaleno.petTopo",
+   "outputs": {
+    "pet_mm": {
+     "bits": "0x3ff0000000000000",
+     "repr": "1.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "february",
+   "id": "pet.hamon_period",
+   "lean_decl": "EEMT.Legacy.Reemt.petPeriod",
+   "outputs": {
+    "pet_mm_period": {
+     "bits": "0x4026000000000000",
+     "repr": "11.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "july_sdr007",
+   "id": "pet.hamon_period",
+   "lean_decl": "EEMT.Legacy.Reemt.petPeriod",
+   "outputs": {
+    "pet_mm_period": {
+     "bits": "0x404a000000000000",
+     "repr": "52.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "upper_pet",
+   "id": "pet.hamon_period",
+   "lean_decl": "EEMT.Legacy.Reemt.petPeriod",
+   "outputs": {
+    "pet_mm_period": {
+     "bits": "0x4072c00000000000",
+     "repr": "300.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "zero_pet",
+   "id": "pet.hamon_period",
+   "lean_decl": "EEMT.Legacy.Reemt.petPeriod",
+   "outputs": {
+    "pet_mm_period": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_above",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Reemt.petTopo",
+   "outputs": {
+    "pet_kg_m2": {
+     "bits": "0x40317e2bcebf9d0a",
+     "repr": "17.49285595109999"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_at_zero",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Reemt.petTopo",
+   "outputs": {
+    "pet_kg_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_below",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Reemt.petTopo",
+   "outputs": {
+    "pet_kg_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "july_P1",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Reemt.petTopo",
+   "outputs": {
+    "pet_kg_m2": {
+     "bits": "0x40615f0179b1bac8",
+     "repr": "138.96893009865585"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "july_P1_31d",
+   "id": "pet.penman_aerodynamic_term",
+   "lean_decl": "EEMT.Legacy.Reemt.petTopoLine",
+   "outputs": {
+    "E_a_kg_m2": {
+     "bits": "0x3f4412c1a5e0e5e2",
+     "repr": "0.0006125875040716123"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "one_day",
+   "id": "pet.penman_aerodynamic_term",
+   "lean_decl": "EEMT.Legacy.Reemt.petTopoLine",
+   "outputs": {
+    "E_a_kg_m2": {
+     "bits": "0x3f369c842751f9b5",
+     "repr": "0.0003450224533664518"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "saturated_vpd0",
+   "id": "pet.penman_aerodynamic_term",
+   "lean_decl": "EEMT.Legacy.Reemt.petTopoLine",
+   "outputs": {
+    "E_a_kg_m2": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "crossover_14_19h",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400afad7426eb478",
+     "repr": "3.3724808874163124"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "es_zero_guard",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_below",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe4fb365aaf2c37",
+     "repr": "0.6556655665566556"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "summer_14h_25C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4011bb7556029e80",
+     "repr": "4.433064788732395"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical_12h_20C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4006d0af28b6f5bb",
+     "repr": "2.8518965893587995"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "crossover_14_19h",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400afad7426eb478",
+     "repr": "3.3724808874163124"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "es_zero_guard",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_below",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe4fb365aaf2c37",
+     "repr": "0.6556655665566556"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "summer_14h_25C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4011bb7556029e80",
+     "repr": "4.433064788732395"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical_12h_20C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4006d0af28b6f5bb",
+     "repr": "2.8518965893587995"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "crossover_14_19h",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400afad7426eb478",
+     "repr": "3.3724808874163124"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "es_zero_guard",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_below",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe4fb365aaf2c37",
+     "repr": "0.6556655665566556"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "summer_14h_25C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4011bb7556029e80",
+     "repr": "4.433064788732395"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical_12h_20C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4006d0af28b6f5bb",
+     "repr": "2.8518965893587995"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "crossover_14_19h",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400afad7426eb478",
+     "repr": "3.3724808874163124"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "es_zero_guard",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "freeze_below",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe4fb365aaf2c37",
+     "repr": "0.6556655665566556"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "summer_14h_25C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4011bb7556029e80",
+     "repr": "4.433064788732395"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical_12h_20C",
+   "id": "pet.hamon_1961_haith_shoemaker",
+   "lean_decl": "EEMT.Legacy.Reemt.petTrad",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x4006d0af28b6f5bb",
+     "repr": "2.8518965893587995"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "cold",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_above",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fdd5fdf17e18580",
+     "repr": "0.45897652942775125"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_at_zero",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_below",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmin_below_zero_sdr044",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe2961a9d6a4e75",
+     "repr": "0.5808232378498831"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400ab0dbb7c6df65",
+     "repr": "3.3363565785947906"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "cold",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_above",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fdd5fdf17e18580",
+     "repr": "0.45897652942775125"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_at_zero",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_below",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmin_below_zero_sdr044",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe2961a9d6a4e75",
+     "repr": "0.5808232378498831"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400ab0dbb7c6df65",
+     "repr": "3.3363565785947906"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "cold",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_above",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fdd5fdf17e18580",
+     "repr": "0.45897652942775125"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_at_zero",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_below",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmin_below_zero_sdr044",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe2961a9d6a4e75",
+     "repr": "0.5808232378498831"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400ab0dbb7c6df65",
+     "repr": "3.3363565785947906"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "cold",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_above",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fdd5fdf17e18580",
+     "repr": "0.45897652942775125"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_at_zero",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmean_below",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "tmin_below_zero_sdr044",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x3fe2961a9d6a4e75",
+     "repr": "0.5808232378498831"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "typical",
+   "id": "pet.hamon_daily",
+   "lean_decl": "EEMT.Legacy.Reemt.petTradChain",
+   "outputs": {
+    "pet_mm_day": {
+     "bits": "0x400ab0dbb7c6df65",
+     "repr": "3.3363565785947906"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "published_U5_sdr008b",
+   "id": "pet.aero_resistance_open_water",
+   "lean_decl": "EEMT.Legacy.Reemt.ra",
+   "outputs": {
+    "r_a_s_m": {
+     "bits": "0x4032b0bea82d2a93",
+     "repr": "18.690409194018297"
+    }
+   },
+   "runner": "grass:eemt/eemt/reemt.sh",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "P1_945m_july",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Smoke.petTopoRad",
+   "outputs": {
+    "pet_rad_kg_m2": {
+     "bits": "0x3f39aab208cc7879",
+     "repr": "0.0003916439680312699"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "P3_2512m_january",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Smoke.petTopoRad",
+   "outputs": {
+    "pet_rad_kg_m2": {
+     "bits": "0x3efeb733ee3fbae7",
+     "repr": "2.9292713307367288e-05"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "stretch_corner",
+   "id": "pet.penman_combination",
+   "lean_decl": "EEMT.Legacy.Smoke.petTopoRad",
+   "outputs": {
+    "pet_rad_kg_m2": {
+     "bits": "0x3f691f348c7f847a",
+     "repr": "0.003066637644210388"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "es_zero_guard",
+   "id": "pet.hamon_period",
+   "lean_decl": "EEMT.Legacy.Smoke.petTradMonthly",
+   "outputs": {
+    "pet_mm_period": {
+     "bits": "0x0000000000000000",
+     "repr": "0.0"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "february_28x10h",
+   "id": "pet.hamon_period",
+   "lean_decl": "EEMT.Legacy.Smoke.petTradMonthly",
+   "outputs": {
+    "pet_mm_period": {
+     "bits": "0x40705b79ee2b90e8",
+     "repr": "261.71726815240845"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "july_31x14h",
+   "id": "pet.hamon_period",
+   "lean_decl": "EEMT.Legacy.Smoke.petTradMonthly",
+   "outputs": {
+    "pet_mm_period": {
+     "bits": "0x4095790016272bef",
+     "repr": "1374.2500845070424"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet_legacy.json"
+  },
+  {
+   "case": "published_U5_sdr008b",
+   "id": "pet.aero_resistance_open_water",
+   "lean_decl": "EEMT.aeroResistanceOpenWater",
+   "outputs": {
+    "r_a_s_m": {
+     "bits": "0x405105c2da2866df",
+     "repr": "68.09001783318989"
+    }
+   },
+   "runner": "python:pinaleno/scripts/eemt_pinaleno_year.py:compute_eemt_multiband",
+   "vectors": "pet.json"
+  },
+  {
+   "case": "published_U5_sdr008b",
+   "id": "pet.aero_resistance_open_water",
+   "lean_decl": "EEMT.aeroResistanceOpenWater",
+   "outputs": {
+    "r_a_s_m": {
+     "bits": "0x405105c2da2866df",
+     "repr": "68.09001783318989"
+    }
+   },
+   "runner": "python:scripts/eemt_smoke_test.py:compute_eemt_month",
+   "vectors": "pet.json"
+  },
+  {
+   "case": "published_U5_sdr008b",
+   "id": "pet.aero_resistance_open_water",
+   "lean_decl": "EEMT.aeroResistanceOpenWater",
+   "outputs": {
+    "r_a_s_m": {
+     "bits": "0x405105c2da2866df",
+     "repr": "68.09001783318989"
+    }
+   },
+   "runner": "python:scripts/seaz_eemt_streaming.py:compute_eemt_streaming",
+   "vectors": "pet.json"
+  }
+ ],
+ "schema": "eemt-legacy-capture/1"
+}

@@ -2,218 +2,182 @@
 
 [![License](https://img.shields.io/badge/license-BSD%203--Clause-blue.svg)](LICENSE)
 [![Docker](https://img.shields.io/badge/docker-supported-blue.svg)](docker/)
-[![Documentation](https://img.shields.io/badge/docs-mkdocs-blue.svg)](docs/)
-[![Version](https://img.shields.io/badge/version-2.0.0-green.svg)](.)
+[![Documentation](https://img.shields.io/badge/docs-zensical-blue.svg)](https://tyson-swetnam.github.io/eemt/)
+[![Version](https://img.shields.io/badge/version-3.0.0-green.svg)](docker/VERSION)
 
-The **Effective Energy and Mass Transfer (EEMT) Algorithm Suite** is a comprehensive geospatial modeling toolkit for calculating energy flux in the Critical Zone using topographic solar radiation modeling and climate data integration.
+The **Effective Energy and Mass Transfer (EEMT) Algorithm Suite** computes the energy
+that flows into the Critical Zone from effective precipitation and net primary production,
+using topographic solar radiation (GRASS GIS `r.sun`) and Daymet climate data.
 
-## Recent Modernization (2026)
+Every equation is a sourced row of the equation registry (`equations/registry.toml`),
+implemented once in the Python core `eemt_core`, specified in Lean 4 and checked against
+reference vectors. Science choices are recorded as approved decisions
+(`equations/decisions.toml`).
 
-- Migrated from deprecated `r.sun.mp` to GRASS GIS core `r.sun` with `nprocs` parameter
-- Standardized on Python 3.11 for CCTools compatibility
-- Removed legacy Singularity container definitions and deprecated workflow launchers
-- Docker-based deployment with FastAPI web interface and real-time monitoring
-- Automated job cleanup system with configurable retention policies
+## What ships
 
-## 🚀 Quick Start
+| Part | Where | What |
+|---|---|---|
+| `eemt-workflow` | `src/eemt_workflow/cli.py` | Generates a Makeflow workflow for the solar or the full EEMT pipeline and runs it; the exit code is the job status |
+| `eemt-task` | `src/eemt_workflow/task_cli.py` | The task commands the Makeflow rules run (r.sun per day, monthly sums, TWI, Daymet fetch, EEMT per month) |
+| `eemt_core` | `src/eemt_core/` | Pure-NumPy equations, one function per registry row |
+| Workflow image | `docker/workflow/` | `eemt:3.0.0`: Python 3.14, GRASS GIS 8.5.0, GDAL 3.12.3, PROJ 9.7.1, CCTools 7.17.6 (Makeflow, Work Queue) from a hash-locked conda-forge environment |
+| Web interface | `web-interface/` | FastAPI app (image `eemt-web:3.0.0`) that runs one workflow container per job (Docker or Kubernetes backend) |
+| rsun | `rsun/` | Rust implementation of r.sun (CPU, WGSL, CUDA), GPL-2.0-or-later |
+| Notebooks | `notebooks/` | Background, data sources, energetics and the Gordon Gulch report (environment `notebooks/conda-lock.yml`) |
 
-### Docker Compose (Fastest Setup)
-Get up and running in under 5 minutes:
+## Quick start (Docker Compose)
 
 ```bash
-# 1. Clone repository
 git clone https://github.com/tyson-swetnam/eemt.git
 cd eemt
-
-# 2. Start with Docker Compose (auto-builds containers)
-docker-compose up
-
-# 3. Access web interface
-open http://127.0.0.1:5000  # Main interface
-open http://127.0.0.1:5000/monitor  # Job monitoring
+docker/build.sh            # workflow image eemt:3.0.0
+docker/build.sh web        # web image eemt-web:3.0.0
+cp .env.example .env       # set EEMT_DATA_DIR (an absolute host path)
+EEMT_UID=$(id -u) EEMT_GID=$(id -g) EEMT_DOCKER_GID=$(stat -c %g /var/run/docker.sock) \
+  docker compose up        # web interface on http://127.0.0.1:5000
 ```
 
-### Manual Setup
-For development or custom configurations:
+Compose profiles (`docker-compose.yml`):
+
+| Profile | Services |
+|---|---|
+| default | `eemt-web` (port 5000 on 127.0.0.1; needs the Docker socket) |
+| `docs` | `eemt-docs`, the documentation server (`docker/build.sh docs`) |
+| `distributed` | `eemt-wq-manager` (`eemt-workflow ... --batch-type wq`) and `eemt-wq-worker` (CCTools `work_queue_worker`, scale with `--scale eemt-wq-worker=N`), both from the workflow image |
+
+Upload, submit, cancel, delete and cleanup need `Authorization: Bearer <token>`: set
+`EEMT_API_TOKEN`, or read the token the app writes once to `$EEMT_DATA_DIR/api-token`.
+
+## Running a workflow in the image
 
 ```bash
-# 1. Build container (one-time setup)
-cd docker/ubuntu/24.04/
-./build.sh
+# Self-test (offline, any UID)
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -v "$PWD/sol/examples:/in:ro" eemt:3.0.0 eemt-selftest --dem /in/mcn_10m.tif
 
-# 2. Start web interface  
-cd ../../web-interface/
-pip install -r requirements.txt  # Includes psutil for resource detection
-python app.py
+# Solar: 365 daily r.sun runs (global, insolation time, beam, diffuse, flat surface)
+# and the monthly sums
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/sol/examples:/data/input:ro" -v "$PWD/test-output:/data/output" \
+  eemt:3.0.0 eemt-workflow solar \
+  --dem /data/input/mcn_10m.tif --output /data/output --step-minutes 15 --num-threads 2
 
-# 3. Access via browser
-firefox http://127.0.0.1:5000
+# Full EEMT for 2020 with staged Daymet files ({var}_{year}.nc and elevation.nc)
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/sol/examples:/data/input:ro" -v "$PWD/tests/fixtures/daymet:/data/daymet:ro" \
+  -v "$PWD/test-output-eemt:/data/output" \
+  eemt:3.0.0 eemt-workflow eemt \
+  --dem /data/input/mcn_10m.tif --output /data/output \
+  --start-year 2020 --end-year 2020 --daymet-dir /data/daymet
 ```
 
-### Key Features
-- 🌐 **Web-based Interface**: Upload DEMs and configure workflows through responsive browser interface
-- 🐳 **Containerized Execution**: Docker containers with all dependencies included (GRASS 8.4+, CCTools 7.8.2)
-- 📊 **Real-time Monitoring**: Track progress with live updates, accurate system resource detection
-- 🔄 **Multi-Workflow Support**: Solar radiation modeling and full EEMT analysis
-- 💾 **Easy Results**: Download processed data as ZIP archives
-- 🖥️ **System Awareness**: Automatic detection of available CPU cores and memory for optimal configuration
+Options (`eemt-workflow --help`):
 
-## 📋 What is EEMT?
+```
+eemt-workflow solar --dem PATH --output DIR [--step-minutes 15] [--linke 1.9]
+                    [--albedo 0.2] [--num-threads N] [--job-id ID]
+                    [--batch-type local|wq] [--password-file PATH] [--port N]
+                    [--project-name NAME]
+eemt-workflow eemt  (the same) --start-year Y --end-year Y [--daymet-dir DIR]
+eemt-workflow wq-password init [PATH]
+```
 
-EEMT quantifies energy flux in the Critical Zone by combining:
-- **Solar Radiation**: Topographically-modified energy input using GRASS GIS r.sun
-- **Climate Data**: DAYMET temperature, precipitation, and vapor pressure
-- **Topographic Analysis**: Slope, aspect, and wetness index calculations
-- **Energy Balance**: Comprehensive energy transfer modeling
+- `--step-minutes` (1-60, default 15) is the r.sun time step in minutes, converted once to
+  the decimal hours `r.sun step=` takes. The old `--step` flag is refused.
+- `--linke` (Linke turbidity, 1-8) defaults to 1.9; `--albedo` is in [0, 1].
+- `--batch-type local` (the default) runs Makeflow on one machine and needs no password.
+  Work Queue (`--batch-type wq`) needs `--password-file` naming a file you create with
+  `eemt-workflow wq-password init PATH` (random secret, mode 0600); no password file ships
+  with the repository or the images, and none is a default.
+- `--project-name` is opt-in. With it, the Work Queue manager advertises itself (host,
+  port, project and working directory) to the CCTools catalog servers (`$CATALOG_HOST`,
+  by default catalog.cse.nd.edu and backup-catalog.cse.nd.edu) and the CLI warns so.
+  Without it nothing is advertised; workers connect by host and port
+  (`work_queue_worker --password=FILE <manager> 9123`). Every task checks that it runs
+  the manager's code (`--expect-code`) and refuses otherwise.
+- Without `--daymet-dir` the EEMT workflow downloads Daymet V4 R1 from the public
+  single-pixel service (no credentials, windows up to 121 cells, including the cell
+  elevations the lapse-rate adjustment needs). Larger DEMs need staged Daymet files and
+  `elevation.nc` (`--daymet-dir`); the run is refused up front otherwise.
+- Progress is printed as `::eemt-progress:: {"stage": ..., "done": n, "total": m}` lines.
 
-### Scientific Applications
-- Soil formation rate prediction
-- Landscape evolution modeling  
-- Critical Zone Observatory analysis
-- Climate change impact assessment
+Output layout: `global/daily/{total,hours,beam,diff}_sun_day_{d}.tif`,
+`flat/daily/flat_total_sun_day_{d}.tif`, monthly sums in `global/monthly/` and
+`flat/monthly/` (leap years: `*/monthly_leap/`), and for EEMT `eemt/EEMT_{Trad,Topo}_{mon}_{year}.tif`
+plus `eemt-provenance.json` (`src/eemt_workflow/layout.py`).
 
-## 🏗️ Architecture
+`sol/sol/run-workflow` and `eemt/eemt/run-workflow` remain as compatibility shims over
+`eemt-workflow`; `sol/sol/run-workflow --engine gpu` runs the Rust `rsun compute` instead
+of GRASS.
 
-### Execution Modes
+## Web API
 
-1. **Local Container Mode**
-   - FastAPI web interface on localhost:5000
-   - Docker containers with GRASS GIS 8.4+ and CCTools 7.8.2
-   - Direct job submission via HTML interface
-
-2. **Distributed Mode**
-   - Master-worker architecture across VMs, HPC, HTC systems
-   - Work Queue coordination with automatic load balancing
-   - Support for SLURM, PBS, LSF batch schedulers
-
-3. **OSG Mode** (Planned)  
-   - HTCondor integration for Open Science Grid
-   - Auto-scaling worker provisioning
-
-### Workflow Types
-
-#### Solar Radiation Modeling
-- Calculates daily solar irradiation for entire year (365 tasks)
-- Uses GRASS GIS r.sun for topographic solar modeling
-- Generates monthly aggregated products
-- Runtime: 5-30 minutes depending on DEM resolution
-
-#### Full EEMT Analysis  
-- Complete energy-mass transfer calculation
-- Integrates solar radiation with DAYMET climate data
-- Calculates topographic and traditional EEMT values
-- Runtime: 1-4 hours depending on time period and resolution
-
-## 📖 Documentation
-
-- **[User Guide](docs/)**: Complete documentation with MkDocs
-- **[Web Interface Guide](web-interface/README.md)**: FastAPI interface documentation  
-- **[Algorithm Details](EEMT.md)**: Scientific background and methodology
-- **[Distributed Deployment](docs/distributed-deployment/)**: Multi-node setup guide
-## 🔧 Installation
-
-### Prerequisites
-- **Docker**: Version 20.0+ with daemon running
-- **Python 3.11+**: For web interface dependencies
-- **4GB+ RAM**: 8GB+ recommended for larger DEMs
-- **20GB+ Disk**: For container images and workflow outputs
-
-### Container Setup
 ```bash
-# Build EEMT container with all dependencies
-cd docker/ubuntu/24.04/
-./build.sh
-
-# Verify installation
-docker run --rm eemt:ubuntu24.04 grass --version
-docker run --rm eemt:ubuntu24.04 makeflow --version
+TOKEN=$(cat "$EEMT_DATA_DIR/api-token")
+# 1. upload the DEM (request body; the file name is display-only)
+curl -H "Authorization: Bearer $TOKEN" --data-binary @your_dem.tif \
+  "http://127.0.0.1:5000/api/upload-file?filename=your_dem.tif"      # -> {"upload_id": ...}
+# 2. submit a job that references the upload
+curl -H "Authorization: Bearer $TOKEN" -X POST http://127.0.0.1:5000/api/submit-job \
+  -F workflow_type=solar -F upload_id=<upload_id> -F step_minutes=15 -F num_threads=4
+# 3. follow it
+curl http://127.0.0.1:5000/api/jobs/<job_id>
 ```
 
-### Web Interface Setup
+## Development
+
+Tests run in containers; nothing is installed on the host (see `CLAUDE.md`):
+
 ```bash
-cd web-interface/
-pip install -r requirements.txt
-python app.py
-# Access at http://127.0.0.1:5000
+# pinned python:3.14.10-slim-trixie, hashed installs
+pip install --require-hashes -r requirements-dev.txt -r tests/refvec/requirements.txt
+ruff check src tests tools && ruff format --check src tests tools
+PYTHONPATH=src python -m pytest -m "not grass and not docker and not kubernetes and not network and not gpu" \
+  tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+python -m pytest -m grass tests                        # inside the workflow image
+python3 -m tools.eqreg check                           # equation registry
+scripts/locks/check.sh all                             # pins, locks and hashes
 ```
 
-## 🎯 Usage Examples
+Continuous integration (`.github/workflows/`): `tests.yml` (Python tests; notebooks and
+reports in the notebook environment), `containers.yml` (lock checks, image builds,
+in-image tests, SBOMs), `integration.yml` (pipelines in the built workflow image),
+`web.yml`, `kubernetes.yml` (Helm chart on kind), `rsun.yml`, `lean.yml`,
+`science-signoff.yml`, `reuse.yml` and `ghpages.yml` (documentation site, built with
+Zensical).
 
-### Web Interface
-1. Navigate to http://127.0.0.1:5000
-2. Upload DEM file (GeoTIFF format)
-3. Configure parameters (time step, atmospheric conditions, CPU threads)
-4. Submit job and monitor progress
-5. Download results when complete
+## Documentation
 
-### Distributed Execution
-```bash
-# Start master node with web interface
-python scripts/start-master.py \
-    --work-dir /data/eemt-master \
-    --web-interface --web-port 5000
+- Site: <https://tyson-swetnam.github.io/eemt/> (sources in `docs/`, built with Zensical)
+- [Web interface](web-interface/README.md), [container images](docker/README.md),
+  [workflow image](docker/workflow/README.md)
+- [Algorithm background](EEMT.md)
 
-# Start workers on remote machines
-python scripts/start-worker.py \
-    --master-host master-node-ip \
-    --master-port 9123 \
-    --cores 8 --memory 16G
-```
+## Citations
 
-### Direct Container Execution
-```bash
-# Solar radiation workflow
-docker run --rm \
-  -v $(pwd)/data:/data/input:ro \
-  -v $(pwd)/results:/data/output:rw \
-  eemt:ubuntu24.04 \
-  python /opt/eemt/bin/run-solar-workflow.py \
-  --dem /data/input/your_dem.tif \
-  --output /data/output \
-  --step 15 --num-threads 4 --job-id solar-001
-```
+If you use EEMT in your research, please cite (entries as in
+`docs/about/publications.md`):
 
-### REST API
-```bash
-# Submit job programmatically
-curl -X POST "http://127.0.0.1:5000/api/submit-job" \
-  -F "workflow_type=sol" \
-  -F "dem_file=@your_dem.tif" \
-  -F "step=15" \
-  -F "num_threads=4"
-```
+- Rasmussen, C., Southard, R.J. and Horwath, W.R. (2005). Modeling energy inputs to
+  predict pedogenic environments using regional environmental databases. *Soil Science
+  Society of America Journal* 69(4), 1266-1274. doi:10.2136/sssaj2003.0283
+- Rasmussen, C., Troch, P.A., Chorover, J., Brooks, P., Pelletier, J. and Huxman, T.E.
+  (2011). An open system framework for integrating critical zone structure and function.
+  *Biogeochemistry* 102(1-3), 15-29. doi:10.1007/s10533-010-9476-8
+- Rasmussen, C., Pelletier, J.D., Troch, P.A., Swetnam, T.L. and Chorover, J. (2015).
+  Quantifying topographic and vegetation effects on the transfer of energy and mass to
+  the critical zone. *Vadose Zone Journal* 14. doi:10.2136/vzj2014.07.0102
 
-## 📊 Data Sources
+## License
 
-- **DAYMET v4**: 1km daily meteorological data (1980-present)
-- **User DEMs**: Any GDAL-supported elevation data
-- **3DEP (USGS)**: 1m lidar coverage (recommended)
-- **SRTM/ASTER**: Global coverage options
+BSD 3-Clause ([LICENSE](LICENSE)); `rsun/` is GPL-2.0-or-later. Third-party licences are
+in `LICENSES/`.
 
-## 🤝 Contributing
+## Support
 
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open Pull Request
-
-## 📄 License
-
-This project is licensed under the BSD 3-Clause License - see the [LICENSE](LICENSE) file for details.
-
-## 📚 Citations
-
-If you use EEMT in your research, please cite:
-- Pelletier, J.D., et al. (2017). *Journal of Geophysical Research*, [DOI](https://doi.org/xxx)
-- Rasmussen, C., et al. (2015). *Earth Surface Processes and Landforms*, [DOI](https://doi.org/xxx)
-
-## 🆘 Support
-
-- 📖 [Documentation](docs/)
-- 🐛 [Issue Tracker](https://github.com/tyson-swetnam/eemt/issues)
-- 💬 [Discussions](https://github.com/tyson-swetnam/eemt/discussions)
-- 📧 Email: [tswetnam@cyverse.org](mailto:tswetnam@cyverse.org)
+- [Issue tracker](https://github.com/cyverse-gis/eemt/issues)
+- Email: [tswetnam@cyverse.org](mailto:tswetnam@cyverse.org)
 
 ---
 

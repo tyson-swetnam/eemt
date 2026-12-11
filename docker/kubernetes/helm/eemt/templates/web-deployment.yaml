@@ -1,0 +1,159 @@
+{{- $dataDir := include "eemt.dataDir" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "eemt.fullname" . }}-web
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "eemt.labels" . | nindent 4 }}
+    app.kubernetes.io/component: web
+spec:
+  # One web process owns the SQLite job database and, on start-up, removes the
+  # Jobs an earlier process left: never two at once.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "eemt.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: web
+  template:
+    metadata:
+      labels:
+        {{- include "eemt.labels" . | nindent 8 }}
+        app.kubernetes.io/component: web
+    spec:
+      serviceAccountName: {{ include "eemt.webServiceAccount" . }}
+      # The web pod calls the Kubernetes API (workflow Jobs); no other pod does.
+      automountServiceAccountToken: true
+      enableServiceLinks: false
+      {{- with .Values.image.pullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .Values.podSecurityContext.runAsUser | int }}
+        runAsGroup: {{ .Values.podSecurityContext.runAsGroup | int }}
+        fsGroup: {{ .Values.podSecurityContext.fsGroup | int }}
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: {{ include "eemt.image" (dict "root" . "image" .Values.image.web) | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 5000
+              protocol: TCP
+          env:
+            - name: EEMT_BACKEND
+              value: kubernetes
+            - name: EEMT_HOST
+              value: "0.0.0.0"
+            - name: EEMT_PORT
+              value: "5000"
+            - name: EEMT_DATA_DIR
+              value: {{ $dataDir | quote }}
+            - name: EEMT_MAX_UPLOAD_MB
+              value: {{ .Values.web.maxUploadMB | int | quote }}
+            - name: EEMT_WORKFLOW_IMAGE
+              value: {{ include "eemt.image" (dict "root" . "image" .Values.image.workflow) | quote }}
+            - name: EEMT_CONTAINER_USER
+              value: {{ printf "%d:%d" (.Values.podSecurityContext.runAsUser | int) (.Values.podSecurityContext.runAsGroup | int) | quote }}
+            - name: EEMT_JOB_MEMORY
+              value: {{ .Values.jobs.memory | quote }}
+            - name: EEMT_K8S_PVC
+              value: {{ include "eemt.claimName" . | quote }}
+            - name: EEMT_K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            {{- if eq .Values.persistence.accessMode "ReadWriteOnce" }}
+            # A ReadWriteOnce volume is attached to one node: Job pods go there.
+            - name: EEMT_K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            {{- end }}
+            - name: EEMT_K8S_MAX_CPUS
+              value: {{ .Values.jobs.maxCpus | int | quote }}
+            - name: EEMT_K8S_JOB_TTL_SECONDS
+              value: {{ .Values.jobs.ttlSecondsAfterFinished | int | quote }}
+            - name: EEMT_K8S_START_TIMEOUT_SECONDS
+              value: {{ .Values.jobs.startTimeoutSeconds | int | quote }}
+            - name: EEMT_K8S_IMAGE_PULL_POLICY
+              value: {{ .Values.image.pullPolicy | quote }}
+            # Job pods pull the workflow image from the same registry, and with
+            # ReadWriteOnce run on this pod's node: they get its pull Secrets and
+            # tolerations, plus the jobs.* scheduling values.
+            {{- with .Values.image.pullSecrets }}
+            - name: EEMT_K8S_IMAGE_PULL_SECRETS
+              value: {{ join "," . | quote }}
+            {{- end }}
+            {{- with (concat .Values.web.tolerations .Values.jobs.tolerations) }}
+            - name: EEMT_K8S_TOLERATIONS
+              value: {{ toJson . | quote }}
+            {{- end }}
+            {{- with .Values.jobs.nodeSelector }}
+            - name: EEMT_K8S_NODE_SELECTOR
+              value: {{ toJson . | quote }}
+            {{- end }}
+            {{- with .Values.jobs.affinity }}
+            - name: EEMT_K8S_AFFINITY
+              value: {{ toJson . | quote }}
+            {{- end }}
+            - name: EEMT_K8S_FS_GROUP
+              value: {{ .Values.podSecurityContext.fsGroup | int | quote }}
+            {{- with .Values.apiToken.existingSecret }}
+            - name: EEMT_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: {{ $.Values.apiToken.key }}
+            {{- end }}
+          # /health runs on its own thread in the app; the timeout is explicit
+          # (the default is 1 s), so a briefly slow volume does not restart it.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: {{ $dataDir }}
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "eemt.claimName" . }}
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.web.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.web.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+//
+// SPDX-License-Identifier: GPL-2.0-or-later
+
 // Horizon angle pre-computation compute shader.
 //
 // For each pixel, march along N azimuthal directions across the DEM
@@ -15,71 +19,89 @@ struct HorizonParams {
     ew_res: f32,          // east-west cell resolution (meters)
     ns_res: f32,          // north-south cell resolution (meters)
     dispatch_x: u32,      // workgroups in x dimension (for 2D dispatch)
+    dcol: f32,            // columns per march step (east positive), from the host
+    drow: f32,            // rows per march step (south positive), from the host
+    _pad0: u32,
+    _pad1: u32,
 }
 
 @group(0) @binding(0) var<uniform> params: HorizonParams;
 @group(0) @binding(1) var<storage, read> dem: array<f32>;
+// 0 = DEM nodata; any other value (1, or 2 for a latitude nodata cell) has an elevation.
 @group(0) @binding(2) var<storage, read> validity: array<u32>;
 @group(0) @binding(3) var<storage, read_write> horizons: array<f32>;
 
-const PI2: f32 = 6.28318530717959;
+const EARTH_RADIUS_M: f32 = 6371000.0;
 
+// horizon::cell_offset in f32: the nearest whole-cell offset of k * d; an exact half-cell
+// tie goes away from the pixel when `away` (columns), towards it otherwise (rows).
+// o = k d rounded, e = k d - o (exact where fma is fused, as on NVIDIA Vulkan), so a rounded
+// product that lands on a half is a tie only when e == 0.
+fn cell_offset(fk: f32, d: f32, away: bool) -> f32 {
+    let o = fk * d;
+    let e = fma(fk, d, -o);
+    let fl = floor(o);
+    let fr = o - fl;
+    if fr > 0.5 {
+        return fl + 1.0;
+    }
+    if fr < 0.5 {
+        return fl;
+    }
+    if e != 0.0 {
+        return select(fl, fl + 1.0, e > 0.0);
+    }
+    return select(fl, fl + 1.0, (o > 0.0) == away);
+}
+
+// The march is rsun-core's horizon::march_pixel (r.horizon semantics, SDR-037 A) and the CUDA
+// kernel's: direction d has compass azimuth 2 pi d / N (0 = North, clockwise); step k is at
+// (col + k dcol, row + k drow) with (dcol, drow) computed by the host in f64 and rounded to
+// f32 (horizon::march_steps), the offset k d rounded to the nearest cell as
+// horizon::cell_offset does (see cell_offset below); a sampled cell contributes at the distance between the cell centres with the
+// Earth-curvature drop L^2 / (2R); nodata cells never obstruct; a nodata pixel gets 0.
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let pixel_idx = id.y * params.dispatch_x * 64u + id.x;
     if pixel_idx >= params.n_pixels {
         return;
     }
+    let out_idx = pixel_idx * params.n_directions + params.direction_idx;
 
     if validity[pixel_idx] == 0u {
-        horizons[pixel_idx * params.n_directions + params.direction_idx] = 0.0;
+        horizons[out_idx] = 0.0;
         return;
     }
 
-    let row = pixel_idx / params.cols;
-    let col = pixel_idx % params.cols;
-
+    let row = f32(pixel_idx / params.cols);
+    let col = f32(pixel_idx % params.cols);
     let z0 = dem[pixel_idx];
-    let x0 = f32(col) * params.ew_res;
-    let y0 = f32(row) * params.ns_res;
 
-    // Azimuth for this direction
-    let azimuth = f32(params.direction_idx) * PI2 / f32(params.n_directions);
-    let step_dist = 0.5 * (params.ew_res + params.ns_res);
-    let dx = cos(azimuth) * step_dist;
-    let dy = sin(azimuth) * step_dist;
-
-    var max_angle: f32 = 0.0;
-    var x = x0 + dx;
-    var y = y0 + dy;
-
-    // March along direction until out of bounds
+    var tan_max: f32 = 0.0;
+    var k: u32 = 1u;
     loop {
-        let gc = i32(round(x / params.ew_res));
-        let gr = i32(round(y / params.ns_res));
-
-        // Bounds check
-        if gc < 0 || gc >= i32(params.cols) || gr < 0 || gr >= i32(params.rows) {
+        let fk = f32(k);
+        k += 1u;
+        let c = col + cell_offset(fk, params.dcol, true);
+        let r = row + cell_offset(fk, params.drow, false);
+        if c < 0.0 || c >= f32(params.cols) || r < 0.0 || r >= f32(params.rows) {
             break;
         }
-
-        let remote_idx = u32(gr) * params.cols + u32(gc);
-        if validity[remote_idx] != 0u {
-            let z_remote = dem[remote_idx];
-            let dist_x = x - x0;
-            let dist_y = y - y0;
-            let dist = sqrt(dist_x * dist_x + dist_y * dist_y);
-            if dist > 1e-6 {
-                let angle = atan2(z_remote - z0, dist);
-                if angle > max_angle {
-                    max_angle = angle;
-                }
-            }
+        if c == col && r == row {
+            continue;
         }
-
-        x += dx;
-        y += dy;
+        let remote_idx = u32(r) * params.cols + u32(c);
+        if validity[remote_idx] == 0u {
+            continue;
+        }
+        let dx = (c - col) * params.ew_res;
+        let dy = (r - row) * params.ns_res;
+        let l = sqrt(dx * dx + dy * dy);
+        let t = (dem[remote_idx] - z0 - l * l / (2.0 * EARTH_RADIUS_M)) / l;
+        if tan_max < t {
+            tan_max = t;
+        }
     }
 
-    horizons[pixel_idx * params.n_directions + params.direction_idx] = max_angle;
+    horizons[out_idx] = atan(tan_max);
 }

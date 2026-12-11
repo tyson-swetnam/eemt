@@ -1,0 +1,422 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "creationInfo": {
+    "created": "2026-11-15T15:39:39Z",
+    "creators": [
+      "Organization: EEMT project",
+      "Tool: eemt-sbom-aggregate"
+    ]
+  },
+  "dataLicense": "CC0-1.0",
+  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/eemt-a9d8ae07-0b51-5c08-8133-25c94a86c0d1",
+  "externalDocumentRefs": [
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "0b40625ae1c9def8491e28c0c1f1d1bf00b72c36"
+      },
+      "externalDocumentId": "DocumentRef-image-eemt",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-21f505ff-f019-529d-b4d9-a805ea4b2450"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "1a213b88bfe0da02e048f42598f57b3850c84916"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-web",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-web-0ee923d8-22af-506c-909c-bbba4a37cb73"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "235193d322a49598ae024a9be363e5eeb35eddfa"
+      },
+      "externalDocumentId": "DocumentRef-lean-eemtverify",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/lean-eemtverify-595170ac-a4e5-5a8b-83ff-22b0b8d7652f"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "25e3ce049d42af14e3b711d73e1a0e0a509832de"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-rsun-py-ci",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-rsun-py-ci-a1dc36f3-f5be-5dfd-ab53-3a21a7e97dd8"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "28386695d8171a314c141a8864f4930b63fce0c6"
+      },
+      "externalDocumentId": "DocumentRef-env-conda-notebooks-minimal",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-conda-notebooks-minimal-0fbf9c0d-3515-5f54-a8e1-b04f80b04af7"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "6e9f864e041be9eea7615b8673af85ebc79f6fa0"
+      },
+      "externalDocumentId": "DocumentRef-image-eemt-web",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-web-2c50890c-db54-59b8-b345-9a7ab43acb4b"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "a5a9ea66477dd147666cdf6e39276c1ba8394491"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-dev",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-dev-660d753c-8a2f-5106-ba14-30e7b0603ccc"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "b90c5842a27f7b1b908fd034ed04331154441ce4"
+      },
+      "externalDocumentId": "DocumentRef-env-conda-workflow",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-conda-workflow-855e678e-d6b7-511d-b5e1-40ec1cf4cd0f"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "d5007c2653a525329d0eeabe547fdf48071d0d7c"
+      },
+      "externalDocumentId": "DocumentRef-env-conda-notebooks",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-conda-notebooks-50084ec6-ef6a-5d40-9ab2-52a085d4655d"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "e1db37b7e7f72dd3cb46643f8218945989bfceeb"
+      },
+      "externalDocumentId": "DocumentRef-cargo-rsun",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/cargo-rsun-4ee729f2-47f5-53ff-b3b9-08b8dd0fcdd5"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "ed0bc2aa7cceb5f42f4748384ca0d59d135362bb"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-docs",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-docs-97bf0a55-bbac-591c-ac71-6b93e14b77b1"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "f40124968118fa7edf092364e60294fd88870172"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-refvec",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-refvec-bc093ea0-b5b5-572f-a821-12883003ba72"
+    }
+  ],
+  "name": "eemt",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-DocumentRoot",
+      "copyrightText": "NOASSERTION",
+      "description": "EEMT (Effective Energy and Mass Transfer) release: container images, locked environments and the rsun Rust workspace. Each member is described by its own SBOM in sbom/.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "eemt",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-cargo-rsun",
+      "comment": "Described by sbom/cargo-rsun.spdx.json (190 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "rsun Rust workspace: every crate in rsun/Cargo.lock, licences from cargo metadata.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "GPL-2.0-or-later",
+      "name": "rsun",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-conda-notebooks",
+      "comment": "Described by sbom/env-conda-notebooks.spdx.json (567 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Conda environment for the notebooks, from notebooks/conda-lock.yml.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-conda-notebooks",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-conda-notebooks-minimal",
+      "comment": "Described by sbom/env-conda-notebooks-minimal.spdx.json (429 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Minimal conda environment for the notebooks, from notebooks/minimal-conda-lock.yml.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-conda-notebooks-minimal",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-conda-workflow",
+      "comment": "Described by sbom/env-conda-workflow.spdx.json (225 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Conda environment installed in the workflow image at /opt/eemt/env, from docker/workflow/conda-lock.yml.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-conda-workflow",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-pip-dev",
+      "comment": "Described by sbom/env-pip-dev.spdx.json (55 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Test, lint and SBOM tools, from the hashed lock requirements-dev.txt.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-pip-dev",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-pip-docs",
+      "comment": "Described by sbom/env-pip-docs.spdx.json (11 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Documentation toolchain (Zensical), from the hashed lock requirements-docs.txt.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-pip-docs",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-pip-refvec",
+      "comment": "Described by sbom/env-pip-refvec.spdx.json (1 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "NumPy for the reference-vector tests in CI (lean.yml), from the hashed lock tests/refvec/requirements.txt; installed together with requirements-dev.txt.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-pip-refvec",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-pip-rsun-py-ci",
+      "comment": "Described by sbom/env-pip-rsun-py-ci.spdx.json (7 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Build and test tools of the rsun-py CI job (rsun.yml: maturin, NumPy, pytest), from the hashed lock rsun/rsun-py/requirements-ci.txt.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-pip-rsun-py-ci",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-env-pip-web",
+      "comment": "Described by sbom/env-pip-web.spdx.json (27 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Python packages of the web interface, from the hashed lock web-interface/requirements.txt.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-pip-web",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-image-eemt",
+      "comment": "Described by sbom/image-eemt.spdx.json (325 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Workflow image eemt:<docker/VERSION>: Ubuntu 26.04 runtime with the conda-forge environment of docker/workflow/conda-lock.yml (GRASS GIS, GDAL, CCTools, Python).",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "eemt",
+      "primaryPackagePurpose": "CONTAINER",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-image-eemt-web",
+      "comment": "Described by sbom/image-eemt-web.spdx.json (125 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Web interface image eemt-web:<docker/VERSION>: python:3.14.10-slim-trixie with the packages of web-interface/requirements.txt and the Docker CLI.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "eemt-web",
+      "primaryPackagePurpose": "CONTAINER",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
+      "SPDXID": "SPDXRef-Member-lean-eemtverify",
+      "comment": "Described by sbom/lean-eemtverify.spdx.json (10 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Lean 4 verification project: toolchain and Lake packages from lean4-verification/lake-manifest.json.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "name": "lean-eemtverify",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    }
+  ],
+  "relationships": [
+    {
+      "relatedSpdxElement": "DocumentRef-cargo-rsun:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-cargo-rsun"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-conda-notebooks-minimal:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-conda-notebooks-minimal"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-conda-notebooks:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-conda-notebooks"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-conda-workflow:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-conda-workflow"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-pip-dev:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-pip-dev"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-pip-docs:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-pip-docs"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-pip-refvec:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-pip-refvec"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-pip-rsun-py-ci:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-pip-rsun-py-ci"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-env-pip-web:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-pip-web"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-image-eemt-web:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-image-eemt-web"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-image-eemt:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-image-eemt"
+    },
+    {
+      "relatedSpdxElement": "DocumentRef-lean-eemtverify:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-lean-eemtverify"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-DocumentRoot",
+      "relationshipType": "DESCRIBES",
+      "spdxElementId": "SPDXRef-DOCUMENT"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-cargo-rsun",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-conda-notebooks",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-conda-notebooks-minimal",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-conda-workflow",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Member-image-eemt"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-pip-dev",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-pip-docs",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-pip-refvec",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-pip-rsun-py-ci",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-pip-web",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-Member-image-eemt-web"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-image-eemt",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-image-eemt-web",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-lean-eemtverify",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    }
+  ],
+  "spdxVersion": "SPDX-2.3"
+}

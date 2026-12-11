@@ -1,0 +1,32 @@
+{{- $web := printf "%s-web" (include "eemt.fullname" .) -}}
+{{- $ns := .Release.Namespace -}}
+{{- $data := include "eemt.dataDir" . -}}
+EEMT {{ .Chart.AppVersion }} is installed as release "{{ .Release.Name }}" in namespace "{{ $ns }}".
+
+Open the web interface (the Service is {{ .Values.service.type }}, port {{ .Values.service.port }}):
+
+  kubectl -n {{ $ns }} port-forward service/{{ $web }} 5000:{{ .Values.service.port }}
+  # then http://127.0.0.1:5000/
+
+API token (upload, submit, cancel, delete, cleanup):
+{{- if .Values.apiToken.existingSecret }}
+
+  kubectl -n {{ $ns }} get secret {{ .Values.apiToken.existingSecret }} -o jsonpath='{.data.{{ .Values.apiToken.key }}}' | base64 -d
+{{- else }}
+
+  kubectl -n {{ $ns }} exec deploy/{{ $web }} -- cat {{ $data }}/api-token
+{{- end }}
+
+Each workflow run is a Kubernetes Job running {{ include "eemt.image" (dict "root" . "image" .Values.image.workflow) }}:
+
+  kubectl -n {{ $ns }} get jobs,pods -l app.kubernetes.io/part-of=eemt,app.kubernetes.io/managed-by=eemt-web
+
+Retention clean-up of old jobs (a dry run without --apply):
+
+  kubectl -n {{ $ns }} exec deploy/{{ $web }} -- python /app/cleanup_jobs.py --data-dir {{ $data }}
+{{- if and (not .Values.persistence.existingClaim) .Values.persistence.keep }}
+
+`helm uninstall` keeps the data volume (helm.sh/resource-policy: keep). Delete it with:
+
+  kubectl -n {{ $ns }} delete pvc {{ include "eemt.claimName" . }}
+{{- end }}

@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: GPL-2.0-or-later
+#
+# Input of rsun/rsun-py/requirements-ci.txt: what CI needs to build the rsun wheel and run
+# rsun/rsun-py/tests (CPython 3.14, x86_64 Linux). Regenerate the hashed lock with the
+# command in its header after editing this file.
+maturin==1.16.0
+numpy==2.5.4
+pytest

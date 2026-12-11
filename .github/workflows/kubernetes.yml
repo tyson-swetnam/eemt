@@ -1,0 +1,253 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Kubernetes: the Job backend and the Helm chart.
+#
+# `chart`: pytest tests/kubernetes (Job backend against a fake API server, rendered
+# chart with helm) and docker/kubernetes/check-chart.sh (helm lint, helm template,
+# kubeconform -strict, digest-pinned images).
+#
+# `kind`: builds the two images from this checkout (docker/build.sh), creates a
+# throw-away kind cluster, loads the images into it, installs the chart with a test
+# token, submits a small solar job through the web API and requires that it
+# completes: its log is served, its Kubernetes Job is removed and its results ZIP
+# holds GeoTIFFs. A job that ends failed or cancelled fails the workflow, after its
+# record and log are printed (tests/kubernetes/test_kind_workflow.py runs that step
+# against stub curl/kubectl). Nothing is pushed anywhere. Tools are pinned: kind
+# v0.33.0, helm v4.3.3 and kubectl v1.37.0 by sha256, the kind node image by
+# digest, actions by commit.
+name: Kubernetes
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kubernetes-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  KIND_VERSION: v0.33.0
+  KIND_SHA256: aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d
+  KIND_NODE_IMAGE: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+  HELM_VERSION: v4.3.3
+  HELM_SHA256: 6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656
+  KUBECTL_VERSION: v1.37.0
+  KUBECTL_SHA256: 6129359f4e1f3848a5572ccb0b26cf28b8ca08cef38c95a765b2f64a2c961a2f
+
+jobs:
+  chart:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.14.10"
+
+      - name: Install the locked web and test sets (hashes required)
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --require-hashes \
+            -r requirements-dev.txt -r web-interface/requirements.txt
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install helm (sha256-pinned)
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLo helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          echo "${HELM_SHA256}  helm.tgz" | sha256sum -c -
+          tar -xzf helm.tgz linux-amd64/helm
+          install -m 0755 linux-amd64/helm "$RUNNER_TEMP/venv/bin/helm"
+          helm version
+
+      - name: Ruff
+        run: |
+          ruff check tests/kubernetes web-interface
+          ruff format --check tests/kubernetes web-interface
+
+      - name: Kubernetes tests (fake API, rendered chart)
+        run: python -m pytest -p no:cacheprovider tests/kubernetes -ra
+
+      - name: helm lint, helm template, kubeconform -strict
+        run: docker/kubernetes/check-chart.sh "$RUNNER_TEMP/renders"
+
+  kind:
+    needs: chart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CLUSTER: eemt-ci
+      NS: eemt
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install kind, helm and kubectl (sha256-pinned)
+        run: |
+          set -euo pipefail
+          bin="$RUNNER_TEMP/bin"
+          mkdir -p "$bin"
+          cd "$RUNNER_TEMP"
+          curl -fsSLo kind "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          echo "${KIND_SHA256}  kind" | sha256sum -c -
+          install -m 0755 kind "$bin/kind"
+          curl -fsSLo helm.tgz "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
+          echo "${HELM_SHA256}  helm.tgz" | sha256sum -c -
+          tar -xzf helm.tgz linux-amd64/helm
+          install -m 0755 linux-amd64/helm "$bin/helm"
+          curl -fsSLo kubectl "https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl"
+          echo "${KUBECTL_SHA256}  kubectl" | sha256sum -c -
+          install -m 0755 kubectl "$bin/kubectl"
+          echo "$bin" >> "$GITHUB_PATH"
+          "$bin/kind" version && "$bin/helm" version && "$bin/kubectl" version --client
+
+      - name: Build the workflow and web images from this checkout
+        run: |
+          set -euo pipefail
+          docker/build.sh workflow
+          docker/build.sh web
+          version="$(tr -d '[:space:]' < docker/VERSION)"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+          docker image inspect --format '{{.Id}}' "eemt:${version}" "eemt-web:${version}"
+
+      - name: Create the kind cluster
+        run: kind create cluster --name "$CLUSTER" --image "$KIND_NODE_IMAGE" --wait 180s
+
+      - name: Load the images into the cluster (no registry, nothing pushed)
+        run: kind load docker-image --name "$CLUSTER" "eemt:${VERSION}" "eemt-web:${VERSION}"
+
+      - name: Install the chart with a test token
+        run: |
+          set -euo pipefail
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::${token}"
+          echo "TOKEN=${token}" >> "$GITHUB_ENV"
+          kubectl create namespace "$NS"
+          kubectl -n "$NS" create secret generic eemt-api-token --from-literal=token="${token}"
+          # Small Job pods: the runner has 4 CPUs and 16 GB.
+          helm install eemt docker/kubernetes/helm/eemt -n "$NS" \
+            --set apiToken.existingSecret=eemt-api-token \
+            --set jobs.memory=2Gi --set jobs.maxCpus=2 \
+            --set jobs.ttlSecondsAfterFinished=600 \
+            --wait --timeout 5m
+          kubectl -n "$NS" rollout status deploy/eemt-web --timeout=180s
+          kubectl -n "$NS" get all,pvc,role,rolebinding,serviceaccount
+
+      - name: Reach the web API
+        run: |
+          set -euo pipefail
+          kubectl -n "$NS" port-forward service/eemt-web 5000:5000 > "$RUNNER_TEMP/port-forward.log" 2>&1 &
+          for _ in $(seq 60); do
+            curl -fsS http://127.0.0.1:5000/health && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:5000/health
+          curl -fsS http://127.0.0.1:5000/api/system/status | tee "$RUNNER_TEMP/system-status.json"
+          python3 - "$RUNNER_TEMP/system-status.json" <<'PY'
+          import json, sys
+          st = json.load(open(sys.argv[1]))
+          assert st["backend"] == "kubernetes", st
+          assert st["ready"] is True, st
+          PY
+
+      - name: Submit a small solar job through the web API
+        run: |
+          set -euo pipefail
+          python3 tests/kubernetes/make_dem.py "$RUNNER_TEMP/dem.tif" --size 16 --cell 10
+          auth=(-H "Authorization: Bearer ${TOKEN}")
+          curl -fsS "${auth[@]}" --data-binary @"$RUNNER_TEMP/dem.tif" \
+            "http://127.0.0.1:5000/api/upload-file?filename=synthetic.tif" > "$RUNNER_TEMP/upload.json"
+          upload_id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["upload_id"])' "$RUNNER_TEMP/upload.json")"
+          # Coarsest step (60 minutes) and two threads keep the run small.
+          curl -fsS "${auth[@]}" -F workflow_type=solar -F upload_id="${upload_id}" \
+            -F step_minutes=60 -F num_threads=2 \
+            http://127.0.0.1:5000/api/submit-job > "$RUNNER_TEMP/submit.json"
+          job_id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["job_id"])' "$RUNNER_TEMP/submit.json")"
+          echo "JOB_ID=${job_id}" >> "$GITHUB_ENV"
+          echo "submitted job ${job_id}"
+          # The web pod created a Kubernetes Job for it.
+          for _ in $(seq 30); do
+            kubectl -n "$NS" get job "eemt-job-${job_id}" && break
+            sleep 2
+          done
+
+      - name: The job reaches a terminal state and its log is served
+        run: |
+          set -euo pipefail
+          status=""
+          for _ in $(seq 360); do   # up to 60 minutes
+            status="$(curl -fsS "http://127.0.0.1:5000/api/jobs/${JOB_ID}" \
+              | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])')"
+            case "$status" in completed|failed|cancelled) break ;; esac
+            sleep 10
+          done
+          echo "STATUS=${status}" >> "$GITHUB_ENV"
+          # The job record and its log first, whatever the status, so a failure
+          # below can be diagnosed from this step's output.
+          curl -fsS "http://127.0.0.1:5000/api/jobs/${JOB_ID}" | tee "$RUNNER_TEMP/job.json"
+          echo
+          curl -fsS "http://127.0.0.1:5000/api/jobs/${JOB_ID}/logs?tail=200" | tee "$RUNNER_TEMP/job.log"
+          case "$status" in
+            completed) echo "terminal status: ${status}" ;;
+            failed|cancelled)
+              echo "::error::job ${JOB_ID} ended ${status}, not completed (record and log above)"
+              exit 1 ;;
+            *) echo "::error::job ${JOB_ID} did not finish (status ${status})"; exit 1 ;;
+          esac
+          test -s "$RUNNER_TEMP/job.log" || { echo "::error::empty job log"; exit 1; }
+          # The finished Kubernetes Job is removed by the web app.
+          left=""
+          for _ in $(seq 30); do
+            left="$(kubectl -n "$NS" get jobs -l "org.eemt/job-id=${JOB_ID}" -o name)"
+            [ -z "$left" ] && break
+            sleep 2
+          done
+          [ -z "$left" ] || { echo "::error::Kubernetes Job still present: $left"; exit 1; }
+
+      - name: The job completed with outputs
+        run: |
+          set -euo pipefail
+          if [ "$STATUS" != completed ]; then
+            echo "::error::job ${JOB_ID} is ${STATUS}, not completed"
+            exit 1
+          fi
+          curl -fsS -o "$RUNNER_TEMP/results.zip" "http://127.0.0.1:5000/api/jobs/${JOB_ID}/results"
+          python3 - "$RUNNER_TEMP/results.zip" <<'PY'
+          import sys, zipfile
+          names = zipfile.ZipFile(sys.argv[1]).namelist()
+          tifs = [n for n in names if n.endswith(".tif")]
+          print(len(names), "files,", len(tifs), "GeoTIFFs")
+          assert tifs, names
+          PY
+
+      - name: Diagnostics
+        if: always()
+        run: |
+          kubectl -n "$NS" get all,pvc,events --sort-by=.metadata.creationTimestamp || true
+          kubectl -n "$NS" describe jobs,pods -l app.kubernetes.io/part-of=eemt || true
+          kubectl -n "$NS" logs deploy/eemt-web --tail=200 || true
+          cat "$RUNNER_TEMP/port-forward.log" 2>/dev/null || true
+
+      - name: Uninstall and delete the cluster
+        if: always()
+        run: |
+          helm uninstall eemt -n "$NS" --wait || true
+          kind delete cluster --name "$CLUSTER"
