@@ -141,7 +141,7 @@ def test_monthly_mean_times_days_is_the_sum(
     assert np.allclose(
         mean * month_days(cal, m), monthly_sum(cal, x, m), rtol=1e-14, atol=1e-9
     )
-    first = int(sum(MONTH_DAYS_NONLEAP[: m - 1])) if cal == Calendar.NONLEAP else None
+    first = sum(MONTH_DAYS_NONLEAP.days[: m - 1]) if cal == Calendar.NONLEAP else None
     if first is not None:
         block = x[first : first + MONTH_DAYS_NONLEAP(m)]
         assert np.all(block.min(axis=0) - 1e-9 <= mean)

@@ -131,16 +131,26 @@ def _safe(c: _Index) -> NDArray[np.int64]:
     return np.where(c.nan, 0, c.value)
 
 
-class MonthTable(tuple[int, ...]):
-    """Days per month of one calendar: a 12-tuple (index 0 = January) that is also a
-    function of the 1-based month, ``table(m) = D_m``, vectorised over arrays."""
+class MonthTable:
+    """Days per month of one calendar, as a function of the 1-based month:
+    ``table(m) = D_m`` for ``m`` in 1..12, vectorised over arrays.
 
-    _code: Calendar
+    It is deliberately not a sequence (no ``table[i]``, no iteration): a 0-based
+    ``table[1]`` next to a 1-based ``table(1)`` invited off-by-one errors. The twelve
+    values, January first, are the tuple :attr:`days`.
+    """
 
-    def __new__(cls, code: Calendar) -> MonthTable:
-        obj = super().__new__(cls, (int(d) for d in _DAYS[code]))
-        obj._code = code
-        return obj
+    __slots__ = ("__eemt_equations__", "_code", "days")
+
+    def __init__(self, code: Calendar) -> None:
+        self._code = Calendar(code)
+        #: The twelve month lengths [d], January first (``days[0]`` is January).
+        self.days: tuple[int, ...] = tuple(int(d) for d in _DAYS[self._code])
+
+    @property
+    def calendar(self) -> Calendar:
+        """The :class:`Calendar` code of this table."""
+        return self._code
 
     def __call__(self, month: ArrayLike) -> Any:
         """``D_m`` [d] for the 1-based ``month`` (1..12)."""
@@ -148,7 +158,7 @@ class MonthTable(tuple[int, ...]):
         return _result(_DAYS[self._code][np.where(m.nan, 1, m.value) - 1], m)
 
     def __repr__(self) -> str:
-        return f"MonthTable({self._code.name}: {tuple(self)!r})"
+        return f"MonthTable({self._code.name}: days={self.days!r})"
 
 
 #: ``time.month_days_nonleap``: (31,28,31,30,31,30,31,31,30,31,30,31), sum 365.
