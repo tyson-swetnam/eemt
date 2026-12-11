@@ -535,7 +535,7 @@ locator = 'p. 5, unnumbered equation after Eq. (15): T = 0.261799 (t - 12)'
 verification = 'primary-read'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::solar::hour_to_time_angle', status = 'pending' }
+rust = { symbol = 'rsun_core::solar::hour_to_time_angle', status = 'linked' }
 grass = { symbol = 'r.sun main.c:joules2 (firstAngle/lastAngle)', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -810,7 +810,7 @@ locator = 'OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:219-220'
 verification = 'primary-read'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::solar::solar_position', status = 'pending' }
+rust = { symbol = 'rsun_core::solar::solar_position', status = 'linked' }
 grass = { symbol = 'r.sun rsunlib.c:com_par (solarAltitude)', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -1350,7 +1350,7 @@ locator = 'OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:153-175 (normal branch writt
 verification = 'primary-read'
 [equation.code]
 python = { symbol = 'eemt_core.equations:sunrise_sunset', status = 'linked' }
-rust = { symbol = 'rsun_core::solar::sunrise_sunset', status = 'pending' }
+rust = { symbol = 'rsun_core::solar::sunrise_sunset', status = 'linked' }
 grass = { symbol = 'r.sun rsunlib.c:com_par_const', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -7445,7 +7445,7 @@ tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.terrain:slope_from_gradient', status = 'linked' }
-rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'pending' }
+rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'linked' }
 grass = { symbol = 'r.slope.aspect slope=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -8845,7 +8845,7 @@ tolerance = { rel = 1e-15, abs = 1e-15 }
 tolerance_note = 'Three rational operations; the rsun form a0 + t (a1 - a0) and the GRASS form (1 - t) a0 + t a1 are equal over R (lerp_eq_lerpGrass) and differ by rounding only: rel 1e-15, abs 1e-15 rad. The index computation (floor, mod N) is specified over R only (EEMTVerify.TerrainHorizon.Directions). Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
-rust = { symbol = 'rsun_core::horizon::HorizonGrid::interpolate', status = 'pending' }
+rust = { symbol = 'rsun_core::horizon::HorizonGrid::interpolate', status = 'linked' }
 grass = { symbol = 'r.sun horizon_basename= horizon_step=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -9517,7 +9517,7 @@ tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.calendar:MONTH_DAYS_NONLEAP', status = 'linked' }
-rust = { symbol = 'rsun_core::types::MONTH_DAYS', status = 'pending' }
+rust = { symbol = 'rsun_core::types::MONTH_DAYS', status = 'linked' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
 status = 'pending'
@@ -9593,7 +9593,7 @@ tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.calendar:MONTH_DAYS_LEAP', status = 'linked' }
-rust = { symbol = 'rsun_core::types::MONTH_DAYS_LEAP', status = 'pending' }
+rust = { symbol = 'rsun_core::types::MONTH_DAYS_LEAP', status = 'linked' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
 status = 'pending'

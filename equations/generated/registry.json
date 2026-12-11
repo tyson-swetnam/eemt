@@ -12454,7 +12454,7 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "rsun_core::horizon::HorizonGrid::interpolate"
     }
    },
@@ -33394,7 +33394,7 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "rsun_core::solar::solar_position"
     }
    },
@@ -35946,7 +35946,7 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "rsun_core::solar::hour_to_time_angle"
     }
    },
@@ -37311,7 +37311,7 @@
      "symbol": "eemt_core.equations:sunrise_sunset"
     },
     "rust": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "rsun_core::solar::sunrise_sunset"
     }
    },
@@ -44320,7 +44320,7 @@
      "symbol": "eemt_core.terrain:slope_from_gradient"
     },
     "rust": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "rsun_core::terrain::slope_aspect"
     }
    },
@@ -48590,7 +48590,7 @@
      "symbol": "eemt_core.calendar:MONTH_DAYS_LEAP"
     },
     "rust": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "rsun_core::types::MONTH_DAYS_LEAP"
     }
    },
@@ -48739,7 +48739,7 @@
      "symbol": "eemt_core.calendar:MONTH_DAYS_NONLEAP"
     },
     "rust": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "rsun_core::types::MONTH_DAYS"
     }
    },
