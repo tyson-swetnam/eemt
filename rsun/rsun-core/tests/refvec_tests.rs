@@ -172,6 +172,10 @@ const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[
         "SDR-021 A: shadow iff H > h (horizon::is_shadowed), was h <= H",
     ),
     (
+        "horizon.height",
+        "SDR-037 A: curvature drop L^2/(2R), cell-centre distances, nodata never obstructs",
+    ),
+    (
         "radiation.daily_sample_times",
         "SDR-030 A: half-step-centred samples and r.sun's do-while (was ceil(t_sr/Δt)Δt)",
     ),
@@ -377,6 +381,19 @@ fn adapters() -> Vec<Adapter> {
                     "cos_incidence",
                     radiation::cos_incidence(x[0], x[1], x[2], x[3], x[4]),
                 )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "horizon.height",
+            how: "horizon::horizon_tan(z0, [(L1, z1), (L2, z2), (L3, z3)]) and its arctangent \
+                  (the fold compute_horizons applies to the cells of a ray)",
+            run: |x| {
+                let t = rsun_core::horizon::horizon_tan(
+                    x[0],
+                    [(x[1], x[2]), (x[3], x[4]), (x[5], x[6])],
+                );
+                Some(vec![("tan_H", t), ("H_rad", t.atan())])
             },
             f32_tol: None,
         },

@@ -68,16 +68,59 @@ pub fn interpolate_angles(angles: &[f32], azimuth: f64) -> f64 {
     a0 + t * (a1 - a0)
 }
 
+/// Earth radius used for the curvature drop [m] (r.horizon, SDR-037 A).
+pub const EARTH_RADIUS_M: f64 = 6_371_000.0;
+
+/// Earth-curvature drop of a point at horizontal distance `l` [m]: `L² / (2R)`
+/// (registry `horizon.curvature_drop`, the approximate form r.horizon uses).
+pub fn curvature_drop(l: f64) -> f64 {
+    l * l / (2.0 * EARTH_RADIUS_M)
+}
+
+/// Tangent of the horizon angle seen from elevation `z0` over samples `(L_k, z_k)`
+/// (distance [m], elevation [m]): `max(0, max_k (z_k - z0 - L_k²/(2R)) / L_k)` (registry
+/// `horizon.height`, SDR-037 A; r.horizon main.c:1063-1119), folded left from 0 as r.horizon
+/// does. Undefined samples are left out by the caller (they never obstruct).
+pub fn horizon_tan(z0: f64, samples: impl IntoIterator<Item = (f64, f64)>) -> f64 {
+    samples.into_iter().fold(0.0, |t, (l, z)| {
+        let r = (z - z0 - curvature_drop(l)) / l;
+        if t < r {
+            r
+        } else {
+            t
+        }
+    })
+}
+
+/// Raster step `(dcol, drow)` of one march step for each direction: the step length is
+/// `s = (ew_res + ns_res) / 2` (r.horizon's `dist = 1`), the compass direction `az` moves
+/// `+s sin(az) / ew_res` columns and `-s cos(az) / ns_res` rows (row 0 is the north edge;
+/// registry `horizon.direction_vector`). Rounded to f32 so that rsun-core, CUDA and WGSL
+/// march along exactly the same positions (the GPU kernels receive these values).
+pub fn march_steps(ew_res: f64, ns_res: f64, azimuths: &[f64]) -> Vec<(f32, f32)> {
+    let s = 0.5 * (ew_res + ns_res);
+    azimuths
+        .iter()
+        .map(|az| {
+            (
+                (az.sin() * s / ew_res) as f32,
+                (-az.cos() * s / ns_res) as f32,
+            )
+        })
+        .collect()
+}
+
 /// Compute horizon angles for every pixel in `dem` using ray-marching.
 ///
 /// # Arguments
-/// * `dem` - Elevation grid (metres).  `nodata` cells are treated as 0.
+/// * `dem` - Elevation grid (metres). Nodata cells never obstruct; a nodata pixel gets
+///   horizon 0 in every direction (as r.horizon writes; compute_day skips such pixels).
 /// * `ew_res` - East–west pixel size in metres (> 0).
 /// * `ns_res` - North–south pixel size in metres (> 0).
 /// * `n_directions` - Number of azimuth directions.  Common values: 8, 16, 36.
 ///
-/// Directions are evenly spaced starting at azimuth 0 (North / +Y direction).
-/// Azimuth increases clockwise, consistent with the GRASS r.sun convention.
+/// Directions are evenly spaced starting at azimuth 0 (North), clockwise; see
+/// [`pixel_horizons`] for the march (r.horizon semantics, SDR-037 A).
 ///
 /// Returns a `HorizonGrid` where every angle is in **radians** in [0, π/2].
 pub fn compute_horizons(dem: &Grid, ew_res: f64, ns_res: f64, n_directions: usize) -> HorizonGrid {
@@ -89,11 +132,11 @@ pub fn compute_horizons(dem: &Grid, ew_res: f64, ns_res: f64, n_directions: usiz
     let rows = dem.rows;
     let cols = dem.cols;
 
-    // Direction d has compass azimuth 2π d / N (0 = North, clockwise); see pixel_horizons for
-    // the march.
+    // Direction d has compass azimuth 2π d / N (0 = North, clockwise).
     let azimuths: Vec<f64> = (0..n_directions)
         .map(|d| 2.0 * PI * d as f64 / n_directions as f64)
         .collect();
+    let steps = march_steps(ew_res, ns_res, &azimuths);
 
     let n_pixels = rows * cols;
 
@@ -101,13 +144,13 @@ pub fn compute_horizons(dem: &Grid, ew_res: f64, ns_res: f64, n_directions: usiz
     let angles_flat: Vec<f32> = (0..n_pixels)
         .into_par_iter()
         .flat_map(|pixel_idx| {
-            pixel_horizons(
+            march_pixel(
                 dem,
                 pixel_idx / cols,
                 pixel_idx % cols,
                 ew_res,
                 ns_res,
-                &azimuths,
+                &steps,
             )
         })
         .collect();
@@ -131,63 +174,59 @@ pub fn pixel_horizons(
     ns_res: f64,
     azimuths: &[f64],
 ) -> Vec<f32> {
-    let rows = dem.rows;
-    let cols = dem.cols;
-    let step_dist = 0.5 * (ew_res + ns_res);
+    march_pixel(
+        dem,
+        row,
+        col,
+        ew_res,
+        ns_res,
+        &march_steps(ew_res, ns_res, azimuths),
+    )
+}
 
-    let z_local = if dem.is_nodata(row, col) {
-        0.0_f64
-    } else {
-        dem.get(row, col) as f64
-    };
-
-    let mut pixel_angles = vec![0.0_f32; azimuths.len()];
-
-    for (dir_idx, &az) in azimuths.iter().enumerate() {
-        // Step vector in pixel coordinates.
-        // dx_pix: fractional column step per step_dist
-        // dy_pix: fractional row step per step_dist  (north = negative row)
-        let dx_m = az.sin(); // eastward component
-        let dy_m = az.cos(); // northward component
-
-        let dx_pix = dx_m * step_dist / ew_res;
-        let dy_pix = -dy_m * step_dist / ns_res; // negative because row 0 = top
-
-        let mut max_angle: f64 = 0.0;
-        let mut cur_col = col as f64 + dx_pix;
-        let mut cur_row = row as f64 + dy_pix;
-        let mut distance = step_dist;
-
-        loop {
-            let r = cur_row.round() as i64;
-            let c = cur_col.round() as i64;
-
-            // Stop when out of bounds
-            if r < 0 || r >= rows as i64 || c < 0 || c >= cols as i64 {
+/// The ray march of one pixel (r.horizon semantics, SDR-037 A). Step k of direction d is at
+/// raster position `(col + k dcol, row + k drow)`, computed by multiplication (no accumulated
+/// rounding) and rounded half up to a cell (`floor(x + 0.5)`, the same rule in all three
+/// back ends). A sampled cell contributes at the distance between its centre and the pixel's
+/// centre, `L = hypot(Δcol ew_res, Δrow ns_res)` (not the nominal march length, which
+/// overstates the horizon off the cardinal directions), with the Earth-curvature drop; nodata
+/// cells never obstruct; the march ends at the grid edge.
+fn march_pixel(
+    dem: &Grid,
+    row: usize,
+    col: usize,
+    ew_res: f64,
+    ns_res: f64,
+    steps: &[(f32, f32)],
+) -> Vec<f32> {
+    let mut out = vec![0.0_f32; steps.len()];
+    if dem.is_nodata(row, col) {
+        return out;
+    }
+    let z0 = dem.get(row, col) as f64;
+    let (rows, cols) = (dem.rows as f64, dem.cols as f64);
+    for (d, &(dcol, drow)) in steps.iter().enumerate() {
+        let (dcol, drow) = (dcol as f64, drow as f64);
+        let mut tan_max = 0.0_f64;
+        for k in 1.. {
+            let kf = k as f64;
+            let c = (col as f64 + kf * dcol + 0.5).floor();
+            let r = (row as f64 + kf * drow + 0.5).floor();
+            if r < 0.0 || r >= rows || c < 0.0 || c >= cols {
                 break;
             }
-
-            let r = r as usize;
-            let c = c as usize;
-
-            let z_remote = if dem.is_nodata(r, c) {
-                0.0_f64
-            } else {
-                dem.get(r, c) as f64
-            };
-
-            let angle = (z_remote - z_local).atan2(distance);
-            if angle > max_angle {
-                max_angle = angle;
+            let (ri, ci) = (r as usize, c as usize);
+            if (ri == row && ci == col) || dem.is_nodata(ri, ci) {
+                continue;
             }
-
-            cur_col += dx_pix;
-            cur_row += dy_pix;
-            distance += step_dist;
+            let l = ((c - col as f64) * ew_res).hypot((r - row as f64) * ns_res);
+            // one step of horizon_tan's fold
+            let t = (dem.get(ri, ci) as f64 - z0 - curvature_drop(l)) / l;
+            if tan_max < t {
+                tan_max = t;
+            }
         }
-
-        pixel_angles[dir_idx] = max_angle.max(0.0) as f32;
+        out[d] = tan_max.atan() as f32;
     }
-
-    pixel_angles
+    out
 }

@@ -260,7 +260,7 @@ extern "C" __global__ void compute_day_radiation(
 
     // Pointer to this pixel's horizon angles (if available)
     const float* my_horizons = (n_directions > 0) ?
-        &horizons[pixel_idx * n_directions] : NULL;
+        &horizons[(long long)pixel_idx * n_directions] : NULL;  // 64-bit: n_pixels * n_dirs can pass 2^31
 
     float glob_acc = 0.0f;
     float insol_acc = 0.0f;

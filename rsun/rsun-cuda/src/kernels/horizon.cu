@@ -4,11 +4,19 @@
 
 // CUDA kernel for horizon angle computation via ray-marching.
 //
-// Each thread processes one pixel for one azimuth direction.
-// Grid: (n_pixels + 255) / 256 blocks × n_directions blocks_y
-// Block: 256 threads
+// Each thread processes one pixel for one azimuth direction; the host launches the kernel
+// once per direction with a 1-D grid of (n_pixels + 255) / 256 blocks of 256 threads.
 //
 // Output layout: angles[pixel_idx * n_directions + dir_idx]
+//
+// The march is rsun-core's horizon::march_pixel (r.horizon semantics, SDR-037 A): step k of
+// the direction is at (col + k dcol, row + k drow), with (dcol, drow) computed on the host in
+// f64 and rounded to f32 (horizon::march_steps), the position computed by a fused
+// multiply-add and rounded half up to a cell; a sampled cell contributes at the distance
+// between the cell centres, with the Earth-curvature drop L^2 / (2R); nodata cells never
+// obstruct; a nodata pixel gets 0.
+
+#define EARTH_RADIUS_M 6371000.0f
 
 extern "C" __global__ void compute_horizon(
     const float* __restrict__ dem,        // elevation [rows * cols]
@@ -19,53 +27,41 @@ extern "C" __global__ void compute_horizon(
     int n_directions,
     int direction_idx,
     float ew_res,
-    float ns_res
+    float ns_res,
+    float dcol,                           // columns per march step (east positive)
+    float drow                            // rows per march step (south positive)
 ) {
-    int pixel_idx = blockIdx.x * blockDim.x + threadIdx.x;
-    int n_pixels = rows * cols;
+    long long pixel_idx = (long long)blockIdx.x * blockDim.x + threadIdx.x;
+    long long n_pixels = (long long)rows * cols;
 
     if (pixel_idx >= n_pixels) return;
+    long long out_idx = pixel_idx * n_directions + direction_idx;
 
-    int row = pixel_idx / cols;
-    int col = pixel_idx % cols;
-
-    float z_local = validity[pixel_idx] ? dem[pixel_idx] : 0.0f;
-
-    // Azimuth for this direction (0 = North, clockwise)
-    float az = 2.0f * 3.14159265358979f * (float)direction_idx / (float)n_directions;
-
-    // Step vector in pixel coordinates
-    float step_dist = 0.5f * (ew_res + ns_res);
-    float dx_m = sinf(az);   // eastward component
-    float dy_m = cosf(az);   // northward component
-    float dx_pix = dx_m * step_dist / ew_res;
-    float dy_pix = -dy_m * step_dist / ns_res;  // negative: row 0 = top
-
-    float max_angle = 0.0f;
-    float cur_col = (float)col + dx_pix;
-    float cur_row = (float)row + dy_pix;
-    float distance = step_dist;
-
-    // Ray-march until out of bounds
-    while (true) {
-        int r = __float2int_rn(cur_row);
-        int c = __float2int_rn(cur_col);
-
-        if (r < 0 || r >= rows || c < 0 || c >= cols) break;
-
-        int idx = r * cols + c;
-        float z_remote = validity[idx] ? dem[idx] : 0.0f;
-
-        float angle = atan2f(z_remote - z_local, distance);
-        if (angle > max_angle) {
-            max_angle = angle;
-        }
-
-        cur_col += dx_pix;
-        cur_row += dy_pix;
-        distance += step_dist;
+    if (!validity[pixel_idx]) {
+        angles[out_idx] = 0.0f;
+        return;
     }
 
-    // Store result: clamp to [0, π/2]
-    angles[pixel_idx * n_directions + direction_idx] = fmaxf(max_angle, 0.0f);
+    int row = (int)(pixel_idx / cols);
+    int col = (int)(pixel_idx % cols);
+    float z0 = dem[pixel_idx];
+
+    float tan_max = 0.0f;
+    for (int k = 1;; ++k) {
+        float fk = (float)k;
+        float c = floorf(fmaf(fk, dcol, (float)col) + 0.5f);
+        float r = floorf(fmaf(fk, drow, (float)row) + 0.5f);
+        if (r < 0.0f || r >= (float)rows || c < 0.0f || c >= (float)cols) break;
+        int ri = (int)r, ci = (int)c;
+        if (ri == row && ci == col) continue;
+        long long idx = (long long)ri * cols + ci;
+        if (!validity[idx]) continue;
+        float dx = (c - (float)col) * ew_res;
+        float dy = (r - (float)row) * ns_res;
+        float l = sqrtf(dx * dx + dy * dy);
+        float t = (dem[idx] - z0 - l * l / (2.0f * EARTH_RADIUS_M)) / l;
+        if (tan_max < t) tan_max = t;
+    }
+
+    angles[out_idx] = atanf(tan_max);
 }

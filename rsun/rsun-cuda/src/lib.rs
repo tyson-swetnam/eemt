@@ -147,9 +147,15 @@ impl CudaHorizonContext {
         let n_dirs_i32 = n_directions as i32;
         let ew_res_f32 = ew_res as f32;
         let ns_res_f32 = ns_res as f32;
+        let azimuths: Vec<f64> = (0..n_directions)
+            .map(|d| 2.0 * std::f64::consts::PI * d as f64 / n_directions as f64)
+            .collect();
+        // The same f32 march steps as rsun-core, so CPU and CUDA sample the same cells.
+        let steps = rsun_core::horizon::march_steps(ew_res, ns_res, &azimuths);
 
         for dir in 0..n_directions {
             let dir_i32 = dir as i32;
+            let (dcol, drow) = steps[dir];
             unsafe {
                 stream
                     .launch_builder(&func)
@@ -162,6 +168,8 @@ impl CudaHorizonContext {
                     .arg(&dir_i32)
                     .arg(&ew_res_f32)
                     .arg(&ns_res_f32)
+                    .arg(&dcol)
+                    .arg(&drow)
                     .launch(cfg)
             }
             .map_err(|e| format!("Horizon kernel failed (dir {dir}): {e}"))?;
@@ -173,10 +181,6 @@ impl CudaHorizonContext {
         let angles_flat: Vec<f32> = stream
             .memcpy_dtov(&d_angles)
             .map_err(|e| format!("Failed to read back horizons: {e}"))?;
-
-        let azimuths: Vec<f64> = (0..n_directions)
-            .map(|d| 2.0 * std::f64::consts::PI * d as f64 / n_directions as f64)
-            .collect();
 
         Ok(HorizonGrid {
             angles: angles_flat,

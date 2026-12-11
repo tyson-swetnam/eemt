@@ -92,3 +92,66 @@ fn test_wall_blocks_horizon() {
         east_dir_angle.to_degrees()
     );
 }
+
+/// SDR-037 A: a sampled cell contributes at the distance between the cell centres, not at the
+/// nominal march length. On a plane rising northward with slope 30 degrees the horizon in the
+/// exact north-east direction is atan(tan 30 cos 45) = 22.21 degrees; with the nominal
+/// distance the first diagonal cell (14.14 m away) was counted at 10 m, giving 30 degrees.
+#[test]
+fn off_axis_horizon_uses_the_cell_centre_distance() {
+    let n = 41;
+    let t = 30f64.to_radians().tan();
+    let mut dem = Grid::new(n, n, f32::NAN);
+    for r in 0..n {
+        for c in 0..n {
+            // row 0 is north: elevation rises towards smaller rows
+            dem.set(r, c, (1000.0 + t * 10.0 * (n - 1 - r) as f64) as f32);
+        }
+    }
+    let ne = std::f64::consts::FRAC_PI_4;
+    let h = rsun_core::horizon::pixel_horizons(&dem, 20, 20, 10.0, 10.0, &[0.0, ne])[1] as f64;
+    let expected = (t * ne.cos()).atan();
+    assert!(
+        (h - expected).abs() < 1e-4,
+        "NE horizon {:.4} deg, expected {:.4} deg",
+        h.to_degrees(),
+        expected.to_degrees()
+    );
+}
+
+/// SDR-037 A: nodata cells never obstruct. For terrain below sea level a nodata cell read as
+/// 0 m used to raise a false horizon (here atan(100 / 10) = 84 degrees to the east).
+#[test]
+fn nodata_never_obstructs_even_below_sea_level() {
+    let mut dem = flat_dem(9, 9, -100.0);
+    dem.set(4, 5, f32::NAN); // the eastern neighbour of the probe (4, 4)
+    let east = std::f64::consts::FRAC_PI_2;
+    let h = rsun_core::horizon::pixel_horizons(&dem, 4, 4, 10.0, 10.0, &[east])[0];
+    assert_eq!(
+        h, 0.0,
+        "nodata east of the pixel produced a horizon of {h} rad"
+    );
+    // and a nodata pixel itself gets 0 in every direction (as r.horizon writes)
+    let hg = compute_horizons(&dem, 10.0, 10.0, 8);
+    assert!(hg.get_angles(4, 5).iter().all(|&a| a == 0.0));
+}
+
+/// SDR-037 A: the Earth-curvature drop L^2 / (2R), R = 6371 km. A 200 m obstacle 10 km
+/// east of a pixel at 0 m is seen at atan((200 - 7.848) / 10000) = 1.1009 deg, not at the
+/// flat-Earth atan(0.02) = 1.1458 deg.
+#[test]
+fn horizon_includes_the_earth_curvature_drop() {
+    let cols = 1002;
+    let mut dem = flat_dem(3, cols, 0.0);
+    dem.set(1, 1001, 200.0); // 1000 cells of 10 m east of (1, 1)
+    let east = std::f64::consts::FRAC_PI_2;
+    let h = rsun_core::horizon::pixel_horizons(&dem, 1, 1, 10.0, 10.0, &[east])[0] as f64;
+    let l = 10_000.0_f64;
+    let expected = ((200.0 - l * l / (2.0 * 6_371_000.0)) / l).atan();
+    assert!(
+        (h - expected).abs() < 1e-7,
+        "{:.6} deg, expected {:.6} deg",
+        h.to_degrees(),
+        expected.to_degrees()
+    );
+}

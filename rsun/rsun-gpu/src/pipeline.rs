@@ -223,6 +223,10 @@ struct GpuHorizonParams {
     ew_res: f32,
     ns_res: f32,
     dispatch_x: u32,
+    dcol: f32,
+    drow: f32,
+    _pad0: u32,
+    _pad1: u32,
 }
 
 /// GPU horizon pre-computation pipeline.
@@ -333,7 +337,13 @@ impl HorizonPipeline {
         let h_dispatch_x = total_workgroups.min(max_wg);
         let h_dispatch_y = (total_workgroups + h_dispatch_x - 1) / h_dispatch_x;
 
+        let azimuths: Vec<f64> = (0..horizon_buf.n_directions)
+            .map(|d| 2.0 * std::f64::consts::PI * d as f64 / horizon_buf.n_directions as f64)
+            .collect();
+        // The same f32 march steps as rsun-core and CUDA (horizon::march_steps).
+        let steps = rsun_core::horizon::march_steps(ew_res, ns_res, &azimuths);
         for dir in 0..horizon_buf.n_directions {
+            let (dcol, drow) = steps[dir as usize];
             let params = GpuHorizonParams {
                 n_pixels: buffers.n_pixels,
                 cols: buffers.cols,
@@ -343,6 +353,10 @@ impl HorizonPipeline {
                 ew_res: ew_res as f32,
                 ns_res: ns_res as f32,
                 dispatch_x: h_dispatch_x,
+                dcol,
+                drow,
+                _pad0: 0,
+                _pad1: 0,
             };
 
             let params_buffer = ctx
