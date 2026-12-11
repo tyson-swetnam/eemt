@@ -13,7 +13,8 @@ of the year (leap years keep 29 February and drop 31 December), one month's
 accumulators are held in memory, and Daymet is resampled from its native grid day by
 day (no warped-day cache on disk).
 
-Arguments, inputs and outputs are those of ``scripts/eemt_smoke_test.py`` (``--help``);
+Arguments, inputs, outputs and exit statuses are those of ``scripts/eemt_smoke_test.py``
+(``--help``);
 the daily driver additionally reads ``global/daily/{beam,diff}_sun_day_{d}.tif``.
 Run with the ``eemt`` package installed (the workflow image) or ``PYTHONPATH=src``::
 

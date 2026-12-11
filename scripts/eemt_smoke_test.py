@@ -23,7 +23,12 @@ Outputs in ``--output-dir``: ``eemt/EEMT_{Trad,Topo}_{mon}_{year}.tif``,
 ``monthly_stats_{year}.csv``, ``eemt_report_{year}.txt`` and
 ``eemt_provenance_{year}.json``; ``inputs/twi.tif`` unless ``--twi`` is given. Existing
 outputs of another provenance are never mixed in (exit 3; ``--force`` recomputes).
-Exit status 0 on success, 2 when a check fails.
+
+Exit status: 0 when every check passes; 2 when a check fails; 3 when existing outputs
+in ``--output-dir`` were made with other inputs or code; 4 when an input is refused
+before anything is computed or written (a DEM not in a projected CRS in metres, no
+``elevation.nc`` with ``--zref-source daymet``, or Daymet files or the reference
+elevation that do not cover every valid DEM cell).
 
 Run with the ``eemt`` package installed (the workflow image) or ``PYTHONPATH=src``::
 
