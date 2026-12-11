@@ -13,15 +13,25 @@ from pathlib import Path
 import pytest
 from test_makeflow import option, options, parse_makeflow, rsun_rules, sum_rules
 
-from eemt_workflow import makeflow
+from eemt_workflow import layout, makeflow
 from eemt_workflow.makeflow import SolarParams
 
 pytestmark = pytest.mark.workflow
 
-#: sol/sol/run-workflow:32 at 1bc6e9d, verbatim.
+#: sol/sol/run-workflow:32 at 1bc6e9d, verbatim: May ends at 150, June starts at 152.
 LEGACY_MONTH_DAYS = [
     [1, 31], [32, 59], [60, 90], [91, 120], [121, 150], [152, 181],
     [182, 212], [213, 243], [244, 273], [274, 304], [305, 334], [335, 365],
+]  # fmt: skip
+#: SDR-018 A, non-leap: (31,28,31,30,31,30,31,31,30,31,30,31), May = 121..151.
+NONLEAP_MONTH_DAYS = [
+    [1, 31], [32, 59], [60, 90], [91, 120], [121, 151], [152, 181],
+    [182, 212], [213, 243], [244, 273], [274, 304], [305, 334], [335, 365],
+]  # fmt: skip
+#: SDR-018 A, Daymet leap year: (31,29,31,30,31,30,31,31,30,31,30,30).
+DAYMET_LEAP_MONTH_DAYS = [
+    [1, 31], [32, 60], [61, 91], [92, 121], [122, 152], [153, 182],
+    [183, 213], [214, 244], [245, 274], [275, 305], [306, 335], [336, 365],
 ]  # fmt: skip
 
 
@@ -49,17 +59,50 @@ def test_rsun_values_match_the_legacy_generator() -> None:
     assert got == legacy_rsun_values(15.0, 3.0, 0.2)
 
 
-def test_month_day_sets_match_the_legacy_generator() -> None:
-    rules = generated(SolarParams(step_hours=0.25, linke=1.9, albedo=0.2))
-    got = []
+def month_day_sets(rules, *, leap: bool) -> dict[str, list[int]]:
+    """Output path of each monthly total -> the days it sums."""
+    sets = {}
     for r in sum_rules(rules):
-        days = [
-            int(p.rsplit("_", 1)[1].removesuffix(".tif"))
-            for p in options(r.argv, "--sum")[0][1:]
-        ]
-        got.append([min(days), max(days)])
+        out, *ins = options(r.argv, "--sum")[0]
+        if ("monthly_leap/" in out) == leap:
+            sets[out] = [int(p.rsplit("_", 1)[1].removesuffix(".tif")) for p in ins]
+    return sets
+
+
+def test_month_day_sets_follow_sdr_018() -> None:
+    """F-C-002 (SDR-018 A): the non-leap table, with May = 121..151."""
+    rules = generated(SolarParams(step_hours=0.25, linke=1.9, albedo=0.2))
+    sets = month_day_sets(rules, leap=False)
+    got = [[min(d), max(d)] for d in sets.values()]
+    for days in sets.values():
         assert days == list(range(min(days), max(days) + 1))
-    assert got == LEGACY_MONTH_DAYS
+    assert got == NONLEAP_MONTH_DAYS
+    assert got != LEGACY_MONTH_DAYS
+
+
+def test_day_151_is_summed_into_may() -> None:
+    """F-C-002, F-C-041: 31 May (day 151) is in exactly one monthly sum, May's."""
+    rules = generated(SolarParams(step_hours=0.25, linke=1.9, albedo=0.2))
+    sets = month_day_sets(rules, leap=False)
+    containing = [out for out, days in sets.items() if 151 in days]
+    assert containing == [layout.monthly_total(5)]
+    assert sorted(d for days in sets.values() for d in days) == list(range(1, 366))
+
+
+def test_leap_sums_use_the_daymet_leap_table() -> None:
+    """SDR-018 A: leap-year sums go to */monthly_leap/ over the Daymet table
+    (February 29 kept, December 31 dropped)."""
+    params = SolarParams(step_hours=0.25, linke=1.9, albedo=0.2)
+    rules = parse_makeflow(
+        makeflow.render(makeflow.solar_rules(params, leap_sums=True))
+    )
+    assert len(sum_rules(rules)) == 24
+    leap = month_day_sets(rules, leap=True)
+    assert [[min(d), max(d)] for d in leap.values()] == DAYMET_LEAP_MONTH_DAYS
+    assert leap[layout.monthly_total(2, leap=True)] == list(range(32, 61))
+    assert leap[layout.monthly_total(12, leap=True)] == list(range(336, 366))
+    assert sorted(d for days in leap.values() for d in days) == list(range(1, 366))
+    assert len(month_day_sets(rules, leap=False)) == 12
 
 
 REPO = Path(__file__).resolve().parents[2]

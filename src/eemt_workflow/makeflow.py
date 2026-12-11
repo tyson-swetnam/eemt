@@ -16,7 +16,7 @@ rule                    command                             outputs
 ======================  ==================================  =======================
 prep (x1)               ``eemt-task rsun-prep``             slope, aspect for r.sun
 rsun (x365)             ``eemt-task rsun-day``              daily total and hours
-summary (x12)           ``eemt-task rsum``                  monthly sums
+summary (x12, +12)      ``eemt-task rsum``                  monthly sums
 ======================  ==================================  =======================
 
 Each rule asks for one core (``CORES=1``) and nothing else: Makeflow runs a rule only
@@ -30,10 +30,10 @@ import shlex
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from eemt_core.calendar import Calendar, month_ranges
 from eemt_workflow import layout
 
 __all__ = [
-    "LEGACY_MONTH_DAYS",
     "Rule",
     "SolarParams",
     "month_day_table",
@@ -41,28 +41,21 @@ __all__ = [
     "solar_rules",
 ]
 
-#: Month table of the legacy generators (sol/sol/run-workflow:32,
-#: eemt/eemt/run-workflow:25 at 1bc6e9d), kept unchanged by this refactor: May ends at
-#: day 150 and June starts at 152, so day 151 is in no month (F-C-002, F-C-041).
-LEGACY_MONTH_DAYS = (
-    (1, 31),
-    (32, 59),
-    (60, 90),
-    (91, 120),
-    (121, 150),
-    (152, 181),
-    (182, 212),
-    (213, 243),
-    (244, 273),
-    (274, 304),
-    (305, 334),
-    (335, 365),
-)
 
+def month_day_table(*, leap: bool = False) -> tuple[tuple[int, int], ...]:
+    """First and last r.sun day of each month (inclusive), index 0 = January.
 
-def month_day_table() -> tuple[tuple[int, int], ...]:
-    """First and last r.sun day of each month (inclusive), index 0 = January."""
-    return LEGACY_MONTH_DAYS
+    From :func:`eemt_core.calendar.month_ranges` (SDR-018 A): the non-leap table
+    (May = days 121..151) or, with ``leap``, the Daymet leap table (February 29
+    present, December 31 dropped: February = 32..60, December = 336..365). The r.sun
+    day equals the Daymet ``yday`` in every year, so the leap table pairs the same
+    r.sun days with the months of a leap year.
+    """
+    code = Calendar.DAYMET_LEAP if leap else Calendar.NONLEAP
+    return tuple(
+        (int(r.first_doy), int(r.last_doy))
+        for r in (month_ranges(code, m) for m in range(1, 13))
+    )
 
 
 @dataclass(frozen=True)
@@ -160,10 +153,10 @@ def rsun_rule(day: int, p: SolarParams) -> Rule:
     )
 
 
-def summary_rule(month: int, days: Sequence[int]) -> Rule:
+def summary_rule(month: int, days: Sequence[int], *, leap: bool = False) -> Rule:
     groups = (
-        (layout.monthly_total(month), [layout.daily_total(d) for d in days]),
-        (layout.monthly_hours(month), [layout.daily_hours(d) for d in days]),
+        (layout.monthly_total(month, leap=leap), [layout.daily_total(d) for d in days]),
+        (layout.monthly_hours(month, leap=leap), [layout.daily_hours(d) for d in days]),
     )
     command: list[str] = ["eemt-task", "rsum"]
     inputs: list[str] = []
@@ -175,19 +168,23 @@ def summary_rule(month: int, days: Sequence[int]) -> Rule:
     )
 
 
-def solar_rules(p: SolarParams, days: Iterable[int] = layout.DAYS) -> list[Rule]:
+def solar_rules(
+    p: SolarParams, days: Iterable[int] = layout.DAYS, *, leap_sums: bool = False
+) -> list[Rule]:
     """prep, one r.sun rule per day and one summary per month whose days are all in
-    ``days`` (all 12 for the default full year)."""
+    ``days`` (all 12 for the default full year); with ``leap_sums`` also the 12
+    sums over the Daymet leap table (``*/monthly_leap/``)."""
     day_set = sorted(set(days))
     for d in day_set:
         layout.daily_total(d)  # validates 1..365
     rules = [prep_rule()]
     rules += [rsun_rule(d, p) for d in day_set]
     have = set(day_set)
-    for month, (first, last) in enumerate(month_day_table(), start=1):
-        month_days = list(range(first, last + 1))
-        if have.issuperset(month_days):
-            rules.append(summary_rule(month, month_days))
+    for leap in (False, True) if leap_sums else (False,):
+        for month, (first, last) in enumerate(month_day_table(leap=leap), start=1):
+            month_days = list(range(first, last + 1))
+            if have.issuperset(month_days):
+                rules.append(summary_rule(month, month_days, leap=leap))
     return rules
 
 
