@@ -220,3 +220,33 @@ def test_reader_matches_legacy_read_raster(tmp_path: Path) -> None:
         np.testing.assert_array_equal(new[ok].astype(np.float32), legacy[ok])
         # float64 source: the legacy reader rounded to float32
         assert np.max(np.abs(new[ok] - legacy[ok])) < 1e-3
+
+
+def test_no_temporary_files_left_in_system_tmp(tmp_path: Path, monkeypatch) -> None:
+    """F-C-159, F-C-198: reading writes nothing to the temp directory (the legacy
+    reader left one ENVI header per call)."""
+    import tempfile
+
+    monkeypatch.setenv("TMPDIR", str(tmp_path / "t"))
+    (tmp_path / "t").mkdir()
+    tempfile.tempdir = None
+    try:
+        g = _grid()
+        R.write(tmp_path / "r.tif", np.ones((4, 5)), g)
+        for _ in range(5):
+            R.read(tmp_path / "r.tif")
+        assert list((tmp_path / "t").iterdir()) == []
+    finally:
+        tempfile.tempdir = None
+
+
+def test_errors_are_raised_not_ignored(tmp_path: Path) -> None:
+    """F-C-160, F-C-161, F-C-199: GDAL errors raise (no ignored return codes) and the
+    CRS is copied, never replaced by a fixed UTM zone."""
+    with pytest.raises(RuntimeError):
+        R.read(tmp_path / "missing.tif")
+    g = R.Grid((0.0, 1.0, 0.0, 5.0, 0.0, -1.0), (4, 5), "")
+    p = R.write(tmp_path / "nocrs.tif", np.zeros((4, 5)), g)
+    assert R.info(p).crs_wkt == ""
+    with pytest.raises(ValueError, match="CRS"):
+        R.warp(np.zeros((4, 5)), g, _grid())

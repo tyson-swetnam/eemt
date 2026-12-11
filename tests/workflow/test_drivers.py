@@ -631,3 +631,50 @@ def test_negative_vapour_pressure_deficit_is_nan_pending_decision() -> None:
     assert np.all(got["PET_Penman"][1:-1, 1:-1] < 0.0)
     assert np.isnan(got["EEMT_Topo"][1:-1, 1:-1]).all()
     assert np.isfinite(got["EEMT_Trad"][1:-1, 1:-1]).all()
+
+
+def test_no_warnings_on_nodata_cells() -> None:
+    """F-C-176: nodata cells (NaN, dem <= 0) produce no overflow or invalid-value
+    warnings that would bury real ones."""
+    import warnings
+
+    src = _source()
+    src.dem_values[0, :] = np.nan
+    src.dem_values[1, 1] = -32768.0
+    src.daily["tmin"][:, 2, 2] = np.nan
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        DR.monthly_arrays(src, 2020, 7)
+        list(DR.daily_arrays(src, 2020, months=[1]))
+
+
+def test_daily_driver_holds_one_month() -> None:
+    """F-C-162, F-C-193, F-C-241: the daily driver keeps one month's accumulators and
+    the current day's fields, not 365-day stacks or 72 full-grid accumulators; the
+    formulas run in row blocks. Peak NumPy allocation during a year of a 200 x 300
+    grid stays under 60 grid-sized float64 arrays (measured: about 40, most of them
+    the static fields and the 14 monthly accumulators; the legacy daily mode held
+    4 x 365 float32 grids, 730 float64-grid equivalents)."""
+    import tracemalloc
+
+    src = _source(shape=(200, 300))
+    grid_bytes = 200 * 300 * 8
+    tracemalloc.start()
+    for _ in DR.daily_arrays(src, 2020, block_cells=6000):
+        pass
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert peak < 60 * grid_bytes, peak / grid_bytes
+
+
+def test_row_blocks_give_identical_results() -> None:
+    """Every canonical step is elementwise: any row partition gives the same bits."""
+    src = _source(shape=(9, 7))
+    a = DR.monthly_arrays(src, 2020, 4)
+    b = DR.monthly_arrays(src, 2020, 4, block_cells=10)  # 1-row blocks
+    for k in a:
+        np.testing.assert_array_equal(a[k], b[k])
+    ((_, c),) = DR.daily_arrays(src, 2020, months=[4])
+    ((_, d),) = DR.daily_arrays(src, 2020, months=[4], block_cells=15)
+    for k in c:
+        np.testing.assert_array_equal(c[k], d[k])

@@ -152,8 +152,8 @@ def test_failed_check_sets_exit_status(
     """F-C-151, F-C-152: a failing check changes the exit status (2)."""
 
     class Broken(DR.Canonical):
-        def month(self, *a, **k):  # type: ignore[no-untyped-def]
-            out = super().month(*a, **k)
+        def outputs(self, *a, **k):  # type: ignore[no-untyped-def]
+            out = dict(super().outputs(*a, **k))
             out["E_PPT_Trad"] = out["E_PPT_Trad"] - 1.0
             return out
 

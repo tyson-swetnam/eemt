@@ -510,122 +510,136 @@ class Canonical:
             st["_cache"][key] = np.where(s_flat == 0.0, np.nan, s_i)
         return st["_cache"][key]
 
-    def _period(
-        self,
-        st: dict[str, Any],
-        p: Params,
-        *,
-        n_days: float,
-        h: Array,
-        s_i: Array,
-        s_topo_wh: Array,
-        tmin: Array,
-        tmax: Array,
-        prcp: Array,
-        vp: Array,
+    def outputs(
+        self, st: dict[str, Any], p: Params, inp: dict[str, Any], rows: slice
     ) -> dict[str, Array]:
-        z, zref = st["z"], st["zref"]
-        # temperatures (VZJ Eq. 6; T_min takes the lapse term only)
-        tmin_loc = lapse_adjust(p.lapse_rate, tmin, zref, z)
-        tmax_loc = lapse_adjust(p.lapse_rate, tmax, zref, z)
-        tmean_loc = mean_temperature(tmin_loc, tmax_loc)
-        tmax_topo = topo_temperature(
-            p.lapse_rate, p.c_solar, tmax, zref, z, s_i, p.lai, p.lai_max
-        )
-        tmean_topo = mean_temperature(tmin_loc, tmax_topo)
+        """Products of one period for the DEM rows ``rows`` (every step is
+        elementwise, so any row partition gives the same values)."""
 
-        # EEMT_TRAD
-        es_loc = mean_saturation_vapour_pressure(tmin_loc, tmax_loc)
-        pet_h = hamon_period(
-            n_days, hamon_haith_shoemaker(h, es_loc, tmean_loc).pet_sdr068_mm_day
-        )
-        e_ppt_t = e_ppt_trad(prcp, pet_h, tmean_loc)
-        npp_t = npp_trad_annual(tmean_loc, prcp, pet_h, n_days)
-        e_bio_t = e_bio(npp_t)
+        def b(a: Any) -> Any:
+            return a[rows] if np.ndim(a) == 2 else a
 
-        # EEMT_TOPO
-        e_a = pa_to_kpa(vp)
-        es_topo = mean_saturation_vapour_pressure(tmin_loc, tmax_topo)
-        pet_pm = pet_topo_period(
-            n_days,
-            wh_to_mj(s_topo_wh),
-            p.albedo,
-            celsius_to_kelvin(tmax_topo),
-            celsius_to_kelvin(tmin_loc),
-            e_a,
-            p.rs_rso,
-            tmean_topo,
-            svp_slope_exp_fit(tmean_topo),
-            st["gamma"],
-            air_density(st["p_atm"], tmean_topo),
-            vapour_pressure_deficit(es_topo, e_a),
-            st["r_a"],
-        )
-        p_eff = peff_budyko(prcp, pet_pm)
-        out = {
-            "EEMT_Trad": eemt(e_ppt_t, e_bio_t),
-            "E_PPT_Trad": j_to_mj(e_ppt_t),
-            "E_BIO_Trad": j_to_mj(e_bio_t),
-            "NPP_Trad": npp_t,
-            "PET_Hamon": pet_h,
-            "PET_Penman": pet_pm,
-            "PPT": prcp,
-            "T_mean_loc": tmean_loc,
-            "T_mean_topo": tmean_topo,
+        n_days = inp["n_days"]
+        h, s_i, s_topo_wh = b(inp["h"]), b(inp["s_i"]), b(inp["s_topo_wh"])
+        tmin, tmax, prcp, vp = (b(inp[k]) for k in ("tmin", "tmax", "prcp", "vp"))
+        z, zref = b(st["z"]), b(st["zref"])
+        with np.errstate(invalid="ignore", divide="ignore"):
+            # temperatures (VZJ Eq. 6; T_min takes the lapse term only)
+            tmin_loc = lapse_adjust(p.lapse_rate, tmin, zref, z)
+            tmax_loc = lapse_adjust(p.lapse_rate, tmax, zref, z)
+            tmean_loc = mean_temperature(tmin_loc, tmax_loc)
+            tmax_topo = topo_temperature(
+                p.lapse_rate, p.c_solar, tmax, zref, z, s_i, p.lai, p.lai_max
+            )
+            tmean_topo = mean_temperature(tmin_loc, tmax_topo)
+
+            # EEMT_TRAD
+            es_loc = mean_saturation_vapour_pressure(tmin_loc, tmax_loc)
+            pet_h = hamon_period(
+                n_days, hamon_haith_shoemaker(h, es_loc, tmean_loc).pet_sdr068_mm_day
+            )
+            e_ppt_t = e_ppt_trad(prcp, pet_h, tmean_loc)
+            npp_t = npp_trad_annual(tmean_loc, prcp, pet_h, n_days)
+            e_bio_t = e_bio(npp_t)
+
+            # EEMT_TOPO
+            e_a = pa_to_kpa(vp)
+            es_topo = mean_saturation_vapour_pressure(tmin_loc, tmax_topo)
+            pet_pm = pet_topo_period(
+                n_days,
+                wh_to_mj(s_topo_wh),
+                p.albedo,
+                celsius_to_kelvin(tmax_topo),
+                celsius_to_kelvin(tmin_loc),
+                e_a,
+                p.rs_rso,
+                tmean_topo,
+                svp_slope_exp_fit(tmean_topo),
+                b(st["gamma"]),
+                air_density(b(st["p_atm"]), tmean_topo),
+                vapour_pressure_deficit(es_topo, e_a),
+                st["r_a"],
+            )
+            p_eff = peff_budyko(prcp, pet_pm)
+            out = {
+                "EEMT_Trad": eemt(e_ppt_t, e_bio_t),
+                "E_PPT_Trad": j_to_mj(e_ppt_t),
+                "E_BIO_Trad": j_to_mj(e_bio_t),
+                "NPP_Trad": npp_t,
+                "PET_Hamon": pet_h,
+                "PET_Penman": pet_pm,
+                "PPT": prcp,
+                "T_mean_loc": tmean_loc,
+                "T_mean_topo": tmean_topo,
+                "AET": aet_budyko(prcp, pet_pm),
+            }
+            npp_topo_p = annual_rate_to_period(
+                b(st["npp_topo_annual"]), n_days, DAYMET_YEAR_DAYS
+            )
+            e_bio_o = e_bio(npp_topo_p)
+            out["NPP_Topo"] = npp_topo_p
+            out["E_BIO_Topo"] = j_to_mj(e_bio_o)
+            if st["alpha"] is not None:
+                e_ppt_o = e_ppt(
+                    redistributed_flux(b(st["alpha"]), p_eff), delta_t(tmean_topo)
+                )
+                out["E_PPT_Topo"] = j_to_mj(e_ppt_o)
+                out["EEMT_Topo"] = eemt(e_ppt_o, e_bio_o)
+        shape = np.shape(z)
+        return {
+            k: np.broadcast_to(np.asarray(v, dtype=np.float64), shape)
+            for k, v in out.items()
         }
-        out["AET"] = aet_budyko(prcp, pet_pm)
-        npp_topo_p = annual_rate_to_period(
-            st["npp_topo_annual"], n_days, DAYMET_YEAR_DAYS
-        )
-        e_bio_o = e_bio(npp_topo_p)
-        out["NPP_Topo"] = npp_topo_p
-        out["E_BIO_Topo"] = j_to_mj(e_bio_o)
-        if st["alpha"] is not None:
-            e_ppt_o = e_ppt(redistributed_flux(st["alpha"], p_eff), delta_t(tmean_topo))
-            out["E_PPT_Topo"] = j_to_mj(e_ppt_o)
-            out["EEMT_Topo"] = eemt(e_ppt_o, e_bio_o)
-        return {k: np.asarray(v, dtype=np.float64) for k, v in out.items()}
 
     # -- periods -------------------------------------------------------------------
 
-    def month(
-        self, src: Source, st: dict[str, Any], year: int, month: int, p: Params
-    ) -> dict[str, Array]:
+    def month_inputs(
+        self, src: Source, st: dict[str, Any], year: int, month: int
+    ) -> dict[str, Any]:
+        """Monthly inputs on the DEM grid (full arrays)."""
         cal = int(daymet_calendar(year))
-        with np.errstate(invalid="ignore", divide="ignore"):
-            return self._period(
-                st,
-                p,
-                n_days=float(month_days(cal, month)),
-                h=self._h_month(st, year, month),
-                s_i=self._s_i(src, st, year, month),
-                s_topo_wh=src.solar_month("total", year, month),
-                tmin=src.daymet_month("tmin", year, month),
-                tmax=src.daymet_month("tmax", year, month),
-                prcp=src.daymet_month("prcp", year, month),
-                vp=src.daymet_month("vp", year, month),
-            )
+        return {
+            "n_days": float(month_days(cal, month)),
+            "h": self._h_month(st, year, month),
+            "s_i": self._s_i(src, st, year, month),
+            "s_topo_wh": src.solar_month("total", year, month),
+            "tmin": src.daymet_month("tmin", year, month),
+            "tmax": src.daymet_month("tmax", year, month),
+            "prcp": src.daymet_month("prcp", year, month),
+            "vp": src.daymet_month("vp", year, month),
+        }
 
-    def day(
-        self, src: Source, st: dict[str, Any], year: int, yday: int, p: Params
-    ) -> dict[str, Array]:
+    def day_inputs(
+        self, src: Source, st: dict[str, Any], year: int, yday: int
+    ) -> dict[str, Any]:
+        """Daily inputs: the day's Daymet and r.sun fields, the day's astronomical
+        day length, and the month's S_i (SDR-009 A defines S_i on monthly sums)."""
         from eemt_workflow.dem import daylight_hours
 
         cal = int(daymet_calendar(year))
         month = int(doy_to_month(cal, yday))
-        with np.errstate(invalid="ignore", divide="ignore"):
-            return self._period(
-                st,
-                p,
-                n_days=1.0,
-                h=daylight_hours(st["lat"], yday),
-                s_i=self._s_i(src, st, year, month),  # monthly S_i (SDR-009 A)
-                s_topo_wh=src.solar_day("total", yday),
-                tmin=src.daymet_day("tmin", year, yday),
-                tmax=src.daymet_day("tmax", year, yday),
-                prcp=src.daymet_day("prcp", year, yday),
-                vp=src.daymet_day("vp", year, yday),
-            )
+        return {
+            "n_days": 1.0,
+            "h": daylight_hours(st["lat"], yday),
+            "s_i": self._s_i(src, st, year, month),
+            "s_topo_wh": src.solar_day("total", yday),
+            "tmin": src.daymet_day("tmin", year, yday),
+            "tmax": src.daymet_day("tmax", year, yday),
+            "prcp": src.daymet_day("prcp", year, yday),
+            "vp": src.daymet_day("vp", year, yday),
+        }
+
+    def month(
+        self, src: Source, st: dict[str, Any], year: int, month: int, p: Params
+    ) -> dict[str, Array]:
+        inp = self.month_inputs(src, st, year, month)
+        return self.outputs(st, p, inp, slice(None))
+
+    def day(
+        self, src: Source, st: dict[str, Any], year: int, yday: int, p: Params
+    ) -> dict[str, Array]:
+        inp = self.day_inputs(src, st, year, yday)
+        return self.outputs(st, p, inp, slice(None))
 
 
 #: The approved formula table.
@@ -633,6 +647,14 @@ CANONICAL: Formulas = Canonical()
 
 
 # --------------------------------------------------------------------------- driver
+
+
+def _blocks(shape: tuple[int, ...], block_cells: int) -> Iterator[slice]:
+    """Row slices covering a grid, about ``block_cells`` cells each."""
+    rows, cols = int(shape[0]), int(shape[1])
+    step = max(1, int(block_cells) // max(cols, 1))
+    for r0 in range(0, rows, step):
+        yield slice(r0, min(r0 + step, rows))
 
 
 def _valid(src: Source, st: dict[str, Any]) -> NDArray[np.bool_]:
@@ -657,12 +679,25 @@ def monthly_arrays(
     params: Params | None = None,
     formulas: Formulas = CANONICAL,
     static: dict[str, Any] | None = None,
+    block_cells: int = 1 << 20,
 ) -> dict[str, Array]:
-    """All products of one month from monthly inputs (NaN outside the valid cells)."""
+    """All products of one month from monthly inputs (NaN outside the valid cells).
+
+    With the canonical table the cells are computed in row blocks of about
+    ``block_cells`` cells, so the temporaries of the formulas stay small."""
     p = params or Params()
     st = static if static is not None else formulas.prepare(src, p)
-    out = formulas.month(src, st, int(year), int(month), p)
-    return _masked(out, _valid(src, st))
+    valid = _valid(src, st)
+    if not hasattr(formulas, "month_inputs"):
+        return _masked(formulas.month(src, st, int(year), int(month), p), valid)
+    inp = formulas.month_inputs(src, st, int(year), int(month))
+    out: dict[str, Array] = {}
+    for rows in _blocks(src.shape, block_cells):
+        for k, v in formulas.outputs(st, p, inp, rows).items():
+            if k not in out:
+                out[k] = np.empty(src.shape)
+            out[k][rows] = np.where(valid[rows], v, np.nan)
+    return out
 
 
 class _MonthFold:
@@ -678,6 +713,19 @@ class _MonthFold:
     def add(self, values: dict[str, Array]) -> None:
         for k, v in values.items():
             self.acc[k] = self.acc.get(k, 0.0) + v
+
+    def add_rows(
+        self, values: dict[str, Array], rows: slice, shape: tuple[int, int], first: bool
+    ) -> None:
+        """Add one day's values of a row block in place (same additions as
+        :meth:`add`; the first day starts from ``0.0 + x``)."""
+        for k, v in values.items():
+            if first:
+                if k not in self.acc:
+                    self.acc[k] = np.empty(shape)
+                self.acc[k][rows] = 0.0 + v
+            else:
+                self.acc[k][rows] += v
 
     def result(self, n_days: int) -> dict[str, Array]:
         return {
@@ -695,24 +743,44 @@ def daily_arrays(
     formulas: Formulas = CANONICAL,
     static: dict[str, Any] | None = None,
     progress: Callable[[int, int], None] | None = None,
+    block_cells: int = 1 << 20,
 ) -> Iterator[tuple[int, dict[str, Array]]]:
     """Yield ``(month, products)`` for each month, computed day by day on the Daymet
     calendar of ``year`` (Daymet day d pairs with r.sun day d, SDR-018 A) and folded
-    into monthly sums (means for ``formulas.daily_means``)."""
+    into monthly sums (means for ``formulas.daily_means``).
+
+    Memory: the day's input fields, one month's accumulators (one array per product)
+    and the formulas' temporaries for one row block of about ``block_cells`` cells."""
     p = params or Params()
     st = static if static is not None else formulas.prepare(src, p)
     valid = _valid(src, st)
     cal = int(daymet_calendar(int(year)))
     done = 0
+    blocked = hasattr(formulas, "day_inputs")
     for m in months:
         first, last = month_ranges(cal, int(m))
         fold = _MonthFold(formulas.daily_means)
         for d in range(int(first), int(last) + 1):
-            fold.add(formulas.day(src, st, int(year), d, p))
+            if blocked:
+                inp = formulas.day_inputs(src, st, int(year), d)
+                for rows in _blocks(src.shape, block_cells):
+                    fold.add_rows(
+                        formulas.outputs(st, p, inp, rows),
+                        rows,
+                        src.shape,
+                        first=d == int(first),
+                    )
+                del inp
+            else:
+                fold.add(formulas.day(src, st, int(year), d, p))
             done += 1
             if progress is not None:
                 progress(done, 365)
-        yield int(m), _masked(fold.result(int(month_days(cal, int(m)))), valid)
+        res = fold.result(int(month_days(cal, int(m))))
+        del fold
+        for v in res.values():
+            v[~valid] = np.nan  # fresh arrays of this month: mask in place
+        yield int(m), res
 
 
 def _write(

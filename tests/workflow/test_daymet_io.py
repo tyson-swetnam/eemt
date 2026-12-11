@@ -434,3 +434,12 @@ def test_live_single_pixel_corner_cell(tmp_path: Path) -> None:
     got = D.read(out).values[:, 0, 0]
     want = D.read(FIX / "tmin_2020.nc").values[:, 0, 0]
     np.testing.assert_allclose(got, want, atol=6e-3)
+
+
+def test_to_grid_outside_the_window_is_nan() -> None:
+    """F-C-190: DEM cells outside the Daymet subset get NaN, not 0."""
+    e, x, y = D.read_elevation(FIX)
+    g = R.Grid((x[-1] + 400.0, 100.0, 0.0, y[0], 0.0, -100.0), (5, 20), D.lcc_wkt())
+    out = D.to_grid(e, x, y, g)
+    assert np.isnan(out[:, -5:]).all()
+    assert np.isfinite(out[:, 0]).all()
