@@ -15,7 +15,11 @@ Policy (active jobs are never touched):
   ZIP and the job row are removed;
 - an upload is removed once no job still needs it (an active job, or a job
   whose own data is not yet due) and it is older than
-  ``failed_retention_hours``; abandoned uploads go the same way.
+  ``failed_retention_hours``; abandoned uploads go the same way;
+- a results directory or ZIP named by a job id with no job row (left by a
+  crash or an earlier version) is removed once it is older than
+  ``failed_retention_hours``; a temporary ZIP (``.<id>.zip.*.tmp``) once it is
+  older than a day (a younger one may be a build in progress).
 
 Paths are built only from validated 32-hex ids under the data directory; a
 row with any other id is reported, never used as a path. Files go first and
@@ -39,6 +43,7 @@ import argparse
 import json
 import logging
 import os
+import re
 import shutil
 import sys
 from collections.abc import Sequence
@@ -53,6 +58,11 @@ logger = logging.getLogger("eemt.cleanup")
 
 DEFAULT_SUCCESS_DAYS = 7
 DEFAULT_FAILED_HOURS = 12
+# Entries of results/ that belong to a job: its directory and its ZIP.
+_RESULT_ENTRY = re.compile(r"^([0-9a-f]{32})(\.zip)?$")
+# A ZIP being written (app._dir_zip): kept for this long.
+_ZIP_TMP = re.compile(r"^\.[0-9a-f]{32}\.zip\..+\.tmp$")
+ZIP_TMP_GRACE = timedelta(days=1)
 
 
 @dataclass
@@ -63,6 +73,7 @@ class CleanupReport:
     results_removed: list[str] = field(default_factory=list)
     jobs_deleted: list[str] = field(default_factory=list)
     uploads_deleted: list[str] = field(default_factory=list)
+    orphans_removed: list[str] = field(default_factory=list)
     bytes_freed: int = 0
     errors: list[str] = field(default_factory=list)
 
@@ -160,6 +171,8 @@ def cleanup(
         elif upload_id:
             still_needed.add(upload_id)
 
+    _remove_orphans(settings, store, report, failed_cutoff, now, apply)
+
     for up in store.list_uploads():
         upload_id = up["id"]
         if upload_id in still_needed:
@@ -183,6 +196,45 @@ def cleanup(
             store.delete_upload(upload_id)
         report.uploads_deleted.append(upload_id)
     return report
+
+
+def _remove_orphans(
+    settings: Settings,
+    store: JobStore,
+    report: CleanupReport,
+    cutoff: datetime,
+    now: datetime,
+    apply: bool,
+) -> None:
+    """Results entries of jobs that have no row any more (see the policy)."""
+    try:
+        entries = sorted(settings.results_dir.iterdir())
+    except FileNotFoundError:
+        return
+    for path in entries:
+        m = _RESULT_ENTRY.match(path.name)
+        if m:
+            if store.get(m.group(1)) is not None:
+                continue
+            due = cutoff
+        elif _ZIP_TMP.match(path.name):
+            due = now - ZIP_TMP_GRACE
+        else:
+            continue  # not ours
+        try:
+            mtime = datetime.fromtimestamp(path.lstat().st_mtime, UTC)
+        except FileNotFoundError:
+            continue
+        if mtime >= due:
+            continue
+        report.bytes_freed += _size(path)
+        if apply:
+            try:
+                _rmtree(path)
+            except OSError as exc:
+                report.errors.append(f"{path}: {exc}")
+                continue
+        report.orphans_removed.append(path.name)
 
 
 def _env_number(name: str, default: float) -> float:

@@ -143,3 +143,73 @@ def test_builds_are_bounded_and_off_the_default_executor(
     assert builds.calls == n
     assert builds.peak == app_module.ZIP_WORKERS
     assert elapsed < 0.5, f"logs took {elapsed:.2f} s during the builds"
+
+
+def test_delete_during_a_build_leaves_no_zip(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-C-555: a DELETE while the job's ZIP is being built waits for the build
+    and then removes the archive with everything else; the download that started
+    the build gets 404, and nothing of the job is left in results/."""
+    import app as app_module
+
+    builds = Builds(app_module._dir_zip)
+    monkeypatch.setattr(app_module, "_dir_zip", builds)
+    app, settings, (job,) = completed_jobs(tmp_path, 1)
+
+    async def scenario() -> tuple[int, int, int]:
+        async with client(app) as c:
+            get = asyncio.create_task(c.get(f"/api/jobs/{job}/results"))
+            await asyncio.to_thread(builds.started.wait, 5)
+            delete = asyncio.create_task(c.delete(f"/api/jobs/{job}"))
+            await asyncio.sleep(0.2)
+            assert not delete.done(), "DELETE did not wait for the build"
+            # A new download while the job is being deleted is refused.
+            again = (await c.get(f"/api/jobs/{job}/results")).status_code
+            builds.gate.set()
+            return (await delete).status_code, (await get).status_code, again
+
+    deleted, downloaded, again = asyncio.run(scenario())
+    assert deleted == 200
+    assert downloaded == 404
+    assert again == 404
+    assert builds.calls == 1
+    assert list(settings.results_dir.iterdir()) == []
+
+
+def test_cleanup_removes_results_without_a_job_row(tmp_path: Path) -> None:
+    """F-C-555: archives and result directories whose job row is gone (left by
+    an earlier version, or a crash) are removed by the retention clean-up; a
+    young temporary ZIP (a build in progress) is kept, an old one removed."""
+    import os
+
+    from cleanup_jobs import cleanup
+
+    app, settings, (job,) = completed_jobs(tmp_path, 1)
+    res = settings.results_dir
+    orphan = "c" * 32
+    (res / orphan).mkdir()
+    (res / orphan / "out.tif").write_bytes(b"x")
+    (res / f"{orphan}.zip").write_bytes(b"zip")
+    old_tmp = res / f".{orphan}.zip.abc123.tmp"
+    old_tmp.write_bytes(b"t")
+    young_tmp = res / f".{job}.zip.def456.tmp"
+    young_tmp.write_bytes(b"t")
+    stranger = res / "notes.txt"  # not ours: never touched
+    stranger.write_text("x")
+    two_days_ago = time.time() - 2 * 86400
+    for p in (res / orphan, res / f"{orphan}.zip", old_tmp, stranger):
+        os.utime(p, (two_days_ago, two_days_ago))
+
+    dry = cleanup(settings, apply=False)
+    assert sorted(dry.orphans_removed) == sorted(
+        [orphan, f"{orphan}.zip", old_tmp.name]
+    )
+    assert (res / orphan).exists()
+    report = cleanup(settings, apply=True)
+    assert sorted(report.orphans_removed) == sorted(dry.orphans_removed)
+    assert not (res / orphan).exists()
+    assert not (res / f"{orphan}.zip").exists()
+    assert not old_tmp.exists()
+    assert young_tmp.exists() and stranger.exists()
+    assert (res / job / "out.tif").exists()  # its row exists and is recent

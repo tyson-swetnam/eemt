@@ -167,8 +167,10 @@ python web-interface/cleanup_jobs.py --data-dir "$EEMT_DATA_DIR" --apply   # del
 
 Completed jobs older than the success retention lose their results and ZIP but keep
 their row; failed and cancelled jobs older than the failed retention are removed
-entirely; uploads go once no job still needs them. Schedule it with the host's own
-scheduler; nothing in this directory installs a cron job.
+entirely; uploads go once no job still needs them. Result directories and ZIPs whose
+job row is gone are removed after the failed retention, stale temporary ZIPs after a
+day. Schedule it with the host's own scheduler; nothing in this directory installs a
+cron job.
 
 ## Tests
 

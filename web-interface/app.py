@@ -375,6 +375,8 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     # job id -> the build of its results ZIP in progress.
     zip_builds: dict[str, asyncio.Future[None]] = {}
     app.state.zip_builds = zip_builds
+    # Jobs whose files are being deleted: no new download or build starts.
+    deleting: set[str] = set()
 
     templates = Jinja2Templates(directory=HERE / "templates")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -670,11 +672,14 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         if job["status"] != JobStatus.COMPLETED:
             raise HTTPException(status_code=409, detail="Job not completed")
         src = results_path(job_id)
-        if not src.is_dir():
-            raise HTTPException(status_code=404, detail="Results not found")
+        not_found = HTTPException(status_code=404, detail="Results not found")
+        if job_id in deleting or not src.is_dir():
+            raise not_found
         dest = zip_path(job_id)
         if not dest.is_file():
             await build_zip(job_id, src, dest)
+            if job_id in deleting or not dest.is_file():
+                raise not_found  # deleted while it was being built
         return FileResponse(
             dest, media_type="application/zip", filename=f"eemt_results_{job_id}.zip"
         )
@@ -727,20 +732,34 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                 status_code=409,
                 detail="The job's container has not stopped yet; try again later",
             )
-        # Files first, the row last: a failure leaves the job listed and retryable.
-        await asyncio.to_thread(shutil.rmtree, results_path(job_id), True)
-        zip_path(job_id).unlink(missing_ok=True)
-        if results_path(job_id).exists():
-            raise HTTPException(status_code=500, detail="Could not delete the results")
-        upload_id = job.get("upload_id")
-        if (
-            upload_id
-            and is_id(upload_id)
-            and not store.upload_in_use(upload_id, besides=job_id)
-        ):
-            upload_path(upload_id).unlink(missing_ok=True)
-            store.delete_upload(upload_id)
-        store.delete(job_id)
+        if job_id in deleting:
+            raise HTTPException(status_code=409, detail="Job is being deleted")
+        deleting.add(job_id)
+        try:
+            # A ZIP build in progress would write the archive after it was
+            # removed: let it finish first (no new one starts meanwhile).
+            build = zip_builds.get(job_id)
+            if build is not None:
+                await asyncio.wait([build])
+            # Files first, the row last: a failure leaves the job listed and
+            # retryable.
+            await asyncio.to_thread(shutil.rmtree, results_path(job_id), True)
+            zip_path(job_id).unlink(missing_ok=True)
+            if results_path(job_id).exists():
+                raise HTTPException(
+                    status_code=500, detail="Could not delete the results"
+                )
+            upload_id = job.get("upload_id")
+            if (
+                upload_id
+                and is_id(upload_id)
+                and not store.upload_in_use(upload_id, besides=job_id)
+            ):
+                upload_path(upload_id).unlink(missing_ok=True)
+                store.delete_upload(upload_id)
+            store.delete(job_id)
+        finally:
+            deleting.discard(job_id)
         return {"status": "deleted", "job_id": job_id}
 
     @app.post("/api/cleanup", dependencies=authorized)
