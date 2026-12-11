@@ -535,16 +535,10 @@ impl BackendRequest {
     }
 }
 
-/// A wgpu context for `request`, or why there is none.
+/// A wgpu context on adapter `index` (as `rsun info` lists them) or the default adapter, or
+/// why there is none.
 fn wgpu_context(index: Option<usize>) -> Result<rsun_gpu::context::GpuContext, String> {
-    let ctx = match index {
-        Some(i) => rsun_gpu::context::GpuContext::with_index(i),
-        None => rsun_gpu::context::GpuContext::new(),
-    };
-    ctx.ok_or_else(|| match index {
-        Some(i) => format!("wgpu adapter {i} is not available"),
-        None => "no wgpu adapter is available".to_string(),
-    })
+    rsun_gpu::context::GpuContext::try_new(index)
 }
 
 /// Compute the horizon grid on the requested backend. Returns the grid and a label of the

@@ -123,7 +123,7 @@ fn horizon_buffer_above_the_binding_limit_is_an_error() {
     eprintln!("{err}");
     assert!(err.contains("binds at most"), "{err}");
 
-    // Just below the limit is accepted by the check (not allocated here: 1 GiB).
+    // Just below the limit is accepted by the check (not allocated here).
     assert!(ctx
         .check_binding("test", (n_pixels as u64 - 1) * 4 * dirs as u64)
         .is_ok());

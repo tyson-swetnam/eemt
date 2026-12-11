@@ -7,8 +7,6 @@
 //! Handles adapter discovery, device creation, and provides
 //! the GPU context needed by all compute operations.
 
-use wgpu;
-
 /// GPU compute context — holds the wgpu device and queue.
 pub struct GpuContext {
     pub device: wgpu::Device,
@@ -28,36 +26,51 @@ pub struct GpuInfo {
     pub vram_bytes: u64,
 }
 
+/// The wgpu back ends rsun-gpu uses: Vulkan, Metal, DX12 (and WebGPU in a browser), not
+/// OpenGL. [`GpuContext::list_adapters`], [`GpuContext::with_index`] and
+/// [`GpuContext::new`] all use this set, so the index `rsun info` prints for an adapter is
+/// the index that selects it.
+pub const BACKENDS: wgpu::Backends = wgpu::Backends::PRIMARY;
+
 impl GpuContext {
-    /// Create a GPU context, preferring high-performance discrete GPUs.
-    ///
-    /// Returns None if no suitable GPU is found.
+    /// Create a GPU context on the default adapter, preferring high-performance discrete
+    /// GPUs. `None` if there is no usable adapter; [`Self::try_new`] says why.
     pub fn new() -> Option<Self> {
-        pollster::block_on(Self::new_async(None))
+        Self::try_new(None).ok()
     }
 
-    /// Create a GPU context using a specific adapter index from `list_adapters()`.
+    /// Create a GPU context on adapter `index` of [`Self::list_adapters`]. `None` if it does
+    /// not exist or cannot be used; [`Self::try_new`] says why.
     pub fn with_index(index: usize) -> Option<Self> {
-        pollster::block_on(Self::new_async(Some(index)))
+        Self::try_new(Some(index)).ok()
     }
 
-    async fn new_async(device_index: Option<usize>) -> Option<Self> {
+    /// Create a GPU context on adapter `index` of [`Self::list_adapters`], or on the default
+    /// adapter for `None`; `Err` says why there is none.
+    ///
+    /// The device is requested with the adapter's own limits, so the largest buffer and
+    /// storage binding rsun-gpu can use are what the adapter supports
+    /// ([`Self::check_binding`] refuses larger grids). Fixed limits above an adapter's
+    /// (16 GiB buffers, 1 GiB bindings) used to make `request_device` fail on every adapter
+    /// below them, e.g. Mesa lavapipe (2 GiB buffers, 128 MiB bindings), and the failure
+    /// read as "no GPU".
+    pub fn try_new(index: Option<usize>) -> Result<Self, String> {
+        pollster::block_on(Self::new_async(index))
+    }
+
+    async fn new_async(device_index: Option<usize>) -> Result<Self, String> {
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::VULKAN | wgpu::Backends::METAL | wgpu::Backends::DX12,
+            backends: BACKENDS,
             ..Default::default()
         });
 
         let adapter = if let Some(idx) = device_index {
-            let adapters: Vec<_> = instance
-                .enumerate_adapters(
-                    wgpu::Backends::VULKAN | wgpu::Backends::METAL | wgpu::Backends::DX12,
-                )
+            let adapters = instance.enumerate_adapters(BACKENDS);
+            let n = adapters.len();
+            adapters
                 .into_iter()
-                .collect();
-            if idx >= adapters.len() {
-                return None;
-            }
-            adapters.into_iter().nth(idx)?
+                .nth(idx)
+                .ok_or_else(|| format!("wgpu adapter {idx} does not exist ({n} adapters)"))?
         } else {
             instance
                 .request_adapter(&wgpu::RequestAdapterOptions {
@@ -65,35 +78,30 @@ impl GpuContext {
                     compatible_surface: None,
                     force_fallback_adapter: false,
                 })
-                .await?
+                .await
+                .ok_or_else(|| "no wgpu adapter is available".to_string())?
         };
 
         let info = adapter.get_info();
         let adapter_name = info.name.clone();
         let backend = format!("{:?}", info.backend);
-        let vram_bytes = adapter.limits().max_buffer_size;
+        let limits = adapter.limits();
+        let vram_bytes = limits.max_buffer_size;
 
         let (device, queue) = adapter
             .request_device(
                 &wgpu::DeviceDescriptor {
                     label: Some("rsun-gpu"),
                     required_features: wgpu::Features::empty(),
-                    required_limits: wgpu::Limits {
-                        max_storage_buffer_binding_size: 1 << 30, // 1 GB per binding
-                        max_buffer_size: 1 << 34,                 // 16 GB (u64)
-                        max_compute_workgroup_size_x: 256,
-                        max_compute_workgroup_size_y: 256,
-                        max_compute_invocations_per_workgroup: 256,
-                        ..wgpu::Limits::default()
-                    },
+                    required_limits: limits,
                     memory_hints: wgpu::MemoryHints::Performance,
                 },
                 None,
             )
             .await
-            .ok()?;
+            .map_err(|e| format!("wgpu adapter {adapter_name} ({backend}): no device: {e}"))?;
 
-        Some(GpuContext {
+        Ok(GpuContext {
             device,
             queue,
             adapter_name,
@@ -103,7 +111,7 @@ impl GpuContext {
     }
 
     /// The device's `max_storage_buffer_binding_size` [bytes]: the largest buffer a shader
-    /// can bind whole (rsun-gpu requests 1 GiB).
+    /// can bind whole (the adapter's limit, e.g. 2 GiB - 1 on a Tesla T4).
     pub fn max_binding_bytes(&self) -> u64 {
         self.device.limits().max_storage_buffer_binding_size as u64
     }
@@ -142,15 +150,16 @@ impl GpuContext {
         }
     }
 
-    /// List all available GPU adapters.
+    /// List the adapters of the [`BACKENDS`] rsun-gpu uses; the position in this list is the
+    /// index [`Self::with_index`] takes.
     pub fn list_adapters() -> Vec<GpuInfo> {
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
-            backends: wgpu::Backends::all(),
+            backends: BACKENDS,
             ..Default::default()
         });
 
         instance
-            .enumerate_adapters(wgpu::Backends::all())
+            .enumerate_adapters(BACKENDS)
             .into_iter()
             .map(|adapter| {
                 let info = adapter.get_info();

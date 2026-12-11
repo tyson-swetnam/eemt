@@ -296,8 +296,8 @@ impl HorizonPipeline {
 
     /// Create the horizon buffer on the GPU: `n_pixels * n_directions` f32 values, bound
     /// whole by the shader. `Err` (no allocation) when that exceeds the device's binding
-    /// limit, e.g. 36 directions over more than 7,456,540 pixels at the 1 GiB rsun-gpu
-    /// requests; wgpu would otherwise panic in [`Self::compute`] (F-C-451).
+    /// limit, e.g. 36 directions over more than 14,913,080 pixels at a Tesla T4's 2 GiB - 1;
+    /// wgpu would otherwise panic in [`Self::compute`] (F-C-451).
     pub fn create_buffer(
         &self,
         ctx: &GpuContext,
