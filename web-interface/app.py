@@ -67,6 +67,10 @@ JOB_LOG = "eemt-job.log"
 TIFF_MAGIC = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
 # After a cancel whose stop failed: first and longest wait between further stops.
 CANCEL_RETRY_SECONDS = (1.0, 30.0)
+# Results ZIPs built at once (GET /api/jobs/{id}/results needs no token): each
+# build writes a temporary copy of a job's results and deflates it on a thread of
+# its own pool; one build per job at a time, later requests await it.
+ZIP_WORKERS = 2
 
 
 @dataclass
@@ -365,6 +369,12 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     # executor busy with backend calls, uploads or file work cannot delay it.
     health_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="eemt-health")
     app.state.health_pool = health_pool
+    zip_pool = ThreadPoolExecutor(
+        max_workers=ZIP_WORKERS, thread_name_prefix="eemt-zip"
+    )
+    # job id -> the build of its results ZIP in progress.
+    zip_builds: dict[str, asyncio.Future[None]] = {}
+    app.state.zip_builds = zip_builds
 
     templates = Jinja2Templates(directory=HERE / "templates")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -377,6 +387,22 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     def zip_path(job_id: str) -> Path:
         return settings.results_dir / f"{job_id}.zip"
+
+    async def build_zip(job_id: str, src: Path, dest: Path) -> None:
+        """Build the job's results ZIP, or await the build already running."""
+        build = zip_builds.get(job_id)
+        if build is None:
+            loop = asyncio.get_running_loop()
+            build = loop.run_in_executor(zip_pool, _dir_zip, src, dest)
+            zip_builds[job_id] = build
+
+            def forget(done: asyncio.Future[None]) -> None:
+                if zip_builds.get(job_id) is done:
+                    del zip_builds[job_id]
+
+            build.add_done_callback(forget)
+        # A client that goes away does not cancel the build others await.
+        await asyncio.shield(build)
 
     def get_job_or_404(job_id: str) -> dict[str, Any]:
         job = store.get(job_id) if is_id(job_id) else None
@@ -648,7 +674,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             raise HTTPException(status_code=404, detail="Results not found")
         dest = zip_path(job_id)
         if not dest.is_file():
-            await asyncio.to_thread(_dir_zip, src, dest)
+            await build_zip(job_id, src, dest)
         return FileResponse(
             dest, media_type="application/zip", filename=f"eemt_results_{job_id}.zip"
         )
