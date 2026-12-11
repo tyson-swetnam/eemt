@@ -12,3 +12,11 @@ members = [
     "rsun-py",
     "rsun-wasm",
 ]
+
+# Profiles must live at the workspace root (cargo ignores them in member crates).
+# `cargo build -p rsun-wasm --target wasm32-unknown-unknown --profile wasm-release`
+# (or wasm-pack with `--profile wasm-release`) builds a small WebAssembly binary.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "s"
+lto = true
