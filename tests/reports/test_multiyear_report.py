@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import csv
 import importlib.util
+import json
 import math
 from pathlib import Path
 
@@ -61,6 +62,92 @@ def _write_year(
                  "0", "0", f"{e * topo_scale:.2f}", "0", f"{100.0 + m:.1f}", "0", "0"]
             )  # fmt: skip
     return p
+
+
+#: Header of the drivers' canonical per-year CSV (eemt_workflow.drivers.run_year,
+#: drivers lane; SDR-040 A), copied from the writer.
+CANON_HEADER = [
+    "month", "t_mean_loc_degC", "t_mean_topo_degC",
+    "eemt_trad_min_MJ_m2", "eemt_trad_max_MJ_m2", "eemt_trad_mean_MJ_m2",
+    "eemt_trad_std_MJ_m2",
+    "eemt_topo_min_MJ_m2", "eemt_topo_max_MJ_m2", "eemt_topo_mean_MJ_m2",
+    "eemt_topo_std_MJ_m2",
+    "npp_trad_mean_g_m2", "e_ppt_trad_mean_MJ_m2", "e_bio_trad_mean_MJ_m2",
+    "e_ppt_topo_mean_MJ_m2", "e_bio_topo_mean_MJ_m2", "ppt_mean_mm",
+    "pet_hamon_mean_mm", "pet_penman_mean_mm", "eemt_topo_valid_cells",
+]  # fmt: skip
+
+
+def _provenance(year: int, *, status: str = "complete", **over: object) -> dict:
+    """A provenance record of the drivers' form (schema eemt-run-provenance/1)."""
+    rec = {
+        "schema": "eemt-run-provenance/1",
+        "eemt_workflow": "3.0.0",
+        "git_sha": "",
+        "formulas": "canonical",
+        "mode": "daily",
+        "year": year,
+        "products": ["EEMT_Trad", "EEMT_Topo"],
+        "params": {"linke": 1.9, "albedo": 0.2},
+        "inputs": {
+            "dem": "d" * 64,
+            "twi": "t" * 64,
+            "daymet": {"tmin": f"{year:064d}"},
+            "solar": {"files_sha256": f"{year + 1:064d}"},
+        },
+        "status": status,
+    }
+    rec.update(over)
+    return rec
+
+
+def _write_year_canonical(
+    base: Path,
+    year: int,
+    annual: float,
+    *,
+    layout: str = "year_dir",
+    prov: dict | None = None,
+    topo_scale: float = 0.5,
+) -> Path:
+    """The same monthly values as :func:`_write_year`, in the drivers' canonical CSV
+    (``layout``: ``year_dir`` = <base>/<year>/monthly_stats_<year>.csv as
+    run_all_years.sh writes it, ``flat`` = <base>/monthly_stats_<year>.csv,
+    ``yearly_stats`` = only the copy <base>/yearly_stats/stats_<year>.csv, with the
+    provenance record in <base>/<year>/). ``prov`` None writes the default record;
+    pass ``{}`` to write none."""
+    c = annual / 20.0
+    if layout == "year_dir":
+        p = base / str(year) / f"monthly_stats_{year}.csv"
+    elif layout == "flat":
+        p = base / f"monthly_stats_{year}.csv"
+    else:
+        p = base / "yearly_stats" / f"stats_{year}.csv"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with open(p, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(CANON_HEADER)
+        for m in range(12):
+            e, t = c * W[m], TMEAN[m]
+            w.writerow(
+                [R.MONTHS[m], f"{t:.4f}", f"{t:.4f}", "0", "0", f"{e:.4f}", "0",
+                 "0", "0", f"{e * topo_scale:.4f}", "0", f"{100.0 + m:.4f}"]
+                + ["0"] * 7 + ["49"]
+            )  # fmt: skip
+    rec = _provenance(year) if prov is None else prov
+    if rec:
+        pdir = base / str(year) if layout != "flat" else base
+        pdir.mkdir(parents=True, exist_ok=True)
+        (pdir / f"eemt_provenance_{year}.json").write_text(json.dumps(rec))
+    return p
+
+
+@pytest.fixture
+def canon_tree(tmp_path: Path) -> Path:
+    base = tmp_path / "canon"
+    for y, a in ANNUAL.items():
+        _write_year_canonical(base, y, a)
+    return base
 
 
 @pytest.fixture
@@ -316,3 +403,139 @@ def test_cli_oni_table_and_bad_year(tree: Path, tmp_path: Path) -> None:
          "--start-year", "1980", "--end-year", "1991", "--oni-table", str(oni)]
     )  # fmt: skip
     assert rc == 2  # 1991 has no ONI value
+
+
+# -------------------------------------------------------------- schemas and provenance
+
+
+def test_canonical_schema_gives_the_same_values(canon_tree: Path, tree: Path) -> None:
+    """The drivers' SDR-040 CSVs (units in the column names) are read: the same
+    monthly values give the same annual values as the legacy columns."""
+    c = R.multiyear_report(canon_tree, start_year=1980, end_year=1991)
+    legacy = R.multiyear_report(tree, start_year=1980, end_year=1991)
+    assert sorted(c.annual) == sorted(ANNUAL)
+    assert c.loaded.incomplete == {} and c.loaded.missing == []
+    for y in ANNUAL:
+        assert c.annual[y] == legacy.annual[y]
+        rec = c.loaded.records[y]
+        assert rec.schema == "canonical" and rec.npp_unit == "g m-2 month-1"
+        assert rec.provenance_path == canon_tree / str(y) / f"eemt_provenance_{y}.json"
+    text = R.render_report(c)
+    assert "column eemt_trad_mean_MJ_m2 of each CSV" in text
+    assert (
+        "  canonical schema, provenance eemt-run-provenance/1: eemt_workflow 3.0.0, "
+        "git not recorded, formulas canonical, mode daily" in text
+    )
+    assert ": 1980-1991 (12 years)" in text and "LEGACY" not in text
+    assert "g m-2 month-1" in text
+    topo = R.multiyear_report(
+        canon_tree, start_year=1980, end_year=1991, product="topo"
+    )
+    assert topo.annual[1983].eemt_mj_m2_yr == 30.0
+
+
+def test_legacy_schema_is_labelled(tree: Path) -> None:
+    text = R.render_report(R.multiyear_report(tree, start_year=1980, end_year=1991))
+    assert "  legacy schema: LEGACY pre-2026 code (r.sun step = 15 h" in text
+    assert "column eemt_trad_mean of each CSV" in text
+
+
+@pytest.mark.parametrize("layout", ["flat", "yearly_stats"])
+def test_canonical_layouts(tmp_path: Path, layout: str) -> None:
+    """One year CLI output directory, and run_all_years.sh's yearly_stats copy whose
+    provenance record stays in <input>/<year>/."""
+    base = tmp_path / "in"
+    _write_year_canonical(base, 2001, 50.0, layout=layout)
+    loaded = R.load_years(base, [2001])
+    rec = loaded.records[2001]
+    assert rec.schema == "canonical" and math.fsum(rec.eemt_mj_m2) == 50.0
+    want = base / ("" if layout == "flat" else "2001") / "eemt_provenance_2001.json"
+    assert rec.provenance_path == want
+
+
+@pytest.mark.parametrize("status", ["running", "failed-checks"])
+def test_run_that_did_not_complete_is_not_used(tmp_path: Path, status: str) -> None:
+    base = tmp_path / "in"
+    _write_year_canonical(base, 2001, 50.0, prov=_provenance(2001, status=status))
+    loaded = R.load_years(base, [2001])
+    assert loaded.records == {}
+    assert f"run status is {status!r}" in loaded.incomplete[2001]
+
+
+def test_mixed_schemas_are_refused(tmp_path: Path) -> None:
+    """CONTRACT-W2: pre-fix (legacy) and post-fix (canonical) years are never combined
+    silently; with allow_mixed both groups and a warning are printed."""
+    base = tmp_path / "in"
+    for y, a in ANNUAL.items():
+        if y < 1986:
+            _write_year(base, y, a)
+        else:
+            _write_year_canonical(base, y, a)
+    with pytest.raises(R.MixedProvenance, match="2 different schemas"):
+        R.multiyear_report(base, start_year=1980, end_year=1991)
+    r = R.multiyear_report(base, start_year=1980, end_year=1991, allow_mixed=True)
+    text = R.render_report(r)
+    assert "  legacy schema: LEGACY" in text and ": 1980-1985 (6 years)" in text
+    assert "  canonical schema, provenance" in text and ": 1986-1991 (6 years)" in text
+    assert "WARNING: years of 2 different provenances are combined" in text
+    assert "column eemt_trad_mean / eemt_trad_mean_MJ_m2 of each CSV" in text
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"params": {"linke": 3.0, "albedo": 0.2}},
+        {"formulas": "legacy"},
+        {"git_sha": "abc123"},
+        {"mode": "monthly"},
+    ],
+)
+def test_mixed_run_configurations_are_refused(tmp_path: Path, change: dict) -> None:
+    base = tmp_path / "in"
+    for y, a in ANNUAL.items():
+        prov = _provenance(y, **change) if y == 1990 else None
+        _write_year_canonical(base, y, a, prov=prov)
+    with pytest.raises(R.MixedProvenance):
+        R.multiyear_report(base, start_year=1980, end_year=1991)
+    # Inputs that change from year to year (Daymet, solar) do not split the groups:
+    # the default records above differ in them and 1980-1989 + 1991 form one group.
+    assert len(R.provenance_groups(R.load_years(base, ANNUAL).records)) == 2
+
+
+def test_canonical_without_provenance_is_its_own_group(tmp_path: Path) -> None:
+    base = tmp_path / "in"
+    for y, a in ANNUAL.items():
+        _write_year_canonical(base, y, a, prov={} if y == 1980 else None)
+    with pytest.raises(R.MixedProvenance, match="no provenance record found"):
+        R.multiyear_report(base, start_year=1980, end_year=1991)
+
+
+def test_both_schemas_for_one_year_are_ambiguous(tmp_path: Path) -> None:
+    base = tmp_path / "in"
+    _write_year(base, 2001, 50.0)
+    _write_year_canonical(base, 2001, 50.0)
+    loaded = R.load_years(base, [2001])
+    assert loaded.records == {}
+    assert "both canonical and legacy CSVs for 2001" in loaded.incomplete[2001]
+
+
+def test_unknown_schema_is_reported(tmp_path: Path) -> None:
+    p = tmp_path / "2001" / "monthly_stats.csv"
+    p.parent.mkdir()
+    p.write_text("month,something\n" + "".join(f"{m},1\n" for m in R.MONTHS))
+    loaded = R.load_years(tmp_path, [2001])
+    assert "unknown CSV schema" in loaded.incomplete[2001]
+
+
+def test_cli_mixed_exits_3_and_writes_nothing(tmp_path: Path) -> None:
+    base = tmp_path / "in"
+    for y, a in ANNUAL.items():
+        (_write_year if y < 1986 else _write_year_canonical)(base, y, a)
+    out = tmp_path / "out"
+    mod = _load_script()
+    args = ["--input-dir", str(base), "--output-dir", str(out),
+            "--start-year", "1980", "--end-year", "1991"]  # fmt: skip
+    assert mod.main(args) == 3
+    assert not out.exists()
+    assert mod.main([*args, "--allow-mixed"]) == 0
+    assert "WARNING" in (out / "multiyear_summary_report.txt").read_text()

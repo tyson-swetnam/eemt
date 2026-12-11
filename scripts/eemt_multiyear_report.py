@@ -3,10 +3,12 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """Multi-year EEMT summary report: annual statistics, ENSO groups, trend.
 
-Reads ``<input-dir>/<year>/monthly_stats.csv`` (or ``<input-dir>/yearly_stats/
-stats_<year>.csv``) for each year and writes ``multiyear_summary_report.txt`` and
+Reads the per-year CSV of each year under ``--input-dir`` (the drivers' canonical
+``<year>/monthly_stats_<year>.csv``, ``monthly_stats_<year>.csv`` or
+``yearly_stats/stats_<year>.csv`` with their ``eemt_provenance_<year>.json``; or the
+legacy ``<year>/monthly_stats.csv``) and writes ``multiyear_summary_report.txt`` and
 ``multiyear_annual_stats.csv`` to ``--output-dir``. The computation lives in
-:mod:`eemt_workflow.report`; see its docstring for the conventions.
+:mod:`eemt_workflow.report`; see its docstring for the schemas and conventions.
 
 Example::
 
@@ -15,7 +17,9 @@ Example::
         --site "Gordon Gulch"
 
 Exit status: 0 when the report was written, 1 when fewer than ``--min-years`` years
-are complete (nothing is written), 2 for a usage error.
+are complete (nothing is written), 2 for a usage error, 3 when the years come from
+different schemas or run configurations and ``--allow-mixed`` is not given (nothing is
+written).
 """
 
 from __future__ import annotations
@@ -60,6 +64,12 @@ def build_parser() -> argparse.ArgumentParser:
         help="NOAA oni.ascii.txt or CSV year,oni_djf (implies --enso oni)",
     )
     p.add_argument("--min-years", type=int, default=5, help="minimum complete years")
+    p.add_argument(
+        "--allow-mixed",
+        action="store_true",
+        help="combine years of different schemas or run configurations (the report "
+        "lists each group and carries a warning)",
+    )
     return p
 
 
@@ -76,7 +86,11 @@ def main(argv: list[str] | None = None) -> int:
             site=args.site,
             enso=enso,
             oni=oni,
+            allow_mixed=args.allow_mixed,
         )
+    except report.MixedProvenance as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 3
     except (KeyError, ValueError, OSError) as e:
         print(f"error: {e}", file=sys.stderr)
         return 2

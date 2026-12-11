@@ -2,18 +2,36 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """EEMT workflow: the multi-year summary report (``scripts/eemt_multiyear_report.py``).
 
-Reads one ``monthly_stats.csv`` per year (the per-year summary written by the daily and
-monthly drivers: one row per month with the spatial means of the EEMT products and the
-mean temperature), and writes a plain-text report and a CSV of annual values.
+Reads one per-year CSV of monthly spatial means for each year and writes a plain-text
+report and a CSV of annual values. Two per-year CSV schemas are read; the schema and
+the provenance of every year are recorded and printed:
+
+- ``canonical``: what :func:`eemt_workflow.drivers.run_year` writes since the 2026
+  validation (units in the column names, SDR-040 A): ``monthly_stats_<year>.csv`` with
+  ``t_mean_loc_degC``, ``eemt_<p>_mean_MJ_m2`` and ``npp_trad_mean_g_m2``, next to the
+  run's provenance record ``eemt_provenance_<year>.json``. Searched as
+  ``<input>/<year>/monthly_stats_<year>.csv`` (``scripts/run_all_years.sh``),
+  ``<input>/monthly_stats_<year>.csv`` (one year CLI output directory) and
+  ``<input>/yearly_stats/stats_<year>.csv`` (the copy ``run_all_years.sh`` makes). A
+  year whose provenance record has a status other than ``complete`` is not used.
+- ``legacy``: ``<input>/<year>/monthly_stats.csv`` with the unit-less columns
+  ``eemt_<p>_mean``, ``tmean_loc`` and ``npp_trad_mean`` of the pre-2026 smoke-test
+  and streaming scripts (r.sun step = 15 h and legacy formulas). Such numbers are not
+  validated; the report labels them as legacy.
+
+Years made by different code or settings are never combined silently: unless
+``allow_mixed`` is set, :func:`multiyear_report` raises :class:`MixedProvenance` when
+the years used differ in schema or in the run configuration of their provenance
+records (package version, git commit, formula table, mode, parameters, DEM and TWI
+hashes).
 
 Conventions (all approved decisions):
 
 - A year is used only if its CSV has exactly twelve rows, January to December, with a
   finite value in every column the report reads (SDR-063 A; complete periods only,
   SDR-041 A). Other years are listed as missing or incomplete, with the reason.
-- Annual EEMT is the sum of the twelve monthly values, in MJ m-2 yr-1 (registry row
-  ``npp_eemt.eemt_annual``; SDR-023 A). The product (EEMT_TRAD or EEMT_TOPO) is named
-  in every heading.
+- Annual EEMT is the sum of the twelve monthly spatial-mean totals, in MJ m-2 yr-1
+  (SDR-023 A). The product (EEMT_TRAD or EEMT_TOPO) is named in every heading.
 - Annual mean temperature is the day-weighted mean of the monthly means on the Daymet
   calendar of that year (:func:`eemt_core.aggregate.annual_mean_weighted`; SDR-039 A,
   SDR-018 A).
@@ -36,6 +54,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import json
 import math
 import os
 import tempfile
@@ -54,18 +73,23 @@ __all__ = [
     "ENSO_PHASES",
     "LEGACY_ENSO_LISTS",
     "MONTHS",
+    "SCHEMAS",
     "ONI_DJF_NOAA_CPC",
     "PRODUCTS",
     "AnnualValues",
     "IncompleteYear",
     "Loaded",
+    "MixedProvenance",
     "MonthlyRecord",
     "MultiyearReport",
+    "Schema",
     "annual_values",
     "classify_enso_legacy",
     "classify_enso_oni",
+    "detect_schema",
     "find_monthly_csv",
     "load_years",
+    "provenance_groups",
     "multiyear_report",
     "read_monthly_csv",
     "read_oni_table",
@@ -148,28 +172,124 @@ class IncompleteYear(ValueError):
     """A per-year CSV that the report cannot use, with the reason."""
 
 
+class MixedProvenance(ValueError):
+    """The years of a report come from different schemas or run configurations."""
+
+
+@dataclass(frozen=True)
+class Schema:
+    """Column names (``{p}`` = product prefix) and units of one per-year CSV schema."""
+
+    name: str
+    eemt: str
+    tmean: str
+    npp: str
+    npp_unit: str
+    note: str
+
+
+#: The two per-year CSV schemas the report reads (see the module docstring).
+SCHEMAS: dict[str, Schema] = {
+    "canonical": Schema(
+        name="canonical",
+        eemt="{p}_mean_MJ_m2",
+        tmean="t_mean_loc_degC",
+        npp="npp_trad_mean_g_m2",
+        npp_unit="g m-2 month-1",
+        note="units in the column names (SDR-040 A), written by eemt_workflow.drivers",
+    ),
+    "legacy": Schema(
+        name="legacy",
+        eemt="{p}_mean",
+        tmean="tmean_loc",
+        npp="npp_trad_mean",
+        npp_unit="unit not recorded",
+        note=(
+            "LEGACY pre-2026 code (r.sun step = 15 h, legacy formulas); "
+            "not validated, for comparison only"
+        ),
+    ),
+}
+
+#: Keys of a provenance record that identify the run configuration; years whose
+#: values differ are not combined without ``allow_mixed``. Inputs that change from
+#: year to year (Daymet, solar) are not compared.
+_CONFIG_KEYS = ("schema", "eemt_workflow", "git_sha", "formulas", "mode", "params")
+_CONFIG_INPUTS = ("dem", "twi")
+
+
 @dataclass(frozen=True)
 class MonthlyRecord:
-    """The twelve monthly values of one year that the report reads."""
+    """The twelve monthly values of one year that the report reads, with the schema of
+    its CSV and the run configuration of its provenance record (``None`` when the
+    CSV has none: always for ``legacy``)."""
 
     year: int
     path: Path
     eemt_mj_m2: tuple[float, ...]
     tmean_degc: tuple[float, ...]
     npp: tuple[float, ...] | None
+    schema: str = "legacy"
+    npp_unit: str = SCHEMAS["legacy"].npp_unit
+    provenance_path: Path | None = None
+    config: str | None = None
+
+    @property
+    def group(self) -> tuple[str, str | None]:
+        """Provenance group: (schema, run configuration)."""
+        return (self.schema, self.config)
+
+
+def _candidates(input_dir: Path, year: int) -> list[Path]:
+    return [
+        input_dir / str(year) / f"monthly_stats_{year}.csv",
+        input_dir / f"monthly_stats_{year}.csv",
+        input_dir / "yearly_stats" / f"stats_{year}.csv",
+        input_dir / str(year) / "monthly_stats.csv",
+    ]
 
 
 def find_monthly_csv(input_dir: Path, year: int) -> Path | None:
-    """``<input_dir>/<year>/monthly_stats.csv``, else
-    ``<input_dir>/yearly_stats/stats_<year>.csv`` (the two layouts of the drivers), else
-    None."""
-    for p in (
-        input_dir / str(year) / "monthly_stats.csv",
-        input_dir / "yearly_stats" / f"stats_{year}.csv",
-    ):
+    """The first existing per-year CSV of ``year`` in the search order of the module
+    docstring (canonical layouts first, then the legacy one), else None."""
+    for p in _candidates(input_dir, year):
         if p.is_file():
             return p
     return None
+
+
+def _header(path: Path) -> list[str]:
+    with open(path, newline="") as f:
+        return next(csv.reader(f), [])
+
+
+def detect_schema(path: Path, product: str = "trad") -> Schema:
+    """The schema of a per-year CSV, from its header; IncompleteYear if neither."""
+    prefix, _ = PRODUCTS[product]
+    cols = set(_header(path))
+    for sc in SCHEMAS.values():
+        if sc.eemt.format(p=prefix) in cols and sc.tmean in cols:
+            return sc
+    raise IncompleteYear(
+        f"{path}: unknown CSV schema (no {SCHEMAS['canonical'].tmean!r} or "
+        f"{SCHEMAS['legacy'].tmean!r} with the {prefix} mean column)"
+    )
+
+
+def _provenance_path(input_dir: Path, csv_path: Path, year: int) -> Path | None:
+    name = f"eemt_provenance_{year}.json"
+    for p in (csv_path.parent / name, input_dir / str(year) / name, input_dir / name):
+        if p.is_file():
+            return p
+    return None
+
+
+def _run_config(prov: Mapping[str, object]) -> str:
+    inputs = prov.get("inputs")
+    inputs = inputs if isinstance(inputs, Mapping) else {}
+    key = {k: prov.get(k) for k in _CONFIG_KEYS}
+    key["inputs"] = {k: inputs.get(k) for k in _CONFIG_INPUTS}
+    return json.dumps(key, sort_keys=True, separators=(",", ":"))
 
 
 def _month_ok(value: str, i: int) -> bool:
@@ -195,11 +315,33 @@ def _column(rows: list[dict[str, str]], name: str, path: Path) -> tuple[float, .
     return tuple(out)
 
 
-def read_monthly_csv(path: Path, year: int, product: str = "trad") -> MonthlyRecord:
-    """Read one per-year CSV; raise :class:`IncompleteYear` unless it has exactly twelve
-    rows in calendar order and finite values in the columns the report uses
-    (``<product>_mean``, ``tmean_loc``; ``npp_trad_mean`` for the trad product)."""
+def read_monthly_csv(
+    path: Path, year: int, product: str = "trad", *, input_dir: Path | None = None
+) -> MonthlyRecord:
+    """Read one per-year CSV of either schema; raise :class:`IncompleteYear` unless it
+    has exactly twelve rows in calendar order and finite values in the columns the
+    report uses, or (canonical schema) when its provenance record is not
+    ``complete``. ``input_dir`` is where the provenance record of a copied CSV
+    (``yearly_stats/``) is also searched."""
     prefix, _ = PRODUCTS[product]
+    sc = detect_schema(path, product)
+    prov_path: Path | None = None
+    config: str | None = None
+    if sc.name == "canonical":
+        prov_path = _provenance_path(input_dir or path.parent, path, year)
+        if prov_path is not None:
+            try:
+                prov = json.loads(prov_path.read_text())
+            except (OSError, ValueError) as e:
+                raise IncompleteYear(f"{prov_path}: unreadable ({e})") from None
+            if not isinstance(prov, dict):
+                raise IncompleteYear(f"{prov_path}: not a provenance record")
+            status = prov.get("status")
+            if status != "complete":
+                raise IncompleteYear(f"{prov_path}: run status is {status!r}")
+            if prov.get("year") not in (None, year):
+                raise IncompleteYear(f"{prov_path}: record is for {prov.get('year')}")
+            config = _run_config(prov)
     with open(path, newline="") as f:
         rows = list(csv.DictReader(f))
     if len(rows) != 12:
@@ -211,10 +353,12 @@ def read_monthly_csv(path: Path, year: int, product: str = "trad") -> MonthlyRec
                 raise IncompleteYear(
                     f"{path}: row {i + 1} is month {got!r}, expected {want!r}"
                 )
-    eemt = _column(rows, f"{prefix}_mean", path)
-    tmean = _column(rows, "tmean_loc", path)
-    npp = _column(rows, "npp_trad_mean", path) if product == "trad" else None
-    return MonthlyRecord(year, path, eemt, tmean, npp)
+    eemt = _column(rows, sc.eemt.format(p=prefix), path)
+    tmean = _column(rows, sc.tmean, path)
+    npp = _column(rows, sc.npp, path) if product == "trad" else None
+    return MonthlyRecord(
+        year, path, eemt, tmean, npp, sc.name, sc.npp_unit, prov_path, config
+    )
 
 
 @dataclass
@@ -227,17 +371,37 @@ class Loaded:
 
 
 def load_years(input_dir: Path, years: Iterable[int], product: str = "trad") -> Loaded:
-    """Read the per-year CSVs of ``years`` under ``input_dir``."""
+    """Read the per-year CSVs of ``years`` under ``input_dir``. A year that has CSVs of
+    both schemas is ambiguous and not used."""
     out = Loaded()
     for year in years:
-        path = find_monthly_csv(input_dir, year)
-        if path is None:
+        found = [p for p in _candidates(input_dir, year) if p.is_file()]
+        if not found:
             out.missing.append(year)
             continue
         try:
-            out.records[year] = read_monthly_csv(path, year, product)
+            kinds = {detect_schema(p, product).name for p in found}
+            if len(kinds) > 1:
+                names = ", ".join(str(p) for p in found)
+                raise IncompleteYear(
+                    f"both canonical and legacy CSVs for {year} ({names}); "
+                    "remove one or use another --input-dir"
+                )
+            out.records[year] = read_monthly_csv(
+                found[0], year, product, input_dir=input_dir
+            )
         except IncompleteYear as e:
             out.incomplete[year] = str(e)
+    return out
+
+
+def provenance_groups(
+    records: Mapping[int, MonthlyRecord],
+) -> dict[tuple[str, str | None], list[int]]:
+    """Years by provenance group (schema, run configuration), in year order."""
+    out: dict[tuple[str, str | None], list[int]] = {}
+    for y in sorted(records):
+        out.setdefault(records[y].group, []).append(y)
     return out
 
 
@@ -256,10 +420,14 @@ class AnnualValues:
 
 
 def annual_values(rec: MonthlyRecord) -> AnnualValues:
-    """Annual EEMT (sum of the twelve monthly values, correctly rounded; registry
-    ``npp_eemt.eemt_annual``), the largest monthly value, the day-weighted annual mean
-    temperature on the Daymet calendar of the year (SDR-039 A) and the largest monthly
-    ``npp_trad_mean`` (in the producer's unit)."""
+    """Annual EEMT (sum of the twelve monthly spatial-mean totals, correctly rounded),
+    the largest monthly value, the day-weighted annual mean temperature on the Daymet
+    calendar of the year (SDR-039 A) and the largest monthly NPP (in the unit of the
+    CSV's schema).
+
+    The sum is a summary of the drivers' monthly totals, not the core's
+    ``eemt_core.equations.eemt_annual`` (which adds E_PPT and E_BIO per cell): no core
+    function sums a sequence of monthly totals yet, so the sum is done here."""
     total = math.fsum(rec.eemt_mj_m2)  # correctly rounded sum of the 12 months
     tmean = float(
         annual_mean_weighted(
@@ -353,6 +521,32 @@ class MultiyearReport:
     annual: dict[int, AnnualValues]
     phases: dict[int, str]
     input_digest: str
+    allow_mixed: bool = False
+
+
+def _span(ys: Sequence[int]) -> str:
+    return f"{ys[0]}-{ys[-1]} ({len(ys)} years)" if len(ys) > 1 else f"{ys[0]} (1 year)"
+
+
+def _describe_group(key: tuple[str, str | None], ys: Sequence[int]) -> str:
+    schema, config = key
+    if schema == "legacy":
+        what = f"legacy schema: {SCHEMAS['legacy'].note}"
+    elif config is None:
+        what = "canonical schema, no provenance record found"
+    else:
+        c = json.loads(config)
+        params = hashlib.sha256(
+            json.dumps(c["params"], sort_keys=True).encode()
+        ).hexdigest()
+        dem = (c["inputs"].get("dem") or "")[:12] or "unknown"
+        what = (
+            f"canonical schema, provenance {c['schema']}: eemt_workflow "
+            f"{c['eemt_workflow']}, git {c['git_sha'] or 'not recorded'}, formulas "
+            f"{c['formulas']}, mode {c['mode']}, parameters sha256 {params[:12]}, "
+            f"DEM sha256 {dem}"
+        )
+    return f"{what}: {_span(ys)}"
 
 
 def _digest(paths: Sequence[Path]) -> str:
@@ -372,15 +566,27 @@ def multiyear_report(
     site: str | None = None,
     enso: Literal["legacy", "oni", "none"] = "legacy",
     oni: Mapping[int, float] | None = None,
+    allow_mixed: bool = False,
 ) -> MultiyearReport:
     """Load the per-year CSVs of ``start_year..end_year`` and compute the annual values
-    and ENSO phases (see the module docstring)."""
+    and ENSO phases (see the module docstring). Raise :class:`MixedProvenance` when the
+    usable years come from more than one provenance group, unless ``allow_mixed``."""
     if product not in PRODUCTS:
         raise ValueError(f"product must be one of {sorted(PRODUCTS)}, got {product!r}")
     if end_year < start_year:
         raise ValueError("end_year is before start_year")
     years = range(start_year, end_year + 1)
     loaded = load_years(input_dir, years, product)
+    groups = provenance_groups(loaded.records)
+    if len(groups) > 1 and not allow_mixed:
+        raise MixedProvenance(
+            "the years under "
+            f"{input_dir} come from {len(groups)} different schemas or run "
+            "configurations: "
+            + "; ".join(_describe_group(k, v) for k, v in groups.items())
+            + ". Report them separately, or pass allow_mixed (--allow-mixed) to "
+            "combine them with a warning in the report."
+        )
     annual = {y: annual_values(r) for y, r in sorted(loaded.records.items())}
     if enso == "legacy":
         phases = classify_enso_legacy(annual)
@@ -407,6 +613,7 @@ def multiyear_report(
         annual=annual,
         phases=phases,
         input_digest=digest,
+        allow_mixed=allow_mixed,
     )
 
 
@@ -468,7 +675,13 @@ def render_report(r: MultiyearReport) -> str:
         title += f" - {r.site}"
     L += [title, "=" * w, ""]
     L.append(f"Input directory: {r.input_dir}")
-    L.append(f"Product: {name} (column {PRODUCTS[r.product][0]}_mean of each CSV)")
+    cols = sorted(
+        {
+            SCHEMAS[rec.schema].eemt.format(p=PRODUCTS[r.product][0])
+            for rec in r.loaded.records.values()
+        }
+    )
+    L.append(f"Product: {name} (column {' / '.join(cols) or '-'} of each CSV)")
     L.append(
         f"Years requested: {r.years_requested[0]}-{r.years_requested[1]}; "
         f"used: {len(ys)}" + (f" ({ys[0]}-{ys[-1]})" if ys else "")
@@ -478,6 +691,15 @@ def render_report(r: MultiyearReport) -> str:
     for y, why in sorted(r.loaded.incomplete.items()):
         L.append(f"Incomplete, not used: {y}: {why}")
     L.append(f"Input CSVs sha256 (names and contents): {r.input_digest}")
+    groups = provenance_groups(r.loaded.records)
+    L.append("Input schema and provenance:")
+    for k, gy in groups.items():
+        L.append(f"  {_describe_group(k, gy)}")
+    if len(groups) > 1:
+        L.append(
+            f"WARNING: years of {len(groups)} different provenances are combined "
+            "(allow_mixed); their differences may come from the code, not the climate."
+        )
     L.append(f"ENSO classification: {r.enso_source}")
     L.append("")
     L.append("Conventions: annual EEMT = sum of the 12 monthly values (MJ m-2 yr-1);")
@@ -560,7 +782,9 @@ def render_report(r: MultiyearReport) -> str:
         line += f" {phase:>15} {rank[y]:>5}"
         L.append(line)
     if r.product == "trad":
-        L.append("  NPP pk: largest monthly npp_trad_mean of the CSV, in its unit.")
+        used = sorted({rec.schema for rec in r.loaded.records.values()})
+        what = "; ".join(f"{SCHEMAS[k].npp} ({SCHEMAS[k].npp_unit})" for k in used)
+        L.append(f"  NPP pk: largest monthly value of the CSV column {what}.")
 
     # Table 4
     L += ["", "", f"TABLE 4: DECADAL {name} (MJ m-2 yr-1)", "-" * w]
