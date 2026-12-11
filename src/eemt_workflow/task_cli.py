@@ -43,7 +43,7 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
-from eemt_workflow.layout import DAYMET_VARS
+from eemt_workflow.layout import DAYMET_ELEVATION_NAME, DAYMET_VARS
 
 __all__ = ["TASKS_DIR", "build_parser", "dem_bbox_lcc", "grass_command", "main"]
 
@@ -213,7 +213,7 @@ def daymet_fetch(args: argparse.Namespace) -> int:
                 return 1
             fetched.append((part, out))
         if args.elevation:
-            elev = scratch / "elevation.nc"
+            elev = scratch / DAYMET_ELEVATION_NAME
             if not elev.is_file():
                 print(
                     "eemt-task daymet-fetch: the Daymet backend wrote no elevation.nc "

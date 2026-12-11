@@ -122,6 +122,7 @@ from eemt_core.equations import (
 )
 from eemt_core.terrain import horn_gradient, northness
 from eemt_core.units import celsius_to_kelvin, j_to_mj, wh_to_mj
+from eemt_workflow import layout
 
 Array = NDArray[np.float64]
 
@@ -130,7 +131,6 @@ __all__ = [
     "EXIT_FAILED_CHECKS",
     "EXIT_OK",
     "EXIT_PROVENANCE",
-    "MONTHS",
     "PRODUCTS",
     "Canonical",
     "FileSource",
@@ -145,32 +145,13 @@ __all__ = [
     "config_from_args",
     "daily_arrays",
     "daily_streaming",
-    "daymet_path",
     "monthly",
     "monthly_arrays",
-    "output_path",
     "provenance",
     "run_year",
     "S_TOPO_KINDS",
-    "solar_day_path",
-    "solar_month_path",
 ]
 
-#: Month names of the file layout.
-MONTHS = (
-    "jan",
-    "feb",
-    "mar",
-    "apr",
-    "may",
-    "jun",
-    "jul",
-    "aug",
-    "sep",
-    "oct",
-    "nov",
-    "dec",
-)
 #: Days per year of the Daymet calendar (SDR-023 A: every Daymet year has 365 days).
 DAYMET_YEAR_DAYS = 365.0
 
@@ -194,33 +175,34 @@ PRODUCTS = {
 
 
 # --------------------------------------------------------------------------- layout
+# Every path comes from eemt_workflow.layout (the one table of the package): solar
+# kinds total = r.sun glob_rad (beam + diffuse + ground-reflected), hours =
+# insol_time, beam = beam_rad, diffuse = diff_rad (terrain, cast shadows), flat = the
+# -p run on a horizontal surface. "topo" is not a file: S_topo = beam + diffuse
+# (SDR-009 A), formed by the Source from the two files (``eemt_core.equations.s_topo``).
+
+_mon = layout.month_name
 
 
-def _mon(month: int) -> str:
-    if not 1 <= int(month) <= 12:
-        raise ValueError(f"month must be 1..12, got {month}")
-    return MONTHS[int(month) - 1]
+def _solar_month_file(solar_dir: Path, kind: str, year: int, month: int) -> Path:
+    """Monthly solar sum of ``kind``; leap years read ``monthly_leap`` (SDR-018 A)."""
+    leap = bool(is_leap_year(int(year)))
+    return Path(solar_dir) / layout.solar_monthly(kind, int(month), leap=leap)
 
 
-# Solar files of the shared layout (eemt_workflow.layout of the pipeline lane):
-# total = r.sun glob_rad (beam + diffuse + ground-reflected), hours = insol_time,
-# beam = beam_rad, diffuse = diff_rad (terrain, cast shadows), flat = the -p run on a
-# horizontal surface. "topo" is not a file: S_topo = beam + diffuse (SDR-009 A),
-# formed by the Source from the two files (``eemt_core.equations.s_topo``).
-_SOLAR_MONTH = {
-    "total": ("global", "total_sun_{mon}_sum.tif"),
-    "hours": ("global", "hours_sun_{mon}_sum.tif"),
-    "beam": ("global", "beam_sun_{mon}_sum.tif"),
-    "diffuse": ("global", "diff_sun_{mon}_sum.tif"),
-    "flat": ("flat", "flat_total_sun_{mon}_sum.tif"),
-}
-_SOLAR_DAY = {
-    "total": ("global", "total_sun_day_{d}.tif"),
-    "hours": ("global", "hours_sun_day_{d}.tif"),
-    "beam": ("global", "beam_sun_day_{d}.tif"),
-    "diffuse": ("global", "diff_sun_day_{d}.tif"),
-    "flat": ("flat", "flat_total_sun_day_{d}.tif"),
-}
+def _solar_day_file(solar_dir: Path, kind: str, yday: int) -> Path:
+    """Daily r.sun output of ``kind`` for r.sun day = Daymet yday (SDR-018 A)."""
+    return Path(solar_dir) / layout.solar_daily(kind, int(yday))
+
+
+def _daymet_file(daymet_dir: Path, var: str, year: int) -> Path:
+    return Path(daymet_dir) / layout.daymet_name(var, int(year))
+
+
+def _product_file(out_dir: Path, product: str, year: int, month: int) -> Path:
+    return Path(out_dir) / layout.product_file(product, int(month), int(year))
+
+
 #: The files S_topo is formed from (SDR-009 A: beam_rad + diff_rad, shadows on).
 S_TOPO_KINDS = ("beam", "diffuse")
 
@@ -234,30 +216,6 @@ def _s_topo(beam_wh: Any, diffuse_wh: Any) -> Array:
             np.asarray(diffuse_wh, dtype=np.float64),
         )
     )
-
-
-def solar_month_path(solar_dir: Path, kind: str, year: int, month: int) -> Path:
-    """Monthly solar sum of ``kind`` (total, hours, beam, diffuse, flat); leap years
-    read ``monthly_leap`` (SDR-018 A)."""
-    top, name = _SOLAR_MONTH[kind]
-    sub = "monthly_leap" if bool(is_leap_year(int(year))) else "monthly"
-    return Path(solar_dir) / top / sub / name.format(mon=_mon(month))
-
-
-def solar_day_path(solar_dir: Path, kind: str, yday: int) -> Path:
-    """Daily r.sun output of ``kind`` for r.sun day = Daymet yday (SDR-018 A)."""
-    if not 1 <= int(yday) <= 365:
-        raise ValueError("yday must be in 1..365")
-    top, name = _SOLAR_DAY[kind]
-    return Path(solar_dir) / top / "daily" / name.format(d=int(yday))
-
-
-def daymet_path(daymet_dir: Path, var: str, year: int) -> Path:
-    return Path(daymet_dir) / f"{var}_{int(year)}.nc"
-
-
-def output_path(out_dir: Path, product: str, year: int, month: int) -> Path:
-    return Path(out_dir) / f"{product}_{_mon(month)}_{int(year)}.tif"
 
 
 # --------------------------------------------------------------------------- inputs
@@ -353,7 +311,7 @@ class FileSource:
         if key not in self._daymet:
             self._daymet = {k: v for k, v in self._daymet.items() if k[1] == int(year)}
             self._daymet[key] = daymet.read(
-                daymet_path(self.daymet_dir, var, year), var
+                _daymet_file(self.daymet_dir, var, year), var
             )
         return self._daymet[key]
 
@@ -372,12 +330,12 @@ class FileSource:
     def solar_month(self, kind: str, year: int, month: int) -> Array:
         if kind == "topo":
             return _s_topo(*(self.solar_month(k, year, month) for k in S_TOPO_KINDS))
-        return self._read(solar_month_path(self.solar_dir, kind, year, month))
+        return self._read(_solar_month_file(self.solar_dir, kind, year, month))
 
     def solar_day(self, kind: str, yday: int) -> Array:
         if kind == "topo":
             return _s_topo(*(self.solar_day(k, yday) for k in S_TOPO_KINDS))
-        return self._read(solar_day_path(self.solar_dir, kind, yday))
+        return self._read(_solar_day_file(self.solar_dir, kind, yday))
 
 
 @dataclass
@@ -837,7 +795,7 @@ def _write(
     if missing:
         raise ValueError(f"products not computed: {missing} (TOPO needs a TWI)")
     return {
-        k: raster.write(output_path(out_dir, k, year, month), arrays[k], grid)
+        k: raster.write(_product_file(out_dir, k, year, month), arrays[k], grid)
         for k in products
     }
 
@@ -959,10 +917,10 @@ def _solar_digest(solar_dir: Path, year: int, mode: str) -> dict[str, Any]:
     names = []
     for m in range(1, 13):
         for kind in (*S_TOPO_KINDS, "flat"):
-            names.append(solar_month_path(solar_dir, kind, year, m))
+            names.append(_solar_month_file(solar_dir, kind, year, m))
     if mode == "daily":
         names += [
-            solar_day_path(solar_dir, kind, d)
+            _solar_day_file(solar_dir, kind, d)
             for d in range(1, 366)
             for kind in S_TOPO_KINDS
         ]
@@ -992,10 +950,10 @@ def provenance(cfg: RunConfig, twi_path: Path) -> dict[str, Any]:
     from eemt_workflow import __version__
 
     daymet = {
-        v: _sha256(daymet_path(cfg.daymet_dir, v, cfg.year))
+        v: _sha256(_daymet_file(cfg.daymet_dir, v, cfg.year))
         for v in ("tmin", "tmax", "prcp", "vp")
     }
-    elev = Path(cfg.daymet_dir) / "elevation.nc"
+    elev = Path(cfg.daymet_dir) / layout.DAYMET_ELEVATION_NAME
     if elev.exists():
         daymet["elevation"] = _sha256(elev)
     return {
@@ -1019,7 +977,7 @@ def provenance(cfg: RunConfig, twi_path: Path) -> dict[str, Any]:
 def _expected_outputs(cfg: RunConfig) -> list[Path]:
     eemt_dir = Path(cfg.output_dir) / "eemt"
     out = [
-        output_path(eemt_dir, k, cfg.year, m)
+        _product_file(eemt_dir, k, cfg.year, m)
         for k in cfg.products
         for m in range(1, 13)
     ]

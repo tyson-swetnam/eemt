@@ -56,6 +56,7 @@ from numpy.typing import ArrayLike, NDArray
 from eemt_core._registry import equation
 from eemt_core.aggregate import monthly_mean, monthly_sum
 from eemt_core.calendar import daymet_calendar
+from eemt_workflow import layout
 
 __all__ = [
     "AGGREGATION",
@@ -647,7 +648,7 @@ def read_elevation(
     """``(elevation, x, y)`` from ``<daymet_dir>/elevation.nc`` (y north to south)."""
     import netCDF4
 
-    path = Path(daymet_dir) / "elevation.nc"
+    path = Path(daymet_dir) / layout.DAYMET_ELEVATION_NAME
     if not path.exists():
         raise FileNotFoundError(
             f"{path} not found: the reference elevation of the lapse adjustment is the "
@@ -819,7 +820,9 @@ def _single_pixel(
             elev[j, i] = rec.elevation_m
     src = f"Daymet V4 R1 single-pixel service ({_SINGLE_PIXEL_URL})"
     write_netcdf(out_path, var, year, x, y, data, source=src)
-    write_elevation(out_path.parent / "elevation.nc", x, y, elev, source=src)
+    write_elevation(
+        out_path.parent / layout.DAYMET_ELEVATION_NAME, x, y, elev, source=src
+    )
     return out_path
 
 
@@ -972,7 +975,7 @@ def download(
     failures: list[str] = []
     for year in years:
         for var in variables:
-            path = out / f"{var}_{int(year)}.nc"
+            path = out / layout.daymet_name(var, int(year))
             if path.exists():
                 try:
                     d = read(path, var)

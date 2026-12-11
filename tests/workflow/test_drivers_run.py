@@ -21,8 +21,20 @@ pytest.importorskip("osgeo.gdal")
 pytest.importorskip("netCDF4")
 
 from eemt_core.aggregate import monthly_sum  # noqa: E402
+from eemt_core.calendar import is_leap_year  # noqa: E402
 from eemt_workflow import drivers as DR  # noqa: E402
+from eemt_workflow import layout  # noqa: E402
 from eemt_workflow import raster as R  # noqa: E402
+
+
+def _solar_month(root: Path, kind: str, year: int, month: int) -> Path:
+    """Monthly solar sum in the layout table (leap years: monthly_leap)."""
+    return Path(root) / layout.solar_monthly(kind, month, leap=bool(is_leap_year(year)))
+
+
+def _solar_day(root: Path, kind: str, day: int) -> Path:
+    return Path(root) / layout.solar_daily(kind, day)
+
 
 REPO = Path(__file__).resolve().parents[2]
 MCN = REPO / "sol" / "examples" / "mcn_10m.tif"
@@ -53,16 +65,16 @@ def inputs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     solar = tmp / "solar"
     for kind, a in parts.items():
         for d in range(1, 366):
-            R.write(DR.solar_day_path(solar, kind, d), a[d - 1], gs)
+            R.write(_solar_day(solar, kind, d), a[d - 1], gs)
         for m in range(1, 13):
             R.write(
-                DR.solar_month_path(solar, kind, 2020, m),
+                _solar_month(solar, kind, 2020, m),
                 monthly_sum(2, a.astype(np.float32), m),
                 gs,
             )
     for m in range(1, 13):
         R.write(
-            DR.solar_month_path(solar, "flat", 2020, m),
+            _solar_month(solar, "flat", 2020, m),
             monthly_sum(2, flat.astype(np.float32), m),
             gs,
         )
@@ -112,7 +124,7 @@ def test_monthly_run_outputs_and_report(
     out = tmp_path / "m"
     assert _main(_args(inputs, out, "--label", "crop")) == 0
     for k in ("EEMT_Trad", "EEMT_Topo"):
-        for mon in DR.MONTHS:
+        for mon in layout.MONTHS:
             assert (out / "eemt" / f"{k}_{mon}_2020.tif").exists()
     with open(out / "monthly_stats_2020.csv") as f:
         rows = list(csv.DictReader(f))
@@ -159,13 +171,13 @@ def test_solar_digest_sees_recomputed_rasters_of_equal_size(tmp_path: Path) -> N
     solar = tmp_path / "s"
     for m in range(1, 13):
         for kind in ("beam", "diffuse", "flat"):
-            f = DR.solar_month_path(solar, kind, 2019, m)
+            f = _solar_month(solar, kind, 2019, m)
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(b"A" * 64)
             os.utime(f, ns=(1_000_000_000, 1_000_000_000))
     a = DR._solar_digest(solar, 2019, "monthly")
     assert a == DR._solar_digest(solar, 2019, "monthly")
-    f = DR.solar_month_path(solar, "beam", 2019, 7)
+    f = _solar_month(solar, "beam", 2019, 7)
     f.write_bytes(b"B" * 64)  # recomputed: same size, new content and mtime
     os.utime(f, ns=(2_000_000_000, 2_000_000_000))
     b = DR._solar_digest(solar, 2019, "monthly")

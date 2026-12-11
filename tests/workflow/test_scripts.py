@@ -24,8 +24,19 @@ pytest.importorskip("osgeo.gdal")
 pytest.importorskip("netCDF4")
 
 from eemt_core.aggregate import monthly_sum  # noqa: E402
-from eemt_workflow import drivers as DR  # noqa: E402
+from eemt_core.calendar import is_leap_year  # noqa: E402
+from eemt_workflow import layout  # noqa: E402
 from eemt_workflow import raster as R  # noqa: E402
+
+
+def _solar_month(root: Path, kind: str, year: int, month: int) -> Path:
+    """Monthly solar sum in the layout table (leap years: monthly_leap)."""
+    return Path(root) / layout.solar_monthly(kind, month, leap=bool(is_leap_year(year)))
+
+
+def _solar_day(root: Path, kind: str, day: int) -> Path:
+    return Path(root) / layout.solar_daily(kind, day)
+
 
 REPO = Path(__file__).resolve().parents[2]
 MCN = REPO / "sol" / "examples" / "mcn_10m.tif"
@@ -65,16 +76,16 @@ def inputs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     solar = tmp / "solar"
     for kind, a in parts.items():
         for d in range(1, 366):
-            R.write(DR.solar_day_path(solar, kind, d), a[d - 1], gs)
+            R.write(_solar_day(solar, kind, d), a[d - 1], gs)
         for m in range(1, 13):
             R.write(
-                DR.solar_month_path(solar, kind, 2020, m),
+                _solar_month(solar, kind, 2020, m),
                 monthly_sum(2, a.astype(np.float32), m),
                 gs,
             )
     for m in range(1, 13):
         R.write(
-            DR.solar_month_path(solar, "flat", 2020, m),
+            _solar_month(solar, "flat", 2020, m),
             monthly_sum(2, flat.astype(np.float32), m),
             gs,
         )

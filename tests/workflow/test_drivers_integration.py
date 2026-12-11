@@ -29,12 +29,24 @@ gdal = pytest.importorskip("osgeo.gdal")
 osr = pytest.importorskip("osgeo.osr")
 netCDF4 = pytest.importorskip("netCDF4")
 
+from eemt_core.calendar import is_leap_year  # noqa: E402
 from eemt_workflow import drivers as DR  # noqa: E402
+from eemt_workflow import layout  # noqa: E402
 from eemt_workflow import raster as R  # noqa: E402
 from eemt_workflow import twi as T  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_drivers as TD  # noqa: E402
+
+
+def _solar_month(root: Path, kind: str, year: int, month: int) -> Path:
+    """Monthly solar sum in the layout table (leap years: monthly_leap)."""
+    return Path(root) / layout.solar_monthly(kind, month, leap=bool(is_leap_year(year)))
+
+
+def _solar_day(root: Path, kind: str, day: int) -> Path:
+    return Path(root) / layout.solar_daily(kind, day)
+
 
 REPO = Path(__file__).resolve().parents[2]
 MCN = REPO / "sol" / "examples" / "mcn_10m.tif"
@@ -80,10 +92,10 @@ def run(tmp_path_factory: pytest.TempPathFactory) -> dict[str, object]:
             "flat": flat,
         }
         for kind, a in day.items():
-            R.write(DR.solar_day_path(solar, kind, d), a, grid)
+            R.write(_solar_day(solar, kind, d), a, grid)
             sums[kind] += a.astype(np.float32)
     for kind, a in sums.items():
-        R.write(DR.solar_month_path(solar, kind, 2020, 7), a, grid)
+        R.write(_solar_month(solar, kind, 2020, 7), a, grid)
     twi = T.compute_twi(MCN, tmp / "twi.tif")
     products = tuple(k for k in DR.PRODUCTS if k != "PPT") + ("PPT",)
     monthly = DR.monthly(
@@ -127,7 +139,7 @@ def _pixel(path: Path, r: int, c: int) -> float:
 def _s_topo_month(run: dict, r: int, c: int) -> float:
     """S_topo of July 2020 at (r, c): beam_sun + diff_sun monthly sums (SDR-009 A)."""
     return sum(
-        _pixel(DR.solar_month_path(run["solar"], k, 2020, 7), r, c)
+        _pixel(_solar_month(run["solar"], k, 2020, 7), r, c)
         for k in ("beam", "diffuse")
     )
 
@@ -210,7 +222,7 @@ def test_monthly_july_matches_independent_oracle(run: dict, probe: tuple[int, in
         agg = v[days].sum(axis=0) if var == "prcp" else v[days].mean(axis=0)
         clim[var] = _bilinear(agg, x, y, s["lx"], s["ly"])
     s_topo = _s_topo_month(run, r, c)
-    s_flat = _pixel(DR.solar_month_path(run["solar"], "flat", 2020, 7), r, c)
+    s_flat = _pixel(_solar_month(run["solar"], "flat", 2020, 7), r, c)
     h = sum(TD.day_length_by_hand(s["lat"], d) for d in JULY) / 31.0
     want = TD.hand_period(
         n_days=31.0,
@@ -236,7 +248,7 @@ def test_daily_july_matches_independent_oracle(run: dict, probe: tuple[int, int]
     r, c = probe
     s = _static(run, r, c)
     s_i = _s_topo_month(run, r, c) / _pixel(
-        DR.solar_month_path(run["solar"], "flat", 2020, 7), r, c
+        _solar_month(run["solar"], "flat", 2020, 7), r, c
     )
     fields = {var: _nc(var) for var in ("tmin", "tmax", "prcp", "vp")}
     acc: dict[str, float] = {}
@@ -254,8 +266,8 @@ def test_daily_july_matches_independent_oracle(run: dict, probe: tuple[int, int]
             tmax=clim["tmax"],
             prcp=clim["prcp"],
             vp_pa=clim["vp"],
-            s_topo_wh=_pixel(DR.solar_day_path(run["solar"], "beam", d), r, c)
-            + _pixel(DR.solar_day_path(run["solar"], "diffuse", d), r, c),
+            s_topo_wh=_pixel(_solar_day(run["solar"], "beam", d), r, c)
+            + _pixel(_solar_day(run["solar"], "diffuse", d), r, c),
             s_i=s_i,
             northness_n=s["northness_n"],
             alpha=s["alpha"],
@@ -275,8 +287,8 @@ def test_glob_rad_is_not_s_topo(run: dict) -> None:
     diffuse; the driver's S_i is the beam + diffuse ratio (T_topo - T_loc =
     (S_i - 1/S_i)/2), and glob_rad would give another value at every probe."""
     for r, c in PROBES:
-        flat = _pixel(DR.solar_month_path(run["solar"], "flat", 2020, 7), r, c)
-        glob = _pixel(DR.solar_month_path(run["solar"], "total", 2020, 7), r, c)
+        flat = _pixel(_solar_month(run["solar"], "flat", 2020, 7), r, c)
+        glob = _pixel(_solar_month(run["solar"], "total", 2020, 7), r, c)
         s_i = _s_topo_month(run, r, c) / flat
         got = _pixel(run["monthly"]["T_mean_topo"], r, c) - _pixel(
             run["monthly"]["T_mean_loc"], r, c
