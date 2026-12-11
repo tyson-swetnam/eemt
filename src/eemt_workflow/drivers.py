@@ -129,6 +129,7 @@ Array = NDArray[np.float64]
 
 __all__ = [
     "CANONICAL",
+    "EXIT_BAD_INPUT",
     "EXIT_FAILED_CHECKS",
     "EXIT_OK",
     "EXIT_PROVENANCE",
@@ -136,12 +137,14 @@ __all__ = [
     "Canonical",
     "FileSource",
     "Formulas",
+    "InputError",
     "MemorySource",
     "Params",
     "ProvenanceMismatch",
     "RunConfig",
     "Source",
     "add_cli_arguments",
+    "check_coverage",
     "cli_main",
     "config_from_args",
     "daily_arrays",
@@ -269,6 +272,8 @@ class FileSource:
         self.twi_path = None if twi is None else Path(twi)
         self.zref_source = zref_source
         self._dem, self.grid = raster.read(self.dem_path)
+        # The Horn gradient (northness, NPP_topo) takes the cell size as metres.
+        raster.require_metre_crs(self.grid, f"DEM {self.dem_path}")
         self.shape = self.grid.shape
         self.dx, self.dy = self.grid.dx, self.grid.dy
         self._daymet: dict[tuple[str, int], Any] = {}
@@ -327,6 +332,16 @@ class FileSource:
 
         d = self._dm(var, year)
         return daymet.to_grid(d.values[int(yday) - 1], d.x, d.y, self.grid)
+
+    def daymet_coverage(self, var: str, year: int) -> NDArray[np.bool_]:
+        """DEM cells where the bilinear resampling of ``{var}_{year}.nc`` is finite on
+        every day: the file's footprint (cells with all 365 days) warped exactly as
+        the values are."""
+        from eemt_workflow import daymet
+
+        d = self._dm(var, year)
+        foot = np.where(np.isfinite(d.values).all(axis=0), 1.0, np.nan)
+        return np.isfinite(daymet.to_grid(foot, d.x, d.y, self.grid))
 
     def solar_month(self, kind: str, year: int, month: int) -> Array:
         if kind == "topo":
@@ -648,6 +663,52 @@ CANONICAL: Formulas = Canonical()
 # --------------------------------------------------------------------------- driver
 
 
+def check_coverage(src: Source, st: dict[str, Any], year: int) -> list[str]:
+    """Why the inputs do not cover every valid DEM cell (empty when they do).
+
+    A Daymet file or ``elevation.nc`` whose window misses part of the DEM (plus the
+    bilinear buffer) gives NaN there, so EEMT would be computed over part of the area
+    only. Checked: the reference elevation ``st["zref"]`` and, for a
+    :class:`FileSource`, the footprint of each ``{var}_{year}.nc``
+    (:meth:`FileSource.daymet_coverage`)."""
+    valid = _valid(src, st)
+    n = int(valid.sum())
+    out = []
+    zref = np.asarray(st.get("zref", np.nan))
+    miss = 0 if "zref" not in st else int(np.count_nonzero(valid & ~np.isfinite(zref)))
+    if miss:
+        source = getattr(src, "zref_source", "daymet")
+        what = (
+            "elevation.nc (Daymet cell elevation, SDR-046 A)"
+            if source == "daymet"
+            else f"the {source} reference elevation"
+        )
+        out.append(
+            f"{what} does not cover {miss} of {n} valid DEM cells (reference "
+            "elevation NaN there)"
+        )
+    cover = getattr(src, "daymet_coverage", None)
+    if cover is not None:
+        for var in layout.DAYMET_VARS:
+            miss = int(np.count_nonzero(valid & ~cover(var, int(year))))
+            if miss:
+                out.append(
+                    f"{layout.daymet_name(var, int(year))} does not cover {miss} of "
+                    f"{n} valid DEM cells"
+                )
+    return out
+
+
+def _require_coverage(src: Source, st: dict[str, Any], year: int) -> None:
+    problems = check_coverage(src, st, year)
+    if problems:
+        raise InputError(
+            "; ".join(problems) + ". Fetch the Daymet files (and elevation.nc) for the "
+            "window of this DEM plus the resampling buffer "
+            "(eemt_workflow.daymet.window_for_grid) into one directory"
+        )
+
+
 def _blocks(shape: tuple[int, ...], block_cells: int) -> Iterator[slice]:
     """Row slices covering a grid, about ``block_cells`` cells each."""
     rows, cols = int(shape[0]), int(shape[1])
@@ -821,7 +882,10 @@ def monthly(
     """
     p = params or Params()
     src = FileSource(dem, solar_dir, daymet_dir, twi=twi, zref_source=p.zref_source)
-    arrays = monthly_arrays(src, year, month, params=p)
+    table = CANONICAL
+    st = table.prepare(src, p)
+    _require_coverage(src, st, year)
+    arrays = monthly_arrays(src, year, month, params=p, formulas=table, static=st)
     return _write(arrays, products, Path(out_dir), year, month, src.grid)
 
 
@@ -847,8 +911,13 @@ def daily_streaming(
     """
     p = params or Params()
     src = FileSource(dem, solar_dir, daymet_dir, twi=twi, zref_source=p.zref_source)
+    table = CANONICAL
+    st = table.prepare(src, p)
+    _require_coverage(src, st, year)
     written: dict[str, Path] = {}
-    for m, arrays in daily_arrays(src, year, months, params=p, progress=progress):
+    for m, arrays in daily_arrays(
+        src, year, months, params=p, formulas=table, static=st, progress=progress
+    ):
         if on_month is not None:
             on_month(m, arrays)
         for k, path in _write(
@@ -860,8 +929,15 @@ def daily_streaming(
 
 # ------------------------------------------------------------- one year, end to end
 
-#: Exit statuses of :func:`run_year`.
-EXIT_OK, EXIT_FAILED_CHECKS, EXIT_PROVENANCE = 0, 2, 3
+#: Exit statuses of :func:`run_year`: 4 = an input was refused before computing
+#: (DEM not in a projected CRS in metres, missing elevation.nc, Daymet or reference
+#: elevation not covering every valid DEM cell).
+EXIT_OK, EXIT_FAILED_CHECKS, EXIT_PROVENANCE, EXIT_BAD_INPUT = 0, 2, 3, 4
+
+
+class InputError(ValueError):
+    """An input the drivers refuse: computing with it would give wrong or partial
+    results (refusing it changes no number a valid run writes)."""
 
 
 @dataclass
@@ -1040,6 +1116,39 @@ def _stats(a: Array) -> tuple[float, float, float, float]:
     return (float(v.min()), float(v.max()), float(v.mean()), sd)
 
 
+def _input_problem(cfg: RunConfig) -> str | None:
+    """Why the year cannot start (``None`` when it can): checks that need no
+    computation, made before the TWI or any output is written."""
+    from eemt_workflow import raster
+
+    problem = raster.metre_crs_problem(raster.info(cfg.dem).crs_wkt)
+    if problem is not None:
+        return (
+            f"DEM {cfg.dem} {problem}; the slope, northness, NPP_topo and TWI use the "
+            "cell size as metres. Reproject it to a projected CRS in metres (for "
+            "example UTM) first"
+        )
+    elev = Path(cfg.daymet_dir) / layout.DAYMET_ELEVATION_NAME
+    if cfg.params.zref_source == "daymet" and not elev.exists():
+        return (
+            f"{elev} not found. The reference elevation of the lapse adjustment is "
+            "the Daymet cell elevation (--zref-source daymet, SDR-046 A), and only the "
+            "single-pixel Daymet backend writes elevation.nc (windows of at most "
+            f"{_max_single_pixel()} cells; the Earthdata files carry no elevation). "
+            "Stage an elevation.nc covering this DEM, or pass --zref-source "
+            "dem-block-mean (the DEM averaged over each Daymet cell, SDR-046 option B: "
+            "an explicit fallback, not the approved option; the runners take "
+            "EEMT_ZREF_SOURCE=dem-block-mean)"
+        )
+    return None
+
+
+def _max_single_pixel() -> int:
+    from eemt_workflow.daymet import MAX_SINGLE_PIXEL_CELLS
+
+    return int(MAX_SINGLE_PIXEL_CELLS)
+
+
 def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
     """Compute, write and check one year; return the process exit status.
 
@@ -1047,7 +1156,10 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
     ``<output_dir>/monthly_stats_<year>.csv`` (units in the column names, SDR-040 A),
     ``<output_dir>/eemt_report_<year>.txt`` and the provenance record
     ``<output_dir>/eemt_provenance_<year>.json``. Exit status 0 when every check
-    passes, 2 when a check fails, 3 when existing outputs have other provenance.
+    passes, 2 when a check fails, 3 when existing outputs have other provenance, 4
+    when an input is refused (:data:`EXIT_BAD_INPUT`: a DEM not in a projected CRS
+    in metres, no ``elevation.nc`` for ``--zref-source daymet``, or Daymet files or
+    the reference elevation that do not cover every valid DEM cell).
     """
     import csv
     import json
@@ -1057,6 +1169,10 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
 
     if cfg.mode not in ("monthly", "daily"):
         raise ValueError("mode must be 'monthly' or 'daily'")
+    refused = _input_problem(cfg)
+    if refused is not None:
+        log(f"ERROR: {cfg.year}: {refused}")
+        return EXIT_BAD_INPUT
     out = Path(cfg.output_dir)
     out.mkdir(parents=True, exist_ok=True)
     twi_path = _twi_for(cfg, log)
@@ -1080,6 +1196,19 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
     table = CANONICAL  # looked up at call time
     st = table.prepare(src, p)
     valid = _valid(src, st)
+    n_valid = int(valid.sum())
+    uncovered = check_coverage(src, st, cfg.year)
+    if uncovered:
+        log(
+            f"ERROR: {cfg.year}: " + "; ".join(uncovered) + ". Fetch the Daymet files "
+            "and elevation.nc for the window of this DEM plus the resampling buffer "
+            "(eemt_workflow.daymet.window_for_grid) into one directory"
+        )
+        mpath.write_text(
+            json.dumps({**prov, "status": "failed-input"}, indent=1, sort_keys=True)
+            + "\n"
+        )
+        return EXIT_BAD_INPUT
     if cfg.mode == "monthly":
         months: Iterable[tuple[int, dict[str, Array]]] = (
             (m, monthly_arrays(src, cfg.year, m, params=p, formulas=table, static=st))
@@ -1116,6 +1245,13 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
                 problems.append(f"{_mon(m)}: negative energy term in EEMT_{kind}")
             if not ok[valid].any():
                 problems.append(f"{_mon(m)}: no finite EEMT_{kind} on the valid DEM")
+            elif kind == "Trad" and not ok[valid].all():
+                # EEMT_Trad has no gradient term and no Penman branch: a NaN on a
+                # valid cell means a missing input there.
+                k = int(np.count_nonzero(valid & ~ok))
+                problems.append(
+                    f"{_mon(m)}: EEMT_Trad NaN on {k} of {n_valid} valid DEM cells"
+                )
             # running annual total (eemt_annual of the months so far; one array)
             annual[kind] = eemt_annual(annual[kind], e, 0.0, 0.0)
         row = [
@@ -1185,10 +1321,12 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
         )
     lines += ["", "checks (failures set exit status 2):"]
     lines += [f"  FAIL {x}" for x in problems] or [
-        "  all passed: EEMT = E_PPT + "
-        "E_BIO, energy terms >= 0, "
-        "finite values on the valid DEM"
+        "  all passed: Daymet files and reference elevation cover every valid DEM "
+        "cell; EEMT = E_PPT + E_BIO; energy terms >= 0; EEMT_Trad finite on every "
+        "valid DEM cell; EEMT_Topo finite on part of the valid DEM in every month "
+        "(its NaN cells are counted below and in eemt_topo_valid_cells)"
     ]
+    topo_nan = int(np.count_nonzero(valid & ~np.isfinite(annual["Topo"])))
     neg_note = (
         f"Penman PET < 0 (Daymet vp above the lapse-cooled saturation) left AET and "
         f"EEMT_Topo NaN on {int(neg_pet_cells.sum())} valid cells "
@@ -1199,6 +1337,9 @@ def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
         "",
         "notes (do not change the exit status):",
         f"  {'WARN' if neg_pet_cell_months else 'ok'} {neg_note}",
+        f"  {'WARN' if topo_nan else 'ok'} annual EEMT_Topo is NaN on {topo_nan} of "
+        f"{n_valid} valid cells (the outer ring of the DEM has no Horn gradient; "
+        "Penman PET < 0 as above); its statistics are over the other cells",
     ]
     if neg_pet_cell_months:
         log(f"WARNING: {cfg.year}: {neg_note}")

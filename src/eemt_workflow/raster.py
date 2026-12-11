@@ -46,12 +46,15 @@ except ImportError:  # pragma: no cover - exercised only where GDAL is absent
 
 __all__ = [
     "NODATA_OUT",
+    "CrsError",
     "Grid",
     "crs_wkt",
+    "metre_crs_problem",
     "info",
     "read",
     "read_bands",
     "require_gdal",
+    "require_metre_crs",
     "warp",
     "write",
 ]
@@ -125,6 +128,56 @@ def crs_wkt(definition: str) -> str:
     srs = osr.SpatialReference()
     srs.SetFromUserInput(definition)
     return str(srs.ExportToWkt())
+
+
+class CrsError(ValueError):
+    """A raster whose CRS units cannot serve as metres where the code needs metres."""
+
+
+def metre_crs_problem(crs_wkt: str) -> str | None:
+    """Why ``crs_wkt`` is not a projected CRS in metres (``None`` when it is).
+
+    The Horn gradient (slope, aspect, northness) and the specific catchment area take
+    the cell size in CRS units as metres, with the elevations in metres. Refused:
+
+    * no CRS;
+    * a geographic CRS (cell sizes in degrees: on a 10 m DEM in EPSG:4326 every slope
+      is about 90 degrees);
+    * a projected CRS whose linear unit is not the metre (US survey or international
+      feet: cell sizes 3.28 times too large);
+    * a compound CRS whose vertical unit is not the metre (elevations in feet).
+
+    ``eemt_workflow.cli.inspect_dem`` checks only ``IsProjected``; this is the
+    stricter check the drivers and the TWI use.
+    """
+    require_gdal()
+    if not crs_wkt:
+        return "has no coordinate reference system"
+    srs = osr.SpatialReference(wkt=crs_wkt)
+    if srs.IsGeographic() or not srs.IsProjected():
+        return "is in a geographic CRS (cell sizes in degrees), not a projected CRS"
+    unit = float(srs.GetLinearUnits())
+    if abs(unit - 1.0) > 1e-12:
+        name = srs.GetLinearUnitsName() or "unknown unit"
+        return f"has horizontal units of {name} ({unit:g} m), not metres"
+    if srs.IsCompound():
+        vunit = float(srs.GetTargetLinearUnits("VERT_CS") or 1.0)
+        if abs(vunit - 1.0) > 1e-12:
+            return f"has vertical units of {vunit:g} m, not metres"
+    return None
+
+
+def require_metre_crs(grid: Grid | str, what: str = "raster") -> None:
+    """Raise :class:`CrsError` unless ``grid`` (or a WKT string) is in a projected
+    CRS in metres (:func:`metre_crs_problem`)."""
+    wkt = grid if isinstance(grid, str) else grid.crs_wkt
+    problem = metre_crs_problem(wkt)
+    if problem is not None:
+        raise CrsError(
+            f"{what} {problem}; the slope, northness and catchment area use the cell "
+            "size as metres. Reproject it to a projected CRS in metres (for example "
+            "UTM) first"
+        )
 
 
 def _open(path: str | os.PathLike[str]) -> Any:

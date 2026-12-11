@@ -28,6 +28,7 @@ import argparse
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -90,7 +91,13 @@ def accumulation(dem: Path, workdir: Path) -> NDArray[np.float64]:
 def twi_from_accumulation(
     acc_cells: NDArray[np.float64], dem: NDArray[np.float64], grid: raster.Grid
 ) -> NDArray[np.float64]:
-    """TWI from an accumulation in cells and the DEM on ``grid`` (all ``eemt_core``)."""
+    """TWI from an accumulation in cells and the DEM on ``grid`` (all ``eemt_core``).
+
+    Raises:
+        raster.CrsError: ``grid`` is not in a projected CRS in metres (the gradient
+            and the catchment area take its cell size as metres).
+    """
+    raster.require_metre_crs(grid, "the DEM grid")
     p, q = horn_gradient(dem, grid.dx, grid.dy)
     beta = slope_from_gradient(p, q).beta_rad
     a = specific_catchment_area(acc_cells, grid.dx, grid.dy, grid.dx)
@@ -100,8 +107,11 @@ def twi_from_accumulation(
 def compute_twi(dem: Path, out: Path, *, workdir: Path | None = None) -> Path:
     """Write the SDR-016 A wetness index of ``dem`` to ``out`` (GeoTIFF, NaN as -9999).
 
-    ``workdir`` holds the GRASS output (a temporary directory by default)."""
+    ``workdir`` holds the GRASS output (a temporary directory by default). A DEM not
+    in a projected CRS in metres is refused (:class:`eemt_workflow.raster.CrsError`)
+    before GRASS runs."""
     z, grid = raster.read(dem)
+    raster.require_metre_crs(grid, f"DEM {dem}")
     if workdir is None:
         with tempfile.TemporaryDirectory(prefix="eemt-twi-") as td:
             acc = accumulation(Path(dem), Path(td))
@@ -165,10 +175,14 @@ def main(argv: list[str] | None = None) -> int:
         help="keep --out if its sidecar names the same DEM and code",
     )
     args = ap.parse_args(argv)
-    if args.reuse:
-        ensure_twi(args.dem, args.out)
-    else:
-        compute_twi(args.dem, args.out, workdir=args.workdir)
+    try:
+        if args.reuse:
+            ensure_twi(args.dem, args.out)
+        else:
+            compute_twi(args.dem, args.out, workdir=args.workdir)
+    except raster.CrsError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
     print(f"wrote {args.out}")
     return 0
 

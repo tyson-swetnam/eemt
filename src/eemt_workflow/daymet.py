@@ -635,8 +635,11 @@ def read_elevation(
     if not path.exists():
         raise FileNotFoundError(
             f"{path} not found: the reference elevation of the lapse adjustment is the "
-            "Daymet cell elevation (SDR-046 A); fetch with the single-pixel backend or "
-            "provide elevation.nc"
+            "Daymet cell elevation (SDR-046 A). Only the single-pixel backend writes "
+            f"elevation.nc (windows of at most {MAX_SINGLE_PIXEL_CELLS} cells; the "
+            "Earthdata files carry none): stage an elevation.nc covering the DEM, or "
+            "run the year scripts with --zref-source dem-block-mean (SDR-046 option B, "
+            "an explicit fallback; F-C-545)"
         )
     with netCDF4.Dataset(path) as nc:
         e = _masked_float(nc.variables["elevation"][:])
