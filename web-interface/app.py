@@ -73,6 +73,9 @@ def parse_progress(line: str) -> int | None:
 
 # Ranges accepted by POST /api/submit-job (the same as the eemt-workflow CLI).
 STEP_MINUTES_RANGE = (1.0, 60.0)
+# Default Linke turbidity (SDR-069, approved by the owner): 1.9 everywhere, as the
+# eemt-workflow CLI (src/eemt_workflow/cli.py LINKE_DEFAULT).
+LINKE_DEFAULT = 1.9
 MAX_THREADS = 512
 FIRST_DAYMET_YEAR = 1980
 
@@ -377,7 +380,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         upload_id: Annotated[str, Form()],
         step_minutes: Annotated[float, Form()] = 15.0,
         step: Annotated[str | None, Form()] = None,
-        linke_value: Annotated[float, Form()] = 3.0,
+        linke_value: Annotated[float, Form()] = LINKE_DEFAULT,
         albedo_value: Annotated[float, Form()] = 0.2,
         num_threads: Annotated[int, Form()] = 4,
         start_year: Annotated[int | None, Form()] = None,
