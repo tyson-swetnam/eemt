@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """``@equation("<registry id>")``: ties a core function to its registry row.
 
-``REGISTRY`` maps each registry id to the decorated function. A test checks that it
-matches the ``code.python.symbol`` entries of ``equations/registry.toml`` both ways.
+``REGISTRY`` maps each registry id to the decorated function.
+``tests/core/test_registry_bijection.py`` imports every module of ``eemt_core`` and
+``eemt_workflow`` and checks that it matches the ``code.python.symbol`` entries of
+``equations/registry.toml`` (rows whose ``code.python.status`` is not ``n/a``) both
+ways.
 """
 
 from __future__ import annotations
