@@ -53,8 +53,16 @@ def test_no_equation_is_written_in_the_notebook() -> None:
         isinstance(n, ast.BinOp) and isinstance(n.op, ast.Pow) for n in ast.walk(tree)
     )
     text = NB.read_text()
-    for gone in ("def detect_tree_tops", "def calculate_agb_jucker", "JUCKER_BIAS ="):
+    for gone in (
+        "def detect_tree_tops",
+        "def calculate_agb_jucker",
+        "JUCKER_BIAS =",
+        # the status cell must not claim the formulas are still in the notebook
+        "still defined in this notebook",
+        "does not have them yet",
+    ):
         assert gone not in text
+    assert "`eemt_core.biomass` (SDR-060 A); this notebook only calls them" in text
     for used in (
         "bm.treetop_local_maxima(",
         "bm.crown_diameter_from_height(",
