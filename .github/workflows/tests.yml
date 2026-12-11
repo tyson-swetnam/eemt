@@ -3,9 +3,10 @@
 #
 # Python tests that need neither GRASS GIS, a container runtime, a cluster, the network
 # nor a GPU: the equation core (tests/core), the workflow package (tests/workflow), the
-# reference vectors (tests/refvec), the registry tooling (tests/eqreg) and the report
-# helpers (tests/reports). Tests marked grass run in the workflow image
-# (containers.yml); tests/web and tests/kubernetes have their own workflows.
+# reference vectors (tests/refvec), the registry tooling (tests/eqreg), the report
+# helpers (tests/reports) and the SBOM, secret-scan and CI-coverage checks (tests/sbom).
+# Tests marked grass run in the workflow image (containers.yml); tests/web,
+# tests/kubernetes and tests/integration have their own workflows.
 #
 # Coverage gap: this job installs only requirements-dev.txt and the refvec NumPy set.
 # A test that calls pytest.importorskip for GDAL (osgeo), netCDF4, matplotlib or Pillow
@@ -31,7 +32,7 @@
 #   ruff format --check src tests tools
 #   PYTHONPATH=src python -m pytest -p no:cacheprovider \
 #       -m "not grass and not docker and not kubernetes and not network and not gpu" \
-#       tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+#       tests/core tests/workflow tests/refvec tests/eqreg tests/reports tests/sbom
 name: Tests
 
 on:
@@ -88,7 +89,7 @@ jobs:
         run: |
           python -m pytest -p no:cacheprovider -ra \
             -m "not grass and not docker and not kubernetes and not network and not gpu" \
-            tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+            tests/core tests/workflow tests/refvec tests/eqreg tests/reports tests/sbom
 
   notebooks:
     runs-on: ubuntu-24.04
