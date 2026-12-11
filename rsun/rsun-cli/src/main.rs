@@ -210,15 +210,12 @@ fn run() -> Result<(), String> {
             check_cli_params(step, linke, albedo)?;
             BackendRequest::parse(&gpu)?;
 
-            if multi_day && output_dir.is_none() {
-                return Err("--output-dir required for multi-day computation".to_string());
-            }
-            if !multi_day && glob_rad.is_none() && insol_time.is_none() && output_dir.is_none() {
-                return Err(
-                    "At least one of --glob-rad, --insol-time, or --output-dir required"
-                        .to_string(),
-                );
-            }
+            check_output_flags(
+                multi_day,
+                glob_rad.is_some() || insol_time.is_some(),
+                output_dir.is_some(),
+                monthly_sums,
+            )?;
 
             if let Some(ref out_dir) = output_dir {
                 std::fs::create_dir_all(format!("{out_dir}/global/daily"))
@@ -353,12 +350,21 @@ fn run() -> Result<(), String> {
                         // Collect daily files for this month that were actually computed
                         let month_days_in_range: Vec<u16> =
                             (start_day..=end_day).filter(|d| days.contains(d)).collect();
+                        let month_name = MONTHS[month_idx];
 
-                        if month_days_in_range.is_empty() {
+                        // A month sum is written only when every day of the month was
+                        // computed: a partial sum under the full-month file name would read
+                        // as a monthly total.
+                        if !complete_month(&month_days_in_range, start_day, end_day) {
+                            if !month_days_in_range.is_empty() {
+                                eprintln!(
+                                    "  {month_name}: skipped, {} of {} days computed",
+                                    month_days_in_range.len(),
+                                    end_day - start_day + 1
+                                );
+                            }
                             continue;
                         }
-
-                        let month_name = MONTHS[month_idx];
 
                         // Sum glob_rad
                         let glob_sum = sum_daily_geotiffs(
@@ -418,6 +424,42 @@ fn write_outputs(
         write_geotiff_with_metadata(path, &result.insol_time, geo, Some(dem_path), metadata)?;
     }
     Ok(())
+}
+
+/// Reject output flag combinations that would be silently ignored: explicit raster paths
+/// together with --output-dir (the directory layout wins), --monthly-sums without
+/// --output-dir (the sums read the daily files from it), several days without
+/// --output-dir, or no output at all.
+fn check_output_flags(
+    multi_day: bool,
+    explicit_paths: bool,
+    output_dir: bool,
+    monthly_sums: bool,
+) -> Result<(), String> {
+    if output_dir && explicit_paths {
+        return Err(
+            "--glob-rad/--insol-time cannot be combined with --output-dir (the directory \
+             layout names the files)"
+                .to_string(),
+        );
+    }
+    if monthly_sums && !output_dir {
+        return Err("--monthly-sums requires --output-dir".to_string());
+    }
+    if multi_day && !output_dir {
+        return Err("--output-dir required for multi-day computation".to_string());
+    }
+    if !explicit_paths && !output_dir {
+        return Err(
+            "At least one of --glob-rad, --insol-time, or --output-dir required".to_string(),
+        );
+    }
+    Ok(())
+}
+
+/// Whether `computed` (sorted, within the month) covers every day `first..=last`.
+fn complete_month(computed: &[u16], first: u16, last: u16) -> bool {
+    computed.len() == usize::from(last - first + 1)
 }
 
 /// The CLI's step range [h]: r.sun accepts (0, 24], but a step above one hour is almost
@@ -681,6 +723,23 @@ impl RadiationEngine {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn output_flags_that_would_be_ignored_are_errors() {
+        assert_eq!(check_output_flags(false, true, false, false), Ok(()));
+        assert_eq!(check_output_flags(true, false, true, true), Ok(()));
+        assert!(check_output_flags(false, true, true, false).is_err());
+        assert!(check_output_flags(false, true, false, true).is_err());
+        assert!(check_output_flags(true, false, false, false).is_err());
+        assert!(check_output_flags(false, false, false, false).is_err());
+    }
+
+    #[test]
+    fn only_complete_months_are_summed() {
+        assert!(complete_month(&(1..=31).collect::<Vec<u16>>(), 1, 31));
+        assert!(!complete_month(&[1, 2, 3], 1, 31));
+        assert!(!complete_month(&[], 32, 59));
+    }
 
     #[test]
     fn backend_request_parses_the_documented_forms() {
