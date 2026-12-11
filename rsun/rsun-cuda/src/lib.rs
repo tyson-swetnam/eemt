@@ -122,7 +122,9 @@ pub fn check_horizon_inputs(
 pub struct CudaHorizonContext {
     ctx: Arc<CudaContext>,
     pub device_name: String,
-    pub vram_bytes: usize,
+    /// The device's total memory [bytes] (cuDeviceTotalMem); `None` when the driver did
+    /// not report it.
+    pub total_memory_bytes: Option<usize>,
 }
 
 impl CudaHorizonContext {
@@ -133,10 +135,13 @@ impl CudaHorizonContext {
         let device_name = ctx
             .name()
             .unwrap_or_else(|_| format!("CUDA device {device_idx}"));
+        // SAFETY: cu_device() is the device of a live context made by CudaContext::new.
+        let total_memory_bytes =
+            unsafe { cudarc::driver::result::device::total_mem(ctx.cu_device()) }.ok();
         Ok(CudaHorizonContext {
             ctx,
             device_name,
-            vram_bytes: 0,
+            total_memory_bytes,
         })
     }
 

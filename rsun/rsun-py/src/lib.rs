@@ -290,7 +290,10 @@ fn compute_day_from_file(
 /// List available GPU adapters.
 ///
 /// Returns:
-///     List of dicts with 'name', 'backend', 'device_type', 'vram_bytes'
+///     List of dicts with 'name', 'backend', 'device_type' and 'max_buffer_bytes' (strings).
+///     'max_buffer_bytes' is the adapter's wgpu max_buffer_size limit in bytes, the largest
+///     buffer it can create; wgpu reports no memory size (a Tesla T4 on Vulkan reports
+///     18446744073709551615), so it is not the GPU's memory.
 #[pyfunction]
 fn gpu_info() -> Vec<std::collections::HashMap<String, String>> {
     rsun_gpu::context::GpuContext::list_adapters()
@@ -300,7 +303,10 @@ fn gpu_info() -> Vec<std::collections::HashMap<String, String>> {
             m.insert("name".to_string(), a.name);
             m.insert("backend".to_string(), a.backend);
             m.insert("device_type".to_string(), a.device_type);
-            m.insert("vram_bytes".to_string(), a.vram_bytes.to_string());
+            m.insert(
+                "max_buffer_bytes".to_string(),
+                a.max_buffer_bytes.to_string(),
+            );
             m
         })
         .collect()

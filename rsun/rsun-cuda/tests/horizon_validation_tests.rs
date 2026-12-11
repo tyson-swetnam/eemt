@@ -81,3 +81,16 @@ fn invalid_cell_size_or_direction_count_is_an_error() {
         );
     }
 }
+
+/// F-C-456: `CudaHorizonContext` reports the device's total memory (cuDeviceTotalMem), not
+/// a field called vram_bytes that was always 0. A Tesla T4 has 15 GiB.
+#[test]
+fn context_reports_the_device_memory() {
+    if !enabled() {
+        return;
+    }
+    let ctx = CudaHorizonContext::new(0).unwrap();
+    let bytes = ctx.total_memory_bytes.expect("no total memory reported");
+    eprintln!("{}: {bytes} bytes", ctx.device_name);
+    assert!(bytes >= 1 << 30, "{bytes} bytes");
+}

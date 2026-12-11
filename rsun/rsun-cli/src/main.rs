@@ -167,7 +167,7 @@ fn run() -> Result<(), String> {
                         a.name,
                         a.backend,
                         a.device_type,
-                        a.vram_bytes / (1024 * 1024)
+                        a.max_buffer_bytes / (1024 * 1024)
                     );
                 }
             }
