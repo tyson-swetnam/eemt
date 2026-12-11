@@ -1,0 +1,113 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+"""Provenance sidecar: reuse of an output tree only with identical code, parameters
+and inputs (src/eemt_workflow/provenance.py)."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from eemt_workflow import provenance
+from eemt_workflow.layout import PROVENANCE, WORK
+from eemt_workflow.provenance import Provenance, ProvenanceMismatch
+
+pytestmark = pytest.mark.workflow
+
+CODE = {"version": "3.0.0", "source_sha256": "a" * 64}
+
+
+def prov(**changes) -> Provenance:
+    base = dict(
+        workflow="solar",
+        parameters={"step_hours": 0.25, "linke": 1.9, "albedo": 0.2, "days": [1, 2]},
+        inputs={"dem": "0" * 64},
+        code=CODE,
+        job_id="job-1",
+    )
+    base.update(changes)
+    return Provenance(**base)
+
+
+def test_new_and_empty_directories_are_fresh(tmp_path: Path) -> None:
+    assert provenance.check_reuse(tmp_path / "missing", prov()) is False
+    assert provenance.check_reuse(tmp_path, prov()) is False
+    (tmp_path / WORK).mkdir()
+    assert provenance.check_reuse(tmp_path, prov()) is False
+
+
+def test_matching_sidecar_is_reused(tmp_path: Path) -> None:
+    provenance.write(tmp_path, prov())
+    (tmp_path / "global").mkdir()
+    # job id and status are not part of the key
+    assert provenance.check_reuse(tmp_path, prov(job_id="job-2", status="done")) is True
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {
+            "parameters": {
+                "step_hours": 15.0,
+                "linke": 1.9,
+                "albedo": 0.2,
+                "days": [1, 2],
+            }
+        },
+        {
+            "parameters": {
+                "step_hours": 0.25,
+                "linke": 3.0,
+                "albedo": 0.2,
+                "days": [1, 2],
+            }
+        },
+        {"inputs": {"dem": "1" * 64}},
+        {"code": {"version": "3.0.0", "source_sha256": "b" * 64}},
+        {"workflow": "eemt"},
+    ],
+)
+def test_mismatch_is_refused(tmp_path: Path, changes: dict) -> None:
+    provenance.write(tmp_path, prov())
+    with pytest.raises(ProvenanceMismatch) as exc:
+        provenance.check_reuse(tmp_path, prov(**changes))
+    assert "refusing" in str(exc.value)
+    field = next(iter(changes))
+    assert field in str(exc.value)
+
+
+def test_results_without_sidecar_are_refused(tmp_path: Path) -> None:
+    """F-C-007: old rasters must not sit beside a workflow that states new
+    parameters; files of unknown origin are never extended."""
+    (tmp_path / "global" / "daily").mkdir(parents=True)
+    (tmp_path / "global" / "daily" / "total_sun_day_1.tif").write_bytes(b"old")
+    with pytest.raises(ProvenanceMismatch, match=PROVENANCE):
+        provenance.check_reuse(tmp_path, prov())
+
+
+def test_sidecar_round_trip(tmp_path: Path) -> None:
+    path = provenance.write(tmp_path, prov(status="complete"))
+    data = json.loads(path.read_text())
+    assert data["schema"] == provenance.SCHEMA
+    assert data["status"] == "complete"
+    assert data["parameters"]["days"] == [1, 2]
+    assert provenance.read(tmp_path) == data
+    assert not list(tmp_path.glob(".*.tmp"))
+
+
+def test_sha256_file(tmp_path: Path) -> None:
+    f = tmp_path / "x"
+    f.write_bytes(b"abc")
+    assert (
+        provenance.sha256_file(f)
+        == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    )
+
+
+def test_code_version_tracks_sources() -> None:
+    v = provenance.code_version()
+    assert v["version"]
+    assert len(v["source_sha256"]) == 64
+    assert provenance.code_version() == v  # deterministic
