@@ -253,6 +253,17 @@ class JobStore:
             (status, utc_now(), exit_code, error),
         )
 
+    def fail_interrupted(self) -> list[str]:
+        """Fail every pending/running job (called once at start-up)."""
+        ids = self.active_ids()
+        for job_id in ids:
+            self.finish(
+                job_id,
+                JobStatus.FAILED,
+                error="interrupted by a restart of the web service",
+            )
+        return ids
+
     def cancel(self, job_id: str) -> bool:
         """pending/running -> cancelled; False if the job had already finished."""
         return self.finish(job_id, JobStatus.CANCELLED, error="cancelled by user")

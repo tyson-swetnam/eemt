@@ -115,12 +115,36 @@ def load_or_create_token(path: Path) -> str:
     return token
 
 
+def reconcile(store: JobStore, backend: ExecutionBackend) -> None:
+    """Start-up: no job of an earlier process can still be followed.
+
+    Its pending/running rows are failed, and the containers it left behind are
+    stopped and removed. The backend lists only containers carrying this
+    instance's eemt labels, so nothing else on the daemon is touched.
+    """
+    interrupted = store.fail_interrupted()
+    if interrupted:
+        logger.warning("%d job(s) interrupted by a restart", len(interrupted))
+    try:
+        orphans = backend.list_jobs()
+    except BackendError as exc:
+        logger.warning("could not list leftover job containers: %s", exc)
+        return
+    for job_id in orphans:
+        try:
+            backend.cancel(job_id)
+            backend.remove(job_id)
+        except BackendError as exc:
+            logger.warning("could not remove leftover container of %s: %s", job_id, exc)
+
+
 def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
-    """Build the web app. Creates the data directories and the database."""
+    """Build the web app: data directories, database, start-up reconciliation."""
     store = JobStore(settings.db_path)
     for d in (settings.data_dir, settings.uploads_dir, settings.results_dir):
         d.mkdir(parents=True, exist_ok=True)
     store.init()
+    reconcile(store, backend)
     if settings.api_token:
         token = settings.api_token
         logger.info("API token taken from EEMT_API_TOKEN")
