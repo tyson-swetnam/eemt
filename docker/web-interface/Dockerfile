@@ -31,6 +31,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
+# The Docker CLI is Apache-2.0; its licence and notice travel with the binary (F-A-034).
+# Copied verbatim from docker/cli v29.9.3, the release of the docker-cli stage.
+COPY docker/web-interface/third-party/docker-cli/LICENSE docker/web-interface/third-party/docker-cli/NOTICE /usr/share/doc/docker-cli/
 
 # Python dependencies first (own layer, changes only with the lock).
 COPY web-interface/requirements.txt /tmp/requirements.txt

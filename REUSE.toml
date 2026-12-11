@@ -190,3 +190,11 @@ path = "sol/examples/mcn_10m.tif"
 precedence = "override"
 SPDX-FileCopyrightText = "U.S. Geological Survey, 3D Elevation Program (3DEP); U.S. public domain"
 SPDX-License-Identifier = "LicenseRef-USGS-public-domain"
+
+# --- Docker CLI licence and notice, copied verbatim from docker/cli v29.9.3 --------
+# Shipped in the web image next to the docker binary it copies (F-A-034).
+[[annotations]]
+path = ["docker/web-interface/third-party/docker-cli/LICENSE", "docker/web-interface/third-party/docker-cli/NOTICE"]
+precedence = "override"
+SPDX-FileCopyrightText = "2012-2017 Docker, Inc."
+SPDX-License-Identifier = "Apache-2.0"
