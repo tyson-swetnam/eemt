@@ -363,3 +363,19 @@ def test_constants() -> None:
         70.0,
     )
     assert math.isclose(eq.e_ppt(11.14, 15.0), 698478.0, rel_tol=1e-15)
+
+
+def test_rejects_multi_output_namedtuple() -> None:
+    # terrain.northness returns Northness(n, n_from_angles); passed whole, NumPy would
+    # broadcast both outputs as an extra axis (npp_topo -> [270.53, 270.53]).
+    from eemt_core import terrain as tr
+
+    with pytest.raises(TypeError, match="Northness"):
+        eq.npp_topo(1000.0, tr.northness(0.1, -0.2))
+    z = np.full((2, 3), 1000.0)
+    with pytest.raises(TypeError, match="Northness"):
+        eq.npp_topo(z, tr.northness(np.zeros((2, 3)), np.full((2, 3), -0.2)))
+    # the field is the intended input; plain tuples stay ordinary array-likes
+    n = tr.northness(0.1, -0.2).n
+    assert np.shape(eq.npp_topo(1000.0, n)) == ()
+    assert np.shape(eq.npp_topo((1000.0, 1200.0), n)) == (2,)

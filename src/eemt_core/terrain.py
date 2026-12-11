@@ -46,6 +46,15 @@ _PI = 3.141592653589793
 
 def _floats(*xs: ArrayLike) -> list[NDArray[np.floating[Any]]]:
     """The inputs as arrays of one common floating dtype (never modifies an input)."""
+    for x in xs:
+        # A multi-output result (Slope, Northness, WelchResult, ...) is a NamedTuple;
+        # NumPy would broadcast all of its outputs as an extra leading axis without
+        # any error. Callers must pass one field (e.g. ``northness(p, q).n``).
+        if isinstance(x, tuple) and hasattr(x, "_fields"):
+            raise TypeError(
+                f"got a {type(x).__name__} result with fields {x._fields}; "
+                "pass one of its fields, not the whole result"
+            )
     # Python scalars stay weak (a float32 array with a Python float stays float32);
     # lists and other sequences become arrays first: np.result_type would read a list
     # as a structured-dtype description.

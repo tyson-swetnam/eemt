@@ -396,3 +396,11 @@ def test_rolling_layout_and_errors() -> None:
         S.rolling_mean(x, 4)
     with pytest.raises(ValueError):
         S.rolling_mean(x, edges="zero")
+
+
+def test_rejects_multi_output_namedtuple() -> None:
+    r = S.welch_test([1.0, 2.0, 3.0, 4.0], [2.0, 4.0, 6.0, 9.0])
+    with pytest.raises(TypeError, match="WelchResult"):
+        S.welch_p(r, 5.0)
+    assert np.shape(S.welch_p(r.t, r.df)) == ()
+    assert np.shape(S.welch_p((1.0, 2.0), 5.0)) == (2,)

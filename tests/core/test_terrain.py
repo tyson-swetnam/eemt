@@ -333,3 +333,12 @@ def test_northness_feeds_npp_topo() -> None:
     n = tr.northness(np.array([0.0, 0.0]), np.array([-1.0, 1.0])).n
     npp = eq.npp_topo(np.array([1500.0, 1500.0]), n)
     assert npp[0] > npp[1] >= 100.0
+
+
+def test_rejects_multi_output_namedtuple() -> None:
+    s = tr.slope_from_gradient(0.1, 0.2)
+    with pytest.raises(TypeError, match="Slope"):
+        tr.northness(s, 0.2)
+    with pytest.raises(TypeError, match="Northness"):
+        tr.aspect_compass(tr.northness(0.1, 0.2), 0.2)
+    assert np.shape(tr.northness((0.1, 0.3), 0.2).n) == (2,)

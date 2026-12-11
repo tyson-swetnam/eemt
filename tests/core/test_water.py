@@ -350,3 +350,14 @@ def test_redistribution_counterexample() -> None:
 
 def test_omega_constant() -> None:
     assert OMEGA_FU == 2.63
+
+
+def test_rejects_multi_output_namedtuple() -> None:
+    # terrain.slope_from_gradient returns Slope(beta_rad, slope_percent); passed whole
+    # as beta it would broadcast both outputs as an extra axis.
+    from eemt_core import terrain as tr
+
+    with pytest.raises(TypeError, match="Slope"):
+        eq.twi(100.0, tr.slope_from_gradient(0.1, 0.2))
+    assert np.shape(eq.twi(100.0, tr.slope_from_gradient(0.1, 0.2).beta_rad)) == ()
+    assert np.shape(eq.twi((100.0, 200.0), 0.3)) == (2,)
