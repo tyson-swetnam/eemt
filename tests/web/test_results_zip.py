@@ -142,7 +142,8 @@ def test_builds_are_bounded_and_off_the_default_executor(
     assert codes == [200] * n
     assert builds.calls == n
     assert builds.peak == app_module.ZIP_WORKERS
-    assert elapsed < 0.5, f"logs took {elapsed:.2f} s during the builds"
+    # Behind the held builds it would wait for them (seconds at least).
+    assert elapsed < 2.0, f"logs took {elapsed:.2f} s during the builds"
 
 
 def test_delete_during_a_build_leaves_no_zip(

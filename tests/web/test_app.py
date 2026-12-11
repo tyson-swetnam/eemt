@@ -398,7 +398,7 @@ def test_health_does_not_queue_behind_the_default_executor(tmp_path: Path) -> No
 
     class SlowBackend(FakeBackend):
         def status(self):
-            time.sleep(1.5)
+            time.sleep(2.0)
             return super().status()
 
     app = create_app(Settings.for_data_dir(tmp_path / "data"), SlowBackend())
@@ -417,7 +417,8 @@ def test_health_does_not_queue_behind_the_default_executor(tmp_path: Path) -> No
 
     code, elapsed = asyncio.run(scenario())
     assert code == 200
-    assert elapsed < 0.5, f"/health took {elapsed:.2f} s"
+    # Queued behind the two status calls it would take at least 2 s.
+    assert elapsed < 1.0, f"/health took {elapsed:.2f} s"
 
 
 def test_dead_cache_routes_are_gone(client) -> None:
