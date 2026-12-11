@@ -62,6 +62,26 @@ pub fn cuda_available() -> Result<(), String> {
         .clone()
 }
 
+/// The launch geometry of a kernel over `n` threads: blocks of 256 threads. `Err` when the
+/// block count does not fit CUDA's grid dimension (2^31 - 1 blocks in x).
+fn launch_config(n: usize) -> Result<LaunchConfig, String> {
+    let block_size = 256u32;
+    let blocks = u32::try_from(n.div_ceil(block_size as usize))
+        .ok()
+        .filter(|&b| b <= i32::MAX as u32)
+        .ok_or_else(|| format!("{n} threads exceed CUDA's grid size"))?;
+    Ok(LaunchConfig {
+        grid_dim: (blocks, 1, 1),
+        block_dim: (block_size, 1, 1),
+        shared_mem_bytes: 0,
+    })
+}
+
+/// `v` as the `int` a kernel argument takes; `Err` naming `what` when it does not fit.
+fn kernel_int(v: usize, what: &str) -> Result<i32, String> {
+    i32::try_from(v).map_err(|_| format!("{what} {v} exceeds the kernels' int range"))
+}
+
 // ==========================================================================
 // Horizon Pipeline
 // ==========================================================================
@@ -135,17 +155,12 @@ impl CudaHorizonContext {
             )
         })?;
 
-        let block_size = 256u32;
-        let grid_size = (n_pixels as u32).div_ceil(block_size);
-        let cfg = LaunchConfig {
-            grid_dim: (grid_size, 1, 1),
-            block_dim: (block_size, 1, 1),
-            shared_mem_bytes: 0,
-        };
-
-        let rows_i32 = rows as i32;
-        let cols_i32 = cols as i32;
-        let n_dirs_i32 = n_directions as i32;
+        // Row, column and direction are kernel ints; the pixel and table indices are 64-bit
+        // in the kernel (the table can pass 2^31 values).
+        let cfg = launch_config(n_pixels)?;
+        let rows_i32 = kernel_int(rows, "rows")?;
+        let cols_i32 = kernel_int(cols, "columns")?;
+        let n_dirs_i32 = kernel_int(n_directions, "directions")?;
         let ew_res_f32 = ew_res as f32;
         let ns_res_f32 = ns_res as f32;
         let azimuths: Vec<f64> = (0..n_directions)
@@ -279,6 +294,7 @@ impl CudaRadiationContext {
         let rows = dem.rows;
         let cols = dem.cols;
         let n_pixels = rows * cols;
+        kernel_int(n_pixels, "pixels")?;
 
         // Build validity mask
         let validity: Vec<i32> = (0..n_pixels)
@@ -315,7 +331,7 @@ impl CudaRadiationContext {
             let dh = stream
                 .memcpy_stod(&hg.angles)
                 .map_err(|e| format!("Failed to upload horizons: {e}"))?;
-            (dh, hg.n_directions as i32)
+            (dh, kernel_int(hg.n_directions, "directions")?)
         } else {
             // Allocate a tiny dummy buffer (CUDA needs a valid pointer)
             let dh: CudaSlice<f32> = stream
@@ -368,19 +384,14 @@ impl CudaRadiationContext {
         let g_norm_extra =
             rsun_core::solar::corrected_solar_constant(params.day, params.solar_constant) as f32;
 
-        let n_pixels_i32 = self.n_pixels as i32;
+        // The kernel's pixel index is an int; its horizon-table index is 64-bit.
+        let n_pixels_i32 = kernel_int(self.n_pixels, "pixels")?;
         let step_f32 = params.step as f32;
         let linke_f32 = params.linke as f32;
         let albedo_f32 = params.albedo as f32;
         let n_dirs = self.n_directions;
 
-        let block_size = 256u32;
-        let grid_size = (self.n_pixels as u32).div_ceil(block_size);
-        let cfg = LaunchConfig {
-            grid_dim: (grid_size, 1, 1),
-            block_dim: (block_size, 1, 1),
-            shared_mem_bytes: 0,
-        };
+        let cfg = launch_config(self.n_pixels)?;
 
         unsafe {
             stream
