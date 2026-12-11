@@ -126,6 +126,20 @@ class ArrayInputTests(unittest.TestCase):
                 self.dem, self.lat, self.lon, 172, ew_res=0.0, ns_res=10.0, gpu=False
             )
 
+    def test_compute_terrain_requires_the_cell_size(self) -> None:
+        """SDR-034 A for compute_terrain: no default cell size; a 2-degree plane of 10 m
+        cells comes out at 2 degrees (with the former default of 1 m: 19.25 degrees)."""
+        with self.assertRaises(TypeError):
+            rsun.compute_terrain(self.dem)
+        with self.assertRaisesRegex(ValueError, "ns_res"):
+            rsun.compute_terrain(self.dem, 10.0, -1.0)
+        n, t = 7, np.tan(np.radians(2.0))
+        c = np.arange(n, dtype=np.float64)[None, :] * np.ones((n, 1))
+        dem = (1000.0 + t * 10.0 * c).astype(np.float32)  # rises to the east, faces west
+        slope, aspect = rsun.compute_terrain(dem, ew_res=10.0, ns_res=10.0)
+        self.assertAlmostEqual(float(np.degrees(slope[3, 3])), 2.0, places=4)
+        self.assertAlmostEqual(float(aspect[3, 3]), 270.0, places=3)
+
     def test_plane_daily_total_matches_grass_with_10m_cells(self) -> None:
         """SDR-034 A: a 30-degree south-facing plane of 10 m cells at 32.51 N, 1500 m,
         day 355, step 0.5 h, Linke 3.0: GRASS r.sun -p gives 6304.54 Wh m-2 (S1 run,

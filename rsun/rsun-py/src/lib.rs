@@ -122,6 +122,19 @@ fn run_day(
     })
 }
 
+/// `ValueError` unless both cell sizes are positive and finite. Horn's gradient divides by
+/// 8 ew_res and 8 ns_res, so the cell size has no default anywhere in the bindings (SDR-034).
+fn check_cell_size(ew_res: f64, ns_res: f64) -> PyResult<()> {
+    for (name, v) in [("ew_res", ew_res), ("ns_res", ns_res)] {
+        if !(v.is_finite() && v > 0.0) {
+            return Err(PyValueError::new_err(format!(
+                "{name} must be a positive cell size in metres, got {v}"
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Compute solar radiation for a single day.
 ///
 /// Args:
@@ -157,13 +170,7 @@ fn compute_day(
     // Horn's gradient divides by 8 ew_res and 8 ns_res (Horn 1981 p. 18; GRASS r.slope.aspect
     // main.c:811-812): a cell size of 1 m on a 10 m DEM turned a 2-degree slope into 19.25
     // degrees, so there is no default.
-    for (name, v) in [("ew_res", ew_res), ("ns_res", ns_res)] {
-        if !(v.is_finite() && v > 0.0) {
-            return Err(PyValueError::new_err(format!(
-                "{name} must be a positive cell size in metres, got {v}"
-            )));
-        }
-    }
+    check_cell_size(ew_res, ns_res)?;
     let dem_grid = numpy_to_grid(py, dem, "dem")?;
     let lat_grid = numpy_to_grid(py, lat, "lat")?;
     let lon_grid = numpy_to_grid(py, lon, "lon")?;
@@ -266,21 +273,23 @@ type ArrayPair<'py> = (Bound<'py, PyArray2<f32>>, Bound<'py, PyArray2<f32>>);
 /// Compute slope and aspect from a 2D elevation array.
 ///
 /// Args:
-///     dem: 2D numpy array of elevation [meters]
-///     ew_res: East-west cell resolution [meters]
-///     ns_res: North-south cell resolution [meters]
+///     dem: 2D numpy array of elevation [meters] (row 0 = north edge)
+///     ew_res: East-west cell size [meters], required (SDR-034)
+///     ns_res: North-south cell size [meters], required (SDR-034)
 ///
 /// Returns:
 ///     Tuple of (slope, aspect) numpy arrays.
 ///     slope in radians, aspect in degrees (clockwise from north).
 #[pyfunction]
-#[pyo3(signature = (dem, ew_res=1.0, ns_res=1.0))]
+#[pyo3(signature = (dem, ew_res, ns_res))]
 fn compute_terrain<'py>(
     py: Python<'py>,
     dem: &Bound<'_, PyAny>,
     ew_res: f64,
     ns_res: f64,
 ) -> PyResult<ArrayPair<'py>> {
+    // A default of 1.0 turned a 2-degree slope on a 10 m DEM into 19.25 degrees.
+    check_cell_size(ew_res, ns_res)?;
     let dem_grid = numpy_to_grid(py, dem, "dem")?;
     let (slope, aspect) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
     Ok((grid_to_numpy(py, &slope), grid_to_numpy(py, &aspect)))
