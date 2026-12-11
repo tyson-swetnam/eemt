@@ -14,8 +14,8 @@ a hashed lock file; `scripts/locks/check.sh` enforces the digests.
 
 | Path | Contents |
 |---|---|
-| `workflow/` | Workflow image `eemt:<version>`: GRASS GIS 8.5, GDAL 3.12, CCTools 7.17, Python 3.14 (all from a hash-locked conda-forge environment) and the `sol/` and `eemt/` pipelines. See [`workflow/README.md`](workflow/README.md). |
-| `web-interface/` | Web interface image `eemt-web:<version>`: Python 3.14 slim, the FastAPI app from `web-interface/` (packages from the hashed `web-interface/requirements.txt`), the Docker CLI binary from `docker:29.9.3-cli`, non-root user `eemt`. No cron: scheduled cleanup runs outside the container (compose `eemt-cleanup`, a Kubernetes CronJob or the host). |
+| `workflow/` | Workflow image `eemt:<version>`: GRASS GIS 8.5, GDAL 3.12, CCTools 7.17, Python 3.14 (all from a hash-locked conda-forge environment) and the `eemt` package (`eemt-workflow`, `eemt-task`; the solar and EEMT Makeflow pipelines), installed from the build context. See [`workflow/README.md`](workflow/README.md). |
+| `web-interface/` | Web interface image `eemt-web:<version>`: Python 3.14 slim, the FastAPI app from `web-interface/` (packages from the hashed `web-interface/requirements.txt`), the Docker CLI binary from `docker:29.9.3-cli`, non-root user `eemt`. No cron: scheduled cleanup runs outside the container (a Kubernetes CronJob or the host). |
 | `docs/` | Documentation server image `eemt-docs:<version>`: Zensical from the hashed `requirements-docs.txt`; `zensical.toml` and `docs/` are mounted read-only at `/site-src`. |
 | `VERSION` | The version of all three images |
 | `build.sh` | Builds one image (`workflow`, `web` or `docs`) |

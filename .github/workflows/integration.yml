@@ -1,0 +1,79 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+#
+# SPDX-License-Identifier: BSD-3-Clause
+
+# Tier-3 tests: build the workflow image from this checkout and run
+# tests/integration inside it, against the installed eemt package (the source tree
+# is mounted read-only and is not on PYTHONPATH; tests/integration/conftest.py
+# checks that the image's package equals the checkout's src/). Nothing is pushed.
+#
+# Jobs:
+#   pipeline  CLI, DEM checks, a failing rule, the Work Queue loopback (manager +
+#             separate work_queue_worker) and the EEMT run once the drivers land.
+#   fullyear  the full 365-day solar run on sol/examples/mcn_10m.tif with the
+#             independent r.sun oracle (marker "fullyear", several minutes).
+#
+# Reproduce locally:
+#   EEMT_IMAGE_NAME=eemt-ci/eemt docker/build.sh
+#   docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+#     -v "$PWD:/repo:ro" -w /repo eemt-ci/eemt:"$(cat docker/VERSION)" \
+#     python -m pytest -p no:cacheprovider -m "container and not fullyear" tests/integration
+
+name: Integration
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  integration:
+    name: In-image tests (${{ matrix.suite }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: pipeline
+            markers: container and not fullyear
+          - suite: fullyear
+            markers: container and fullyear
+    env:
+      EEMT_IMAGE_NAME: eemt-ci/eemt
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the workflow image from this checkout
+        run: docker/build.sh workflow
+
+      - name: Image self-test
+        run: |
+          image="${EEMT_IMAGE_NAME}:$(tr -d '[:space:]' < docker/VERSION)"
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD/sol/examples:/in:ro" "${image}" eemt-selftest --dem /in/mcn_10m.tif
+
+      - name: tests/integration (${{ matrix.markers }})
+        env:
+          MARKERS: ${{ matrix.markers }}
+        run: |
+          image="${EEMT_IMAGE_NAME}:$(tr -d '[:space:]' < docker/VERSION)"
+          docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -e PYTHONDONTWRITEBYTECODE=1 -v "$PWD:/repo:ro" -w /repo "${image}" \
+            python -m pytest -p no:cacheprovider -o addopts="" --strict-markers -ra \
+            -m "${MARKERS}" tests/integration

@@ -160,12 +160,57 @@ r.in.gdal input="$1" output=dem --quiet
 g.region raster=dem
 r.slope.aspect elevation=dem slope=slope aspect=aspect --quiet
 r.sun elevation=dem slope=slope aspect=aspect day=172 step=0.25 \
-    linke_value=3.0 albedo_value=0.2 nprocs=2 glob_rad=glob_rad insol_time=insol_time
+    linke_value=1.9 albedo_value=0.2 nprocs=2 glob_rad=glob_rad insol_time=insol_time
 r.univar -g map=glob_rad
 r.univar -g map=insol_time
 r.univar -g map=glob_rad | awk -F= '$1=="n"{n=$2} $1=="mean"{m=$2} END{exit !(n>0 && m>0)}'
 SH
     grass --tmp-project "${input}" --exec bash "${work}/rsun_job.sh" "${input}"
+}
+
+eemt_cli() {
+    eemt-workflow --help | grep -q 'solar'
+    eemt-workflow solar --help | grep -q -- '--step-minutes'
+    eemt-task --help | grep -q 'rsun-day'
+    python -c 'import eemt_core, eemt_workflow; print("eemt", eemt_workflow.__version__, eemt_core.__file__)'
+}
+
+eemt_task_smoke() {
+    # GRASS + core: the packaged task scripts on a synthetic DEM, checked with the
+    # core's calendar (May = days 121..151) and numpy.
+    local d="${work}/tasks"
+    mkdir -p "${d}"
+    make_dem "${d}/dem.tif"
+    (
+        cd "${d}"
+        eemt-task rsun-prep --dem dem.tif --slope slope.tif --aspect aspect.tif
+        eemt-task rsun-day --dem dem.tif --slope slope.tif --aspect aspect.tif \
+            -d 151 -s 0.25 -l 1.9 -a 0.2 -n 1 --total total.tif --hours hours.tif \
+            --beam beam.tif --diffuse diff.tif --flat flat.tif
+        eemt-task rsum --sum sum.tif total.tif total.tif
+    )
+    python - "${d}" <<'PY'
+import sys
+
+import numpy as np
+from osgeo import gdal
+
+from eemt_core.calendar import Calendar, doy_to_month
+
+gdal.UseExceptions()
+d = sys.argv[1]
+read = lambda name: gdal.Open(f"{d}/{name}").ReadAsArray().astype("float64")
+total, flat, s = read("total.tif"), read("flat.tif"), read("sum.tif")
+beam, diff = read("beam.tif"), read("diff.tif")
+assert int(doy_to_month(Calendar.NONLEAP, 151)) == 5
+assert np.nanmean(total) > 0 and np.nanmean(flat) > 0
+assert np.nanmean(beam) > 0 and np.nanmean(diff) > 0
+# SDR-009 A S_topo = beam + diffuse: glob_rad adds the reflected part (>= 0)
+ok = np.isfinite(total)
+assert np.all(beam[ok] + diff[ok] <= total[ok] * (1 + 1e-6) + 1e-3)
+assert np.allclose(s, 2 * total, rtol=1e-6, equal_nan=True)
+print("day 151 total mean %.1f, flat mean %.1f Wh m-2; rsum = 2 x total" % (np.nanmean(total), np.nanmean(flat)))
+PY
 }
 
 makeflow_local() {
@@ -191,6 +236,8 @@ check cctools cctools
 check epsg-lookup epsg_lookup
 check rsun-day rsun_day
 check makeflow-local makeflow_local
+check eemt-cli eemt_cli
+check eemt-task-smoke eemt_task_smoke
 
 echo "eemt-selftest: ${failures} check(s) failed"
 exit "${failures}"

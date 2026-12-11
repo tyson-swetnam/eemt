@@ -23,30 +23,59 @@ Local batch mode (the default) uses no password. Work Queue mode
 example with ``eemt-workflow wq-password init``) that is not readable by group or
 others. Nothing ships or defaults a password file.
 
-Progress is reported on stdout, one event per line, as
+A run writes the Makeflow file (:mod:`eemt_workflow.makeflow`) into
+``OUTPUT/_workflow/`` and runs ``makeflow`` in ``OUTPUT`` with ``subprocess`` (an
+argument list, never a shell). Progress is reported on stdout, one event per line, as
 ``::eemt-progress:: {"stage": ..., "done": n, "total": m}``; the final status is the
-process exit code. This module holds the parser and the unit conversion; the run
-itself is implemented in a later step (``main`` raises ``NotImplementedError`` for
-``solar`` and ``eemt``).
+process exit code, which is Makeflow's own exit code (0 success, non-zero failure).
+SIGTERM and SIGINT are forwarded to Makeflow, which stops its tasks, so ``docker
+stop`` ends a job promptly even when this process is the container's PID 1.
+
+An output directory that already holds results is reused (Makeflow resumes) only if
+its provenance sidecar (:mod:`eemt_workflow.provenance`) matches the requested run;
+otherwise the run is refused with exit status 2 before anything is written.
+
+Test-only option: ``--test-days LIST`` (comma-separated r.sun days, hidden from
+``--help``) restricts the daily rules to those days and emits only the monthly sums
+whose days are all included. It exists so the Work Queue loopback test can run a
+real pipeline slice in minutes; it is recorded in the provenance sidecar.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import os
 import secrets
+import shutil
+import signal
 import stat
+import subprocess
 import sys
-from collections.abc import Sequence
+import threading
+import uuid
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
+from types import FrameType
 from typing import Any, NoReturn
 
 from eemt_core._registry import equation
+from eemt_core.calendar import is_leap_year
+from eemt_workflow import layout, makeflow, provenance
 
 __all__ = [
     "ALBEDO_DEFAULT",
     "LINKE_DEFAULT",
+    "LINKE_RANGE",
+    "PROGRESS_PREFIX",
+    "DemError",
+    "DemInfo",
+    "gpu_rsun_command",
+    "inspect_dem",
+    "makeflow_command",
+    "run_workflow",
     "STEP_MINUTES_DEFAULT",
     "STEP_MINUTES_RANGE",
     "build_parser",
@@ -61,7 +90,10 @@ STEP_MINUTES_DEFAULT = 15.0
 STEP_MINUTES_RANGE = (1.0, 60.0)
 # Linke turbidity default 1.9 everywhere (SDR-069, approved by the owner).
 LINKE_DEFAULT = 1.9
+#: Valid Linke turbidity (SDR-069 A: overridable per run within [1.0, 8.0]).
+LINKE_RANGE = (1.0, 8.0)
 ALBEDO_DEFAULT = 0.2
+PROGRESS_PREFIX = "::eemt-progress::"
 BATCH_TYPES = ("local", "wq")
 
 
@@ -103,8 +135,11 @@ def _step_minutes(text: str) -> float:
 
 def _linke(text: str) -> float:
     value = _finite(text)
-    if not 0.0 < value <= 8.0:
-        raise argparse.ArgumentTypeError(f"--linke must be in (0, 8], got {text}")
+    lo, hi = LINKE_RANGE
+    if not lo <= value <= hi:
+        raise argparse.ArgumentTypeError(
+            f"--linke must be in [{lo:g}, {hi:g}], got {text}"
+        )
     return value
 
 
@@ -133,6 +168,16 @@ def _port(text: str) -> int:
     if not 0 <= value <= 65535:
         raise argparse.ArgumentTypeError(f"port must be in [0, 65535], got {text}")
     return value
+
+
+def _days(text: str) -> tuple[int, ...]:
+    try:
+        days = tuple(sorted({int(d) for d in text.split(",") if d.strip()}))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a list of days: {text!r}") from None
+    if not days or days[0] < 1 or days[-1] > 365:
+        raise argparse.ArgumentTypeError(f"days must be in 1..365: {text!r}")
+    return days
 
 
 def _year(text: str) -> int:
@@ -259,7 +304,7 @@ def _add_run_options(p: argparse.ArgumentParser) -> None:
         "--linke",
         type=_linke,
         default=LINKE_DEFAULT,
-        help="Linke atmospheric turbidity, (0, 8] (default: %(default)g, SDR-069)",
+        help="Linke atmospheric turbidity, 1-8 (default: %(default)g, SDR-069)",
     )
     p.add_argument(
         "--albedo",
@@ -287,6 +332,7 @@ def _add_run_options(p: argparse.ArgumentParser) -> None:
     )
     p.add_argument("--port", type=_port, help="Work Queue manager port (wq only)")
     p.add_argument("--project-name", help="Work Queue project name (wq only)")
+    p.add_argument("--test-days", type=_days, help=argparse.SUPPRESS)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -311,7 +357,10 @@ def build_parser() -> argparse.ArgumentParser:
     eemt.add_argument("--start-year", type=_year, required=True)
     eemt.add_argument("--end-year", type=_year, required=True)
     eemt.add_argument(
-        "--daymet-dir", type=Path, help="directory with already downloaded Daymet files"
+        "--daymet-dir",
+        type=Path,
+        help="directory with already downloaded Daymet files: {var}_{year}.nc for "
+        "prcp, tmax, tmin, vp and every year, and elevation.nc",
     )
 
     pw = sub.add_parser(
@@ -332,21 +381,379 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+# --- DEM checks -------------------------------------------------------------------
+
+
+class DemError(ValueError):
+    """The DEM cannot be used."""
+
+
+@dataclass(frozen=True)
+class DemInfo:
+    """What the run needs to know about the DEM."""
+
+    path: Path
+    width: int
+    height: int
+    crs_wkt: str
+
+
+def inspect_dem(path: Path) -> DemInfo:
+    """Open ``path`` with GDAL and check that it is a single-band raster in a
+    projected CRS (metres): a DEM without a CRS would be placed at a fictitious
+    location (F-C-084) and a geographic one would give r.slope.aspect degrees as
+    horizontal distances. The file name and suffix do not matter (F-C-017)."""
+    if not path.is_file():
+        raise DemError(f"DEM not found: {path}")
+    try:
+        from osgeo import gdal, osr
+    except ImportError as exc:  # pragma: no cover - the workflow image has GDAL
+        raise DemError(f"GDAL Python bindings are needed to read {path}") from exc
+    gdal.UseExceptions()
+    try:
+        ds = gdal.Open(str(path))
+    except RuntimeError as exc:
+        raise DemError(f"cannot read DEM {path}: {exc}") from None
+    if ds.RasterCount < 1:
+        raise DemError(f"DEM {path} has no raster band")
+    wkt = ds.GetProjection()
+    if not wkt:
+        raise DemError(f"DEM {path} has no coordinate reference system")
+    srs = osr.SpatialReference(wkt=wkt)
+    if not srs.IsProjected():
+        raise DemError(
+            f"DEM {path} is in a geographic CRS; reproject it to a projected CRS "
+            "in metres (for example UTM) first"
+        )
+    return DemInfo(path, ds.RasterXSize, ds.RasterYSize, wkt)
+
+
+# --- Makeflow ---------------------------------------------------------------------
+
+
+def makeflow_command(
+    args: argparse.Namespace, mf: str, port_file: str | None = None
+) -> list[str]:
+    """The ``makeflow`` argument list (run with ``cwd`` = the output directory).
+
+    ``--do-not-save-failed-output``: Makeflow otherwise moves a failed rule's partial
+    outputs into ``makeflow.failed.N/`` in the output directory.
+    """
+    cmd = ["makeflow", f"--batch-type={args.batch_type}", "--do-not-save-failed-output"]
+    if args.batch_type == "local":
+        cmd.append(f"--local-cores={args.num_threads}")
+    else:
+        cmd.append(f"--password={args.password_file.absolute()}")
+        if args.port:
+            cmd.append(f"--port={args.port}")
+        elif port_file is not None:
+            cmd.append(f"--port-file={port_file}")
+        if args.project_name:
+            cmd.append(f"--project-name={args.project_name}")
+    cmd.append(mf)
+    return cmd
+
+
+def emit_progress(stage: str, done: int, total: int) -> None:
+    """One ``::eemt-progress::`` line on stdout."""
+    event = {"stage": stage, "done": done, "total": total}
+    print(f"{PROGRESS_PREFIX} {json.dumps(event)}", flush=True)
+
+
+def _follow_log(log: Path, stop: threading.Event, total: int) -> None:
+    """Emit a progress line whenever the Makeflow log records more completed rules.
+
+    Log lines (CCTools 7.17) are ``time node state job waiting running complete
+    failed aborted total``; comment lines start with ``#``.
+    """
+    done = -1
+    pos = 0
+    buf = ""
+    while True:
+        finished = stop.is_set()
+        try:
+            with open(log, encoding="utf-8", errors="replace") as fh:
+                fh.seek(pos)
+                buf += fh.read()
+                pos = fh.tell()
+        except FileNotFoundError:
+            pass
+        *lines, buf = buf.split("\n")
+        for line in lines:
+            fields = line.split()
+            if not fields or fields[0].startswith("#") or len(fields) < 10:
+                continue
+            try:
+                complete = int(fields[6])
+            except ValueError:
+                continue
+            if complete != done:
+                done = complete
+                emit_progress("makeflow", done, total)
+        if finished:
+            return
+        stop.wait(1.0)
+
+
+def run_makeflow(cmd: Sequence[str], cwd: Path, log: Path, total: int) -> int:
+    """Run Makeflow, stream progress, forward SIGTERM/SIGINT; return its exit code."""
+    try:
+        proc = subprocess.Popen(list(cmd), cwd=cwd)
+    except FileNotFoundError:
+        print("eemt-workflow: makeflow not found on PATH", file=sys.stderr)
+        return 127
+    stop = threading.Event()
+    follower = threading.Thread(
+        target=_follow_log, args=(log, stop, total), daemon=True
+    )
+    follower.start()
+
+    def forward(signum: int, _frame: FrameType | None) -> None:
+        if proc.poll() is None:
+            proc.send_signal(signum)
+
+    previous: dict[int, Callable[..., Any] | int | None] = {}
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            previous[sig] = signal.signal(sig, forward)
+    try:
+        rc = proc.wait()
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig, handler)
+        stop.set()
+        follower.join(timeout=5)
+    return rc
+
+
+# --- run --------------------------------------------------------------------------
+
+
+def _run_parameters(args: argparse.Namespace, step_hours: float) -> dict[str, Any]:
+    params: dict[str, Any] = {
+        "step_minutes": args.step_minutes,
+        "step_hours": step_hours,
+        "linke": args.linke,
+        "albedo": args.albedo,
+        "days": list(args.test_days) if args.test_days else "all",
+    }
+    return params
+
+
+def _copy_if_changed(src: Path, dst: Path, sha: str) -> None:
+    if dst.exists() and provenance.sha256_file(dst) == sha:
+        return
+    tmp = dst.with_name(f".{dst.name}.{os.getpid()}.tmp")
+    shutil.copyfile(src, tmp)
+    os.replace(tmp, dst)
+
+
+def run_workflow(args: argparse.Namespace) -> int:
+    """Generate and run the Makeflow workflow for ``eemt-workflow solar|eemt``;
+    return the exit status (Makeflow's, or 2 when the run is refused before it
+    starts). ``eemt`` adds the terrain, Daymet and per-month EEMT rules; with
+    ``--daymet-dir`` the files ``{var}_{year}.nc`` and ``elevation.nc`` are copied
+    into ``daymet/`` (and hashed into the provenance) instead of being fetched."""
+    out = args.output.absolute()
+    if out.exists() and not out.is_dir():
+        print(
+            f"eemt-workflow: output {out} exists and is not a directory",
+            file=sys.stderr,
+        )
+        return 2
+    try:
+        inspect_dem(args.dem)
+    except DemError as exc:
+        print(f"eemt-workflow: {exc}", file=sys.stderr)
+        return 2
+    eemt = args.command == "eemt"
+    years = list(range(args.start_year, args.end_year + 1)) if eemt else []
+    daymet_src: dict[str, Path] = {}
+    if eemt and args.daymet_dir is not None:
+        for y in years:
+            for v in layout.DAYMET_VARS:
+                f = args.daymet_dir / Path(layout.daymet_file(v, y)).name
+                if not f.is_file():
+                    print(f"eemt-workflow: Daymet file missing: {f}", file=sys.stderr)
+                    return 2
+                daymet_src[layout.daymet_file(v, y)] = f
+        # SDR-046 A: the reference elevation is the Daymet cell elevation.
+        elev = args.daymet_dir / Path(layout.daymet_elevation()).name
+        if not elev.is_file():
+            print(
+                f"eemt-workflow: Daymet cell elevations missing: {elev} (the "
+                "reference elevation of the lapse-rate adjustment, SDR-046 A)",
+                file=sys.stderr,
+            )
+            return 2
+        daymet_src[layout.daymet_elevation()] = elev
+
+    # The one conversion from the user's minutes to r.sun's decimal hours (SDR-017).
+    step_hours = float(step_minutes_to_hours(args.step_minutes))
+    days = args.test_days or tuple(layout.DAYS)
+    if eemt and args.test_days:
+        print("eemt-workflow: --test-days is for the solar workflow", file=sys.stderr)
+        return 2
+    dem_sha = provenance.sha256_file(args.dem)
+    inputs = {"dem": dem_sha}
+    inputs |= {k: provenance.sha256_file(f) for k, f in daymet_src.items()}
+    parameters = _run_parameters(args, step_hours)
+    if eemt:
+        parameters["years"] = years
+        parameters["daymet"] = "staged" if daymet_src else "fetched"
+    prov = provenance.Provenance(
+        workflow=args.command,
+        parameters=parameters,
+        inputs=inputs,
+        job_id=args.job_id,
+    )
+    try:
+        provenance.check_reuse(out, prov)
+    except provenance.ProvenanceMismatch as exc:
+        print(f"eemt-workflow: {exc}", file=sys.stderr)
+        return 2
+
+    leap = any(bool(is_leap_year(y)) for y in years)
+    for d in layout.output_dirs(eemt=eemt, leap=leap):
+        (out / d).mkdir(parents=True, exist_ok=True)
+    _copy_if_changed(args.dem, out / layout.WORK_DEM, dem_sha)
+    for rel, f in daymet_src.items():
+        _copy_if_changed(f, out / rel, inputs[rel])
+
+    params = makeflow.SolarParams(step_hours, args.linke, args.albedo, nprocs=1)
+    if eemt:
+        rules = makeflow.eemt_rules(params, years, fetch_daymet=not daymet_src)
+    else:
+        rules = makeflow.solar_rules(params, days)
+    (out / layout.WORK_MAKEFLOW).write_text(makeflow.render(rules))
+    provenance.write(out, prov)
+    emit_progress("generate", 1, 1)
+
+    port_file = f"{layout.WORK}/wq.port" if args.batch_type == "wq" else None
+    cmd = makeflow_command(args, layout.WORK_MAKEFLOW, port_file)
+    log = out / f"{layout.WORK_MAKEFLOW}.makeflowlog"
+    print(f"eemt-workflow: running {' '.join(cmd)} in {out}", flush=True)
+    rc = run_makeflow(cmd, out, log, len(rules))
+    print(f"eemt-workflow: makeflow exited with status {rc}", flush=True)
+    if rc == 0:
+        rc = check_outcome(out, rules, log)
+    status = "complete" if rc == 0 else "failed"
+    provenance.write(out, replace(prov, status=status))
+    return rc
+
+
+def makeflow_log_counts(log: Path) -> tuple[int, int, int] | None:
+    """(complete, failed, total) rules from the last node record of a Makeflow log,
+    or ``None`` when the log has no node record."""
+    last = None
+    try:
+        text = log.read_text(errors="replace")
+    except FileNotFoundError:
+        return None
+    for line in text.splitlines():
+        f = line.split()
+        if len(f) >= 10 and not f[0].startswith("#"):
+            try:
+                last = (int(f[6]), int(f[7]), int(f[9]))
+            except ValueError:
+                continue
+    return last
+
+
+def check_outcome(out: Path, rules: Sequence[makeflow.Rule], log: Path) -> int:
+    """Exit status of a run whose ``makeflow`` exited 0: 0 only when no rule failed
+    and every declared output exists, else 1.
+
+    Makeflow 7.17.6 exits 0 when a rule has failed and been given up ("failed too
+    many times ... nothing left to do"), so its exit code alone cannot be the job
+    status.
+    """
+    counts = makeflow_log_counts(log)
+    missing = [o for r in rules for o in r.outputs if not (out / o).is_file()]
+    failed = counts[1] if counts else 0
+    if failed or missing:
+        print(
+            f"eemt-workflow: the workflow did not complete: {failed} rule(s) "
+            f"failed, {len(missing)} declared output(s) missing"
+            + (f" (first: {missing[0]})" if missing else ""),
+            file=sys.stderr,
+            flush=True,
+        )
+        return 1
+    return 0
+
+
+# --- GPU engine (rsun) ------------------------------------------------------------
+
+
+def gpu_rsun_command(
+    rsun: str,
+    dem: Path,
+    output: Path,
+    *,
+    step_minutes: float,
+    linke: float,
+    albedo: float,
+) -> list[str]:
+    """Argument list for the Rust ``rsun compute`` engine over days 1-365.
+
+    ``rsun --step`` is in decimal hours, like ``r.sun step=``: the step is given
+    in minutes and converted once (SDR-017). The ranges are those of
+    ``eemt-workflow`` (``ValueError`` otherwise).
+    """
+    lo, hi = STEP_MINUTES_RANGE
+    if not lo <= step_minutes <= hi:
+        raise ValueError(f"step must be in [{lo:g}, {hi:g}] minutes: {step_minutes}")
+    if not LINKE_RANGE[0] <= linke <= LINKE_RANGE[1]:
+        raise ValueError(f"Linke turbidity must be in [1, 8]: {linke}")
+    if not 0.0 <= albedo <= 1.0:
+        raise ValueError(f"albedo must be in [0, 1]: {albedo}")
+    return [
+        rsun,
+        "compute",
+        "--dem",
+        str(dem.absolute()),
+        "--day",
+        "1-365",
+        "--step",
+        repr(float(step_minutes_to_hours(float(step_minutes)))),
+        "--linke",
+        repr(float(linke)),
+        "--albedo",
+        repr(float(albedo)),
+        "--gpu",
+        "auto",
+        "--output-dir",
+        str(output.absolute()),
+    ]
+
+
+# --- entry point ------------------------------------------------------------------
+
+
+def _wq_password(args: argparse.Namespace) -> int:
+    path = args.path or default_password_path()
+    try:
+        init_password_file(path)
+    except FileExistsError:
+        print(f"eemt-workflow: {path} exists; not overwritten", file=sys.stderr)
+        return 1
+    print(f"Work Queue password written to {path} (mode 0600)")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point of ``eemt-workflow``; returns the process exit status."""
     args = build_parser().parse_args(argv)
     if args.command == "wq-password":
-        path = args.path or default_password_path()
-        try:
-            init_password_file(path)
-        except FileExistsError:
-            print(f"eemt-workflow: {path} exists; not overwritten", file=sys.stderr)
-            return 1
-        print(f"Work Queue password written to {path} (mode 0600)")
-        return 0
-    raise NotImplementedError(
-        f"eemt-workflow {args.command}: the workflow run is not implemented yet"
-    )
+        return _wq_password(args)
+    if args.job_id is None:
+        args.job_id = uuid.uuid4().hex[:12]
+    if args.batch_type == "wq" and not args.project_name:
+        # Never derived from getpass.getuser(): an arbitrary container UID has no
+        # passwd entry (F-C-014, F-C-050, F-C-094).
+        args.project_name = f"eemt-{args.job_id}"
+    return run_workflow(args)
 
 
 if __name__ == "__main__":  # pragma: no cover

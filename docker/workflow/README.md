@@ -44,17 +44,18 @@ docker/build.sh --no-cache --pull   # clean rebuild
 docker run --rm --network none --user "$(id -u):$(id -g)" \
   -v "$PWD/sol/examples:/in:ro" eemt:3.0.0 eemt-selftest --dem /in/mcn_10m.tif
 
-# Solar workflow through the container wrapper
+# Solar workflow: 365 daily + 12 monthly r.sun rasters (step in minutes, 1-60)
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/sol/examples:/data/input:ro" -v "$PWD/test-output:/data/output" \
-  eemt:3.0.0 python /opt/eemt/bin/run-solar-workflow.py \
-  --dem /data/input/mcn_10m.tif --output /data/output --num-threads 2 --job-id test-001
+  eemt:3.0.0 eemt-workflow solar \
+  --dem /data/input/mcn_10m.tif --output /data/output --step-minutes 15 --num-threads 2
 ```
 
-`docker-compose.yml` passes this image to the web interface as `EEMT_WORKFLOW_IMAGE`. The web
-app does not read that variable yet: it still launches `eemt:ubuntu24.04`, which nothing builds
-any more, so jobs submitted through the web interface fail until that is fixed
-(`validation/findings.toml` F-A-039).
+`eemt-workflow` (from the installed `eemt` package, `src/eemt_workflow/cli.py`) writes
+`_workflow/workflow.mf` into the output directory and runs Makeflow there; its exit status
+is Makeflow's. `eemt-workflow --help` lists the options; `eemt-task` is what the Makeflow
+rules run. `docker-compose.yml` passes this image to the web interface as
+`EEMT_WORKFLOW_IMAGE`, and the web app runs the same `eemt-workflow` command.
 
 ### Any user ID
 
@@ -77,24 +78,28 @@ not writable.
 | Path | Contents |
 |---|---|
 | `/opt/eemt/env` | the conda environment (`conda-meta/` lists every package) |
-| `/opt/eemt/bin` | `entrypoint.sh`, `eemt-selftest`, `run-solar-workflow.py`, `run-eemt-workflow.py` |
-| `/opt/eemt/sol`, `/opt/eemt/eemt` | the two pipelines, as in the repository |
+| `/opt/eemt/bin` | `entrypoint.sh`, `eemt-selftest` |
+| `/opt/eemt/env/bin/eemt-workflow`, `eemt-task` | console scripts of the `eemt` package (installed into the conda environment with `pip install --no-deps`) |
+| `/opt/eemt/sol/sol/run-workflow`, `/opt/eemt/eemt/eemt/run-workflow` | compatibility shims over `eemt-workflow` |
 | `/opt/eemt/share/eemt` | `conda-lock.yml`, `environment.yml`, `VERSION` used for the build |
 | `/opt/eemt/share/licenses` | licence files of every conda package that ships them (GRASS and CCTools `COPYING` included) |
 | `/opt/eemt/share/doc/eemt` | the repository's `LICENSE` and `LICENSES/` |
 
 No sample data is copied in: mount a DEM at run time. No password file is baked in: for Work
-Queue, generate one per run (`--password FILE` on both `makeflow` and `work_queue_worker`).
+Queue, create one with `eemt-workflow wq-password init PATH` (random secret, mode 0600; it
+refuses to overwrite) and give it to the manager as `eemt-workflow ... --batch-type wq
+--password-file PATH` and to every worker as `work_queue_worker --password=PATH`. Local batch
+mode (the default) needs no password.
 
 ## What is not in the image
 
 | Missing | Consequence |
 |---|---|
-| SAGA GIS | Not packaged on conda-forge. `eemt/eemt/twi.sh` calls `saga_cmd` and cannot run; TWI needs a GRASS replacement (`r.watershed`/`r.topidx`), a science decision (SDR-016). |
-| `r.sun.mp` and other GRASS add-ons | Not installed. `eemt/eemt/rsun.sh` still calls `r.sun.mp`; core `r.sun` has `nprocs=` (OpenMP, `libgomp` linked). |
+| SAGA GIS | Not packaged on conda-forge. The SAGA script `eemt/eemt/twi.sh` is deleted; the EEMT pipeline's terrain rule calls `eemt_workflow.twi.compute_twi` (SDR-016 A). |
+| `r.sun.mp` and other GRASS add-ons | Not installed and not used: the task scripts call core `r.sun` with `nprocs=` (OpenMP, `libgomp` linked). |
 | QGIS, PDAL tools, Jupyter, pandas, xarray, rasterio | No pipeline code uses them. `libpdal-core` is present only as a GRASS dependency. |
 | opencv, ffmpeg, matplotlib | Needed only by the report script `scripts/eemt_zscore_animation.py`, which therefore does not run in this image. Adding them solves on Python 3.14 but adds 77 packages (Qt-free "headless" opencv, openvino, a GPL ffmpeg build) and changes the build of `snappy` and `blosc` under GDAL/netCDF; matplotlib with pillow alone adds 13 packages and changes nothing else. |
-| `docker` and `psutil` Python packages | `scripts/start-worker.py` imports the web interface's workflow manager, which needs both, so the compose `distributed` worker cannot start in this image. |
+| `docker` and `psutil` Python packages | Only the web interface needs them (it has its own image). The compose `distributed` profile runs `eemt-workflow --batch-type wq` as the manager and plain `work_queue_worker` processes as workers, both from this image. |
 
 ## Updating the lock
 

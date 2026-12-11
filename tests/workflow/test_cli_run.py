@@ -1,0 +1,511 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+"""``eemt-workflow solar`` run logic with a stub ``makeflow`` (no GRASS, no GDAL):
+exit-code propagation, the Makeflow command line, progress lines, provenance refusal,
+injection-safe argument passing, signal forwarding and the legacy shim."""
+
+from __future__ import annotations
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from test_makeflow import option, parse_makeflow, rsun_rules
+
+from eemt_workflow import cli, layout
+
+pytestmark = pytest.mark.workflow
+
+REPO = Path(__file__).resolve().parents[2]
+SHIM = REPO / "sol" / "sol" / "run-workflow"
+
+STUB = """#!/bin/sh
+# Stub makeflow: records its argv and working directory; unless $STUB_FAIL is set it
+# creates every declared output and logs all rules complete; then exits $STUB_RC.
+printf '%s\\n' "$@" > "$STUB_ARGS"
+pwd > "$STUB_CWD"
+for a in "$@"; do mf="$a"; done
+log="$mf.makeflowlog"
+total=$(grep -c ' : ' "$mf")
+printf '# STARTED 1\\n1 0 1 1 1 1 0 0 0 %s\\n' "$total" > "$log"
+if [ -n "${STUB_SLEEP:-}" ]; then
+    trap 'echo TERM > "$STUB_ARGS.signal"; exit 143' TERM
+    sleep "$STUB_SLEEP" & wait $!
+fi
+if [ -n "${STUB_FAIL:-}" ]; then
+    printf '2 0 3 1 0 0 0 1 0 %s\\n# COMPLETED 3\\n' "$total" >> "$log"
+    exit "${STUB_RC:-0}"
+fi
+grep ' : ' "$mf" | sed 's/ : .*//' | tr ' ' '\\n' | while read -r f; do
+    [ -n "$f" ] && mkdir -p "$(dirname "$f")" && : > "$f"
+done
+printf '2 0 2 1 0 0 %s 0 0 %s\\n# COMPLETED 3\\n' "$total" "$total" >> "$log"
+exit "${STUB_RC:-0}"
+"""
+
+
+@pytest.fixture
+def stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    mf = bindir / "makeflow"
+    mf.write_text(STUB)
+    mf.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("STUB_ARGS", str(tmp_path / "args"))
+    monkeypatch.setenv("STUB_CWD", str(tmp_path / "cwd"))
+    monkeypatch.setattr(cli, "inspect_dem", lambda p: None)
+    return tmp_path
+
+
+@pytest.fixture
+def dem(tmp_path: Path) -> Path:
+    path = tmp_path / "in" / "dem.tif"
+    path.parent.mkdir()
+    path.write_bytes(b"II*\x00fake dem")
+    return path
+
+
+def run(argv: list[str]) -> int:
+    return cli.main(argv)
+
+
+def stub_args(stub: Path) -> list[str]:
+    return (stub / "args").read_text().splitlines()
+
+
+@pytest.mark.parametrize("rc", [0, 1, 3])
+def test_exit_status_is_makeflows(stub: Path, dem: Path, monkeypatch, rc: int) -> None:
+    """F-C-003, F-C-038, F-C-091, F-C-309: the exit status is Makeflow's."""
+    monkeypatch.setenv("STUB_RC", str(rc))
+    out = stub / f"out{rc}"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == rc
+    sidecar = json.loads((out / layout.PROVENANCE).read_text())
+    assert sidecar["status"] == ("complete" if rc == 0 else "failed")
+
+
+def test_failed_rule_fails_the_run_although_makeflow_exits_0(
+    stub: Path, dem: Path, monkeypatch, capsys
+) -> None:
+    """Makeflow 7.17.6 exits 0 after giving up on a failed rule; the run must not
+    (F-C-003, F-C-309)."""
+    monkeypatch.setenv("STUB_FAIL", "1")
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 1
+    assert "did not complete" in capsys.readouterr().err
+    assert json.loads((out / layout.PROVENANCE).read_text())["status"] == "failed"
+
+
+def test_missing_output_fails_the_run(stub: Path, dem: Path, monkeypatch) -> None:
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    (out / layout.daily_total(200)).unlink()
+    assert (
+        cli.check_outcome(
+            out,
+            cli.makeflow.solar_rules(cli.makeflow.SolarParams(0.25, 1.9, 0.2)),
+            out / f"{layout.WORK_MAKEFLOW}.makeflowlog",
+        )
+        == 1
+    )
+
+
+def test_makeflow_not_installed(tmp_path: Path, dem: Path, monkeypatch) -> None:
+    monkeypatch.setattr(cli, "inspect_dem", lambda p: None)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert run(["solar", "--dem", str(dem), "--output", str(tmp_path / "o")]) == 127
+
+
+def test_local_makeflow_command(stub: Path, dem: Path) -> None:
+    out = stub / "out"
+    assert (
+        run(["solar", "--dem", str(dem), "--output", str(out), "--num-threads", "3"])
+        == 0
+    )
+    assert stub_args(stub) == [
+        "--batch-type=local",
+        "--do-not-save-failed-output",
+        "--local-cores=3",
+        layout.WORK_MAKEFLOW,
+    ]
+    assert Path((stub / "cwd").read_text().strip()) == out
+    assert (out / layout.WORK_DEM).read_bytes() == dem.read_bytes()
+
+
+def test_wq_makeflow_command(stub: Path, dem: Path) -> None:
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    out = stub / "out"
+    argv = ["solar", "--dem", str(dem), "--output", str(out), "--batch-type", "wq"]
+    assert run(argv + ["--password-file", str(pw), "--project-name", "p1"]) == 0
+    assert stub_args(stub) == [
+        "--batch-type=wq",
+        "--do-not-save-failed-output",
+        f"--password={pw}",
+        f"--port-file={layout.WORK}/wq.port",
+        "--project-name=p1",
+        layout.WORK_MAKEFLOW,
+    ]
+    out2 = stub / "out2"
+    argv = ["solar", "--dem", str(dem), "--output", str(out2), "--batch-type", "wq"]
+    assert run(argv + ["--password-file", str(pw), "--port", "9123"]) == 0
+    args = stub_args(stub)
+    assert "--port=9123" in args and not any(a.startswith("--port-file") for a in args)
+    # default project name is not derived from the user name (F-C-014, F-C-094)
+    assert [a for a in args if a.startswith("--project-name=eemt-")]
+
+
+def test_progress_lines(stub: Path, dem: Path, capsys) -> None:
+    assert run(["solar", "--dem", str(dem), "--output", str(stub / "o")]) == 0
+    events = [
+        json.loads(line.split(" ", 1)[1])
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith(cli.PROGRESS_PREFIX)
+    ]
+    assert events[0] == {"stage": "generate", "done": 1, "total": 1}
+    makeflow_events = [e for e in events if e["stage"] == "makeflow"]
+    assert makeflow_events[-1]["done"] == 365 + 12 + 1
+    assert all(e["total"] == 365 + 12 + 1 for e in makeflow_events)
+
+
+def test_hostile_dem_name_never_reaches_the_makeflow_file(stub: Path) -> None:
+    """F-C-005, F-C-047, F-C-093: the DEM is copied to a fixed name."""
+    name = "a b;touch pwned`id`$(id).tif"
+    hostile = stub / name
+    hostile.write_bytes(b"dem")
+    out = stub / "out dir;x"
+    assert run(["solar", "--dem", str(hostile), "--output", str(out)]) == 0
+    text = (out / layout.WORK_MAKEFLOW).read_text()
+    assert "pwned" not in text and "out dir" not in text and "`" not in text
+    assert (out / layout.WORK_DEM).read_bytes() == b"dem"
+    assert not (stub / "pwned").exists()
+
+
+def test_tiff_suffix_and_case_are_accepted(stub: Path) -> None:
+    """F-C-017, F-C-087, F-C-095: the suffix does not matter."""
+    for name in ("x.tiff", "X.TIF"):
+        dem = stub / name
+        dem.write_bytes(b"dem")
+        assert (
+            run(["solar", "--dem", str(dem), "--output", str(stub / f"o-{name}")]) == 0
+        )
+
+
+def test_output_that_is_a_file_is_refused(stub: Path, dem: Path) -> None:
+    assert run(["solar", "--dem", str(dem), "--output", str(dem)]) == 2
+
+
+def test_rerun_with_other_parameters_is_refused(stub: Path, dem: Path, capsys) -> None:
+    """F-C-007: a tree of one parameter set is never extended with another."""
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    mf = (out / layout.WORK_MAKEFLOW).read_text()
+    rc = run(["solar", "--dem", str(dem), "--output", str(out), "--linke", "3.0"])
+    assert rc == 2
+    assert "refusing" in capsys.readouterr().err
+    assert (out / layout.WORK_MAKEFLOW).read_text() == mf  # nothing rewritten
+    # the same parameters resume
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+
+
+def test_output_holding_only_the_web_job_log_runs(stub: Path, dem: Path) -> None:
+    """The web app writes eemt-job.log into the job's output directory before the
+    container runs eemt-workflow (web-interface/app.py, workflow_manager.py bind
+    mount); the run must start, not be refused as files of unknown origin."""
+    out = stub / "out"
+    out.mkdir()
+    (out / layout.JOB_LOG).write_text("web app log\n")
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    assert (out / layout.JOB_LOG).read_text() == "web app log\n"
+    assert (out / layout.PROVENANCE).is_file()
+
+
+def test_missing_dem_is_refused(tmp_path: Path, capsys) -> None:
+    rc = run(["solar", "--dem", str(tmp_path / "nope.tif"), "--output", str(tmp_path)])
+    assert rc == 2
+    assert "DEM not found" in capsys.readouterr().err
+    assert not (tmp_path / layout.WORK).exists()
+
+
+def test_test_days_restrict_the_rules(stub: Path, dem: Path) -> None:
+    out = stub / "out"
+    argv = ["solar", "--dem", str(dem), "--output", str(out), "--test-days", "3,1,2"]
+    assert run(argv) == 0
+    rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+    assert sorted(int(option(r.argv, "-d")) for r in rsun_rules(rules)) == [1, 2, 3]
+    assert json.loads((out / layout.PROVENANCE).read_text())["parameters"]["days"] == [
+        1,
+        2,
+        3,
+    ]
+
+
+def test_linke_range_is_1_to_8() -> None:
+    """CONTRACT-W2: --linke validated to [1.0, 8.0] (SDR-069 A)."""
+    base = ["solar", "--dem", "d.tif", "--output", "o"]
+    parser = cli.build_parser()
+    for bad in ("0.5", "0.99", "8.01"):
+        with pytest.raises(SystemExit):
+            parser.parse_args([*base, "--linke", bad])
+    for good in ("1", "1.0", "8"):
+        assert parser.parse_args([*base, "--linke", good]).linke == float(good)
+
+
+def test_sigterm_is_forwarded_to_makeflow(stub: Path, dem: Path) -> None:
+    """F-C-129: as PID 1 the launcher must pass docker stop's SIGTERM on."""
+    env = dict(os.environ, STUB_SLEEP="60", PYTHONPATH=str(REPO / "src"))
+    code = (
+        "import sys; from eemt_workflow import cli; "
+        "cli.inspect_dem = lambda p: None; sys.exit(cli.main(sys.argv[1:]))"
+    )
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            code,
+            "solar",
+            "--dem",
+            str(dem),
+            "--output",
+            str(stub / "o"),
+        ],
+        env=env,
+    )
+    deadline = time.monotonic() + 20
+    while not (stub / "args").exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    time.sleep(0.5)
+    started = time.monotonic()
+    proc.send_signal(signal.SIGTERM)
+    rc = proc.wait(timeout=20)
+    assert time.monotonic() - started < 10
+    assert rc == 143
+    assert (stub / "args.signal").read_text().strip() == "TERM"
+
+
+# --- legacy shim (sol/sol/run-workflow) ----------------------------------------------
+
+
+def shim(
+    argv: list[str], env: dict[str, str], cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run sol/sol/run-workflow; ``cwd`` is where its default output
+    (``sol_<DEM stem>``) goes, so it must be writable when no -O is given."""
+    return subprocess.run(
+        [sys.executable, str(SHIM), *argv],
+        env=env,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+def test_shim_refuses_bare_step(tmp_path: Path) -> None:
+    env = dict(os.environ, PYTHONPATH=str(REPO / "src"))
+    res = shim(["--step", "15", str(tmp_path / "d.tif")], env)
+    assert res.returncode != 0
+    assert "--step-minutes" in res.stderr
+
+
+def test_shim_gpu_engine_command(tmp_path: Path) -> None:
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    rsun = bindir / "rsun"
+    rsun.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$RSUN_ARGS"\nexit 5\n')
+    rsun.chmod(0o755)
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+        RSUN_ARGS=str(tmp_path / "rsun-args"),
+    )
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    res = shim(["--engine", "gpu", "-O", str(tmp_path / "o"), str(dem)], env)
+    assert res.returncode == 5, res.stderr
+    args = (tmp_path / "rsun-args").read_text().splitlines()
+    assert args[:1] == ["compute"]
+    assert args[args.index("--step") + 1] == "0.25"  # hours (SDR-017)
+    res = shim(["--engine", "gpu", "--step-minutes", "3", str(dem)], env, tmp_path)
+    assert res.returncode == 5, res.stderr
+    assert (tmp_path / "sol_d").is_dir()  # default output in the working directory
+    args = (tmp_path / "rsun-args").read_text().splitlines()
+    assert args[args.index("--step") + 1] == "0.05"
+
+
+@pytest.mark.parametrize(
+    ("bad", "message"),
+    [
+        (["--step-minutes", "0"], "--step-minutes"),
+        (["--step-minutes", "900"], "--step-minutes"),
+        (["--step-minutes", "nan"], "--step-minutes"),
+        (["--linke_value", "0.5"], "--linke"),
+        (["--linke_value", "8.5"], "--linke"),
+        (["--albedo_value", "1.5"], "--albedo"),
+        (["--num_threads", "0"], "at least 1"),
+    ],
+)
+def test_shim_validates_like_the_cli(tmp_path: Path, bad, message) -> None:
+    """The GPU engine gets the same ranges as eemt-workflow (step 1-60 minutes,
+    Linke [1, 8], albedo [0, 1]); a bad value is refused before rsun runs."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    rsun = bindir / "rsun"
+    rsun.write_text('#!/bin/sh\ntouch "$RSUN_ARGS"\nexit 0\n')
+    rsun.chmod(0o755)
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+        RSUN_ARGS=str(tmp_path / "rsun-ran"),
+    )
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    res = shim(["--engine", "gpu", "-O", str(tmp_path / "o"), *bad, str(dem)], env)
+    assert res.returncode == 2
+    assert message in res.stderr
+    assert not (tmp_path / "rsun-ran").exists()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"step_minutes": 0.0},
+        {"step_minutes": 900.0},
+        {"linke": 0.5},
+        {"albedo": -0.1},
+    ],
+)
+def test_gpu_rsun_command_checks_ranges(kwargs) -> None:
+    args = {"step_minutes": 15.0, "linke": 1.9, "albedo": 0.2} | kwargs
+    with pytest.raises(ValueError):
+        cli.gpu_rsun_command("rsun", Path("d.tif"), Path("o"), **args)
+
+
+@pytest.mark.parametrize(
+    ("argv", "expected"),
+    [
+        ([], "0.25"),
+        (["--step-minutes", "3"], "0.05"),
+        (["--step-minutes", "60"], "1.0"),
+    ],
+)
+def test_rsun_step_is_hours(stub: Path, dem: Path, argv, expected: str) -> None:
+    """F-C-001, F-C-039, F-C-090 (SDR-017 A): minutes are converted once, so the
+    default 15 minutes is r.sun step=0.25 in every daily rule."""
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out), *argv]) == 0
+    rules = rsun_rules(parse_makeflow((out / layout.WORK_MAKEFLOW).read_text()))
+    assert {option(r.argv, "-s") for r in rules} == {expected}
+    params = json.loads((out / layout.PROVENANCE).read_text())["parameters"]
+    assert params["step_hours"] == float(expected)
+
+
+# --- eemt-workflow eemt ------------------------------------------------------------
+
+
+def daymet_dir(tmp_path: Path, years: list[int]) -> Path:
+    d = tmp_path / "daymet in"
+    d.mkdir()
+    for y in years:
+        for v in layout.DAYMET_VARS:
+            (d / f"{v}_{y}.nc").write_bytes(f"{v}{y}".encode())
+    (d / "elevation.nc").write_bytes(b"elevation")
+    return d
+
+
+def test_eemt_with_staged_daymet(stub: Path, dem: Path) -> None:
+    """F-C-034, F-C-035, F-C-037, F-C-044..F-C-046, F-C-092: the EEMT workflow is
+    generated and run in local mode; staged Daymet files replace the downloads."""
+    out = stub / "out"
+    src = daymet_dir(stub, [2020])
+    argv = ["eemt", "--dem", str(dem), "--output", str(out)]
+    argv += ["--start-year", "2020", "--end-year", "2020", "--daymet-dir", str(src)]
+    assert run(argv) == 0
+    assert stub_args(stub)[0] == "--batch-type=local"
+    rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+    tasks = [r.argv[1] for r in rules]
+    assert tasks.count("eemt-month") == 12 and "daymet-fetch" not in tasks
+    assert tasks.count("rsum") == 24  # 2020 is a leap year
+    assert (out / layout.daymet_file("vp", 2020)).read_bytes() == b"vp2020"
+    sidecar = json.loads((out / layout.PROVENANCE).read_text())
+    assert sidecar["parameters"]["years"] == [2020]
+    assert layout.daymet_file("tmax", 2020) in sidecar["inputs"]
+    # SDR-046 A reference elevation: staged and hashed like the variables
+    assert (out / layout.daymet_elevation()).read_bytes() == b"elevation"
+    assert layout.daymet_elevation() in sidecar["inputs"]
+    assert {option(r.argv, "-s") for r in rsun_rules(rules)} == {"0.25"}  # F-C-039
+
+
+def test_eemt_without_daymet_dir_fetches(stub: Path, dem: Path) -> None:
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out)]
+    assert run(argv + ["--start-year", "2019", "--end-year", "2020"]) == 0
+    rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+    fetches = [r for r in rules if r.argv[1] == "daymet-fetch"]
+    assert len(fetches) == 2 and all(r.local for r in fetches)
+
+
+def test_eemt_missing_daymet_file_is_refused(stub: Path, dem: Path, capsys) -> None:
+    src = daymet_dir(stub, [2020])
+    (src / "vp_2020.nc").unlink()
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out), "--daymet-dir", str(src)]
+    assert run(argv + ["--start-year", "2020", "--end-year", "2020"]) == 2
+    assert "vp_2020.nc" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_eemt_missing_daymet_elevation_is_refused(
+    stub: Path, dem: Path, capsys
+) -> None:
+    """drivers.monthly needs daymet/elevation.nc (SDR-046 A); a staged directory
+    without it is refused before anything is written."""
+    src = daymet_dir(stub, [2020])
+    (src / "elevation.nc").unlink()
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out), "--daymet-dir", str(src)]
+    assert run(argv + ["--start-year", "2020", "--end-year", "2020"]) == 2
+    assert "elevation.nc" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_eemt_years_are_required_and_ordered() -> None:
+    """F-C-089: no silent 1980..today default; Daymet starts in 1980."""
+    base = ["eemt", "--dem", "d.tif", "--output", "o"]
+    for extra in ([], ["--start-year", "1979", "--end-year", "1980"]):
+        with pytest.raises(SystemExit):
+            cli.build_parser().parse_args(base + extra)
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(
+            base + ["--start-year", "2021", "--end-year", "2020"]
+        )
+
+
+def test_eemt_shim(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F-C-049, F-C-050, F-C-051: eemt/eemt/run-workflow maps onto the CLI."""
+    import importlib.machinery
+    import importlib.util
+
+    loader = importlib.machinery.SourceFileLoader(
+        "eemt_run_workflow", str(REPO / "eemt" / "eemt" / "run-workflow")
+    )
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    calls: list[list[str]] = []
+    monkeypatch.setattr(module.cli, "main", lambda argv: calls.append(argv) or 0)
+    assert module.main(["-s", "2020", "-e", "2020", "../x/mcn_10m.tif"]) == 0
+    argv = calls[0]
+    assert argv[:5] == ["eemt", "--dem", "../x/mcn_10m.tif", "--output", "eemt_mcn_10m"]
+    assert argv[argv.index("--linke") + 1] == "1.9"
+    with pytest.raises(SystemExit):
+        module.main(["../x/mcn_10m.tif"])  # years required
+    with pytest.raises(SystemExit):
+        module.main(["-s", "2020", "-e", "2020", "--step", "15", "d.tif"])
