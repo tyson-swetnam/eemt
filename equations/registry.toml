@@ -1240,7 +1240,7 @@ key = 'HofierkaSuri2002'
 locator = 'p. 5, Eq. (19)'
 verification = 'primary-read'
 [equation.code]
-python = { symbol = 'eemt_core.equations:sunrise_hour_angle', status = 'pending' }
+python = { symbol = 'eemt_core.equations:sunrise_hour_angle', status = 'linked' }
 rust = { symbol = 'rsun_core::solar::sunrise_sunset', status = 'pending' }
 grass = { symbol = 'r.sun rsunlib.c:com_par_const', status = 'pending' }
 [equation.docs]
@@ -1349,7 +1349,7 @@ key = 'GRASS850'
 locator = 'OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:153-175 (normal branch written as (90 - p)/15 + 6 and (p - 90)/15 + 18 with p in degrees; polar day 0/24; polar night 12/12 only when pom - 1 <= EPS, otherwise the fields are left unchanged); rsunlib.c:199-217 (|C31| < EPS handled per time step in com_par)'
 verification = 'primary-read'
 [equation.code]
-python = { symbol = 'eemt_core.equations:sunrise_sunset', status = 'pending' }
+python = { symbol = 'eemt_core.equations:sunrise_sunset', status = 'linked' }
 rust = { symbol = 'rsun_core::solar::sunrise_sunset', status = 'pending' }
 grass = { symbol = 'r.sun rsunlib.c:com_par_const', status = 'pending' }
 [equation.docs]
@@ -1444,7 +1444,7 @@ key = 'FAO56'
 locator = 'Chapter 3, Eq. (34): N = (24/pi) omega_s'
 verification = 'primary-read'
 [equation.code]
-python = { symbol = 'eemt_core.equations:day_length', status = 'pending' }
+python = { symbol = 'eemt_core.equations:day_length', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-implemented' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
@@ -7119,7 +7119,7 @@ domain = { z_NW = [-500.0, 9000.0], z_W = [-500.0, 9000.0], z_SW = [-500.0, 9000
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Rational kernel (adds, one division). Consumers that add the stencil terms in another order (rsun terrain.rs, NumPy slicing) differ in the last bits; with elevations up to 9000 m an ulp of a stencil sum is about 2e-12 m, divided by 8 dx >= 0.08 m, hence abs 1e-9 (dimensionless gradient) for near-zero results and rel 1e-12 (design tolerance table, short kernels). Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.terrain:horn_dzdx', status = 'pending' }
+python = { symbol = 'eemt_core.terrain:horn_dzdx', status = 'linked' }
 rust = { symbol = 'rsun_core::terrain::horn_dzdx', status = 'linked' }
 grass = { symbol = 'r.slope.aspect dx=', status = 'pending' }
 [equation.docs]
@@ -7229,7 +7229,7 @@ domain = { z_NW = [-500.0, 9000.0], z_N = [-500.0, 9000.0], z_NE = [-500.0, 9000
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Rational kernel (adds, one division). Consumers that add the stencil terms in another order (rsun terrain.rs, NumPy slicing) differ in the last bits; with elevations up to 9000 m an ulp of a stencil sum is about 2e-12 m, divided by 8 dx >= 0.08 m, hence abs 1e-9 (dimensionless gradient) for near-zero results and rel 1e-12 (design tolerance table, short kernels). Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.terrain:horn_dzdy', status = 'pending' }
+python = { symbol = 'eemt_core.terrain:horn_dzdy', status = 'linked' }
 rust = { symbol = 'rsun_core::terrain::horn_dzdy', status = 'linked' }
 grass = { symbol = 'r.slope.aspect dy=', status = 'pending' }
 [equation.docs]
@@ -7444,7 +7444,7 @@ domain = { p = [-1000.0, 1000.0], q = [-1000.0, 1000.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.terrain:slope_from_gradient', status = 'pending' }
+python = { symbol = 'eemt_core.terrain:slope_from_gradient', status = 'linked' }
 rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'pending' }
 grass = { symbol = 'r.slope.aspect slope=', status = 'pending' }
 [equation.docs]
@@ -7563,7 +7563,7 @@ domain = { p = [-1000.0, 1000.0], q = [-1000.0, 1000.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result. Flat cells (p = q = 0) are excluded: the R value is 0, the Float value pi (atan2(-0, -0) = -pi); callers gate on slope > 0. The case wrap_rounds_to_2pi pins the kernel's guard: -1e-17 + 2 pi rounds to 2 pi in binary64 and the kernel returns 0 (a plain modulo returns 2 pi there)."
 [equation.code]
-python = { symbol = 'eemt_core.terrain:aspect_compass', status = 'pending' }
+python = { symbol = 'eemt_core.terrain:aspect_compass', status = 'linked' }
 rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'linked' }
 grass = { symbol = 'r.slope.aspect -n aspect=', status = 'pending' }
 [equation.docs]
@@ -7660,7 +7660,7 @@ domain = { p = [-1000.0, 1000.0], q = [-1000.0, 1000.0] }
 tolerance = { rel = 1e-12, abs = 1e-10 }
 tolerance_note = 'Short elementary kernel (atan2, one product): rel 1e-12 (design tolerance table); abs 1e-10 deg near 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.terrain:aspect_ccw_east', status = 'pending' }
+python = { symbol = 'eemt_core.terrain:aspect_ccw_east', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { symbol = 'r.slope.aspect aspect=', status = 'pending' }
 [equation.docs]
@@ -9516,7 +9516,7 @@ domain = { month = [1.0, 12.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.calendar:MONTH_DAYS_NONLEAP', status = 'pending' }
+python = { symbol = 'eemt_core.calendar:MONTH_DAYS_NONLEAP', status = 'linked' }
 rust = { symbol = 'rsun_core::types::MONTH_DAYS', status = 'pending' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -9592,7 +9592,7 @@ domain = { month = [1.0, 12.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.calendar:MONTH_DAYS_LEAP', status = 'pending' }
+python = { symbol = 'eemt_core.calendar:MONTH_DAYS_LEAP', status = 'linked' }
 rust = { symbol = 'rsun_core::types::MONTH_DAYS_LEAP', status = 'pending' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
@@ -9677,7 +9677,7 @@ domain = { month = [1.0, 12.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.calendar:MONTH_DAYS_DAYMET_LEAP', status = 'pending' }
+python = { symbol = 'eemt_core.calendar:MONTH_DAYS_DAYMET_LEAP', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -9747,7 +9747,7 @@ domain = { year = [1950.0, 2100.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.calendar:is_leap_year', status = 'pending' }
+python = { symbol = 'eemt_core.calendar:is_leap_year', status = 'linked' }
 rust = { symbol = 'rsun-cli main.rs::is_leap_year (private fn)', status = 'pending' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
@@ -9845,7 +9845,7 @@ domain = { calendar = [0.0, 2.0], month = [1.0, 12.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.calendar:month_ranges', status = 'pending' }
+python = { symbol = 'eemt_core.calendar:month_ranges', status = 'linked' }
 rust = { symbol = 'rsun_core::types::MONTH_DAYS', status = 'pending' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -9937,7 +9937,7 @@ domain = { calendar = [0.0, 2.0], doy = [1.0, 366.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.calendar:doy_to_month', status = 'pending' }
+python = { symbol = 'eemt_core.calendar:doy_to_month', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10038,7 +10038,7 @@ domain = { yday = [1.0, 365.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Integer-valued output, exact in binary64 (natE n is exact for n < 2^53): consumers compare for equality. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_workflow.solar:solar_day_for_yday', status = 'pending' }
+python = { symbol = 'eemt_workflow.solar:solar_day_for_yday', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
@@ -10161,7 +10161,7 @@ domain = { a = [-10000.0, 10000.0], b = [-10.0, 10.0], calendar = [0.0, 2.0], mo
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:monthly_sum', status = 'pending', call = 'linear_series' }
+python = { symbol = 'eemt_core.aggregate:monthly_sum', status = 'linked', call = 'linear_series' }
 rust = { symbol = 'rsun-cli main.rs::sum_daily_geotiffs', status = 'pending' }
 grass = { symbol = 'src/eemt_workflow/tasks/rsum.sh: r.series -n method=sum over the days of eemt_workflow.makeflow.month_day_table (eemt_core.calendar.month_ranges), for the total, hours, beam, diffuse and flat daily rasters', status = 'pending', note = 'Checked at fixed pixels against the numpy sum of the daily rasters by tests/integration/test_solar_pipeline.py::test_may_sum_includes_day_151; no refvec adapter for GRASS' }
 [equation.docs]
@@ -10276,7 +10276,7 @@ domain = { a = [-10000.0, 10000.0], b = [-10.0, 10.0], calendar = [0.0, 2.0], mo
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:monthly_mean', status = 'pending', call = 'linear_series' }
+python = { symbol = 'eemt_core.aggregate:monthly_mean', status = 'linked', call = 'linear_series' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10382,7 +10382,7 @@ domain = { a = [-10000.0, 10000.0], b = [-10.0, 10.0], calendar = [0.0, 2.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:annual_sum', status = 'pending', call = 'linear_series' }
+python = { symbol = 'eemt_core.aggregate:annual_sum', status = 'linked', call = 'linear_series' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10481,7 +10481,7 @@ domain = { calendar = [0.0, 2.0], m1 = [-60.0, 60.0], m2 = [-60.0, 60.0], m3 = [
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:annual_mean_weighted', status = 'pending' }
+python = { symbol = 'eemt_core.aggregate:annual_mean_weighted', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10643,7 +10643,7 @@ domain = { R = [0.0, 3000.0], n_days = [1.0, 366.0], N_days = [365.0, 366.0] }
 tolerance = { rel = 1e-15, abs = 0.0 }
 tolerance_note = 'Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:annual_rate_to_period', status = 'pending' }
+python = { symbol = 'eemt_core.aggregate:annual_rate_to_period', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10789,7 +10789,7 @@ domain = { n_days = [0.0, 366.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:seconds_per_days', status = 'pending' }
+python = { symbol = 'eemt_core.units:seconds_per_days', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10895,7 +10895,7 @@ domain = { X = [-10000.0, 10000.0], n_days = [1.0, 366.0] }
 tolerance = { rel = 1e-15, abs = 0.0 }
 tolerance_note = 'Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:period_total_to_flux', status = 'pending' }
+python = { symbol = 'eemt_core.units:period_total_to_flux', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -11047,7 +11047,7 @@ domain = { Phi_W_m2 = [-1000.0, 1000.0], n_days = [1.0, 366.0] }
 tolerance = { rel = 1e-15, abs = 0.0 }
 tolerance_note = 'Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:flux_to_period_energy_mj', status = 'pending' }
+python = { symbol = 'eemt_core.units:flux_to_period_energy_mj', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -11390,7 +11390,7 @@ domain = { E_Wh = [-10000000.0, 10000000.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:wh_to_j', status = 'pending' }
+python = { symbol = 'eemt_core.units:wh_to_j', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -11525,7 +11525,7 @@ domain = { E_J = [-1000000000000.0, 1000000000000.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:j_to_mj', status = 'pending' }
+python = { symbol = 'eemt_core.units:j_to_mj', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -11619,7 +11619,7 @@ domain = { E_Wh = [-10000000.0, 10000000.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = "0.0036 is not representable in binary64, so 0.0036 * x and x * 3600 / 1e6 can differ in the last bits; rel 4.5e-16 (2 ulp), as the row's whToMJ_refvec property states (exact = false). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.units:wh_to_mj', status = 'pending' }
+python = { symbol = 'eemt_core.units:wh_to_mj', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -11799,7 +11799,7 @@ domain = { rho_w = [990.0, 1000.0], h_mm = [-1000.0, 5000.0] }
 tolerance = { rel = 1e-15, abs = 0.0 }
 tolerance_note = 'Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:depth_mm_to_kg_m2', status = 'pending' }
+python = { symbol = 'eemt_core.units:depth_mm_to_kg_m2', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -11884,7 +11884,7 @@ domain = { h_mm = [-100000.0, 100000.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:mm_to_m', status = 'pending' }
+python = { symbol = 'eemt_core.units:mm_to_m', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -12063,7 +12063,7 @@ domain = { m_g = [-100000.0, 100000.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:g_to_kg', status = 'pending' }
+python = { symbol = 'eemt_core.units:g_to_kg', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -12346,7 +12346,7 @@ domain = { t_degC = [-273.15, 60.0] }
 tolerance = { rel = 4.5e-16, abs = 1e-12 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result. abs 1e-12 K covers outputs near 0 K (t near -273.15), where a relative tolerance is meaningless.'
 [equation.code]
-python = { symbol = 'eemt_core.units:celsius_to_kelvin', status = 'pending' }
+python = { symbol = 'eemt_core.units:celsius_to_kelvin', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -12473,7 +12473,7 @@ domain = { dayl_s = [0.0, 86400.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:dayl_to_hours', status = 'pending' }
+python = { symbol = 'eemt_core.units:dayl_to_hours', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -12571,7 +12571,7 @@ domain = { h_mm = [-10000.0, 10000.0], n_days = [1.0, 366.0] }
 tolerance = { rel = 1e-15, abs = 0.0 }
 tolerance_note = 'Two to four correctly rounded rational operations, no libm: bit-identical when a consumer evaluates the same expression in the same order (exact = true in the vectors); rel 1e-15 (about 4.5 ulp) admits a reordered but algebraically equal form. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.units:depth_per_period_to_rate', status = 'pending' }
+python = { symbol = 'eemt_core.units:depth_per_period_to_rate', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -12710,7 +12710,7 @@ domain = { Gamma_degC_per_m = [0.0, 0.01], T_ref_degC = [-60.0, 60.0], z_ref_m =
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 degC guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:lapse_adjust', status = 'pending' }
+python = { symbol = 'eemt_core.equations:lapse_adjust', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -12819,7 +12819,7 @@ domain = { S_topo_Wh_m2 = [0.0, 500000.0], S_flat_Wh_m2 = [1.0, 500000.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 (dimensionless) guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:solar_index', status = 'pending' }
+python = { symbol = 'eemt_core.equations:solar_index', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -13022,7 +13022,7 @@ domain = { C_degC = [0.0, 2.0], S_i = [0.01, 100.0], LAI = [0.0, 10.0], LAI_max 
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 degC guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:solar_temperature_term', status = 'pending' }
+python = { symbol = 'eemt_core.equations:solar_temperature_term', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -13138,7 +13138,7 @@ domain = { Gamma_degC_per_m = [0.0, 0.01], C_degC = [0.0, 2.0], T_b_degC = [-60.
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 degC guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:topo_temperature', status = 'pending' }
+python = { symbol = 'eemt_core.equations:topo_temperature', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -13264,7 +13264,7 @@ domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 degC guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:mean_temperature', status = 'pending' }
+python = { symbol = 'eemt_core.equations:mean_temperature', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -13410,7 +13410,7 @@ domain = { T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-15 }
 tolerance_note = "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:saturation_vapour_pressure', status = 'pending' }
+python = { symbol = 'eemt_core.equations:saturation_vapour_pressure', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -13619,7 +13619,7 @@ domain = { T_min_degC = [-60.0, 60.0], T_max_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-15 }
 tolerance_note = "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:mean_saturation_vapour_pressure', status = 'pending' }
+python = { symbol = 'eemt_core.equations:mean_saturation_vapour_pressure', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -13789,7 +13789,7 @@ domain = { T_min_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-15 }
 tolerance_note = "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:actual_vapour_pressure_from_tmin', status = 'pending' }
+python = { symbol = 'eemt_core.equations:actual_vapour_pressure_from_tmin', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -13913,7 +13913,7 @@ domain = { vp_Pa = [0.0, 10000.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:pa_to_kpa', status = 'pending' }
+python = { symbol = 'eemt_core.equations:pa_to_kpa', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
@@ -14012,7 +14012,7 @@ domain = { e_s_kPa = [0.0, 20.0], e_a_kPa = [0.0, 20.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:vapour_pressure_deficit', status = 'pending' }
+python = { symbol = 'eemt_core.equations:vapour_pressure_deficit', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -14154,7 +14154,7 @@ domain = { T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-15 }
 tolerance_note = "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa K-1 guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:svp_slope', status = 'pending' }
+python = { symbol = 'eemt_core.equations:svp_slope', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
@@ -14288,7 +14288,7 @@ domain = { T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-15 }
 tolerance_note = "Short elementary kernel with libm calls (exp); rel 1e-12 per the design tolerance table; abs 1e-15 kPa K-1 guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:svp_slope_exp_fit', status = 'pending', reason = 'published method (supp. p.3); canonical slope chosen in SDR-NEW-climate-3 (recommended S = this row)' }
+python = { symbol = 'eemt_core.equations:svp_slope_exp_fit', status = 'linked', reason = 'published method (supp. p.3); canonical slope chosen in SDR-NEW-climate-3 (recommended S = this row)' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -14435,7 +14435,7 @@ domain = { z_m = [-430.0, 9000.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Short elementary kernel with libm calls (pow); rel 1e-12 per the design tolerance table; abs 1e-12 kPa guards outputs near 0. Vectors generated in eemt-work/lean:v4.35.0 (glibc 2.39). Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:atmospheric_pressure', status = 'pending' }
+python = { symbol = 'eemt_core.equations:atmospheric_pressure', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -14768,7 +14768,7 @@ domain = { P_kPa = [30.0, 110.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa K-1 guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:psychrometric_constant', status = 'pending' }
+python = { symbol = 'eemt_core.equations:psychrometric_constant', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -14955,7 +14955,7 @@ domain = { P_kPa = [30.0, 110.0], T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kg m-3 guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:air_density', status = 'pending' }
+python = { symbol = 'eemt_core.equations:air_density', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -15498,7 +15498,7 @@ domain = { RH_percent = [0.0, 100.0], e_s_kPa = [0.0, 20.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 kPa guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:actual_vapour_pressure_from_rh', status = 'pending' }
+python = { symbol = 'eemt_core.equations:actual_vapour_pressure_from_rh', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
@@ -15812,7 +15812,7 @@ domain = { T_degC = [0.0, 40.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Output 1 is the constant kernel 2.45 MJ kg-1 (canonical, supplement p.3); output 2 is the linear alternative latentHeatLinear T. Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-12 MJ kg-1 guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:latent_heat_vaporisation', status = 'pending' }
+python = { symbol = 'eemt_core.equations:latent_heat_vaporisation', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -15949,7 +15949,7 @@ domain = { w00 = [0.0, 1.0], w10 = [0.0, 1.0], w01 = [0.0, 1.0], w11 = [0.0, 1.0
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = "Four bilinear weights and the four Daymet cell elevations zbar_k of a 2x2 neighbourhood (inputs, SDR-046 A; no block mean). Rational-only kernel (exact = true: + - * / of binary64 are correctly rounded, so the bits do not depend on libm). rel 1e-12 per the design tolerance table for short elementary kernels; abs 1e-9 m guards outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_workflow.grids:reference_elevation', status = 'pending' }
+python = { symbol = 'eemt_workflow.grids:reference_elevation', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16309,7 +16309,7 @@ domain = { D_h = [0.0, 24.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:hamon_daily', status = 'pending' }
+python = { symbol = 'eemt_core.equations:hamon_daily', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16429,7 +16429,7 @@ domain = { n_days = [1.0, 366.0], pet_mm_day = [0.0, 30.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:hamon_period', status = 'pending' }
+python = { symbol = 'eemt_core.equations:hamon_period', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16534,7 +16534,7 @@ domain = { H_h = [0.0, 24.0], e_s_kPa = [0.0, 20.0], T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result. Second output: petHamon (SDR-068 A)."
 [equation.code]
-python = { symbol = 'eemt_core.equations:hamon_haith_shoemaker', status = 'pending' }
+python = { symbol = 'eemt_core.equations:hamon_haith_shoemaker', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16649,7 +16649,7 @@ domain = { z_m_m = [1.0, 20.0], z_0_m = [0.0001, 0.5], U_z_m_s = [0.0, 30.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Short elementary kernel with libm calls (log, exp or sqrt): rel 1e-12 (design tolerance table), abs 1e-9 in the output unit. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:aero_resistance_open_water', status = 'pending' }
+python = { symbol = 'eemt_core.equations:aero_resistance_open_water', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16806,7 +16806,7 @@ domain = { S_MJ_m2 = [0.0, 1000.0], albedo = [0.0, 1.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:net_shortwave_radiation', status = 'pending' }
+python = { symbol = 'eemt_core.equations:net_shortwave_radiation', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16888,7 +16888,7 @@ domain = { T_max_K = [233.15, 333.15], T_min_K = [233.15, 333.15], e_a_kPa = [0.
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Short elementary kernel with libm calls (log, exp or sqrt): rel 1e-12 (design tolerance table), abs 1e-9 in the output unit. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:net_longwave_fao56', status = 'pending' }
+python = { symbol = 'eemt_core.equations:net_longwave_fao56', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16993,7 +16993,7 @@ domain = { S_MJ_m2 = [0.0, 1000.0], albedo = [0.0, 1.0], L_n_MJ_m2 = [-500.0, 0.
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Rational-only kernel (exact = true): the committed bits must reproduce exactly in the pinned image; rel 1e-12 is the design's short-kernel tolerance for other implementations that may order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:net_radiation', status = 'pending' }
+python = { symbol = 'eemt_core.equations:net_radiation', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -17163,7 +17163,7 @@ domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], RnG_J_m2 = [0.0
 tolerance = { rel = 1e-09, abs = 1e-12 }
 tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:equilibrium_evaporation', status = 'pending' }
+python = { symbol = 'eemt_core.equations:equilibrium_evaporation', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -17268,7 +17268,7 @@ domain = { rho_a_kg_m3 = [0.5, 1.5], vpd_kPa = [0.0, 10.0], tau_s = [0.0, 267840
 tolerance = { rel = 1e-09, abs = 1e-12 }
 tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:penman_aerodynamic_term', status = 'pending' }
+python = { symbol = 'eemt_core.equations:penman_aerodynamic_term', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -17417,7 +17417,7 @@ domain = { Delta_kPa_K = [0.0, 1.0], gamma_kPa_K = [0.03, 0.08], RnG_J_m2 = [0.0
 tolerance = { rel = 1e-09, abs = 1e-12 }
 tolerance_note = "Penman chain: rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'); the kernel itself is rational-only (exact = true) and its committed bits must reproduce exactly in the pinned image. abs 1e-12 in the output unit. Not fitted to any observed result. Second output: petPenman (SDR-068 A) with T_mean_degC."
 [equation.code]
-python = { symbol = 'eemt_core.equations:penman_combination', status = 'pending' }
+python = { symbol = 'eemt_core.equations:penman_combination', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -17494,7 +17494,7 @@ domain = { n_days = [1.0, 31.0], S_MJ_m2 = [0.0, 1500.0], albedo = [0.0, 1.0], T
 tolerance = { rel = 1e-09, abs = 1e-12 }
 tolerance_note = "Penman chain with one sqrt (Eq. 39): rel 1e-9 (design tolerance table, 'long or cancellation-prone chains ... Penman'), abs 1e-12 in the output unit. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:pet_topo_period', status = 'pending' }
+python = { symbol = 'eemt_core.equations:pet_topo_period', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -18607,7 +18607,7 @@ domain = { PET_mm = [0.0, 2000.0], PPT_mm = [0.001, 2000.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:aridity_index', status = 'pending' }
+python = { symbol = 'eemt_core.equations:aridity_index', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -18720,7 +18720,7 @@ domain = { phi = [0.0, 50.0], omega = [1.0, 4.0] }
 tolerance = { rel = 1e-09, abs = 1e-12 }
 tolerance_note = "Cancellation-prone Budyko chain 1 + phi - (1 + phi^w)^(1/w): rel 1e-9 (design tolerance table, 'Budyko at small aridity'); abs 1e-12 (ratio) or 1e-9 mm (depths) for results near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:budyko_fu_ratio', status = 'pending' }
+python = { symbol = 'eemt_core.equations:budyko_fu_ratio', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -18842,7 +18842,7 @@ domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }
 tolerance = { rel = 1e-09, abs = 1e-09 }
 tolerance_note = "Cancellation-prone Budyko chain 1 + phi - (1 + phi^w)^(1/w): rel 1e-9 (design tolerance table, 'Budyko at small aridity'); abs 1e-12 (ratio) or 1e-9 mm (depths) for results near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:aet_budyko', status = 'pending' }
+python = { symbol = 'eemt_core.equations:aet_budyko', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -18939,7 +18939,7 @@ domain = { T_topo_degC = [-60.0, 60.0], AET_mm = [0.0, 2000.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:aet_gated', status = 'pending' }
+python = { symbol = 'eemt_core.equations:aet_gated', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -19041,7 +19041,7 @@ domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }
 tolerance = { rel = 1e-09, abs = 1e-09 }
 tolerance_note = "Cancellation-prone Budyko chain 1 + phi - (1 + phi^w)^(1/w): rel 1e-9 (design tolerance table, 'Budyko at small aridity'); abs 1e-12 (ratio) or 1e-9 mm (depths) for results near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:peff_budyko', status = 'pending' }
+python = { symbol = 'eemt_core.equations:peff_budyko', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -19146,7 +19146,7 @@ domain = { PPT_mm = [0.0, 2000.0], PET_mm = [0.0, 2000.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:peff_trad', status = 'pending' }
+python = { symbol = 'eemt_core.equations:peff_trad', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -19243,7 +19243,7 @@ domain = { n_cells = [1.0, 10000000.0], cx_m = [0.1, 1000.0], cy_m = [0.1, 1000.
 tolerance = { rel = 1e-15, abs = 1e-12 }
 tolerance_note = 'Rational kernel of a few IEEE-754 operations in the order the docstring fixes (exact = true: regeneration must be bit-identical); rel 1e-15 (a few ulp) allows an implementation that reassociates; abs 1e-12 in the output unit covers results near 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:specific_catchment_area', status = 'pending' }
+python = { symbol = 'eemt_core.equations:specific_catchment_area', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
@@ -19365,7 +19365,7 @@ domain = { a_m = [0.5, 10000000.0], beta_rad = [0.001, 1.5] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Short elementary kernel (libm log/tan/pow): rel 1e-12 (design tolerance table); abs 1e-12 for outputs near 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:twi', status = 'pending' }
+python = { symbol = 'eemt_core.equations:twi', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
@@ -19457,7 +19457,7 @@ domain = { a_m = [0.5, 10000000.0], beta_rad = [0.0, 1.5], t_min = [0.0001, 0.1]
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Short elementary kernel (libm log/tan/pow): rel 1e-12 (design tolerance table); abs 1e-12 for outputs near 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:twi_floored', status = 'pending' }
+python = { symbol = 'eemt_core.equations:twi_floored', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
@@ -19676,7 +19676,7 @@ domain = { lambda_1 = [-5.0, 25.0], lambda_2 = [-5.0, 25.0], lambda_3 = [-5.0, 2
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Mean over a list (right fold in Lean; numpy uses pairwise summation, so the last bits may differ): rel 1e-12, abs 1e-12. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:mcwi_alpha', status = 'pending' }
+python = { symbol = 'eemt_core.equations:mcwi_alpha', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -19781,7 +19781,7 @@ domain = { alpha = [0.0, 10.0], P_eff_mm = [0.0, 2000.0] }
 tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'One IEEE-754 operation (or a selection between inputs): any conforming implementation of the same expression returns the same bits, so the tolerance is 0. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:redistributed_flux', status = 'pending' }
+python = { symbol = 'eemt_core.equations:redistributed_flux', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -20890,7 +20890,7 @@ outputs = ['npp_g_m2_yr']
 domain = { T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:npp_lieth_temp', status = 'pending' }
+python = { symbol = 'eemt_core.equations:npp_lieth_temp', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -20989,7 +20989,7 @@ domain = { P_mm_yr = [0.0, 10000.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Short kernel (one exp): rel 1e-12 (design tolerance table). 1 - exp(-x) cancels near P = 0 (relative error about ulp/(0.000664 P), 1.7e-12 at P = 0.1 mm); abs 1e-9 g m-2 yr-1 covers that. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.equations:npp_lieth_precip', status = 'pending' }
+python = { symbol = 'eemt_core.equations:npp_lieth_precip', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
@@ -21087,7 +21087,7 @@ outputs = ['npp_g_m2']
 domain = { T_day1_degC = [-60.0, 60.0], T_day2_degC = [-60.0, 60.0], T_day3_degC = [-60.0, 60.0], P_mm_yr = [0.0, 10000.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:npp_miami', status = 'pending' }
+python = { symbol = 'eemt_core.equations:npp_miami', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
@@ -21293,7 +21293,7 @@ d_days_10 = [1.0, 31.0]
 d_days_11 = [1.0, 31.0]
 d_days_12 = [1.0, 31.0]
 [equation.code]
-python = { symbol = 'eemt_core.equations:npp_trad_annual', status = 'pending' }
+python = { symbol = 'eemt_core.equations:npp_trad_annual', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -21412,7 +21412,7 @@ outputs = ['npp_g_m2_yr']
 domain = { z_m = [0.0, 4500.0], northness = [-1.0, 1.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:npp_topo', status = 'pending' }
+python = { symbol = 'eemt_core.equations:npp_topo', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -21815,7 +21815,7 @@ outputs = ['E_BIO_J_m2']
 domain = { npp_g_m2 = [0.0, 5000.0] }
 tolerance = { rel = 1e-12, abs = 1e-06 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:e_bio', status = 'pending' }
+python = { symbol = 'eemt_core.equations:e_bio', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -21947,7 +21947,7 @@ outputs = ['dT_K']
 domain = { T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:delta_t', status = 'pending' }
+python = { symbol = 'eemt_core.equations:delta_t', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -22089,7 +22089,7 @@ outputs = ['E_PPT_J_m2']
 domain = { F_kg_m2 = [0.0, 3000.0], dT_K = [0.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-06 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:e_ppt', status = 'pending' }
+python = { symbol = 'eemt_core.equations:e_ppt', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -22217,7 +22217,7 @@ outputs = ['E_PPT_J_m2']
 domain = { PPT_mm = [0.0, 3000.0], PET_mm = [0.0, 3000.0], T_degC = [-60.0, 60.0] }
 tolerance = { rel = 1e-12, abs = 1e-06 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:e_ppt_trad', status = 'pending' }
+python = { symbol = 'eemt_core.equations:e_ppt_trad', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -22353,7 +22353,7 @@ outputs = ['EEMT_MJ_m2']
 domain = { PPT_mm = [0.0, 3000.0], F_kg_m2 = [-3000.0, 3000.0], tmean_topo_degC = [-60.0, 60.0], z_m = [0.0, 4500.0], northness = [-1.0, 1.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 [equation.code]
-python = { symbol = 'eemt_core.equations:eemt', status = 'pending' }
+python = { symbol = 'eemt_core.equations:eemt', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -22519,7 +22519,7 @@ d_days_10 = [1.0, 31.0]
 d_days_11 = [1.0, 31.0]
 d_days_12 = [1.0, 31.0]
 [equation.code]
-python = { symbol = 'eemt_core.equations:eemt_annual', status = 'pending' }
+python = { symbol = 'eemt_core.equations:eemt_annual', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -22780,7 +22780,7 @@ tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Indicator (0 or 1) with one comparison: exact, tolerance 0.'
 float_note = "Float vs Real: regimeLow(NaN) = 0, i.e. a nodata cell is classified 'not low' instead of NaN. Observed in eemt-work/lean:v4.35.0 (lake env lean --run probe, 2026-11-15). Over R there is no NaN, so no theorem covers it; NaN inputs are outside the registry domain and never reach the vectors. SDR-070 option A (proposed) would make the cell NaN instead."
 [equation.code]
-python = { symbol = 'eemt_core.equations:eemt_regime', status = 'pending' }
+python = { symbol = 'eemt_core.equations:eemt_regime', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]

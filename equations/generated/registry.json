@@ -4573,7 +4573,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:air_density"
     },
     "rust": {
@@ -5292,7 +5292,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:lapse_adjust"
     },
     "rust": {
@@ -5592,7 +5592,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:latent_heat_vaporisation"
     },
     "rust": {
@@ -5977,7 +5977,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:mean_temperature"
     },
     "rust": {
@@ -6159,7 +6159,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:atmospheric_pressure"
     },
     "rust": {
@@ -6908,7 +6908,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:psychrometric_constant"
     },
     "rust": {
@@ -7287,7 +7287,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_workflow.grids:reference_elevation"
     },
     "rust": {
@@ -7716,7 +7716,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:solar_index"
     },
     "rust": {
@@ -8040,7 +8040,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:solar_temperature_term"
     },
     "rust": {
@@ -8585,7 +8585,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:mean_saturation_vapour_pressure"
     },
     "rust": {
@@ -9013,7 +9013,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:svp_slope"
     },
     "rust": {
@@ -9285,7 +9285,7 @@
     },
     "python": {
      "reason": "published method (supp. p.3); canonical slope chosen in SDR-NEW-climate-3 (recommended S = this row)",
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:svp_slope_exp_fit"
     },
     "rust": {
@@ -9568,7 +9568,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:saturation_vapour_pressure"
     },
     "rust": {
@@ -10002,7 +10002,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:topo_temperature"
     },
     "rust": {
@@ -10287,7 +10287,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:pa_to_kpa"
     },
     "rust": {
@@ -10407,7 +10407,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:actual_vapour_pressure_from_rh"
     },
     "rust": {
@@ -10714,7 +10714,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:actual_vapour_pressure_from_tmin"
     },
     "rust": {
@@ -11169,7 +11169,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:vapour_pressure_deficit"
     },
     "rust": {
@@ -13627,7 +13627,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:delta_t"
     },
     "rust": {
@@ -13867,7 +13867,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:e_bio"
     },
     "rust": {
@@ -14788,7 +14788,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:e_ppt"
     },
     "rust": {
@@ -15092,7 +15092,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:e_ppt_trad"
     },
     "rust": {
@@ -15376,7 +15376,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:eemt_annual"
     },
     "rust": {
@@ -16098,7 +16098,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:eemt"
     },
     "rust": {
@@ -17512,7 +17512,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:npp_miami"
     },
     "rust": {
@@ -17695,7 +17695,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:npp_lieth_precip"
     },
     "rust": {
@@ -17852,7 +17852,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:npp_lieth_temp"
     },
     "rust": {
@@ -18579,7 +18579,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:npp_topo"
     },
     "rust": {
@@ -18972,7 +18972,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:npp_trad_annual"
     },
     "rust": {
@@ -19735,7 +19735,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:eemt_regime"
     },
     "rust": {
@@ -20322,7 +20322,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:aero_resistance_open_water"
     },
     "rust": {
@@ -20810,7 +20810,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:equilibrium_evaporation"
     },
     "rust": {
@@ -21152,7 +21152,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:hamon_haith_shoemaker"
     },
     "rust": {
@@ -21587,7 +21587,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:hamon_daily"
     },
     "rust": {
@@ -21883,7 +21883,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:hamon_period"
     },
     "rust": {
@@ -22425,7 +22425,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:net_longwave_fao56"
     },
     "rust": {
@@ -22609,7 +22609,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:net_radiation"
     },
     "rust": {
@@ -22790,7 +22790,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:net_shortwave_radiation"
     },
     "rust": {
@@ -22936,7 +22936,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:penman_aerodynamic_term"
     },
     "rust": {
@@ -23216,7 +23216,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:penman_combination"
     },
     "rust": {
@@ -23996,7 +23996,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:pet_topo_period"
     },
     "rust": {
@@ -34246,7 +34246,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:day_length"
     },
     "rust": {
@@ -37117,7 +37117,7 @@
      "symbol": "r.sun rsunlib.c:com_par_const"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:sunrise_hour_angle"
     },
     "rust": {
@@ -37307,7 +37307,7 @@
      "symbol": "r.sun rsunlib.c:com_par_const"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:sunrise_sunset"
     },
     "rust": {
@@ -41603,7 +41603,7 @@
      "symbol": "r.slope.aspect aspect="
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.terrain:aspect_ccw_east"
     },
     "rust": {
@@ -41763,7 +41763,7 @@
      "symbol": "r.slope.aspect -n aspect="
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.terrain:aspect_compass"
     },
     "rust": {
@@ -43342,7 +43342,7 @@
      "symbol": "r.slope.aspect dx="
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.terrain:horn_dzdx"
     },
     "rust": {
@@ -43630,7 +43630,7 @@
      "symbol": "r.slope.aspect dy="
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.terrain:horn_dzdy"
     },
     "rust": {
@@ -44316,7 +44316,7 @@
      "symbol": "r.slope.aspect slope="
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.terrain:slope_from_gradient"
     },
     "rust": {
@@ -44676,7 +44676,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.aggregate:annual_mean_weighted"
     },
     "rust": {
@@ -45100,7 +45100,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.aggregate:annual_rate_to_period"
     },
     "rust": {
@@ -45516,7 +45516,7 @@
     },
     "python": {
      "call": "linear_series",
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.aggregate:annual_sum"
     },
     "rust": {
@@ -45750,7 +45750,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:celsius_to_kelvin"
     },
     "rust": {
@@ -46327,7 +46327,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:dayl_to_hours"
     },
     "rust": {
@@ -46591,7 +46591,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:depth_per_period_to_rate"
     },
     "rust": {
@@ -46769,7 +46769,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:depth_mm_to_kg_m2"
     },
     "rust": {
@@ -47079,7 +47079,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.calendar:doy_to_month"
     },
     "rust": {
@@ -47292,7 +47292,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:flux_to_period_energy_mj"
     },
     "rust": {
@@ -47661,7 +47661,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:g_to_kg"
     },
     "rust": {
@@ -47874,7 +47874,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.calendar:is_leap_year"
     },
     "rust": {
@@ -48014,7 +48014,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:j_to_mj"
     },
     "rust": {
@@ -48255,7 +48255,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:mm_to_m"
     },
     "rust": {
@@ -48407,7 +48407,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.calendar:MONTH_DAYS_DAYMET_LEAP"
     },
     "rust": {
@@ -48586,7 +48586,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.calendar:MONTH_DAYS_LEAP"
     },
     "rust": {
@@ -48735,7 +48735,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.calendar:MONTH_DAYS_NONLEAP"
     },
     "rust": {
@@ -48955,7 +48955,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.calendar:month_ranges"
     },
     "rust": {
@@ -49210,7 +49210,7 @@
     },
     "python": {
      "call": "linear_series",
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.aggregate:monthly_mean"
     },
     "rust": {
@@ -49518,7 +49518,7 @@
     },
     "python": {
      "call": "linear_series",
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.aggregate:monthly_sum"
     },
     "rust": {
@@ -50136,7 +50136,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:period_total_to_flux"
     },
     "rust": {
@@ -50671,7 +50671,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:seconds_per_days"
     },
     "rust": {
@@ -50853,7 +50853,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_workflow.solar:solar_day_for_yday"
     },
     "rust": {
@@ -51367,7 +51367,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:wh_to_j"
     },
     "rust": {
@@ -51638,7 +51638,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:wh_to_mj"
     },
     "rust": {
@@ -51846,7 +51846,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:aet_budyko"
     },
     "rust": {
@@ -52101,7 +52101,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:aet_gated"
     },
     "rust": {
@@ -52423,7 +52423,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:aridity_index"
     },
     "rust": {
@@ -52759,7 +52759,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:budyko_fu_ratio"
     },
     "rust": {
@@ -53298,7 +53298,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:mcwi_alpha"
     },
     "rust": {
@@ -53722,7 +53722,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:peff_budyko"
     },
     "rust": {
@@ -54220,7 +54220,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:peff_trad"
     },
     "rust": {
@@ -54953,7 +54953,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:redistributed_flux"
     },
     "rust": {
@@ -55437,7 +55437,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:specific_catchment_area"
     },
     "rust": {
@@ -55642,7 +55642,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:twi"
     },
     "rust": {
@@ -55889,7 +55889,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:twi_floored"
     },
     "rust": {
