@@ -238,10 +238,14 @@ extern "C" __global__ void compute_day_radiation(
     // Sample times (SDR-030 A, as rsun-core first_sample_time / sample_times and GRASS
     // main.c:1385-1392, 1405-1442): the centre of the step interval holding sunrise (or the
     // next one when sunrise is in its second half), then every step until the first sample
-    // whose interval reaches past sunset; at least one sample.
+    // whose interval reaches past sunset; at least one sample. Sample k is at
+    // t_first + k * step, computed from k (registry radiation.daily_sample_times: t_k = t_1 +
+    // (k - 1) step): an f32 running sum t += step drifts from it at steps that are not
+    // binary fractions (0.1 h, 1/60 h), and samples at the edges of the day or of the lit
+    // period were gained or lost against the CPU (F-C-561).
     float sr_n = floorf(sunrise_h / step_h);
-    float t = (0.5f * step_h < sunrise_h - sr_n * step_h) ? (sr_n + 1.5f) * step_h
-                                                           : (sr_n + 0.5f) * step_h;
+    float t_first = (0.5f * step_h < sunrise_h - sr_n * step_h) ? (sr_n + 1.5f) * step_h
+                                                                 : (sr_n + 0.5f) * step_h;
 
     // Pointer to this pixel's horizon angles (if available)
     const float* my_horizons = (n_directions > 0) ?
@@ -250,7 +254,8 @@ extern "C" __global__ void compute_day_radiation(
     float glob_acc = 0.0f;
     float insol_acc = 0.0f;
 
-    while (true) {
+    for (int k = 0;; ++k) {
+        float t = t_first + (float)k * step_h;
         float time_angle = (t - 12.0f) * HOURANGLE;
         float solar_alt, solar_az;
         solar_position(lat, decl_rad, time_angle, &solar_alt, &solar_az);
@@ -292,7 +297,6 @@ extern "C" __global__ void compute_day_radiation(
         }
 
         if (sunset_h < t + step_h) break;
-        t += step_h;
     }
 
     glob_rad[pixel_idx] = glob_acc;

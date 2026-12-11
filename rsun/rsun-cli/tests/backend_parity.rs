@@ -4,7 +4,10 @@
 
 //! CPU (rsun-core, f64) against the wgpu WGSL shaders and the CUDA kernels (both f32) on
 //! the synthetic 30-degree planes of the GRASS fixtures and on `sol/examples/mcn_10m.tif`,
-//! days 1, 80, 172, 266 and 355. Runs only with `RSUN_GPU_TESTS=1` on a host with an NVIDIA
+//! days 1, 80, 172, 266 and 355 at a step of 0.25 h, and days 172 and 355 at steps of 0.1 h
+//! and 1/60 h (one minute, the smallest step of the pipeline's --step-minutes): steps that
+//! are not binary fractions, so that a sample time accumulated in f32 (`t += step`) drifts
+//! from t_1 + k step (F-C-561). Runs only with `RSUN_GPU_TESTS=1` on a host with an NVIDIA
 //! GPU (CUDA 12 NVRTC, Vulkan); prints SKIPPED otherwise. This is the GPU acceptance check
 //! of the direction conventions: the three back ends must agree on every pixel, so a
 //! convention applied to one kernel and not another fails here.
@@ -15,8 +18,9 @@
 //!
 //! Tolerances (stated before the comparison; f32 unit roundoff u = 6e-8):
 //! * daily global irradiation: each sample's irradiance carries an f32 relative error of a
-//!   few hundred u (trigonometry, exp, pow); the daily sum of <= 50 samples stays below
-//!   1e-4 relative. A pixel whose first or last sample has the sun within f32 rounding of
+//!   few hundred u (trigonometry, exp, pow); the daily sum of <= 50 samples (step 0.25 h)
+//!   stays below 1e-4 relative, and so does the f32 sum of <= 1000 samples (step 1/60 h),
+//!   whose rounding adds at most about 1000 u / 2 = 3e-5. A pixel whose first or last sample has the sun within f32 rounding of
 //!   the horizon or of the surface plane can gain or lose that sample in f32: such pixels
 //!   (insolation time differing by exactly one step) are counted, not failed, and must stay
 //!   below 0.5 % of the valid pixels; their global irradiation may differ by that sample.
@@ -34,6 +38,9 @@ use rsun_gpu::context::GpuContext;
 use rsun_gpu::pipeline::{HorizonPipeline, RadiationPipeline};
 
 const DAYS: [u16; 5] = [1, 80, 172, 266, 355];
+/// Days and steps [h] of the fine-step comparison (steps that are not binary fractions).
+const FINE_DAYS: [u16; 2] = [172, 355];
+const FINE_STEPS: [f64; 2] = [0.1, 1.0 / 60.0];
 const DIRECTIONS: usize = 36;
 const GLOB_REL_TOL: f64 = 1e-4;
 const SAMPLE_FLIP_SHARE: f64 = 0.005;
@@ -252,10 +259,15 @@ fn cpu_wgsl_cuda_agree() {
         let cuda_shaded =
             rsun_cuda::CudaRadiationContext::new(0, dem, slope, aspect, lat, Some(&hz_cpu))
                 .unwrap();
-        for day in DAYS {
+        let runs = DAYS.iter().map(|&d| (d, 0.25)).chain(
+            FINE_DAYS
+                .iter()
+                .flat_map(|&d| FINE_STEPS.iter().map(move |&s| (d, s))),
+        );
+        for (day, step) in runs {
             let p = SolarParams {
                 day,
-                step: 0.25,
+                step,
                 linke: 1.9,
                 albedo: 0.2,
                 solar_constant: 1367.0,
@@ -271,7 +283,7 @@ fn cpu_wgsl_cuda_agree() {
                 ("CUDA vs CPU, CPU horizons", &cuda_h, &cpu_h),
             ] {
                 let (msg, ok) = compare(
-                    &format!("{} d{day} {label}", inp.name),
+                    &format!("{} d{day} step {step:.4} {label}", inp.name),
                     got,
                     reference,
                     p.step,

@@ -78,3 +78,65 @@ fn geographic_dem_is_refused_with_a_message() {
     }
     assert!(!wrote_slope && !wrote_glob, "an output was written");
 }
+
+/// WGS 84 / World Mercator (EPSG:3395) as WKT1.
+const WORLD_MERCATOR_WKT: &str = r#"PROJCS["WGS 84 / World Mercator",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433]],PROJECTION["Mercator_1SP"],PARAMETER["central_meridian",0],PARAMETER["scale_factor",1],PARAMETER["false_easting",0],PARAMETER["false_northing",0],UNIT["metre",1],AXIS["Easting",EAST],AXIS["Northing",NORTH]]"#;
+
+/// F-C-559: a World Mercator DEM at 35.8 N (scale factor 1.23, so its 10 m cells are
+/// 8.1 m on the ground) was accepted by `rsun terrain` and `rsun compute`, with slopes 17 %
+/// too low. Both refuse it now and write nothing.
+#[test]
+fn world_mercator_dem_is_refused_with_a_message() {
+    let dir = std::env::temp_dir().join(format!("rsun-cli-merc-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = |n: &str| dir.join(n).to_string_lossy().into_owned();
+
+    let mut dem = Grid::new(5, 5, f32::NAN);
+    for r in 0..5 {
+        for c in 0..5 {
+            dem.set(r, c, 1000.0 + c as f32);
+        }
+    }
+    // 106.5 W, 35.8 N in EPSG:3395.
+    let geo = GeoTransform {
+        x_origin: -11_855_526.0,
+        y_origin: 4_248_141.0,
+        x_res: 10.0,
+        y_res: 10.0,
+        crs_wkt: WORLD_MERCATOR_WKT.to_string(),
+    };
+    rsun_core::io::write_geotiff(&p("dem.tif"), &dem, &geo, None).unwrap();
+
+    let terrain = rsun(&[
+        "terrain",
+        "--dem",
+        &p("dem.tif"),
+        "--slope-out",
+        &p("slope.tif"),
+        "--aspect-out",
+        &p("aspect.tif"),
+    ]);
+    let compute = rsun(&[
+        "compute",
+        "--dem",
+        &p("dem.tif"),
+        "--day",
+        "172",
+        "--gpu",
+        "cpu",
+        "--glob-rad",
+        &p("glob.tif"),
+    ]);
+    let wrote_slope = std::path::Path::new(&p("slope.tif")).exists();
+    let wrote_glob = std::path::Path::new(&p("glob.tif")).exists();
+    std::fs::remove_dir_all(&dir).ok();
+
+    for (name, (ok, stderr)) in [("terrain", terrain), ("compute", compute)] {
+        assert!(!ok, "rsun {name} accepted a World Mercator DEM: {stderr}");
+        assert!(
+            stderr.contains("scale factor") && stderr.contains("ground metres"),
+            "rsun {name}: {stderr}"
+        );
+    }
+    assert!(!wrote_slope && !wrote_glob, "an output was written");
+}

@@ -214,9 +214,34 @@ pub fn cell_day(
     (glob_acc, insol_acc)
 }
 
-/// Check the inputs of [`compute_day`]: `params` must pass [`SolarParams::validate`], and
+/// `Err` unless every latitude that is not nodata is in [-pi/2, pi/2] radians (the bound
+/// rounded to f32, which `90f32.to_radians()` gives).
+///
+/// Latitudes are radians everywhere in rsun. A latitude given in degrees (35.8 for 35.8 N)
+/// is outside this range except within 1.57 degrees of the equator; unchecked, it made
+/// sunrise and sunset meaningless and gave zero radiation, or a plausible-looking day for
+/// values such as -100 (F-C-562). NaN (and the grid's nodata value) stays nodata.
+pub fn check_latitudes(lat_grid: &Grid) -> Result<(), String> {
+    let bound = std::f32::consts::FRAC_PI_2;
+    for (i, &v) in lat_grid.data.iter().enumerate() {
+        if v.is_nan() || v == lat_grid.nodata || (-bound..=bound).contains(&v) {
+            continue;
+        }
+        let cols = lat_grid.cols.max(1);
+        return Err(format!(
+            "latitude {v} at row {}, column {} is outside [-pi/2, pi/2]: latitudes are in \
+             radians (35.8 degrees is {:.4} rad)",
+            i / cols,
+            i % cols,
+            35.8f64.to_radians()
+        ));
+    }
+    Ok(())
+}
+
+/// Check the inputs of [`compute_day`]: `params` must pass [`SolarParams::validate`],
 /// slope, aspect, latitude and longitude grids (and the horizon grid, if any) must have the
-/// DEM's shape.
+/// DEM's shape, and latitudes must be radians in [-pi/2, pi/2] ([`check_latitudes`]).
 pub fn check_inputs(
     dem: &Grid,
     slope: &Grid,
@@ -252,6 +277,7 @@ pub fn check_inputs(
             ));
         }
     }
+    check_latitudes(lat_grid)?;
     if let Some(h) = horizons {
         if h.rows != dem.rows
             || h.cols != dem.cols

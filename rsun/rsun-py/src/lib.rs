@@ -168,7 +168,8 @@ fn check_cell_size(ew_res: f64, ns_res: f64) -> PyResult<()> {
 ///
 /// Args:
 ///     dem: 2D numpy array of elevation [meters] (row 0 = north edge)
-///     lat: 2D numpy array of latitude [radians]
+///     lat: 2D numpy array of latitude [radians], in [-pi/2, pi/2] (NaN = nodata; other
+///         values, e.g. degrees, raise ValueError)
 ///     lon: 2D numpy array of longitude [radians]
 ///     day: Day of year (1-366)
 ///     ew_res: East-west cell size [meters], keyword-only and required (SDR-034)
@@ -265,9 +266,11 @@ fn compute_day_from_file(
     let day = py.detach(|| {
         let (dem_grid, geo) =
             rsun_core::io::read_geotiff(dem_path).map_err(pyo3::exceptions::PyIOError::new_err)?;
-        // The cell size in metres (a geographic or non-metre CRS is a ValueError).
-        let (ew_res, ns_res) =
-            rsun_core::io::cell_size_metres(&geo).map_err(PyValueError::new_err)?;
+        // Elevations and the cell size in metres (a geographic or non-metre CRS, or
+        // elevations in feet, is a ValueError).
+        rsun_core::io::check_elevation_unit(dem_path).map_err(PyValueError::new_err)?;
+        let (ew_res, ns_res) = rsun_core::io::cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)
+            .map_err(PyValueError::new_err)?;
         let (lat_grid, lon_grid) =
             rsun_core::io::compute_latlon_grid(dem_grid.rows, dem_grid.cols, &geo)
                 .map_err(PyValueError::new_err)?;
@@ -289,7 +292,10 @@ fn compute_day_from_file(
 /// List available GPU adapters.
 ///
 /// Returns:
-///     List of dicts with 'name', 'backend', 'device_type', 'vram_bytes'
+///     List of dicts with 'name', 'backend', 'device_type' and 'max_buffer_bytes' (strings).
+///     'max_buffer_bytes' is the adapter's wgpu max_buffer_size limit in bytes, the largest
+///     buffer it can create; wgpu reports no memory size (a Tesla T4 on Vulkan reports
+///     18446744073709551615), so it is not the GPU's memory.
 #[pyfunction]
 fn gpu_info() -> Vec<std::collections::HashMap<String, String>> {
     rsun_gpu::context::GpuContext::list_adapters()
@@ -299,7 +305,10 @@ fn gpu_info() -> Vec<std::collections::HashMap<String, String>> {
             m.insert("name".to_string(), a.name);
             m.insert("backend".to_string(), a.backend);
             m.insert("device_type".to_string(), a.device_type);
-            m.insert("vram_bytes".to_string(), a.vram_bytes.to_string());
+            m.insert(
+                "max_buffer_bytes".to_string(),
+                a.max_buffer_bytes.to_string(),
+            );
             m
         })
         .collect()

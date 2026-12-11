@@ -199,6 +199,55 @@ fn check_inputs_rejects_a_horizon_grid_of_another_shape() {
     );
 }
 
+/// F-C-562: latitudes are radians. A latitude grid in degrees (35.8 for 35.8 N) used to be
+/// accepted and gave zero radiation everywhere, and -100 gave plausible-looking numbers.
+/// Any finite latitude outside [-pi/2, pi/2] is an error; NaN stays nodata.
+#[test]
+fn check_inputs_rejects_latitudes_outside_plus_minus_pi_over_2() {
+    let (dem, slope, aspect, mut lat, lon) = grids(5, 5);
+    for bad in [
+        35.8f32,
+        -100.0,
+        // the next f32 above pi/2 and below -pi/2
+        f32::from_bits(std::f32::consts::FRAC_PI_2.to_bits() + 1),
+        -f32::from_bits(std::f32::consts::FRAC_PI_2.to_bits() + 1),
+        f32::INFINITY,
+        f32::NEG_INFINITY,
+    ] {
+        lat.set(2, 3, bad);
+        let e = check_inputs(&dem, &slope, &aspect, &lat, &lon, None, &params())
+            .expect_err(&format!("latitude {bad} accepted"));
+        assert!(
+            e.contains("latitude") && e.contains("radians") && e.contains("row 2, column 3"),
+            "{bad}: {e}"
+        );
+    }
+    // The poles (pi/2 rounded to f32, as to_radians gives it), the equator and NaN are valid.
+    for ok in [
+        std::f32::consts::FRAC_PI_2,
+        -std::f32::consts::FRAC_PI_2,
+        90.0f32.to_radians(),
+        -90.0f32.to_radians(),
+        0.0,
+        f32::NAN,
+    ] {
+        lat.set(2, 3, ok);
+        assert_eq!(
+            check_inputs(&dem, &slope, &aspect, &lat, &lon, None, &params()),
+            Ok(()),
+            "{ok}"
+        );
+    }
+}
+
+#[test]
+#[should_panic(expected = "radians")]
+fn compute_day_rejects_a_latitude_in_degrees() {
+    let (dem, slope, aspect, mut lat, lon) = grids(5, 5);
+    lat.data.iter_mut().for_each(|v| *v = 35.8);
+    compute_day(&dem, &slope, &aspect, &lat, &lon, None, &params());
+}
+
 #[test]
 fn slope_aspect_accepts_empty_and_thin_grids() {
     for (rows, cols) in [(0, 0), (0, 4), (1, 1), (2, 7), (7, 2)] {

@@ -27,6 +27,7 @@ struct HorizonParams {
 
 @group(0) @binding(0) var<uniform> params: HorizonParams;
 @group(0) @binding(1) var<storage, read> dem: array<f32>;
+// 0 = DEM nodata; any other value (1, or 2 for a latitude nodata cell) has an elevation.
 @group(0) @binding(2) var<storage, read> validity: array<u32>;
 @group(0) @binding(3) var<storage, read_write> horizons: array<f32>;
 

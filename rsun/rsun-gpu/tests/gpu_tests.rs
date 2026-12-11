@@ -20,8 +20,9 @@ fn test_list_adapters() {
             a.name,
             a.backend,
             a.device_type,
-            a.vram_bytes / (1024 * 1024)
+            a.max_buffer_bytes / (1024 * 1024)
         );
+        assert!(a.max_buffer_bytes > 0, "[{i}] max_buffer_bytes");
     }
     assert!(!adapters.is_empty(), "Should find at least one GPU adapter");
 }
@@ -59,7 +60,9 @@ fn test_create_gpu_context() {
     eprintln!("GPU context created:");
     eprintln!("  Adapter: {}", ctx.adapter_name);
     eprintln!("  Backend: {}", ctx.backend);
-    eprintln!("  Max buffer: {} MB", ctx.vram_bytes / (1024 * 1024));
+    eprintln!("  Max buffer: {} MB", ctx.max_buffer_bytes / (1024 * 1024));
+    // F-C-456: the field is the device's max_buffer_size limit, under that name.
+    assert_eq!(ctx.max_buffer_bytes, ctx.device.limits().max_buffer_size);
     // Any adapter will do (the name of a Tesla T4 does not contain "NVIDIA").
     assert!(!ctx.adapter_name.is_empty(), "adapter has no name");
 }

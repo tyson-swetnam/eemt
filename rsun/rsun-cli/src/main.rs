@@ -6,7 +6,8 @@ use clap::{Parser, Subcommand};
 use rsun_core::horizon::compute_horizons;
 use rsun_core::horizon::HorizonGrid;
 use rsun_core::io::{
-    cell_size_metres, compute_latlon_grid, read_geotiff, write_geotiff, write_geotiff_with_metadata,
+    cell_size_metres, check_elevation_unit, compute_latlon_grid, read_geotiff, write_geotiff,
+    write_geotiff_with_metadata,
 };
 use rsun_core::terrain::slope_aspect;
 use rsun_core::types::{Grid, SolarParams, MONTHS, MONTH_DAYS, MONTH_DAYS_LEAP};
@@ -167,7 +168,7 @@ fn run() -> Result<(), String> {
                         a.name,
                         a.backend,
                         a.device_type,
-                        a.vram_bytes / (1024 * 1024)
+                        a.max_buffer_bytes / (1024 * 1024)
                     );
                 }
             }
@@ -180,7 +181,8 @@ fn run() -> Result<(), String> {
         } => {
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
-            let (ew_res, ns_res) = cell_size_metres(&geo)?;
+            check_elevation_unit(&dem)?;
+            let (ew_res, ns_res) = cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)?;
             eprintln!(
                 "DEM size: {}x{} (rows x cols)",
                 dem_grid.rows, dem_grid.cols
@@ -234,7 +236,8 @@ fn run() -> Result<(), String> {
             // Read DEM
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
-            let (ew_res, ns_res) = cell_size_metres(&geo)?;
+            check_elevation_unit(&dem)?;
+            let (ew_res, ns_res) = cell_size_metres(&geo, dem_grid.rows, dem_grid.cols)?;
             let n_pixels = dem_grid.rows * dem_grid.cols;
             eprintln!(
                 "DEM size: {}x{} ({} pixels)",
@@ -368,7 +371,8 @@ fn run() -> Result<(), String> {
                             continue;
                         }
 
-                        // Sum glob_rad
+                        // Sum glob_rad. The sums carry the daily rasters' RSUN_BACKEND and
+                        // RSUN_VERSION: every day of this run came from the same engine.
                         let glob_sum = sum_daily_geotiffs(
                             &month_days_in_range,
                             &format!("{out_dir}/global/daily"),
@@ -376,7 +380,13 @@ fn run() -> Result<(), String> {
                         )?;
                         let glob_out =
                             format!("{out_dir}/global/monthly/total_sun_{month_name}_sum.tif");
-                        write_geotiff(&glob_out, &glob_sum, &geo, Some(&dem))?;
+                        write_geotiff_with_metadata(
+                            &glob_out,
+                            &glob_sum,
+                            &geo,
+                            Some(&dem),
+                            &metadata,
+                        )?;
 
                         // Sum insol_time
                         let insol_sum = sum_daily_geotiffs(
@@ -386,7 +396,13 @@ fn run() -> Result<(), String> {
                         )?;
                         let insol_out =
                             format!("{out_dir}/insol/monthly/hours_sun_{month_name}_sum.tif");
-                        write_geotiff(&insol_out, &insol_sum, &geo, Some(&dem))?;
+                        write_geotiff_with_metadata(
+                            &insol_out,
+                            &insol_sum,
+                            &geo,
+                            Some(&dem),
+                            &metadata,
+                        )?;
 
                         eprintln!("  {month_name}: {} days summed", month_days_in_range.len());
                     }

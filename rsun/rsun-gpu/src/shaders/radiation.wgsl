@@ -225,8 +225,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
 
-    // Skip nodata pixels — use bitcast to produce NaN (WGSL forbids 0/0 literals)
-    if validity[pixel_idx] == 0u {
+    // Skip nodata pixels (0 = DEM nodata, 2 = latitude nodata) — use bitcast to produce
+    // NaN (WGSL forbids 0/0 literals)
+    if validity[pixel_idx] != 1u {
         glob_rad[pixel_idx] = bitcast<f32>(0x7FC00000u); // quiet NaN
         insol_time[pixel_idx] = bitcast<f32>(0x7FC00000u);
         return;
@@ -250,19 +251,25 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     // Sample times (SDR-030 A, as rsun-core first_sample_time / sample_times and GRASS
     // main.c:1385-1392, 1405-1442): the centre of the step interval holding sunrise (or the
     // next one when sunrise is in its second half), then every step until the first sample
-    // whose interval reaches past sunset; at least one sample (do-while).
+    // whose interval reaches past sunset; at least one sample (do-while). Sample k is at
+    // t_first + k * step, computed from k (registry radiation.daily_sample_times: t_k = t_1 +
+    // (k - 1) step): an f32 running sum t += step drifts from it at steps that are not
+    // binary fractions (0.1 h, 1/60 h), and samples at the edges of the day or of the lit
+    // period were gained or lost against the CPU (F-C-561).
     let sr_n = floor(sunrise / step_hours);
-    var t: f32;
+    var t_first: f32;
     if 0.5 * step_hours < sunrise - sr_n * step_hours {
-        t = (sr_n + 1.5) * step_hours;
+        t_first = (sr_n + 1.5) * step_hours;
     } else {
-        t = (sr_n + 0.5) * step_hours;
+        t_first = (sr_n + 0.5) * step_hours;
     }
+    var k: u32 = 0u;
 
     var total_rad: f32 = 0.0;
     var total_insol: f32 = 0.0;
     // Time integration loop: sunrise to sunset
     loop {
+        let t = t_first + f32(k) * step_hours;
         let time_angle = (t - 12.0) * HOURANGLE;
         let sun_pos = solar_position(lat, decl, time_angle);
         let solar_alt = sun_pos.x;
@@ -297,7 +304,7 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         if sunset < t + step_hours {
             break;
         }
-        t += step_hours;
+        k += 1u;
     }
 
     glob_rad[pixel_idx] = total_rad;

@@ -13,8 +13,10 @@ pub struct GpuContext {
     pub queue: wgpu::Queue,
     pub adapter_name: String,
     pub backend: String,
-    /// The adapter's `max_buffer_size` limit [bytes] (not its memory size).
-    pub vram_bytes: u64,
+    /// The adapter's `max_buffer_size` limit [bytes]: the largest buffer the device can
+    /// create. wgpu reports no memory size (a Tesla T4 on Vulkan reports u64::MAX here), so
+    /// this is not the GPU's memory (F-C-456).
+    pub max_buffer_bytes: u64,
 }
 
 /// Information about an available GPU adapter.
@@ -23,7 +25,9 @@ pub struct GpuInfo {
     pub name: String,
     pub backend: String,
     pub device_type: String,
-    pub vram_bytes: u64,
+    /// The adapter's `max_buffer_size` limit [bytes], not its memory size (see
+    /// [`GpuContext::max_buffer_bytes`]).
+    pub max_buffer_bytes: u64,
 }
 
 /// The wgpu back ends rsun-gpu uses: Vulkan, Metal, DX12 (and WebGPU in a browser), not
@@ -87,7 +91,7 @@ impl GpuContext {
         let adapter_name = info.name.clone();
         let backend = format!("{:?}", info.backend);
         let limits = adapter.limits();
-        let vram_bytes = limits.max_buffer_size;
+        let max_buffer_bytes = limits.max_buffer_size;
 
         let (device, queue) = adapter
             .request_device(
@@ -107,7 +111,7 @@ impl GpuContext {
             queue,
             adapter_name,
             backend,
-            vram_bytes,
+            max_buffer_bytes,
         })
     }
 
@@ -174,7 +178,7 @@ impl GpuContext {
                     name: info.name,
                     backend: format!("{:?}", info.backend),
                     device_type: format!("{:?}", info.device_type),
-                    vram_bytes: adapter.limits().max_buffer_size,
+                    max_buffer_bytes: adapter.limits().max_buffer_size,
                 }
             })
             .collect()
