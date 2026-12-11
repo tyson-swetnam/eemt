@@ -10,9 +10,13 @@
 #   tests/fixtures/grass/), with and without the `io` feature; the Gordon Gulch DEM tests run
 #   when the DEM can be fetched (SHA-256 checked) and print SKIPPED otherwise;
 # * rsun-cli (with and without CUDA support compiled in), rsun-gpu, rsun-cuda and rsun-wasm
-#   tests, and a wasm32 build. There is no GPU here: the GPU tests print SKIPPED; the
-#   CPU / WGSL / CUDA comparison (rsun-cli/tests/backend_parity.rs) runs on a GPU host with
-#   RSUN_GPU_TESTS=1.
+#   tests, and a wasm32 build. There is no GPU here: the CUDA tests print SKIPPED; the wgpu
+#   tests (rsun-gpu) run a second time on Mesa lavapipe, a software Vulkan adapter. The
+#   CPU / WGSL / CUDA comparison (rsun-cli/tests/backend_parity.rs) runs on an NVIDIA host
+#   with RSUN_GPU_TESTS=1.
+# * python job: the rsun-py wheel built with maturin 1.16.0 and its tests, with the hashed
+#   tool lock rsun/rsun-py/requirements-ci.txt (regenerate it with
+#   rsun/scripts/lock_rsun_py.sh after editing requirements-ci.in).
 #
 # The toolchain is rsun/rust-toolchain.toml (rustup installs it on first use).
 
@@ -54,7 +58,9 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: System libraries for the io feature (GDAL bindings via bindgen)
         working-directory: .
@@ -71,7 +77,7 @@ jobs:
           cargo --version
 
       - name: Cargo cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: |
             ~/.cargo/registry/index
@@ -113,5 +119,73 @@ jobs:
       - name: rsun-gpu, rsun-cuda and rsun-wasm tests (GPU tests skip)
         run: cargo test -p rsun-gpu -p rsun-cuda -p rsun-wasm --locked
 
+      - name: rsun-gpu tests on Mesa lavapipe (software Vulkan adapter)
+        run: |
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          # lvp_icd.json (Debian) or lvp_icd.x86_64.json (Ubuntu): the first match.
+          icds=(/usr/share/vulkan/icd.d/lvp_icd*.json)
+          icd="${icds[0]}"
+          test -f "$icd" || { echo "no lavapipe ICD in /usr/share/vulkan/icd.d" >&2; exit 1; }
+          echo "lavapipe ICD: $icd"
+          RSUN_GPU_TESTS=1 VK_ICD_FILENAMES="$icd" cargo test -p rsun-gpu --locked
+
       - name: rsun-wasm for wasm32
         run: cargo build -p rsun-wasm --target wasm32-unknown-unknown --profile wasm-release --locked
+
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: rsun
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.14.10"
+
+      - name: System libraries (rsun-py links rsun-core with GDAL)
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgdal-dev libclang-dev clang pkg-config
+
+      - name: Toolchain from rust-toolchain.toml
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - name: Cargo cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            rsun/target
+          key: rsun-py-${{ runner.os }}-${{ hashFiles('rsun/Cargo.lock', 'rsun/rust-toolchain.toml') }}
+
+      - name: maturin, NumPy and pytest from the hashed lock
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --require-hashes --no-deps \
+            -r rsun-py/requirements-ci.txt
+
+      - name: Build the rsun wheel (maturin 1.16.0, Cargo.lock)
+        run: |
+          "$RUNNER_TEMP/venv/bin/maturin" --version
+          "$RUNNER_TEMP/venv/bin/maturin" build --release --locked --auditwheel skip \
+            -m rsun-py/Cargo.toml -i "$RUNNER_TEMP/venv/bin/python" -o "$RUNNER_TEMP/wheels"
+
+      - name: Install the wheel
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --no-deps --no-index \
+            "$RUNNER_TEMP"/wheels/rsun-*.whl
+
+      - name: rsun-py tests (CPU; no GPU adapter here)
+        working-directory: rsun/rsun-py/tests
+        run: '"$RUNNER_TEMP/venv/bin/python" -m pytest -p no:cacheprovider -ra .'

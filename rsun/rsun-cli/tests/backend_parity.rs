@@ -223,7 +223,7 @@ fn cpu_wgsl_cuda_agree() {
         } = inp;
         // Horizons: CPU, WGSL, CUDA.
         let hz_cpu = compute_horizons(dem, inp.ew_res, inp.ns_res, DIRECTIONS);
-        let buffers = GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon).unwrap();
+        let buffers = GpuBuffers::new(&ctx, dem, slope, aspect, lat).unwrap();
         let hp = HorizonPipeline::new(&ctx);
         let hbuf = hp
             .create_buffer(&ctx, buffers.n_pixels, DIRECTIONS as u32)

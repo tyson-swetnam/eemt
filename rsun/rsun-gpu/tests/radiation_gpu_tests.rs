@@ -34,8 +34,8 @@ fn test_gpu_radiation_flat_terrain() {
     let Some(ctx) = support::gpu() else {
         return;
     };
-    let (dem, slope, aspect, lat, lon) = make_flat_test_data(10, 10);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let (dem, slope, aspect, lat, _) = make_flat_test_data(10, 10);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let params = SolarParams {
@@ -88,7 +88,7 @@ fn test_gpu_vs_cpu_comparison() {
     };
 
     // GPU
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
     let gpu_result = pipeline.compute_day(&ctx, &buffers, &params).unwrap();
 
@@ -126,8 +126,8 @@ fn test_gpu_seasonal_variation() {
     let Some(ctx) = support::gpu() else {
         return;
     };
-    let (dem, slope, aspect, lat, lon) = make_flat_test_data(5, 5);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let (dem, slope, aspect, lat, _) = make_flat_test_data(5, 5);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let mut seasonal_rad = Vec::new();

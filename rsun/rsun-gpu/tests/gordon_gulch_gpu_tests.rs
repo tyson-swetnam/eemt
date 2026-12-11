@@ -51,7 +51,7 @@ fn test_gordon_gulch_gpu_vs_cpu_summer() {
         solar_constant: 1367.0,
     };
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid, &lon_grid).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid).unwrap();
     let gpu_result = RadiationPipeline::new(&ctx)
         .compute_day(&ctx, &buffers, &params)
         .unwrap();
@@ -80,7 +80,7 @@ fn test_gordon_gulch_gpu_vs_cpu_winter() {
         solar_constant: 1367.0,
     };
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid, &lon_grid).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid).unwrap();
     let gpu_result = RadiationPipeline::new(&ctx)
         .compute_day(&ctx, &buffers, &params)
         .unwrap();
@@ -105,7 +105,7 @@ fn test_gordon_gulch_gpu_seasonal_batch() {
     let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch(&path);
 
     // Upload once, compute 4 days
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid, &lon_grid).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let seasonal_days = [1u16, 91, 172, 274];
@@ -168,7 +168,7 @@ fn test_gordon_gulch_gpu_nodata_consistency() {
         solar_constant: 1367.0,
     };
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid, &lon_grid).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid).unwrap();
     let gpu_result = RadiationPipeline::new(&ctx)
         .compute_day(&ctx, &buffers, &params)
         .unwrap();

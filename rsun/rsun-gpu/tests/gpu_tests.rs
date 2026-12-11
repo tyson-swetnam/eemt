@@ -26,6 +26,31 @@ fn test_list_adapters() {
     assert!(!adapters.is_empty(), "Should find at least one GPU adapter");
 }
 
+/// F-C-458: the index `rsun info` prints for an adapter (its position in `list_adapters`)
+/// selects that adapter in `with_index`. `list_adapters` used to enumerate every wgpu back
+/// end and `with_index` only Vulkan/Metal/DX12, so with a GL adapter listed (Mesa llvmpipe
+/// through EGL) index 1 named the GL adapter and selected nothing.
+#[test]
+fn adapter_index_selects_the_listed_adapter() {
+    if !support::enabled() {
+        return;
+    }
+    let adapters = GpuContext::list_adapters();
+    assert!(!adapters.is_empty(), "no adapter listed");
+    for (i, a) in adapters.iter().enumerate() {
+        let ctx = GpuContext::try_new(Some(i))
+            .unwrap_or_else(|e| panic!("adapter [{i}] {} ({}): {e}", a.name, a.backend));
+        assert_eq!(
+            (ctx.adapter_name.as_str(), ctx.backend.as_str()),
+            (a.name.as_str(), a.backend.as_str()),
+            "with_index({i})"
+        );
+    }
+}
+
+/// F-C-450: the default adapter gives a context even when its limits are below the ones
+/// rsun-gpu used to require (16 GiB buffers, 1 GiB bindings), e.g. Mesa lavapipe; the
+/// device then has the adapter's binding limit.
 #[test]
 fn test_create_gpu_context() {
     let Some(ctx) = support::gpu() else {

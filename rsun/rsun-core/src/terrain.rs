@@ -20,6 +20,20 @@ use crate::types::Grid;
 ///
 /// `ew_res` and `ns_res` are the cell sizes in the same unit as the elevations (metres).
 /// Edge pixels are set to nodata.
+///
+/// ```
+/// use rsun_core::{terrain::slope_aspect, types::Grid};
+/// // A plane falling 10 m per 10 m cell towards the east (elevation decreases with the column).
+/// let mut dem = Grid::new(3, 3, f32::NAN);
+/// for r in 0..3 {
+///     for c in 0..3 {
+///         dem.set(r, c, 100.0 - 10.0 * c as f32);
+///     }
+/// }
+/// let (slope, aspect) = slope_aspect(&dem, 10.0, 10.0);
+/// assert!((slope.get(1, 1).to_degrees() - 45.0).abs() < 1e-4);
+/// assert!((aspect.get(1, 1) - 90.0).abs() < 1e-4); // faces east: 90, compass frame
+/// ```
 pub fn slope_aspect(dem: &Grid, ew_res: f64, ns_res: f64) -> (Grid, Grid) {
     let nodata = f32::NAN;
     let mut slope = Grid::new(dem.rows, dem.cols, nodata);

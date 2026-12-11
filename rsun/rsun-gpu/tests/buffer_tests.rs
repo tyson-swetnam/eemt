@@ -52,7 +52,7 @@ fn test_buffer_upload_and_readback() {
         return;
     };
     let [dem, slope, aspect, lat, lon] = inputs(10, 10);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     assert_eq!(
         (buffers.rows, buffers.cols, buffers.n_pixels),
         (10, 10, 100)
@@ -81,9 +81,9 @@ fn test_buffer_with_nodata() {
     let Some(ctx) = support::gpu() else {
         return;
     };
-    let [mut dem, slope, aspect, lat, lon] = inputs(5, 5);
+    let [mut dem, slope, aspect, lat, _] = inputs(5, 5);
     dem.set(2, 2, f32::NAN);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     assert_eq!(buffers.n_pixels, 25);
 
     let mut expected = vec![1u32; 25];
@@ -123,7 +123,7 @@ fn horizon_buffer_above_the_binding_limit_is_an_error() {
     eprintln!("{err}");
     assert!(err.contains("binds at most"), "{err}");
 
-    // Just below the limit is accepted by the check (not allocated here: 1 GiB).
+    // Just below the limit is accepted by the check (not allocated here).
     assert!(ctx
         .check_binding("test", (n_pixels as u64 - 1) * 4 * dirs as u64)
         .is_ok());
@@ -135,14 +135,14 @@ fn misuse_is_an_error_not_a_panic() {
     let Some(ctx) = support::gpu() else {
         return;
     };
-    let [dem, slope, aspect, lat, lon] = inputs(4, 4);
+    let [dem, slope, aspect, lat, _] = inputs(4, 4);
     let [_, small, ..] = inputs(3, 4);
-    assert!(GpuBuffers::new(&ctx, &dem, &small, &aspect, &lat, &lon)
+    assert!(GpuBuffers::new(&ctx, &dem, &small, &aspect, &lat)
         .err()
         .unwrap()
         .contains("slope grid is 3 x 4"));
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let rp = RadiationPipeline::new(&ctx);
     for bad in [
         SolarParams {

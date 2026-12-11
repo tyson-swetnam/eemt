@@ -1133,7 +1133,6 @@ dependencies = [
 name = "rsun-cuda"
 version = "0.1.0"
 dependencies = [
- "approx",
  "cudarc",
  "rsun-core",
 ]
@@ -1142,9 +1141,7 @@ dependencies = [
 name = "rsun-gpu"
 version = "0.1.0"
 dependencies = [
- "approx",
  "bytemuck",
- "log",
  "pollster",
  "rsun-core",
  "wgpu",

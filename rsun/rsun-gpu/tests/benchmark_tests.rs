@@ -34,7 +34,7 @@ fn test_multi_day_gpu_batch() {
         return;
     };
     let (dem, slope, aspect, lat, lon) = make_test_data(100, 100);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let days: Vec<u16> = (1..=365).collect();
@@ -100,7 +100,7 @@ fn test_gpu_throughput_larger_grid() {
         return;
     };
     let (dem, slope, aspect, lat, lon) = make_test_data(500, 500);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let params = SolarParams {

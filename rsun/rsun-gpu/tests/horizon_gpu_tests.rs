@@ -38,7 +38,7 @@ fn test_gpu_horizon_flat_terrain() {
         }
     }
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let pipeline = HorizonPipeline::new(&ctx);
     let n_dirs = 8u32;
     let horizon_buf = pipeline
@@ -96,7 +96,7 @@ fn test_gpu_horizon_wall() {
         }
     }
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
     let pipeline = HorizonPipeline::new(&ctx);
     let n_dirs = 16u32;
     let horizon_buf = pipeline

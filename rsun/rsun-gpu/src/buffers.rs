@@ -9,7 +9,6 @@
 
 use crate::context::GpuContext;
 use rsun_core::types::Grid;
-use wgpu;
 use wgpu::util::DeviceExt;
 
 /// A set of GPU buffers for solar radiation computation.
@@ -22,8 +21,6 @@ pub struct GpuBuffers {
     pub aspect: wgpu::Buffer,
     /// Latitude [f32, rows*cols] in radians
     pub latitude: wgpu::Buffer,
-    /// Longitude [f32, rows*cols] in radians
-    pub longitude: wgpu::Buffer,
     /// Validity mask [u32, rows*cols] — 1 = valid, 0 = nodata
     pub validity: wgpu::Buffer,
     /// Global radiation output [f32, rows*cols]
@@ -41,25 +38,19 @@ pub struct GpuBuffers {
 impl GpuBuffers {
     /// Create GPU buffers from rsun-core Grid data.
     ///
-    /// Uploads DEM, slope, aspect, lat, lon to GPU.
-    /// Creates empty output buffers for glob_rad and insol_time.
+    /// Uploads DEM, slope, aspect and latitude (no shader reads the longitude, so there is
+    /// no longitude buffer) and creates the output buffers for glob_rad and insol_time.
     pub fn new(
         ctx: &GpuContext,
         dem: &Grid,
         slope: &Grid,
         aspect: &Grid,
         lat: &Grid,
-        lon: &Grid,
     ) -> Result<Self, String> {
         // The shaders index every input with the DEM's pixel index: a grid of another shape
         // would be read out of range (wgpu clamps, so the result would be plausible and
         // wrong). Same contract as rsun_core::check_inputs.
-        for (name, g) in [
-            ("slope", slope),
-            ("aspect", aspect),
-            ("latitude", lat),
-            ("longitude", lon),
-        ] {
+        for (name, g) in [("slope", slope), ("aspect", aspect), ("latitude", lat)] {
             if !dem.same_shape(g) {
                 return Err(format!(
                     "GpuBuffers::new: {name} grid is {} x {} ({} values), DEM is {} x {}",
@@ -120,14 +111,6 @@ impl GpuBuffers {
                 usage: wgpu::BufferUsages::STORAGE,
             });
 
-        let lon_buf = ctx
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("longitude"),
-                contents: bytemuck::cast_slice(&lon.data),
-                usage: wgpu::BufferUsages::STORAGE,
-            });
-
         let validity_buf = ctx
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -164,7 +147,6 @@ impl GpuBuffers {
             slope: slope_buf,
             aspect: aspect_buf,
             latitude: lat_buf,
-            longitude: lon_buf,
             validity: validity_buf,
             glob_rad: glob_rad_buf,
             insol_time: insol_time_buf,

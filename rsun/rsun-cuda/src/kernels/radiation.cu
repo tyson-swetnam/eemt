@@ -15,20 +15,8 @@
 #define HOURANGLE (PI / 12.0f)
 #define RAD2DEG (180.0f / PI)
 
-// ---- Solar functions (from solar.rs) ----
-
-__device__ float declination(int day) {
-    float d1 = PI2 * (float)day / 365.25f;
-    float arg = d1 - 1.4f + 0.0355f * sinf(d1 - 0.0489f);
-    float x = 0.3978f * sinf(arg);
-    x = fminf(fmaxf(x, -1.0f), 1.0f);
-    return asinf(x);
-}
-
-__device__ float corrected_solar_constant(int day, float solar_constant) {
-    float d1 = PI2 * (float)day / 365.25f;
-    return solar_constant * (1.0f + 0.03344f * cosf(d1 - 0.048869f));
-}
+// ---- Solar functions (from solar.rs; the declination and the corrected solar constant are
+// day constants computed on the host by rsun-core in f64 and passed as kernel arguments) ----
 
 __device__ void sunrise_sunset(float latitude, float decl, float* rise, float* set) {
     float sin_lat = sinf(latitude);
@@ -219,15 +207,12 @@ extern "C" __global__ void compute_day_radiation(
     float* __restrict__ glob_rad,            // output: global radiation Wh/m² [n_pixels]
     float* __restrict__ insol_time,          // output: insolation hours [n_pixels]
     int n_pixels,
-    int cols,
-    int day,
     float step_h,        // time step in hours
     float linke,
     float albedo_val,
-    float solar_constant,
     int n_directions,     // horizon directions (0 = no horizon shading)
-    float decl_rad,       // pre-computed declination
-    float g_norm_extra    // pre-computed corrected solar constant
+    float decl_rad,       // declination of the day (rsun_core::solar::declination)
+    float g_norm_extra    // corrected solar constant (rsun_core::solar::corrected_solar_constant)
 ) {
     int pixel_idx = blockIdx.x * blockDim.x + threadIdx.x;
     if (pixel_idx >= n_pixels) return;

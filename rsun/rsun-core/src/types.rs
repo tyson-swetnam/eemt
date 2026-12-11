@@ -74,7 +74,8 @@ impl Default for SolarParams {
     }
 }
 
-/// A 2D grid of f32 values with geographic metadata
+/// A row-major 2-D grid of f32 values and its nodata value (the georeferencing is in
+/// [`GeoTransform`]).
 #[derive(Debug, Clone)]
 pub struct Grid {
     pub data: Vec<f32>,
@@ -115,13 +116,18 @@ impl Grid {
     }
 }
 
-/// Geographic metadata for a grid (from GeoTIFF)
+/// Georeferencing of a north-up grid (row 0 is the northern edge, column 0 the western).
 #[derive(Debug, Clone)]
 pub struct GeoTransform {
+    /// x coordinate of the grid's top-left corner [CRS units].
     pub x_origin: f64,
+    /// y coordinate of the grid's top-left corner [CRS units].
     pub y_origin: f64,
+    /// Cell width, positive [CRS units].
     pub x_res: f64,
+    /// Cell height, positive; y decreases by `y_res` per row [CRS units].
     pub y_res: f64,
+    /// The CRS as WKT (empty when the raster has none).
     pub crs_wkt: String,
 }
 
