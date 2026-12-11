@@ -149,4 +149,9 @@ deletes the namespace or anything the release did not create.
 `helm template` for several value sets, then kubeconform `-strict` against the
 Kubernetes 1.37 schemas (`KUBE_VERSION` to change), all in digest-pinned
 containers. `tests/kubernetes/` tests the rendered chart (with `helm` on `PATH`) and
-the Job backend against a fake Kubernetes API.
+the Job backend against a fake Kubernetes API. `.github/workflows/kubernetes.yml`
+builds both images from the checkout, loads them into a throw-away kind v0.33.0
+cluster (Kubernetes 1.37), installs the chart with a test token, submits a solar job
+on a 16 x 16 synthetic DEM (`tests/kubernetes/make_dem.py`) through the web API,
+and checks that the job reaches a terminal state, that its log is served and that
+its Kubernetes Job is removed.
