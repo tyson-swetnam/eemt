@@ -135,6 +135,11 @@ impl GpuContext {
 
     /// Capture validation and out-of-memory errors of the calls that follow, instead of
     /// letting wgpu's default handler panic. Pair with [`Self::pop_error_scopes`].
+    ///
+    /// wgpu 24 keeps one error-scope stack per device, not per thread, so a context must not
+    /// run two computations at once: another thread's pop would take this call's scopes.
+    /// Callers that share a context between threads serialise its use (rsun-py holds its
+    /// device behind a mutex).
     pub(crate) fn push_error_scopes(&self) {
         self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
         self.device.push_error_scope(wgpu::ErrorFilter::Validation);

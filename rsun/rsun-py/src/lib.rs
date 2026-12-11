@@ -14,7 +14,7 @@ use numpy::{PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray2, PyUntypedArray
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rsun_core::types::{Grid, SolarParams};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// Convert a 2-D array-like to an rsun Grid (row-major float32, NaN = nodata).
 ///
@@ -90,18 +90,24 @@ impl Day {
 
 /// The wgpu device and radiation pipeline, made on first use and kept for the process
 /// (every call used to build both, which took longer than a small day's computation).
+///
+/// It sits behind a mutex, so one GPU computation runs at a time, as when the calls held
+/// the GIL. The calls now release the GIL, and wgpu 24 keeps error scopes per device, not
+/// per thread (one stack in `ErrorSinkRaw`): two threads using the device at once could pop
+/// each other's scopes, so one call would be blamed for the other's out-of-memory or
+/// validation error and fall back to the CPU while the failing call went on.
 struct Gpu {
     ctx: rsun_gpu::context::GpuContext,
     pipeline: rsun_gpu::pipeline::RadiationPipeline,
 }
 
 /// The process's [`Gpu`], or `None` when there is no usable wgpu adapter (decided once).
-fn gpu() -> Option<&'static Gpu> {
-    static GPU: OnceLock<Option<Gpu>> = OnceLock::new();
+fn gpu() -> Option<&'static Mutex<Gpu>> {
+    static GPU: OnceLock<Option<Mutex<Gpu>>> = OnceLock::new();
     GPU.get_or_init(|| {
         let ctx = rsun_gpu::context::GpuContext::new()?;
         let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
-        Some(Gpu { ctx, pipeline })
+        Some(Mutex::new(Gpu { ctx, pipeline }))
     })
     .as_ref()
 }
@@ -122,7 +128,8 @@ fn run_day(
 ) -> Result<Day, String> {
     rsun_core::check_inputs(dem, slope, aspect, lat, lon, None, params)?;
     if use_gpu {
-        if let Some(g) = gpu() {
+        // A poisoned lock (a panic during an earlier GPU call) means the CPU from then on.
+        if let Some(Ok(g)) = gpu().map(Mutex::lock) {
             let gpu_day = rsun_gpu::buffers::GpuBuffers::new(&g.ctx, dem, slope, aspect, lat)
                 .and_then(|buffers| g.pipeline.compute_day(&g.ctx, &buffers, params));
             if let Ok(result) = gpu_day {
