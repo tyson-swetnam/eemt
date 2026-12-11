@@ -103,6 +103,46 @@ def test_opentopo_request_and_response_checks(da, monkeypatch, tmp_path) -> None
     assert not (tmp_path / "b.tif").exists()
 
 
+class _FakeConnectionError(Exception):
+    """Like requests.ConnectionError: its message holds the full request URL."""
+
+
+def test_failed_request_does_not_leak_the_key(da, monkeypatch, tmp_path) -> None:
+    """The client's exception message carries ...&API_Key=<key>; the error raised to
+    the notebook must not, neither in its text nor in its chained exceptions."""
+    secret = "SECRETKEY123"
+
+    def get(url, params, timeout):
+        query = "&".join(f"{k}={v}" for k, v in params.items())
+        raise _FakeConnectionError(f"Max retries exceeded with url: {url}?{query}")
+
+    monkeypatch.setitem(sys.modules, "requests", types.SimpleNamespace(get=get))
+    with pytest.raises(da.DataAccessError) as info:
+        da.download_opentopo_dem((-1, -1, 1, 1), tmp_path / "c.tif", api_key=secret)
+    err = info.value
+    assert "request failed (_FakeConnectionError)" in str(err)
+    chain, e = [], err
+    while e is not None:
+        chain.append(e)
+        e = e.__cause__ or e.__context__
+    assert chain == [err]
+    assert all(secret not in str(x) and secret not in repr(x.args) for x in chain)
+    assert not (tmp_path / "c.tif").exists()
+
+
+def test_service_error_text_masks_the_key(da, monkeypatch, tmp_path) -> None:
+    secret = "SECRETKEY123"
+
+    def get(url, params, timeout):
+        body = f"<error>invalid key {params['API_Key']}</error>".encode()
+        return types.SimpleNamespace(status_code=401, content=body)
+
+    monkeypatch.setitem(sys.modules, "requests", types.SimpleNamespace(get=get))
+    with pytest.raises(da.DataAccessError, match=r"invalid key \*\*\*") as info:
+        da.download_opentopo_dem((-1, -1, 1, 1), tmp_path / "d.tif", api_key=secret)
+    assert secret not in str(info.value)
+
+
 def test_load_dem_nodata_and_cell_size(da, tmp_path) -> None:
     rasterio = pytest.importorskip("rasterio")
     from rasterio.transform import from_origin

@@ -113,7 +113,10 @@ def download_opentopo_dem(
     raises :class:`DataAccessError` before any request is made. The response must be a
     GeoTIFF (HTTP 200 and the TIFF signature), otherwise :class:`DataAccessError`
     carries the service's message. The key is sent only to OpenTopography and is never
-    printed.
+    printed: a failed request (DNS, TLS, timeout, ...) raises :class:`DataAccessError`
+    naming only the exception class, because the HTTP client's own message holds the
+    request URL with the key; the original exception is not chained. The key is also
+    masked in the service's error text.
     """
     import requests
 
@@ -134,10 +137,20 @@ def download_opentopo_dem(
         "outputFormat": "GTiff",
         "API_Key": key,
     }
-    r = requests.get(OPENTOPO_URL, params=params, timeout=timeout)
-    body = r.content
+    failure: str | None = None
+    try:
+        r = requests.get(OPENTOPO_URL, params=params, timeout=timeout)
+        body = r.content
+    except Exception as e:  # noqa: BLE001  (the message would carry the key)
+        failure = type(e).__name__
+    if failure is not None:
+        # Raised outside the except block, so the exception has no __context__ that
+        # would carry the URL with the key into a traceback or notebook output.
+        raise DataAccessError(
+            f"OpenTopography request failed ({failure}); check the network and retry"
+        )
     if r.status_code != 200 or body[:4] not in (b"II*\x00", b"MM\x00*"):
-        msg = body[:300].decode("utf-8", "replace").strip()
+        msg = body[:300].decode("utf-8", "replace").strip().replace(key, "***")
         raise DataAccessError(f"OpenTopography returned HTTP {r.status_code}: {msg}")
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
