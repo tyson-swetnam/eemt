@@ -86,6 +86,7 @@ pub fn brad(
 /// * `albedo` - Ground albedo
 /// * `cdh` - Real-sky diffuse coefficient (1.0 for clear sky)
 /// * `g_norm_extra` - Corrected extraterrestrial irradiance
+#[allow(clippy::too_many_arguments)] // mirrors GRASS drad(); a struct would hide the 1:1 port
 pub fn drad(
     s0: f64,
     beam_h: f64,
@@ -203,6 +204,5 @@ pub fn cos_incidence(
     let lum_c31_l = latid_l.cos() * cos_decl;
     let lum_c33_l = sin_phi_l * sin_decl;
 
-    let s0 = lum_c31_l * (-time_angle - longit_l + time_offset).cos() + lum_c33_l;
-    s0
+    lum_c31_l * (-time_angle - longit_l + time_offset).cos() + lum_c33_l
 }

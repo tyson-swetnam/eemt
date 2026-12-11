@@ -13,6 +13,7 @@ use crate::types::Grid;
 /// - slope is in radians (0 = flat, pi/2 = vertical)
 /// - aspect is in GRASS cartographic convention: degrees clockwise from north
 ///   (0/360=north, 90=east, 180=south, 270=west)
+///
 /// Edge pixels are set to nodata.
 pub fn slope_aspect(dem: &Grid, ew_res: f64, ns_res: f64) -> (Grid, Grid) {
     let nodata = f32::NAN;
