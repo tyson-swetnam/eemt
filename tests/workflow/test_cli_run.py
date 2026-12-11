@@ -291,10 +291,15 @@ def test_sigterm_is_forwarded_to_makeflow(stub: Path, dem: Path) -> None:
 # --- legacy shim (sol/sol/run-workflow) ----------------------------------------------
 
 
-def shim(argv: list[str], env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+def shim(
+    argv: list[str], env: dict[str, str], cwd: Path | None = None
+) -> subprocess.CompletedProcess[str]:
+    """Run sol/sol/run-workflow; ``cwd`` is where its default output
+    (``sol_<DEM stem>``) goes, so it must be writable when no -O is given."""
     return subprocess.run(
         [sys.executable, str(SHIM), *argv],
         env=env,
+        cwd=cwd,
         capture_output=True,
         text=True,
         timeout=60,
@@ -327,7 +332,9 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     args = (tmp_path / "rsun-args").read_text().splitlines()
     assert args[:1] == ["compute"]
     assert args[args.index("--step") + 1] == "0.25"  # hours (SDR-017)
-    res = shim(["--engine", "gpu", "--step-minutes", "3", str(dem)], env)
+    res = shim(["--engine", "gpu", "--step-minutes", "3", str(dem)], env, tmp_path)
+    assert res.returncode == 5, res.stderr
+    assert (tmp_path / "sol_d").is_dir()  # default output in the working directory
     args = (tmp_path / "rsun-args").read_text().splitlines()
     assert args[args.index("--step") + 1] == "0.05"
 
