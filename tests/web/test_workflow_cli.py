@@ -174,11 +174,13 @@ def test_wq_password_init_default_is_outside_the_repository(
     assert ".eemt-makeflow-password" not in str(path)
 
 
-def test_main_refuses_to_pretend_a_run() -> None:
+def test_main_refuses_a_missing_dem(tmp_path: Path) -> None:
+    """main runs the pipeline now (tests/workflow/test_cli_run.py); a DEM that does
+    not exist is a usage error (exit 2), not a pretend run."""
     from eemt_workflow.cli import main
 
-    with pytest.raises(NotImplementedError):
-        main(["solar", *BASE])
+    rc = main(["solar", "--dem", str(tmp_path / "missing.tif"), "--output", str(tmp_path / "out")])
+    assert rc == 2
 
 
 def test_two_inits_never_share_a_secret(tmp_path: Path) -> None:

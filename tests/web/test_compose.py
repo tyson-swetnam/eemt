@@ -23,12 +23,26 @@ def compose() -> dict:
 
 
 def test_only_services_that_can_run(compose) -> None:
-    """F-A-019, F-A-029: no stub master/worker, no cleanup loop on another DB."""
-    assert set(compose["services"]) == {"eemt-web", "eemt-docs"}
+    """F-A-019, F-A-029: no stub master/worker, no cleanup loop on another DB.
+
+    The Work Queue manager and worker exist only under the "distributed" profile and
+    legitimately use port 9123; the default and docs services never do."""
+    assert set(compose["services"]) == {
+        "eemt-web",
+        "eemt-docs",
+        "eemt-wq-manager",
+        "eemt-wq-worker",
+    }
     assert "version" not in compose
+    for wq in ("eemt-wq-manager", "eemt-wq-worker"):
+        assert compose["services"][wq]["profiles"] == ["distributed"], wq
     services = yaml.safe_dump(compose["services"])
-    for gone in ("start-master", "start-worker", "cleanup_jobs", "jobs.db", "9123"):
+    plain = yaml.safe_dump(
+        {k: compose["services"][k] for k in ("eemt-web", "eemt-docs")}
+    )
+    for gone in ("start-master", "start-worker", "cleanup_jobs", "jobs.db"):
         assert gone not in services, gone
+    assert "9123" not in plain
     assert "EEMT_HOST_DATA_DIR" not in services
     assert compose["services"]["eemt-docs"]["profiles"] == ["docs"]
 

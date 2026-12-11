@@ -193,9 +193,11 @@ def test_live_capture_reproduces(
 @pytest.fixture(scope="module")
 def smoke() -> ModuleType:
     pytest.importorskip("numpy")
-    path = tool.REPO / tool.SMOKE
+    # The script itself became a thin CLI; its frozen copy (same sha256) is kept in
+    # tests/legacy_oracles/.
+    path = tool.REPO / "tests" / "legacy_oracles" / Path(tool.SMOKE).name
     if not path.exists():
-        pytest.skip(f"{tool.SMOKE} no longer exists")
+        pytest.skip(f"{path} no longer exists")
     return _load(path, "legacy_eemt_smoke_test")
 
 

@@ -12112,10 +12112,10 @@ lean_existing = [
   { module = 'EEMTVerify.Foundation.Constants', name = 'magnusRef', loc = 'lean4-verification/EEMTVerify/Foundation/Constants.lean:69', matches = 'partial', note = '0.6108 documented in kPa; no pressure conversion is defined' },
 ]
 property = [
-  { kind = 'equivalence', name = 'paToKPa_inverse', statement = '(p / 1000) * 1000 = p over the reals.' },
-  { kind = 'limiting-case', name = 'magnusRef_units', statement = '610.8 / 1000 = 0.6108 and 101325 / 1000 = 101.325 (norm_num).' },
-  { kind = 'legacy-defect', name = 'docs_611_ne_6108', statement = '611 / 1000 != 0.6108 and 101.3 != 101325 / 1000: the documented Pa constants are not the kPa constants converted (differences 0.03 percent and 0.025 percent).' },
-  { kind = 'unit-bridge', name = 'paToKPa_units', statement = 'kilo = 10^3 (SI Table 7); the dimension is unchanged.' },
+  { kind = 'equivalence', name = 'paToKPa_inverse', statement = '(p / 1000) * 1000 = p over the reals.', status = 'proved', lean = 'EEMT.Time.paToKPa_inverse' },
+  { kind = 'limiting-case', name = 'magnusRef_units', statement = '610.8 / 1000 = 0.6108 and 101325 / 1000 = 101.325 (norm_num).', status = 'proved', lean = 'EEMT.Time.magnusRef_units' },
+  { kind = 'legacy-defect', name = 'docs_611_ne_6108', statement = '611 / 1000 != 0.6108 and 101.3 != 101325 / 1000: the documented Pa constants are not the kPa constants converted (differences 0.03 percent and 0.025 percent).', status = 'proved', lean = 'EEMT.Time.docs_611_ne_6108' },
+  { kind = 'unit-bridge', name = 'paToKPa_units', statement = 'kilo = 10^3 (SI Table 7); the dimension is unchanged.', status = 'proved', lean = 'EEMT.Time.paToKPa_units' },
 ]
 origin = 'time.final.registry.toml'
 [equation.source]
@@ -12123,15 +12123,29 @@ key = 'SIBrochure9'
 locator = 'BIPM, The International System of Units (SI Brochure), 9th ed. v4.01, Table 7 p.138 (SI prefixes: hecto 10^2, kilo 10^3, mega 10^6, centi 10^-2, milli 10^-3)'
 verification = 'primary-read'
 [equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Time.Pressure'
 kernel = 'EEMT.Climate.paToKPa'
-bridge = 'EEMTVerify.Time.paToKPa_real'
-theorems = [
-  'EEMTVerify.Time.paToKPa_inverse',
-  'EEMTVerify.Time.magnusRef_units',
+bridges = [
+  "EEMT.Climate.paToKPa_real'",
+  'EEMT.Climate.paToKPa_real',
 ]
-units_theorem = 'EEMTVerify.Time.paToKPa_units'
+theorems = [
+  'EEMT.Time.paToKPa_inverse',
+  'EEMT.Time.magnusRef_units',
+  'EEMT.Time.docs_611_ne_6108',
+]
+unit_bridges = [
+  'EEMT.Time.paToKPa_units',
+]
+[equation.lean.refvec]
+inputs = ['p_Pa']
+outputs = ['p_kPa']
+domain = { p_Pa = [0.0, 120000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): one correctly rounded binary64 division by an exactly representable constant, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.units:pa_to_kpa', status = 'pending' }
+python = { symbol = 'eemt_core.units:pa_to_kpa', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -12170,9 +12184,9 @@ source_also = [
   { key = 'SIBrochure9', locator = 'BIPM, The International System of Units (SI Brochure), 9th ed. v4.01, Table 4 p.133 (Pa = N/m2 = kg m-1 s-2; J = N m; W = J/s)', verification = 'primary-read' },
 ]
 property = [
-  { kind = 'equivalence', name = 'hPa_kPa', statement = '(p / 100) / 10 = p / 1000 over the reals: Pa to hPa to kPa equals Pa to kPa.' },
-  { kind = 'limiting-case', name = 'tetens_const_units', statement = '6.108 / 10 = 0.6108 (the hPa and kPa Tetens constants are the same pressure) while 6.11 / 10 != 0.6108 (norm_num).' },
-  { kind = 'unit-bridge', name = 'paToHPa_units', statement = 'hecto = 10^2 (SI Table 7).' },
+  { kind = 'equivalence', name = 'hPa_kPa', statement = '(p / 100) / 10 = p / 1000 over the reals: Pa to hPa to kPa equals Pa to kPa.', status = 'proved', lean = 'EEMT.Time.hPa_kPa' },
+  { kind = 'limiting-case', name = 'tetens_const_units', statement = '6.108 / 10 = 0.6108 (the hPa and kPa Tetens constants are the same pressure) while 6.11 / 10 != 0.6108 (norm_num).', status = 'proved', lean = 'EEMT.Time.tetens_const_units' },
+  { kind = 'unit-bridge', name = 'paToHPa_units', statement = 'hecto = 10^2 (SI Table 7).', status = 'proved', lean = 'EEMT.Time.paToHPa_units' },
 ]
 origin = 'time.final.registry.toml'
 [equation.source]
@@ -12180,15 +12194,28 @@ key = 'SIBrochure9'
 locator = 'BIPM, The International System of Units (SI Brochure), 9th ed. v4.01, Table 7 p.138 (SI prefixes: hecto 10^2, kilo 10^3, mega 10^6, centi 10^-2, milli 10^-3)'
 verification = 'primary-read'
 [equation.lean]
-kernel = 'EEMT.Kernel.paToHPa'
-bridge = 'EEMTVerify.Time.paToHPa_real'
-theorems = [
-  'EEMTVerify.Time.hPa_kPa',
-  'EEMTVerify.Time.tetens_const_units',
+status = 'ported'
+module = 'EEMTVerify.Time.Pressure'
+kernel = 'EEMT.Time.paToHPa'
+bridges = [
+  "EEMT.Time.paToHPa_real'",
+  'EEMT.Time.paToHPa_real',
 ]
-units_theorem = 'EEMTVerify.Time.paToHPa_units'
+theorems = [
+  'EEMT.Time.hPa_kPa',
+  'EEMT.Time.tetens_const_units',
+]
+unit_bridges = [
+  'EEMT.Time.paToHPa_units',
+]
+[equation.lean.refvec]
+inputs = ['p_Pa']
+outputs = ['p_hPa']
+domain = { p_Pa = [0.0, 120000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): one correctly rounded binary64 division by an exactly representable constant, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.units:pa_to_hpa', status = 'pending' }
+python = { symbol = 'eemt_core.units:pa_to_hpa', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -16028,19 +16055,42 @@ inventory = [
 ]
 legacy = []
 notes = "Not computed separately anywhere in the repo; folded into the 29.8 coefficient of pet.hamon_daily. The published EEMT_TRAD method (VZJ2015Supp Eq. 8) does not use it: its 2.1 coefficient already contains the vapour-density factor. The docs' Hamon formula drops it (SDR-024)."
-lean = { existing = [], kernel = 'EEMT.satVapourDensity', planned = [
-  { kind = 'W', statement = 'for T > -273.3 the denominator T + 273.3 is positive' },
-  { kind = 'B', statement = '0 <= e and T > -273.3 imply 0 <= satVapourDensity e T' },
-  { kind = 'M', statement = 'strictly increasing in e for fixed T > -273.3; strictly decreasing in T for fixed e > 0' },
-  { kind = 'U', statement = 'constant bridge: |216.7 - 100000/461.5| < 0.02, and for 0 <= T <= 50 the ratio to the ideal-gas value 1000*(100 e)/(461.5 (T+273.15)) lies in (0.9995, 0.9997)' },
-] }
+property = [
+  { kind = 'W', statement = 'for T > -273.3 the denominator T + 273.3 is positive', status = 'restated', lean = 'EEMT.satVapourDensity_mul_denom', reason = 'Proved as the identity satVapourDensity e T * (T + 273.3) = 216.7 * e for T > -273.3 (a true division). Float finiteness is checked by refvec, not proved.' },
+  { kind = 'B', statement = '0 <= e and T > -273.3 imply 0 <= satVapourDensity e T', status = 'proved', lean = 'EEMT.satVapourDensity_nonneg' },
+  { kind = 'M', statement = 'strictly increasing in e for fixed T > -273.3; strictly decreasing in T for fixed e > 0', status = 'proved', lean = 'EEMT.satVapourDensity_strictMono_e', lean_also = ['EEMT.satVapourDensity_strictAntiOn_T'] },
+  { kind = 'U', statement = 'constant bridge: |216.7 - 100000/461.5| < 0.02, and for 0 <= T <= 50 the ratio to the ideal-gas value 1000*(100 e)/(461.5 (T+273.15)) lies in (0.9995, 0.9997)', status = 'proved', lean = 'EEMT.satVapourDensity_ideal_gas' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'Lu2005'
 locator = "doi:10.1111/j.1752-1688.2005.tb03759.x Appendix A p.631, 'RHOSAT = 216.7 x ESAT / (T + 273.3)'"
 verification = 'secondary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.Hamon'
+kernel = 'EEMT.satVapourDensity'
+bridges = [
+  "EEMT.satVapourDensity_real'",
+  'EEMT.satVapourDensity_real',
+]
+theorems = [
+  'EEMT.satVapourDensity_mul_denom',
+  'EEMT.satVapourDensity_nonneg',
+  'EEMT.satVapourDensity_strictMono_e',
+  'EEMT.satVapourDensity_strictAntiOn_T',
+  'EEMT.satVapourDensity_ideal_gas',
+]
+unit_bridges = []
+existing = []
+[equation.lean.refvec]
+inputs = ['e_s_hPa', 'T_degC']
+outputs = ['rho_sat_g_m3']
+domain = { e_s_hPa = [0.0, 250.0], T_degC = [-39.9, 60.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): three correctly rounded binary64 operations (216.7 * e, T + 273.3, then the division) in the order written, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 g m-3 covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:sat_vapour_density', status = 'pending' }
+python = { symbol = 'eemt_core.equations:sat_vapour_density', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -18331,18 +18381,40 @@ legacy = [
   'scripts/seaz_eemt_streaming.py:381',
 ]
 notes = "The division by 2450000 in the legacy Penman line is this conversion. docs/background/index.md:46 and the notebook cell notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 10 (\"'E_ET (Evapotranspiration)': 10**5\") give E_ET as about 1e5 MJ m-2 yr-1; 1 m of evaporation per year is 2450 MJ m-2 yr-1, so the stated magnitude is about 40 times too high (owner of the fix: docs / npp_eemt)."
-lean = { existing = [], kernel = 'EEMT.Kernel.energyToWaterDepth', planned = [
-  { kind = 'U', statement = 'Qty bridge: (J m-2)/(J kg-1) = kg m-2, and with rho_w = 1000 kg m-3, 1 kg m-2 = 1 mm' },
-  { kind = 'E', statement = '|1/2.45 - 0.408| < 2e-4 (the printed 0.408 is 1/2.45 rounded)' },
-  { kind = 'M', statement = 'linear and increasing in E' },
-] }
+property = [
+  { kind = 'U', statement = 'Qty bridge: (J m-2)/(J kg-1) = kg m-2, and with rho_w = 1000 kg m-3, 1 kg m-2 = 1 mm', status = 'proved', lean = 'EEMT.Pet.U.energyToWaterDepth_units' },
+  { kind = 'E', statement = '|1/2.45 - 0.408| < 2e-4 (the printed 0.408 is 1/2.45 rounded)', status = 'proved', lean = 'EEMT.energyToWaterDepth_fao56_factor' },
+  { kind = 'M', statement = 'linear and increasing in E', status = 'proved', lean = 'EEMT.energyToWaterDepth_strictMono_linear' },
+]
 origin = 'pet.final.registry.toml'
 [equation.source]
 key = 'FAO56'
 locator = "ch. 3, Eq. 20 (text): 'equivalent evaporation [mm day-1] = 0.408 x Radiation [MJ m-2 day-1]', and Box 8"
 verification = 'primary-read'
+[equation.lean]
+status = 'ported'
+module = 'EEMTVerify.Pet.WaterDepth'
+kernel = 'EEMT.energyToWaterDepth'
+bridges = [
+  "EEMT.energyToWaterDepth_real'",
+  'EEMT.energyToWaterDepth_real',
+]
+theorems = [
+  'EEMT.energyToWaterDepth_fao56_factor',
+  'EEMT.energyToWaterDepth_strictMono_linear',
+]
+unit_bridges = [
+  'EEMT.Pet.U.energyToWaterDepth_units',
+]
+existing = []
+[equation.lean.refvec]
+inputs = ['E_J_m2']
+outputs = ['h_mm']
+domain = { E_J_m2 = [0.0, 10000000000.0] }
+tolerance = { rel = 1e-12, abs = 1e-12 }
+tolerance_note = "Rational-only kernel (exact = true): one correctly rounded binary64 division by an exactly representable constant, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
 [equation.code]
-python = { symbol = 'eemt_core.equations:energy_to_water_depth', status = 'pending' }
+python = { symbol = 'eemt_core.equations:energy_to_water_depth', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]

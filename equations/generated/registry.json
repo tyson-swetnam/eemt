@@ -20524,7 +20524,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:energy_to_water_depth"
     },
     "rust": {
@@ -20549,21 +20549,39 @@
    ],
    "latex": "h_{mm} = \\frac{E_{J\\,m^{-2}}}{\\lambda}, \\qquad 1\\ \\mathrm{MJ\\,m^{-2}} \\mapsto 0.408\\ \\mathrm{mm}",
    "lean": {
+    "bridges": [
+     "EEMT.energyToWaterDepth_real'",
+     "EEMT.energyToWaterDepth_real"
+    ],
     "existing": [],
-    "kernel": "EEMT.Kernel.energyToWaterDepth",
-    "planned": [
-     {
-      "kind": "U",
-      "statement": "Qty bridge: (J m-2)/(J kg-1) = kg m-2, and with rho_w = 1000 kg m-3, 1 kg m-2 = 1 mm"
+    "kernel": "EEMT.energyToWaterDepth",
+    "module": "EEMTVerify.Pet.WaterDepth",
+    "refvec": {
+     "domain": {
+      "E_J_m2": [
+       0.0,
+       10000000000.0
+      ]
      },
-     {
-      "kind": "E",
-      "statement": "|1/2.45 - 0.408| < 2e-4 (the printed 0.408 is 1/2.45 rounded)"
+     "inputs": [
+      "E_J_m2"
+     ],
+     "outputs": [
+      "h_mm"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "M",
-      "statement": "linear and increasing in E"
-     }
+     "tolerance_note": "Rational-only kernel (exact = true): one correctly rounded binary64 division by an exactly representable constant, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.energyToWaterDepth_fao56_factor",
+     "EEMT.energyToWaterDepth_strictMono_linear"
+    ],
+    "unit_bridges": [
+     "EEMT.Pet.U.energyToWaterDepth_units"
     ]
    },
    "legacy": [
@@ -20574,6 +20592,26 @@
    "name": "Conversion of an energy total per area to an equivalent depth of evaporated water",
    "notes": "The division by 2450000 in the legacy Penman line is this conversion. docs/background/index.md:46 and the notebook cell notebooks/01_background/01_critical_zone_thermodynamics.ipynb cell 10 (\"'E_ET (Evapotranspiration)': 10**5\") give E_ET as about 1e5 MJ m-2 yr-1; 1 m of evaporation per year is 2450 MJ m-2 yr-1, so the stated magnitude is about 40 times too high (owner of the fix: docs / npp_eemt).",
    "origin": "pet.final.registry.toml",
+   "property": [
+    {
+     "kind": "U",
+     "lean": "EEMT.Pet.U.energyToWaterDepth_units",
+     "statement": "Qty bridge: (J m-2)/(J kg-1) = kg m-2, and with rho_w = 1000 kg m-3, 1 kg m-2 = 1 mm",
+     "status": "proved"
+    },
+    {
+     "kind": "E",
+     "lean": "EEMT.energyToWaterDepth_fao56_factor",
+     "statement": "|1/2.45 - 0.408| < 2e-4 (the printed 0.408 is 1/2.45 rounded)",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.energyToWaterDepth_strictMono_linear",
+     "statement": "linear and increasing in E",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "FAO56",
     "locator": "ch. 3, Eq. 20 (text): 'equivalent evaporation [mm day-1] = 0.408 x Radiation [MJ m-2 day-1]', and Box 8",
@@ -24194,7 +24232,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.equations:sat_vapour_density"
     },
     "rust": {
@@ -24215,31 +24253,81 @@
    ],
    "latex": "\\rho_{sat} = \\frac{216.7\\, e_{s,mb}}{T + 273.3}",
    "lean": {
+    "bridges": [
+     "EEMT.satVapourDensity_real'",
+     "EEMT.satVapourDensity_real"
+    ],
     "existing": [],
     "kernel": "EEMT.satVapourDensity",
-    "planned": [
-     {
-      "kind": "W",
-      "statement": "for T > -273.3 the denominator T + 273.3 is positive"
+    "module": "EEMTVerify.Pet.Hamon",
+    "refvec": {
+     "domain": {
+      "T_degC": [
+       -39.9,
+       60.0
+      ],
+      "e_s_hPa": [
+       0.0,
+       250.0
+      ]
      },
-     {
-      "kind": "B",
-      "statement": "0 <= e and T > -273.3 imply 0 <= satVapourDensity e T"
+     "inputs": [
+      "e_s_hPa",
+      "T_degC"
+     ],
+     "outputs": [
+      "rho_sat_g_m3"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
      },
-     {
-      "kind": "M",
-      "statement": "strictly increasing in e for fixed T > -273.3; strictly decreasing in T for fixed e > 0"
-     },
-     {
-      "kind": "U",
-      "statement": "constant bridge: |216.7 - 100000/461.5| < 0.02, and for 0 <= T <= 50 the ratio to the ideal-gas value 1000*(100 e)/(461.5 (T+273.15)) lies in (0.9995, 0.9997)"
-     }
-    ]
+     "tolerance_note": "Rational-only kernel (exact = true): three correctly rounded binary64 operations (216.7 * e, T + 273.3, then the division) in the order written, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 g m-3 covers outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.satVapourDensity_mul_denom",
+     "EEMT.satVapourDensity_nonneg",
+     "EEMT.satVapourDensity_strictMono_e",
+     "EEMT.satVapourDensity_strictAntiOn_T",
+     "EEMT.satVapourDensity_ideal_gas"
+    ],
+    "unit_bridges": []
    },
    "legacy": [],
    "name": "Saturated water-vapour density (ideal gas), the humidity term inside Hamon (1963) PET",
    "notes": "Not computed separately anywhere in the repo; folded into the 29.8 coefficient of pet.hamon_daily. The published EEMT_TRAD method (VZJ2015Supp Eq. 8) does not use it: its 2.1 coefficient already contains the vapour-density factor. The docs' Hamon formula drops it (SDR-024).",
    "origin": "pet.final.registry.toml",
+   "property": [
+    {
+     "kind": "W",
+     "lean": "EEMT.satVapourDensity_mul_denom",
+     "reason": "Proved as the identity satVapourDensity e T * (T + 273.3) = 216.7 * e for T > -273.3 (a true division). Float finiteness is checked by refvec, not proved.",
+     "statement": "for T > -273.3 the denominator T + 273.3 is positive",
+     "status": "restated"
+    },
+    {
+     "kind": "B",
+     "lean": "EEMT.satVapourDensity_nonneg",
+     "statement": "0 <= e and T > -273.3 imply 0 <= satVapourDensity e T",
+     "status": "proved"
+    },
+    {
+     "kind": "M",
+     "lean": "EEMT.satVapourDensity_strictMono_e",
+     "lean_also": [
+      "EEMT.satVapourDensity_strictAntiOn_T"
+     ],
+     "statement": "strictly increasing in e for fixed T > -273.3; strictly decreasing in T for fixed e > 0",
+     "status": "proved"
+    },
+    {
+     "kind": "U",
+     "lean": "EEMT.satVapourDensity_ideal_gas",
+     "statement": "constant bridge: |216.7 - 100000/461.5| < 0.02, and for 0 <= T <= 50 the ratio to the ideal-gas value 1000*(100 e)/(461.5 (T+273.15)) lies in (0.9995, 0.9997)",
+     "status": "proved"
+    }
+   ],
    "source": {
     "key": "Lu2005",
     "locator": "doi:10.1111/j.1752-1688.2005.tb03759.x Appendix A p.631, 'RHOSAT = 216.7 x ESAT / (T + 273.3)'",
@@ -49599,7 +49687,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:pa_to_hpa"
     },
     "rust": {
@@ -49621,13 +49709,39 @@
    ],
    "latex": "p\\,[\\mathrm{hPa}] = \\frac{p\\,[\\mathrm{Pa}]}{100}",
    "lean": {
-    "bridge": "EEMTVerify.Time.paToHPa_real",
-    "kernel": "EEMT.Kernel.paToHPa",
-    "theorems": [
-     "EEMTVerify.Time.hPa_kPa",
-     "EEMTVerify.Time.tetens_const_units"
+    "bridges": [
+     "EEMT.Time.paToHPa_real'",
+     "EEMT.Time.paToHPa_real"
     ],
-    "units_theorem": "EEMTVerify.Time.paToHPa_units"
+    "kernel": "EEMT.Time.paToHPa",
+    "module": "EEMTVerify.Time.Pressure",
+    "refvec": {
+     "domain": {
+      "p_Pa": [
+       0.0,
+       120000.0
+      ]
+     },
+     "inputs": [
+      "p_Pa"
+     ],
+     "outputs": [
+      "p_hPa"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true): one correctly rounded binary64 division by an exactly representable constant, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.hPa_kPa",
+     "EEMT.Time.tetens_const_units"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.paToHPa_units"
+    ]
    },
    "legacy": [],
    "name": "Pascals to hectopascals (millibars)",
@@ -49636,18 +49750,24 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.hPa_kPa",
      "name": "hPa_kPa",
-     "statement": "(p / 100) / 10 = p / 1000 over the reals: Pa to hPa to kPa equals Pa to kPa."
+     "statement": "(p / 100) / 10 = p / 1000 over the reals: Pa to hPa to kPa equals Pa to kPa.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.tetens_const_units",
      "name": "tetens_const_units",
-     "statement": "6.108 / 10 = 0.6108 (the hPa and kPa Tetens constants are the same pressure) while 6.11 / 10 != 0.6108 (norm_num)."
+     "statement": "6.108 / 10 = 0.6108 (the hPa and kPa Tetens constants are the same pressure) while 6.11 / 10 != 0.6108 (norm_num).",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.paToHPa_units",
      "name": "paToHPa_units",
-     "statement": "hecto = 10^2 (SI Table 7)."
+     "statement": "hecto = 10^2 (SI Table 7).",
+     "status": "proved"
     }
    ],
    "related_decisions": [
@@ -49689,7 +49809,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_core.units:pa_to_kpa"
     },
     "rust": {
@@ -49733,13 +49853,40 @@
    ],
    "latex": "p\\,[\\mathrm{kPa}] = \\frac{p\\,[\\mathrm{Pa}]}{1000}",
    "lean": {
-    "bridge": "EEMTVerify.Time.paToKPa_real",
-    "kernel": "EEMT.Climate.paToKPa",
-    "theorems": [
-     "EEMTVerify.Time.paToKPa_inverse",
-     "EEMTVerify.Time.magnusRef_units"
+    "bridges": [
+     "EEMT.Climate.paToKPa_real'",
+     "EEMT.Climate.paToKPa_real"
     ],
-    "units_theorem": "EEMTVerify.Time.paToKPa_units"
+    "kernel": "EEMT.Climate.paToKPa",
+    "module": "EEMTVerify.Time.Pressure",
+    "refvec": {
+     "domain": {
+      "p_Pa": [
+       0.0,
+       120000.0
+      ]
+     },
+     "inputs": [
+      "p_Pa"
+     ],
+     "outputs": [
+      "p_kPa"
+     ],
+     "tolerance": {
+      "abs": 1e-12,
+      "rel": 1e-12
+     },
+     "tolerance_note": "Rational-only kernel (exact = true): one correctly rounded binary64 division by an exactly representable constant, so the committed bits reproduce in any IEEE-754 implementation that evaluates the same expression; rel 1e-12 is the design's short-kernel tolerance for implementations that order the operations differently; abs 1e-12 in the output unit covers outputs at or near 0. Not fitted to any observed result."
+    },
+    "status": "ported",
+    "theorems": [
+     "EEMT.Time.paToKPa_inverse",
+     "EEMT.Time.magnusRef_units",
+     "EEMT.Time.docs_611_ne_6108"
+    ],
+    "unit_bridges": [
+     "EEMT.Time.paToKPa_units"
+    ]
    },
    "lean_existing": [
     {
@@ -49757,23 +49904,31 @@
    "property": [
     {
      "kind": "equivalence",
+     "lean": "EEMT.Time.paToKPa_inverse",
      "name": "paToKPa_inverse",
-     "statement": "(p / 1000) * 1000 = p over the reals."
+     "statement": "(p / 1000) * 1000 = p over the reals.",
+     "status": "proved"
     },
     {
      "kind": "limiting-case",
+     "lean": "EEMT.Time.magnusRef_units",
      "name": "magnusRef_units",
-     "statement": "610.8 / 1000 = 0.6108 and 101325 / 1000 = 101.325 (norm_num)."
+     "statement": "610.8 / 1000 = 0.6108 and 101325 / 1000 = 101.325 (norm_num).",
+     "status": "proved"
     },
     {
      "kind": "legacy-defect",
+     "lean": "EEMT.Time.docs_611_ne_6108",
      "name": "docs_611_ne_6108",
-     "statement": "611 / 1000 != 0.6108 and 101.3 != 101325 / 1000: the documented Pa constants are not the kPa constants converted (differences 0.03 percent and 0.025 percent)."
+     "statement": "611 / 1000 != 0.6108 and 101.3 != 101325 / 1000: the documented Pa constants are not the kPa constants converted (differences 0.03 percent and 0.025 percent).",
+     "status": "proved"
     },
     {
      "kind": "unit-bridge",
+     "lean": "EEMT.Time.paToKPa_units",
      "name": "paToKPa_units",
-     "statement": "kilo = 10^3 (SI Table 7); the dimension is unchanged."
+     "statement": "kilo = 10^3 (SI Table 7); the dimension is unchanged.",
+     "status": "proved"
     }
    ],
    "source": {

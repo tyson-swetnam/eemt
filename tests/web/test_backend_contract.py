@@ -69,10 +69,11 @@ def test_backend_command_parses_with_the_cli_contract(
 def test_numbers_survive_the_round_trip(tmp_path: Path, value: float) -> None:
     from eemt_workflow.cli import build_parser
 
-    cmd = container_command(spec(tmp_path, step_minutes=value, linke=value / 8))
+    linke = 1.0 + 7.0 * value / 60.0  # inside the CLI's Linke range [1, 8] (SDR-069 A)
+    cmd = container_command(spec(tmp_path, step_minutes=value, linke=linke))
     args = build_parser().parse_args(cmd[1:])
     assert args.step_minutes == value
-    assert args.linke == value / 8
+    assert args.linke == linke
 
 
 def test_api_step_minutes_reaches_the_backend(client, backend) -> None:
