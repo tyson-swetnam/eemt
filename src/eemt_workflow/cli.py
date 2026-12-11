@@ -749,6 +749,63 @@ def gpu_rsun_command(
     ]
 
 
+def gpu_environment(num_threads: int) -> dict[str, str]:
+    """Environment of the ``rsun compute`` process: its CPU backend parallelises
+    with Rayon, so ``--num_threads`` becomes ``RAYON_NUM_THREADS`` (the GPU backends
+    use the device and ignore it)."""
+    if int(num_threads) < 1:
+        raise ValueError(f"num_threads must be at least 1: {num_threads}")
+    return dict(os.environ, RAYON_NUM_THREADS=str(int(num_threads)))
+
+
+def gpu_monthly_sums(output: Path) -> list[Path]:
+    """Lay out an ``rsun compute --output-dir`` tree like the pipeline's and add the
+    monthly sums the CPU pipeline writes.
+
+    ``rsun`` writes ``global/daily/total_sun_day_{d}.tif`` (glob_rad) and
+    ``insol/daily/hours_sun_day_{d}.tif`` (insol_time). The insolation files move to
+    the layout's ``global/daily`` (:func:`eemt_workflow.layout.daily_hours`), then
+    every complete month of the non-leap table that the CPU pipeline uses
+    (:func:`eemt_workflow.makeflow.month_day_table`, from
+    ``eemt_core.calendar.month_ranges``, SDR-018 A) is summed day by day in float64,
+    NaN propagating like ``r.series -n``, into :func:`layout.monthly_total` and
+    :func:`layout.monthly_hours`. A month with a missing day gets no sum. rsun writes
+    no beam, diffuse or flat-surface rasters, so the GPU tree has no S_topo or S_flat
+    and cannot feed the EEMT driver. Returns the monthly files written."""
+    from eemt_workflow import raster
+
+    out = Path(output)
+    insol = out / "insol" / "daily"
+    for d in layout.DAYS:
+        src = insol / f"hours_sun_day_{d}.tif"
+        if src.is_file():
+            dst = out / layout.daily_hours(d)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(src, dst)
+    for leftover in (insol, out / "insol" / "monthly", out / "insol"):
+        if leftover.is_dir() and not any(leftover.iterdir()):
+            leftover.rmdir()
+    written = []
+    table = makeflow.month_day_table(leap=False)
+    for month, (first, last) in enumerate(table, start=1):
+        for daily, monthly in (
+            (layout.daily_total, layout.monthly_total),
+            (layout.daily_hours, layout.monthly_hours),
+        ):
+            files = [out / daily(d) for d in range(first, last + 1)]
+            if not all(f.is_file() for f in files):
+                continue
+            acc, grid = raster.read(files[0])
+            acc = acc.copy()
+            for f in files[1:]:
+                a, _ = raster.read(f)
+                acc = acc + a
+            target = out / monthly(month)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            written.append(raster.write(target, acc, grid))
+    return written
+
+
 # --- entry point ------------------------------------------------------------------
 
 

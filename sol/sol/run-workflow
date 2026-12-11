@@ -8,8 +8,11 @@
                          DEM.tif
 
 The Makeflow engine runs ``eemt-workflow solar`` (src/eemt_workflow/cli.py) and exits
-with its status. ``--engine gpu`` runs the Rust ``rsun compute`` instead. The legacy
-``--step`` flag is refused: callers passed minutes that r.sun read as hours.
+with its status. ``--engine gpu`` runs the Rust ``rsun compute`` instead, with
+``--num_threads`` as its Rayon thread count, then moves its insolation files into the
+pipeline layout and writes the monthly sums of the CPU pipeline's month table
+(``eemt_workflow.cli.gpu_monthly_sums``). The legacy ``--step`` flag is refused:
+callers passed minutes that r.sun read as hours.
 """
 
 import argparse
@@ -56,7 +59,13 @@ def main(argv: list[str] | None = None) -> int:
             linke=a.linke_value,
             albedo=a.albedo_value,
         )
-        return subprocess.run(cmd, check=False).returncode
+        env = cli.gpu_environment(a.num_threads)
+        rc = subprocess.run(cmd, check=False, env=env).returncode
+        if rc != 0:
+            return rc
+        written = cli.gpu_monthly_sums(output)
+        print(f"run-workflow: {len(written)} monthly sums in {output}")
+        return 0
     return cli.main(
         ["solar", "--dem", str(a.dem), "--output", str(output)]
         + ["--step-minutes", repr(a.step_minutes), "--linke", repr(a.linke_value)]

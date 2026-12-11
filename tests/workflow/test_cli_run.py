@@ -14,6 +14,7 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 from test_makeflow import option, parse_makeflow, rsun_rules
 
@@ -318,7 +319,10 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     bindir = tmp_path / "bin"
     bindir.mkdir()
     rsun = bindir / "rsun"
-    rsun.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$RSUN_ARGS"\nexit 5\n')
+    rsun.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$@" > "$RSUN_ARGS"\n'
+        'printf "%s" "$RAYON_NUM_THREADS" > "$RSUN_ARGS.threads"\nexit 5\n'
+    )
     rsun.chmod(0o755)
     env = dict(
         os.environ,
@@ -329,9 +333,23 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     dem = tmp_path / "d.tif"
     dem.write_bytes(b"x")
     res = shim(["--engine", "gpu", "-O", str(tmp_path / "o"), str(dem)], env)
-    assert res.returncode == 5, res.stderr
+    assert res.returncode == 5, res.stderr  # rsun's failure is the exit status
+    assert not (tmp_path / "o" / "global" / "monthly").exists()
     args = (tmp_path / "rsun-args").read_text().splitlines()
     assert args[:1] == ["compute"]
+    # F-C-012: --num_threads reaches rsun's CPU backend (Rayon); default 4
+    assert (tmp_path / "rsun-args.threads").read_text() == "4"
+    argv = [
+        "--engine",
+        "gpu",
+        "--num_threads",
+        "7",
+        "-O",
+        str(tmp_path / "o"),
+        str(dem),
+    ]
+    assert shim(argv, env).returncode == 5
+    assert (tmp_path / "rsun-args.threads").read_text() == "7"
     assert args[args.index("--step") + 1] == "0.25"  # hours (SDR-017)
     res = shim(["--engine", "gpu", "--step-minutes", "3", str(dem)], env, tmp_path)
     assert res.returncode == 5, res.stderr
@@ -548,3 +566,95 @@ def test_eemt_shim(monkeypatch: pytest.MonkeyPatch) -> None:
         module.main(["../x/mcn_10m.tif"])  # years required
     with pytest.raises(SystemExit):
         module.main(["-s", "2020", "-e", "2020", "--step", "15", "d.tif"])
+
+
+# --- GPU engine: layout and monthly sums (F-C-012) -----------------------------------
+
+RSUN_STUB = """#!/usr/bin/env python3
+# Stub rsun compute: writes rsun's output tree for days 1-365 (2 x 3 grid):
+# glob_rad = day number (NaN at pixel (0, 0) on day 40), insol_time = 1 h.
+import sys
+from pathlib import Path
+
+import numpy as np
+from eemt_workflow import raster
+
+argv = sys.argv[1:]
+out = Path(argv[argv.index("--output-dir") + 1])
+grid = raster.Grid((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0), (2, 3),
+                   raster.crs_wkt("EPSG:32613"))
+for d in range(1, 366):
+    g = np.full((2, 3), float(d))
+    if d == 40:
+        g[0, 0] = np.nan
+    raster.write(out / "global" / "daily" / f"total_sun_day_{d}.tif", g, grid)
+    raster.write(out / "insol" / "daily" / f"hours_sun_day_{d}.tif",
+                 np.ones((2, 3)), grid)
+"""
+
+
+@pytest.mark.grass
+def test_shim_gpu_engine_writes_the_pipeline_layout(tmp_path: Path) -> None:
+    """F-C-012: after rsun, the insolation files are in the pipeline layout and the
+    twelve monthly sums of the CPU pipeline's (non-leap) month table exist: glob_rad
+    Jan = 1 + ... + 31 = 496, May (days 121..151) = 4216, Dec (335..365) = 10850;
+    insol_time Feb = 28 h; the NaN of day 40 makes the February sum NaN at (0, 0)."""
+    pytest.importorskip("osgeo.gdal")
+    from eemt_workflow import raster
+
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    rsun = bindir / "rsun"
+    rsun.write_text(RSUN_STUB.replace("#!/usr/bin/env python3", f"#!{sys.executable}"))
+    rsun.chmod(0o755)
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+    )
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    out = tmp_path / "o"
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    assert res.returncode == 0, res.stderr
+    assert "24 monthly sums" in res.stdout
+    assert not (out / "insol").exists()
+    assert (out / layout.daily_hours(365)).is_file()
+
+    def px(path: str) -> np.ndarray:
+        return raster.read(out / path)[0]
+
+    jan, may, dec = (px(layout.monthly_total(m)) for m in (1, 5, 12))
+    assert jan[1, 2] == 496.0 and may[0, 1] == sum(range(121, 152)) == 4216.0
+    assert dec[1, 1] == sum(range(335, 366)) == 10850.0
+    feb = px(layout.monthly_total(2))
+    assert np.isnan(feb[0, 0]) and feb[0, 1] == sum(range(32, 60))
+    assert px(layout.monthly_hours(2))[1, 0] == 28.0
+    want = {layout.monthly_total(m) for m in range(1, 13)}
+    want |= {layout.monthly_hours(m) for m in range(1, 13)}
+    got = {p.relative_to(out).as_posix() for p in (out / "global/monthly").iterdir()}
+    assert got == want
+
+
+@pytest.mark.grass
+def test_gpu_monthly_sums_skip_incomplete_months(tmp_path: Path) -> None:
+    pytest.importorskip("osgeo.gdal")
+    from eemt_workflow import raster
+
+    grid = raster.Grid(
+        (500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0),
+        (1, 2),
+        raster.crs_wkt("EPSG:32613"),
+    )
+    for d in range(1, 60):  # January complete, February missing day 59
+        if d != 59:
+            raster.write(tmp_path / layout.daily_total(d), np.full((1, 2), 2.0), grid)
+    written = cli.gpu_monthly_sums(tmp_path)
+    assert written == [tmp_path / layout.monthly_total(1)]
+    assert raster.read(written[0])[0].tolist() == [[62.0, 62.0]]
+
+
+def test_gpu_environment() -> None:
+    assert cli.gpu_environment(3)["RAYON_NUM_THREADS"] == "3"
+    with pytest.raises(ValueError):
+        cli.gpu_environment(0)
