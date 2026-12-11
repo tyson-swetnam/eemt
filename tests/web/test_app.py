@@ -384,6 +384,43 @@ def test_blocking_backend_calls_do_not_stall_the_server(tmp_path: Path) -> None:
     assert elapsed < 0.5
 
 
+def test_health_does_not_queue_behind_the_default_executor(tmp_path: Path) -> None:
+    """F-C-549: the liveness probe's /health runs on its own thread, so a busy
+    default executor (slow backend calls, uploads, ...) cannot make the kubelet
+    restart the web pod."""
+    import asyncio
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    import httpx
+    from app import create_app
+    from settings import Settings
+
+    class SlowBackend(FakeBackend):
+        def status(self):
+            time.sleep(2.0)
+            return super().status()
+
+    app = create_app(Settings.for_data_dir(tmp_path / "data"), SlowBackend())
+
+    async def scenario() -> tuple[int, float]:
+        asyncio.get_running_loop().set_default_executor(ThreadPoolExecutor(1))
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://t") as c:
+            busy = [asyncio.create_task(c.get("/api/system/status")) for _ in range(2)]
+            await asyncio.sleep(0.1)
+            t0 = time.monotonic()
+            r = await c.get("/health")
+            elapsed = time.monotonic() - t0
+            await asyncio.gather(*busy)
+        return r.status_code, elapsed
+
+    code, elapsed = asyncio.run(scenario())
+    assert code == 200
+    # Queued behind the two status calls it would take at least 2 s.
+    assert elapsed < 1.0, f"/health took {elapsed:.2f} s"
+
+
 def test_dead_cache_routes_are_gone(client) -> None:
     """F-C-284: NoCacheStaticFiles and the duplicate /app.js, /style.css routes."""
     assert "NoCacheStaticFiles" not in (WEB / "app.py").read_text()

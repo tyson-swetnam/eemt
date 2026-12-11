@@ -85,7 +85,12 @@ With `EEMT_BACKEND=kubernetes` (set by the Helm chart):
 | `EEMT_K8S_MAX_CPUS` | CPU request and limit of a Job pod: `num_threads` capped at this | `4` |
 | `EEMT_K8S_JOB_TTL_SECONDS` | `ttlSecondsAfterFinished` of a Job | `3600` |
 | `EEMT_K8S_IMAGE_PULL_POLICY` | `imagePullPolicy` of the workflow container | `IfNotPresent` |
-| `EEMT_K8S_START_TIMEOUT_SECONDS` | how long a Job pod may stay unstarted | `900` |
+| `EEMT_K8S_START_TIMEOUT_SECONDS` | how long a Job pod may stay unstarted, from the Job's creation | `900` |
+| `EEMT_K8S_IMAGE_PULL_SECRETS` | comma-separated image pull Secret names of Job pods | none |
+| `EEMT_K8S_TOLERATIONS` | JSON list: `tolerations` of Job pods | none |
+| `EEMT_K8S_NODE_SELECTOR` | JSON object: `nodeSelector` of Job pods | none |
+| `EEMT_K8S_AFFINITY` | JSON object: `affinity` of Job pods (the node pin is added to each required node term) | none |
+| `EEMT_K8S_FS_GROUP` | `fsGroup` of Job pods | unset |
 
 `EEMT_JOB_MEMORY` is the Job pod's memory request and limit (`8g` becomes `8Gi`).
 
@@ -123,10 +128,10 @@ field is refused too, because older clients sent minutes that r.sun read as hour
 | `POST /api/submit-job` | yes | form fields as above; returns `job_id` |
 | `GET /api/jobs[?status=&limit=]` | | job list (newest first) |
 | `GET /api/jobs/{id}` | | one job, with parameters, exit code and error |
-| `GET /api/jobs/{id}/logs?tail=N` | | last N lines of the job output, `text/plain` |
-| `GET /api/jobs/{id}/results` | | ZIP of the results of a completed job |
+| `GET /api/jobs/{id}/logs?tail=N` | | last N lines of the job output, `text/plain` (default 50, at most 5000 lines and 1 MiB) |
+| `GET /api/jobs/{id}/results` | | ZIP of the results of a completed job (built once per job, at most two builds at a time) |
 | `POST /api/jobs/{id}/cancel` | yes | stop the job's container (delete its Kubernetes Job); status `cancelled`. 502 if the stop failed: the server keeps retrying it, and cancel may be sent again |
-| `DELETE /api/jobs/{id}` | yes | delete a finished job, its results and an unused upload (409 while a cancelled job's container has not stopped) |
+| `DELETE /api/jobs/{id}` | yes | delete a finished job, its results and an unused upload (409 while its container is not known to have stopped: a cancel whose stop failed, or a restart whose leftover container is not yet removed) |
 | `POST /api/cleanup[?dry_run=false]` | yes | retention clean-up (dry run by default) |
 
 Uploads are stored as `uploads/<upload id>.tif`; the file name sent by the client is
@@ -146,7 +151,11 @@ curl -s -H "Authorization: Bearer $TOKEN" -F workflow_type=solar -F upload_id="$
 
 On start-up the app marks jobs that were pending or running as `failed`
 ("interrupted by a restart of the web service") and stops and removes the job
-containers of this instance. Containers are selected only by the labels
+containers of this instance. If the backend cannot be listed, or a leftover
+container cannot be stopped, this is retried in the background (1 s, doubling to
+60 s) until it succeeds; until then those jobs cannot be deleted or cleaned up
+(each job row records whether its container is known to be gone). Containers are
+selected only by the labels
 `org.eemt.managed-by=eemt-web` and `org.eemt.instance=<hash of the database path>`;
 Kubernetes Jobs by `app.kubernetes.io/managed-by=eemt-web` and
 `org.eemt/instance=<hash of the namespace, claim and database path>`.
@@ -162,8 +171,10 @@ python web-interface/cleanup_jobs.py --data-dir "$EEMT_DATA_DIR" --apply   # del
 
 Completed jobs older than the success retention lose their results and ZIP but keep
 their row; failed and cancelled jobs older than the failed retention are removed
-entirely; uploads go once no job still needs them. Schedule it with the host's own
-scheduler; nothing in this directory installs a cron job.
+entirely; uploads go once no job still needs them. Result directories and ZIPs whose
+job row is gone are removed after the failed retention, stale temporary ZIPs after a
+day. Schedule it with the host's own scheduler; nothing in this directory installs a
+cron job.
 
 ## Tests
 

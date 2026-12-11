@@ -19,8 +19,9 @@ Environment variables (default in brackets):
 - ``EEMT_DB_PATH``: job database [``$EEMT_DATA_DIR/jobs.db``]
 - ``EEMT_WORKFLOW_IMAGE``: workflow container image [``eemt:<docker/VERSION>``]
 - ``EEMT_API_TOKEN``: token required on upload, submit, cancel, delete and
-  cleanup [unset: a random token is written once to ``$EEMT_DATA_DIR/api-token``,
-  mode 0600, and reused]
+  cleanup; surrounding white space (a file's trailing newline) is stripped, and a
+  blank value is an error [unset: a random token is written once to
+  ``$EEMT_DATA_DIR/api-token``, mode 0600, and reused]
 - ``EEMT_HOST``, ``EEMT_PORT``: address and port the server binds [127.0.0.1, 5000]
 - ``EEMT_MAX_UPLOAD_MB``: largest accepted DEM upload in MiB [2048]
 - ``EEMT_JOB_MEMORY``: ``docker run --memory`` of a workflow container [8g]
@@ -128,6 +129,14 @@ class Settings:
             raise SettingsError(
                 "EEMT_PORT and EEMT_MAX_UPLOAD_MB must be integers"
             ) from None
+        # A Secret created with `kubectl create secret --from-file` keeps the file's
+        # trailing newline; a header can never carry one, so it is stripped here
+        # (as load_or_create_token strips the generated token file).
+        api_token = env.get("EEMT_API_TOKEN")
+        if api_token is not None and api_token != "":
+            api_token = api_token.strip()
+            if not api_token:
+                raise SettingsError("EEMT_API_TOKEN is set but blank")
         return cls(
             data_dir=data_dir,
             db_path=db_path,
@@ -137,6 +146,6 @@ class Settings:
             max_upload_mb=max_upload_mb,
             job_memory=env.get("EEMT_JOB_MEMORY") or "8g",
             container_user=env.get("EEMT_CONTAINER_USER") or None,
-            api_token=env.get("EEMT_API_TOKEN") or None,
+            api_token=api_token or None,
             backend=(env.get("EEMT_BACKEND") or "docker").strip().lower(),
         )

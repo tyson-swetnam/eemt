@@ -33,6 +33,13 @@ Environment (read by :meth:`KubernetesConfig.from_env`; default in brackets):
 - ``EEMT_K8S_IMAGE_PULL_POLICY``: ``imagePullPolicy`` of the workflow container
   [IfNotPresent]
 - ``EEMT_K8S_START_TIMEOUT_SECONDS``: how long a Job pod may stay unstarted [900]
+- ``EEMT_K8S_IMAGE_PULL_SECRETS``: comma-separated names of image pull Secrets of
+  Job pods (the chart's ``image.pullSecrets``) [none]
+- ``EEMT_K8S_TOLERATIONS``: JSON list, ``tolerations`` of Job pods [none]
+- ``EEMT_K8S_NODE_SELECTOR``: JSON object, ``nodeSelector`` of Job pods [none]
+- ``EEMT_K8S_AFFINITY``: JSON object, ``affinity`` of Job pods; with
+  ``EEMT_K8S_NODE_NAME`` the node pin is added to every required node term [none]
+- ``EEMT_K8S_FS_GROUP``: ``fsGroup`` of Job pods (the web pod's) [unset]
 - ``EEMT_JOB_MEMORY``, ``EEMT_CONTAINER_USER``, ``EEMT_WORKFLOW_IMAGE``,
   ``EEMT_DATA_DIR`` as for the Docker backend (settings.py).
 """
@@ -40,13 +47,16 @@ Environment (read by :meth:`KubernetesConfig.from_env`; default in brackets):
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import ipaddress
+import json
 import os
 import re
+import threading
 import time
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -87,6 +97,8 @@ API_RETRIES = 5
 LOG_READ_TIMEOUT = 300.0
 _DOCKER_MEMORY = re.compile(r"^(\d+)([bkmg]?)$", re.IGNORECASE)
 _K8S_QUANTITY = re.compile(r"^\d+(\.\d+)?(Ki|Mi|Gi|Ti|Pi|Ei|k|M|G|T|P|E)?$")
+# A Secret name (DNS subdomain).
+_SECRET_NAME = re.compile(r"^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$")
 
 
 def memory_quantity(value: str) -> str:
@@ -129,6 +141,54 @@ def _int_env(env: Mapping[str, str], name: str, default: int, low: int) -> int:
     return value
 
 
+def _json_env(env: Mapping[str, str], name: str, kind: type) -> Any:
+    """A JSON value of type ``kind`` (list or dict) from ``name``; empty if unset."""
+    raw = (env.get(name) or "").strip()
+    if not raw:
+        return kind()
+    try:
+        value = json.loads(raw)
+    except ValueError as exc:
+        raise BackendError(f"{name} is not valid JSON: {exc}") from None
+    if not isinstance(value, kind):
+        raise BackendError(f"{name} must be a JSON {kind.__name__}")
+    return value
+
+
+def _tolerations(env: Mapping[str, str]) -> tuple[dict[str, Any], ...]:
+    value = _json_env(env, "EEMT_K8S_TOLERATIONS", list)
+    if not all(isinstance(t, dict) for t in value):
+        raise BackendError("EEMT_K8S_TOLERATIONS must be a JSON list of objects")
+    return tuple(value)
+
+
+def _node_selector(env: Mapping[str, str]) -> dict[str, str]:
+    value = _json_env(env, "EEMT_K8S_NODE_SELECTOR", dict)
+    if not all(isinstance(v, str) for v in value.values()):
+        raise BackendError("EEMT_K8S_NODE_SELECTOR values must be strings")
+    return value
+
+
+def _pull_secrets(env: Mapping[str, str]) -> tuple[str, ...]:
+    names = tuple(
+        n.strip() for n in (env.get("EEMT_K8S_IMAGE_PULL_SECRETS") or "").split(",")
+    )
+    names = tuple(n for n in names if n)
+    for n in names:
+        if not _SECRET_NAME.match(n):
+            raise BackendError(
+                f"EEMT_K8S_IMAGE_PULL_SECRETS: {n!r} is not a Secret name"
+            )
+    return names
+
+
+def _optional_int_env(env: Mapping[str, str], name: str) -> int | None:
+    raw = (env.get(name) or "").strip()
+    if not raw:
+        return None
+    return _int_env(env, name, 1, 1)
+
+
 def _api_server(env: Mapping[str, str]) -> str:
     host = env.get("KUBERNETES_SERVICE_HOST")
     port = env.get("KUBERNETES_SERVICE_PORT") or "443"
@@ -163,6 +223,14 @@ class KubernetesConfig:
     node_name: str | None = None
     start_timeout: float = 900.0
     poll_interval: float = 2.0
+    # Job pods pull the workflow image with these Secrets and are scheduled with
+    # these settings (the chart passes image.pullSecrets, web.tolerations plus
+    # jobs.tolerations, jobs.nodeSelector and jobs.affinity).
+    image_pull_secrets: tuple[str, ...] = ()
+    tolerations: Sequence[Mapping[str, Any]] = ()
+    node_selector: Mapping[str, str] = field(default_factory=dict)
+    affinity: Mapping[str, Any] = field(default_factory=dict)
+    fs_group: int | None = None
 
     def __post_init__(self) -> None:
         if self.run_as_user == 0:
@@ -211,6 +279,11 @@ class KubernetesConfig:
             start_timeout=float(
                 _int_env(env, "EEMT_K8S_START_TIMEOUT_SECONDS", 900, 1)
             ),
+            image_pull_secrets=_pull_secrets(env),
+            tolerations=_tolerations(env),
+            node_selector=_node_selector(env),
+            affinity=_json_env(env, "EEMT_K8S_AFFINITY", dict),
+            fs_group=_optional_int_env(env, "EEMT_K8S_FS_GROUP"),
         )
 
 
@@ -231,6 +304,70 @@ def _iter_lines(response: requests.Response) -> Iterator[bytes]:
         yield from lines
     if pending:
         yield pending
+
+
+# End of a log stream, as handed from a _LineReader thread to the event loop.
+_EOF = object()
+# Lines a _LineReader may read ahead of its consumer.
+_READ_AHEAD = 1000
+
+
+class _LineReader:
+    """Reads the lines of a streamed response in a thread of its own.
+
+    A followed pod log may stay silent for minutes; a blocking read in the
+    default executor would hold one of its few threads for all that time, and
+    with more running jobs than threads every other ``asyncio.to_thread`` call of
+    the app (``/health``, cancel, submit, uploads) would queue behind them. Each
+    reader is one daemon thread that hands lines to the event loop; it reads at
+    most _READ_AHEAD lines ahead of the consumer.
+    """
+
+    def __init__(
+        self, response: requests.Response, loop: asyncio.AbstractEventLoop
+    ) -> None:
+        self.response = response
+        self.loop = loop
+        self.queue: asyncio.Queue[object] = asyncio.Queue()
+        self.slots = threading.Semaphore(_READ_AHEAD)
+        self.stopped = threading.Event()
+        self.thread = threading.Thread(
+            target=self._run, name="eemt-k8s-log", daemon=True
+        )
+
+    def start(self) -> None:
+        self.thread.start()
+
+    def _put(self, item: object) -> bool:
+        try:
+            self.loop.call_soon_threadsafe(self.queue.put_nowait, item)
+        except RuntimeError:  # the event loop is closed
+            return False
+        return True
+
+    def _run(self) -> None:
+        item: object = _EOF
+        try:
+            for line in _iter_lines(self.response):
+                while not self.slots.acquire(timeout=0.5):
+                    if self.stopped.is_set():
+                        return
+                if self.stopped.is_set() or not self._put(line):
+                    return
+        except Exception as exc:  # handed to the consumer, which decides
+            item = exc
+        self._put(item)
+
+    async def get(self) -> object:
+        """The next line (bytes), _EOF, or the exception that ended the read."""
+        item = await self.queue.get()
+        if isinstance(item, bytes):
+            self.slots.release()
+        return item
+
+    def close(self) -> None:
+        self.stopped.set()
+        self.response.close()
 
 
 def _stamp_key(stamp: str) -> tuple[str, int]:
@@ -256,6 +393,15 @@ class KubernetesJobBackend(ExecutionBackend):
         self.instance = instance
         self.session = session or requests.Session()
         self.timeout = timeout
+        # job id -> monotonic time its Job was created (or first followed): the
+        # start timeout runs from there, once, for follow() and wait() together.
+        self._start_clock: dict[str, float] = {}
+        # Jobs whose workflow container has been seen running or ended: the
+        # start timeout (from the Job's creation) no longer applies to them.
+        self._ran: set[str] = set()
+
+    def _start_time(self, job_id: str) -> float:
+        return self._start_clock.setdefault(job_id, time.monotonic())
 
     # --- names and the Job object -----------------------------------------------
 
@@ -347,24 +493,20 @@ class KubernetesJobBackend(ExecutionBackend):
                 {"name": "data", "persistentVolumeClaim": {"claimName": cfg.pvc}}
             ],
         }
-        if cfg.node_name:
-            pod_spec["affinity"] = {
-                "nodeAffinity": {
-                    "requiredDuringSchedulingIgnoredDuringExecution": {
-                        "nodeSelectorTerms": [
-                            {
-                                "matchFields": [
-                                    {
-                                        "key": "metadata.name",
-                                        "operator": "In",
-                                        "values": [cfg.node_name],
-                                    }
-                                ]
-                            }
-                        ]
-                    }
-                }
-            }
+        if cfg.fs_group is not None:
+            pod_spec["securityContext"]["fsGroup"] = cfg.fs_group
+            pod_spec["securityContext"]["fsGroupChangePolicy"] = "OnRootMismatch"
+        if cfg.image_pull_secrets:
+            pod_spec["imagePullSecrets"] = [
+                {"name": name} for name in cfg.image_pull_secrets
+            ]
+        if cfg.tolerations:
+            pod_spec["tolerations"] = copy.deepcopy(list(cfg.tolerations))
+        if cfg.node_selector:
+            pod_spec["nodeSelector"] = dict(cfg.node_selector)
+        affinity = self._affinity()
+        if affinity:
+            pod_spec["affinity"] = affinity
         return {
             "apiVersion": "batch/v1",
             "kind": "Job",
@@ -380,6 +522,24 @@ class KubernetesJobBackend(ExecutionBackend):
                 "template": {"metadata": {"labels": labels}, "spec": pod_spec},
             },
         }
+
+    def _affinity(self) -> dict[str, Any]:
+        """The configured affinity, with the ReadWriteOnce node pin ANDed into each
+        required node selector term (terms are ORed, the parts of a term ANDed)."""
+        cfg = self.config
+        affinity: dict[str, Any] = copy.deepcopy(dict(cfg.affinity))
+        if cfg.node_name:
+            pin = {"key": "metadata.name", "operator": "In", "values": [cfg.node_name]}
+            node = affinity.setdefault("nodeAffinity", {})
+            required = node.setdefault(
+                "requiredDuringSchedulingIgnoredDuringExecution", {}
+            )
+            terms = required.get("nodeSelectorTerms") or [{}]
+            required["nodeSelectorTerms"] = [
+                {**term, "matchFields": [*(term.get("matchFields") or []), pin]}
+                for term in terms
+            ]
+        return affinity
 
     # --- HTTP --------------------------------------------------------------------
 
@@ -534,6 +694,7 @@ class KubernetesJobBackend(ExecutionBackend):
 
     def submit(self, spec: JobSpec) -> None:
         manifest = self.job_manifest(spec)
+        self._start_clock[spec.job_id] = time.monotonic()
         r = self._request("POST", self._jobs, json=manifest)
         if r.status_code not in (200, 201):
             raise self._error("creating the Kubernetes Job failed", r)
@@ -551,11 +712,12 @@ class KubernetesJobBackend(ExecutionBackend):
 
     async def _started_pod(self, job_id: str) -> dict[str, Any] | None:
         """Wait until the job's container runs or ended; None if it never will."""
-        started = time.monotonic()
+        started = self._start_time(job_id)
         while True:
             pod = await self._poll(self._get_pod, job_id)
             state = self._container_state(pod) if pod else {}
             if "running" in state or "terminated" in state:
+                self._ran.add(job_id)
                 return pod
             if self._start_failure(pod) is not None:
                 return None
@@ -605,12 +767,16 @@ class KubernetesJobBackend(ExecutionBackend):
                 await asyncio.sleep(self.config.poll_interval)
                 continue
             failures = 0
-            lines = _iter_lines(response)
+            reader = _LineReader(response, asyncio.get_running_loop())
+            reader.start()
             try:
                 while True:
-                    raw = await asyncio.to_thread(next, lines, None)
-                    if raw is None:
-                        break
+                    raw = await reader.get()
+                    if raw is _EOF or isinstance(raw, requests.RequestException):
+                        break  # ended, dropped or idle: reopen below if it runs
+                    if isinstance(raw, BaseException):
+                        raise raw
+                    assert isinstance(raw, bytes)
                     stamp, text = _split_timestamp(
                         raw.decode("utf-8", errors="replace").rstrip("\r")
                     )
@@ -619,10 +785,8 @@ class KubernetesJobBackend(ExecutionBackend):
                             continue  # already read before a reconnect
                         last = stamp
                     yield text
-            except requests.RequestException:
-                pass  # dropped or idle: reopen below while the container runs
             finally:
-                response.close()
+                reader.close()
             try:
                 pod = await asyncio.to_thread(self._get_pod, job_id)
             except BackendError:
@@ -632,8 +796,17 @@ class KubernetesJobBackend(ExecutionBackend):
             await asyncio.sleep(self.config.poll_interval)
 
     async def wait(self, job_id: str) -> int:
-        """Exit code of the workflow container; BackendError if it never ran."""
-        started = time.monotonic()
+        """Exit code of the workflow container; BackendError if it never ran.
+
+        A pod that has never been seen running fails start_timeout after the Job
+        was created (the same clock follow() used). Once it ran, the clock starts
+        when wait() starts and restarts whenever the pod is seen running, so a
+        pod that vanished after a long run gets the time to show its real reason.
+        """
+        if job_id in self._ran:
+            started = time.monotonic()
+        else:
+            started = self._start_time(job_id)
         while True:
             pod = await self._poll(self._get_pod, job_id)
             code = self._exit_code(pod)
@@ -653,6 +826,7 @@ class KubernetesJobBackend(ExecutionBackend):
                             f"{cond.get('message', '')}"
                         )
             if pod is not None and "running" in self._container_state(pod):
+                self._ran.add(job_id)
                 started = time.monotonic()  # the start timeout covers unstarted pods
             elif time.monotonic() - started > self.config.start_timeout:
                 raise BackendError(
@@ -669,20 +843,50 @@ class KubernetesJobBackend(ExecutionBackend):
             return False  # already deleted
         raise self._error("deleting the Kubernetes Job failed", r)
 
+    @classmethod
+    def _pod_stopped(cls, pod: dict[str, Any] | None) -> bool:
+        """No pod is left, or its workflow container has ended."""
+        return pod is None or "terminated" in cls._container_state(pod)
+
     def remove(self, job_id: str) -> None:
+        """Delete the Job; return only once its pod can no longer write.
+
+        Background propagation deletes the Job at once, but its pod keeps
+        running for up to terminationGracePeriodSeconds after SIGTERM. Until
+        the pod is gone or its container has terminated, this raises
+        BackendError, so the app keeps the job's results (and retries).
+        """
         r = self._delete_job(job_id)
         if r.status_code not in (200, 202, 404):
             raise self._error("deleting the Kubernetes Job failed", r)
+        pod = self._get_pod(job_id)
+        if not self._pod_stopped(pod):
+            assert pod is not None
+            raise BackendError(
+                f"pod {pod['metadata'].get('name', '?')} of Kubernetes Job "
+                f"{self.job_name(job_id)} has not stopped yet"
+            )
+        self._start_clock.pop(job_id, None)
+        self._ran.discard(job_id)
 
     def list_jobs(self) -> list[str]:
+        """Jobs of this instance, and jobs whose Job is already deleted but
+        whose pod has not stopped yet (still terminating)."""
         r = self._request("GET", self._jobs, params={"labelSelector": self._selector()})
         if r.status_code != 200:
             raise self._error("listing Kubernetes Jobs failed", r)
-        ids = []
+        ids = set()
         for item in r.json().get("items") or []:
             job_id = (item.get("metadata", {}).get("labels") or {}).get(JOB_ID)
             if job_id:
-                ids.append(job_id)
+                ids.add(job_id)
+        r = self._request("GET", self._pods, params={"labelSelector": self._selector()})
+        if r.status_code != 200:
+            raise self._error("listing the Jobs' pods failed", r)
+        for pod in r.json().get("items") or []:
+            job_id = (pod.get("metadata", {}).get("labels") or {}).get(JOB_ID)
+            if job_id and not self._pod_stopped(pod):
+                ids.add(job_id)
         return sorted(ids)
 
 

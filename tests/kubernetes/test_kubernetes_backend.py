@@ -269,8 +269,11 @@ def test_every_request_carries_the_current_token_and_checks_the_ca(
     b.list_jobs()
     cfg.token_file.write_text("sa-token-2\n")
     b.list_jobs()
+    # list_jobs lists Jobs, then their pods (a deleted Job's pod may still run).
     assert [c["headers"]["Authorization"] for c in rec.calls] == [
         "Bearer sa-token-1",
+        "Bearer sa-token-1",
+        "Bearer sa-token-2",
         "Bearer sa-token-2",
     ]
     assert all(c["verify"] == str(ca) for c in rec.calls)
@@ -375,6 +378,31 @@ def test_unscheduled_pod_times_out_with_the_reason(
     k8s_backend.submit(spec)
     with pytest.raises(BackendError, match="did not start.*Insufficient cpu"):
         run(k8s_backend.wait(spec.job_id))
+
+
+def test_start_timeout_is_counted_once_from_submit(
+    fake, k8s_backend, k8s_config
+) -> None:
+    """F-C-556: follow() and wait() run one after the other; an unstarted pod
+    fails its job start_timeout after submit, not twice that."""
+    import time
+
+    from containers.kubernetes_backend import KubernetesJobBackend
+    from containers.workflow_manager import BackendError
+    from fake_api import Script
+
+    cfg = dataclasses.replace(k8s_config, start_timeout=2.0)
+    backend = KubernetesJobBackend("eemt:3.0.0", cfg, instance="inst0123456789ab")
+    fake.script = Script(unschedulable=True)
+    spec = spec_for(cfg)
+    t0 = time.monotonic()
+    backend.submit(spec)
+    assert run(collect(backend, spec.job_id)) == []
+    with pytest.raises(BackendError, match="did not start within 2 s"):
+        run(backend.wait(spec.job_id))
+    elapsed = time.monotonic() - t0
+    # Counted twice it would be at least 4 s.
+    assert 2.0 <= elapsed < 3.5, f"failed {elapsed:.2f} s after submit"
 
 
 def test_job_failed_without_a_pod(fake, k8s_backend, k8s_config) -> None:
@@ -574,3 +602,331 @@ def test_app_start_up_removes_jobs_left_by_an_earlier_process(
     with TestClient(create_app(settings, backend), headers=AUTH):
         pass
     assert list(fake.jobs) == ["foreign"]
+
+
+# --- Job pod scheduling and pull secrets (F-C-551) ------------------------------
+
+
+def test_config_reads_pull_secrets_and_scheduling(tmp_path: Path) -> None:
+    import json
+
+    from containers.kubernetes_backend import KubernetesConfig
+
+    sa = _sa_dir(tmp_path)
+    tol = [{"key": "gpu", "operator": "Exists", "effect": "NoSchedule"}]
+    env = {
+        "KUBERNETES_SERVICE_HOST": "10.96.0.1",
+        "EEMT_K8S_PVC": "data",
+        "EEMT_K8S_IMAGE_PULL_SECRETS": "regcred, other ,",
+        "EEMT_K8S_TOLERATIONS": json.dumps(tol),
+        "EEMT_K8S_NODE_SELECTOR": json.dumps({"pool": "batch"}),
+        "EEMT_K8S_AFFINITY": json.dumps({"podAffinity": {}}),
+        "EEMT_K8S_FS_GROUP": "4000",
+    }
+    cfg = KubernetesConfig.from_env(
+        tmp_path / "data", memory="8g", container_user="1000", env=env, sa_dir=sa
+    )
+    assert cfg.image_pull_secrets == ("regcred", "other")
+    assert list(cfg.tolerations) == tol
+    assert dict(cfg.node_selector) == {"pool": "batch"}
+    assert dict(cfg.affinity) == {"podAffinity": {}}
+    assert cfg.fs_group == 4000
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("EEMT_K8S_TOLERATIONS", "{not json"),
+        ("EEMT_K8S_TOLERATIONS", '{"key": "x"}'),
+        ("EEMT_K8S_TOLERATIONS", '["x"]'),
+        ("EEMT_K8S_NODE_SELECTOR", '["a"]'),
+        ("EEMT_K8S_NODE_SELECTOR", '{"a": 1}'),
+        ("EEMT_K8S_AFFINITY", "[]"),
+        ("EEMT_K8S_IMAGE_PULL_SECRETS", "Bad_Name"),
+        ("EEMT_K8S_FS_GROUP", "x"),
+    ],
+)
+def test_config_rejects_malformed_scheduling(
+    tmp_path: Path, name: str, value: str
+) -> None:
+    from containers.kubernetes_backend import KubernetesConfig
+    from containers.workflow_manager import BackendError
+
+    env = {"KUBERNETES_SERVICE_HOST": "10.96.0.1", "EEMT_K8S_PVC": "d", name: value}
+    with pytest.raises(BackendError, match=name):
+        KubernetesConfig.from_env(
+            tmp_path,
+            memory="1g",
+            container_user="1000",
+            env=env,
+            sa_dir=_sa_dir(tmp_path),
+        )
+
+
+def test_manifest_carries_pull_secrets_and_scheduling(k8s_config) -> None:
+    from containers.kubernetes_backend import KubernetesJobBackend
+
+    tol = ({"key": "gpu", "operator": "Exists"},)
+    user_terms = [
+        {"matchExpressions": [{"key": "zone", "operator": "In", "values": ["a"]}]},
+        {"matchExpressions": [{"key": "zone", "operator": "In", "values": ["b"]}]},
+    ]
+    affinity = {
+        "nodeAffinity": {
+            "requiredDuringSchedulingIgnoredDuringExecution": {
+                "nodeSelectorTerms": user_terms
+            }
+        },
+        "podAffinity": {"x": 1},
+    }
+    cfg = dataclasses.replace(
+        k8s_config,
+        image_pull_secrets=("regcred",),
+        tolerations=tol,
+        node_selector={"pool": "batch"},
+        affinity=affinity,
+        fs_group=4000,
+        node_name="node-1",
+    )
+    pod = KubernetesJobBackend("eemt:3.0.0", cfg, instance="i").job_manifest(
+        spec_for(cfg)
+    )["spec"]["template"]["spec"]
+    assert pod["imagePullSecrets"] == [{"name": "regcred"}]
+    assert pod["tolerations"] == list(tol)
+    assert pod["nodeSelector"] == {"pool": "batch"}
+    assert pod["securityContext"]["fsGroup"] == 4000
+    assert pod["securityContext"]["fsGroupChangePolicy"] == "OnRootMismatch"
+    assert pod["affinity"]["podAffinity"] == {"x": 1}
+    # The ReadWriteOnce node pin is ANDed into every required term of the user's
+    # node affinity (terms are ORed, the requirements of one term ANDed).
+    pin = {"key": "metadata.name", "operator": "In", "values": ["node-1"]}
+    terms = pod["affinity"]["nodeAffinity"][
+        "requiredDuringSchedulingIgnoredDuringExecution"
+    ]["nodeSelectorTerms"]
+    assert terms == [dict(t, matchFields=[pin]) for t in user_terms]
+    # The configuration itself is not modified by building a manifest.
+    assert "matchFields" not in user_terms[0]
+
+
+# --- the default executor is not held by followers (F-C-549) --------------------
+
+
+def test_running_jobs_do_not_starve_the_server(tmp_path: Path, fake, k8s_config):
+    """F-C-549: each running job's log stream used to park a default-executor
+    thread in a blocking read for as long as the job ran. With more running jobs
+    than executor threads, /health, cancel, submit and uploads queued behind them
+    (and the liveness probe then restarted the web pod). Here the default
+    executor has 2 threads and 4 jobs run: every follower must open its log, and
+    /health and cancel must answer at once."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import httpx
+    from app import create_app
+    from containers.kubernetes_backend import KubernetesJobBackend
+    from fake_api import Script
+    from k8s_helpers import TIFF
+    from settings import Settings
+
+    settings = Settings.for_data_dir(k8s_config.data_dir, api_token=TOKEN)
+    cfg = dataclasses.replace(k8s_config, data_dir=settings.data_dir, start_timeout=30)
+    backend = KubernetesJobBackend("eemt:3.0.0", cfg, instance="inst0123456789ab")
+    fake.script = Script(lines=["working"], hold=True)
+    app = create_app(settings, backend)
+    n_jobs = 4
+
+    async def scenario() -> None:
+        loop = asyncio.get_running_loop()
+        loop.set_default_executor(ThreadPoolExecutor(max_workers=2))
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://t", headers=AUTH, timeout=10
+        ) as c:
+            try:
+                r = await c.post(
+                    "/api/upload-file", params={"filename": "d.tif"}, content=TIFF
+                )
+                upload_id = r.json()["upload_id"]
+                jobs = []
+                for _ in range(n_jobs):
+                    r = await c.post(
+                        "/api/submit-job",
+                        data={"workflow_type": "solar", "upload_id": upload_id},
+                    )
+                    jobs.append(r.json()["job_id"])
+                deadline = loop.time() + 10
+                while fake.log_requests < n_jobs and loop.time() < deadline:
+                    await asyncio.sleep(0.02)
+                assert fake.log_requests >= n_jobs, (
+                    f"only {fake.log_requests} of {n_jobs} log streams opened"
+                )
+                r = await asyncio.wait_for(c.get("/health"), 3)
+                assert r.status_code == 200
+                r = await asyncio.wait_for(c.post(f"/api/jobs/{jobs[0]}/cancel"), 3)
+                assert r.status_code == 200, r.text
+            finally:
+                fake.release.set()
+            await asyncio.wait(list(app.state.tasks), timeout=10)
+            statuses = [(await c.get(f"/api/jobs/{j}")).json()["status"] for j in jobs]
+        assert statuses == ["cancelled"] + ["completed"] * (n_jobs - 1)
+
+    asyncio.run(scenario())
+
+
+# --- a deleted Job's pod may still be terminating (F-C-553) ----------------------
+
+
+def test_remove_waits_until_the_pod_has_stopped(fake, k8s_backend, k8s_config) -> None:
+    """Deleting a Job (propagationPolicy Background) removes the Job at once;
+    its pod keeps running for up to terminationGracePeriodSeconds. remove()
+    reports the job gone only when no pod is left or its container ended, and
+    list_jobs() still lists a job whose pod runs without its Job."""
+    from containers.workflow_manager import BackendError
+    from fake_api import Script
+
+    fake.graceful = True
+    fake.script = Script(hold=True)
+    spec = spec_for(k8s_config)
+    k8s_backend.submit(spec)
+    assert k8s_backend.cancel(spec.job_id) is True
+    assert fake.jobs == {}  # the Job is gone, its pod is not
+    with pytest.raises(BackendError, match="has not stopped"):
+        k8s_backend.remove(spec.job_id)
+    assert k8s_backend.list_jobs() == [spec.job_id]
+    fake.end_termination()
+    k8s_backend.remove(spec.job_id)
+    assert k8s_backend.list_jobs() == []
+
+
+def test_remove_of_a_finished_job_is_immediate(fake, k8s_backend, k8s_config) -> None:
+    """A pod whose container terminated is not writing: gone even while the
+    pod object is still being deleted."""
+    from fake_api import Script
+
+    fake.graceful = True
+    fake.script = Script(exit_code=0)
+    spec = spec_for(k8s_config)
+    k8s_backend.submit(spec)
+    assert run(k8s_backend.wait(spec.job_id)) == 0
+    k8s_backend.remove(spec.job_id)
+    assert k8s_backend.list_jobs() == []
+
+
+def test_app_keeps_a_cancelled_job_while_its_pod_terminates(
+    fake, k8s_client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a cancel, DELETE (and clean-up) must wait until the pod has
+    stopped: until then the workflow may still write the results. Here the
+    log stream fails (log reads go through the kubelet), so the app stops
+    following while the deleted Job's pod still terminates."""
+    import time
+
+    import app as app_module
+    from fake_api import Script
+
+    monkeypatch.setattr(app_module, "CANCEL_RETRY_SECONDS", (0.05, 0.05))
+    settings = k8s_client.app.state.settings
+    fake.graceful = True
+    fake.script = Script(lines=["working"], hold=True)
+    job_id = submit(k8s_client, upload(k8s_client))
+    try:
+        wait_for(lambda: bool(fake.calls("GET", "/log")))
+        fake.fail_logs = True
+        r = k8s_client.post(f"/api/jobs/{job_id}/cancel")
+        assert r.status_code == 200, r.text
+        wait_for(lambda: fake.jobs == {})
+        wait_for(lambda: len(fake.calls("DELETE")) >= 2)  # remove() was tried
+        time.sleep(0.5)  # many remove attempts at 0.05 s
+        assert k8s_client.delete(f"/api/jobs/{job_id}").status_code == 409
+        assert k8s_client.get(f"/api/jobs/{job_id}").json()["container_gone"] == 0
+        assert (settings.results_dir / job_id).is_dir()
+        assert len(fake.calls("DELETE")) >= 3  # remove() is retried
+    finally:
+        fake.end_termination()  # also on failure: lets the log follower end
+    wait_for(
+        lambda: k8s_client.get(f"/api/jobs/{job_id}").json()["container_gone"] == 1
+    )
+    wait_for(lambda: not k8s_client.app.state.tasks)
+    assert k8s_client.delete(f"/api/jobs/{job_id}").status_code == 200
+    assert not (settings.results_dir / job_id).exists()
+
+
+def test_app_start_up_waits_for_a_terminating_pod_of_an_earlier_process(
+    tmp_path: Path, fake, k8s_config, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An earlier process cancelled a job and stopped: its Job is deleted, its
+    pod still terminates. Reconciliation must not mark the row gone yet."""
+    import app as app_module
+    from app import create_app
+    from containers.kubernetes_backend import KubernetesJobBackend
+    from fake_api import Script
+    from fastapi.testclient import TestClient
+    from settings import Settings
+    from store import JobStore
+
+    monkeypatch.setattr(app_module, "RECONCILE_RETRY_SECONDS", (0.05, 0.05))
+    settings = Settings.for_data_dir(k8s_config.data_dir, api_token=TOKEN)
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    store = JobStore(settings.db_path)
+    store.init()
+    job_id = store.create_job("solar", {}, upload_id=None, dem_name="x.tif")
+    store.mark_running(job_id)
+    store.cancel(job_id)
+    (settings.results_dir / job_id).mkdir(parents=True)
+    cfg = dataclasses.replace(k8s_config, data_dir=settings.data_dir)
+    backend = KubernetesJobBackend("eemt:3.0.0", cfg, instance="inst0123456789ab")
+    fake.graceful = True
+    fake.script = Script(hold=True)
+    backend.submit(spec_for(cfg, job_id=job_id))
+    assert backend.cancel(job_id) is True  # the earlier process's cancel
+    with TestClient(create_app(settings, backend), headers=AUTH) as c:
+        try:
+            assert c.app.state.reconciled is False
+            assert c.delete(f"/api/jobs/{job_id}").status_code == 409
+            assert (settings.results_dir / job_id).is_dir()
+        finally:
+            fake.end_termination()
+        wait_for(lambda: c.app.state.reconciled is True)
+        assert c.delete(f"/api/jobs/{job_id}").status_code == 200
+
+
+def test_start_timeout_does_not_apply_once_the_pod_ran(
+    fake, k8s_backend, k8s_config
+) -> None:
+    """F-C-556 follow-up: wait() takes the start timeout from the Job's
+    creation only while its pod has never been seen running. A job that ran
+    longer than start_timeout and whose pod then vanished (a node drain)
+    fails with the reason Kubernetes gives, not "did not start"."""
+    import time
+
+    from containers.workflow_manager import BackendError
+    from fake_api import Script
+
+    fake.script = Script(hold=True)
+    spec = spec_for(k8s_config)  # start_timeout 1 s
+    k8s_backend.submit(spec)
+    assert run(k8s_backend._started_pod(spec.job_id)) is not None  # running
+    time.sleep(1.2)  # ran longer than the start timeout
+    name = k8s_backend.job_name(spec.job_id)
+    with fake.lock:
+        for pod in list(fake.pods):
+            del fake.pods[pod]  # drained; the Job has no Failed condition yet
+
+    async def scenario() -> None:
+        task = asyncio.create_task(k8s_backend.wait(spec.job_id))
+        await asyncio.sleep(0.3)
+        assert not task.done(), "wait() gave up before the Job's reason was known"
+        with fake.lock:
+            fake.jobs[name]["status"] = {
+                "conditions": [
+                    {
+                        "type": "Failed",
+                        "status": "True",
+                        "reason": "PodFailurePolicy",
+                        "message": "pod was deleted by a node drain",
+                    }
+                ]
+            }
+        with pytest.raises(BackendError, match="Job failed: PodFailurePolicy"):
+            await asyncio.wait_for(task, 5)
+
+    run(scenario())

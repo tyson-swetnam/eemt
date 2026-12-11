@@ -30,7 +30,9 @@ import tempfile
 import time
 import unicodedata
 import zipfile
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Container, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -66,6 +68,13 @@ JOB_LOG = "eemt-job.log"
 TIFF_MAGIC = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
 # After a cancel whose stop failed: first and longest wait between further stops.
 CANCEL_RETRY_SECONDS = (1.0, 30.0)
+# Results ZIPs built at once (GET /api/jobs/{id}/results needs no token): each
+# build writes a temporary copy of a job's results and deflates it on a thread of
+# its own pool; one build per job at a time, later requests await it.
+ZIP_WORKERS = 2
+# Start-up reconciliation that could not list or stop the leftover containers is
+# retried in the background: first and longest wait between attempts.
+RECONCILE_RETRY_SECONDS = (1.0, 60.0)
 
 
 @dataclass
@@ -197,13 +206,50 @@ def _create_log(path: Path) -> BinaryIO:
     return os.fdopen(fd, "ab")
 
 
+# GET /api/jobs/{id}/logs is unauthenticated and polled by the page: it returns at
+# most LOG_TAIL_MAX lines and LOG_TAIL_MAX_BYTES bytes, and tail <= 0 means the
+# default. Only the end of the log is read, so the cost does not grow with the log.
+LOG_TAIL_DEFAULT = 50
+LOG_TAIL_MAX = 5000
+LOG_TAIL_MAX_BYTES = 1 << 20
+_TAIL_BLOCK = 64 * 1024
+
+
 def _tail(path: Path, lines: int) -> str:
+    """The last ``lines`` lines of the log (see LOG_TAIL_* for the limits).
+
+    Blocks are read backwards from the end until more than ``lines`` newlines,
+    the start of the file, or LOG_TAIL_MAX_BYTES are reached. Only whole lines
+    are returned: when the read stopped inside a line, that cut first line
+    (which may begin inside a multi-byte character) is dropped. The one
+    exception is a single line longer than LOG_TAIL_MAX_BYTES: then its last
+    LOG_TAIL_MAX_BYTES bytes are returned (an undecodable first character is
+    replaced by U+FFFD).
+    """
+    if lines <= 0:
+        lines = LOG_TAIL_DEFAULT
+    lines = min(lines, LOG_TAIL_MAX)
     opened = _open_regular(path)
     if opened is None:
         return ""
-    with opened[0] as fh:
-        content = fh.read().decode("utf-8", errors="replace").splitlines(True)
-    return "".join(content[-lines:] if lines > 0 else content)
+    fh, st = opened
+    with fh:
+        end = pos = st.st_size
+        blocks: list[bytes] = []
+        newlines = 0
+        while pos > 0 and newlines <= lines and end - pos < LOG_TAIL_MAX_BYTES:
+            size = min(_TAIL_BLOCK, pos, LOG_TAIL_MAX_BYTES - (end - pos))
+            pos -= size
+            fh.seek(pos)
+            block = fh.read(size)
+            blocks.append(block)
+            newlines += block.count(b"\n")
+    data = b"".join(reversed(blocks))
+    if pos > 0:  # the read began inside a line: drop that cut line
+        cut = data.find(b"\n")
+        if cut >= 0:
+            data = data[cut + 1 :]
+    return "".join(data.decode("utf-8", errors="replace").splitlines(True)[-lines:])
 
 
 def _dir_zip(src: Path, dest: Path) -> None:
@@ -262,27 +308,46 @@ def load_or_create_token(path: Path) -> str:
     return token
 
 
-def reconcile(store: JobStore, backend: ExecutionBackend) -> None:
-    """Start-up: no job of an earlier process can still be followed.
+def reconcile(
+    store: JobStore,
+    backend: ExecutionBackend,
+    earlier: set[str],
+    ours: Container[str] = (),
+) -> bool:
+    """Stop and remove the containers an earlier process left; True when done.
 
-    Its pending/running rows are failed, and the containers it left behind are
-    stopped and removed. The backend lists only containers carrying this
-    instance's eemt labels, so nothing else on the daemon is touched.
+    ``earlier`` holds the jobs of earlier processes whose container is not yet
+    known to be gone (``container_gone = 0`` at start-up); each one is marked
+    gone, and dropped from the set, once its container is removed or is not
+    listed at all. Jobs in ``ours`` were started by this process and are never
+    touched. The backend lists only containers carrying this instance's eemt
+    labels, so nothing else on the daemon or in the namespace is touched.
+    False (try again later) if the backend could not be listed or a leftover
+    container could not be stopped.
     """
-    interrupted = store.fail_interrupted()
-    if interrupted:
-        logger.warning("%d job(s) interrupted by a restart", len(interrupted))
     try:
-        orphans = backend.list_jobs()
+        listed = set(backend.list_jobs())
     except BackendError as exc:
         logger.warning("could not list leftover job containers: %s", exc)
-        return
-    for job_id in orphans:
+        return False
+    complete = True
+    for job_id in sorted(listed):
+        if job_id in ours:
+            continue
         try:
             backend.cancel(job_id)
             backend.remove(job_id)
         except BackendError as exc:
             logger.warning("could not remove leftover container of %s: %s", job_id, exc)
+            complete = False
+            continue
+        if job_id in earlier:
+            store.mark_container_gone(job_id)
+            earlier.discard(job_id)
+    for job_id in sorted(earlier - listed):
+        store.mark_container_gone(job_id)  # no container left
+        earlier.discard(job_id)
+    return complete
 
 
 def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
@@ -291,7 +356,15 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     for d in (settings.data_dir, settings.uploads_dir, settings.results_dir):
         d.mkdir(parents=True, exist_ok=True)
     store.init()
-    reconcile(store, backend)
+    # No job of an earlier process can still be followed: its active rows fail,
+    # and its leftover containers are stopped (retried in the background).
+    interrupted = store.fail_interrupted()
+    if interrupted:
+        logger.warning("%d job(s) interrupted by a restart", len(interrupted))
+    earlier = set(store.unconfirmed_ids())
+    # Jobs started by this process (added before their container is created).
+    started: set[str] = set()
+    reconciled = reconcile(store, backend, earlier, started)
     if settings.api_token:
         token = settings.api_token
         logger.info("API token taken from EEMT_API_TOKEN")
@@ -314,7 +387,31 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     authorized = [Depends(require_token)]
 
-    app = FastAPI(title="EEMT Workflow Service", version=EEMT_VERSION)
+    async def keep_reconciling() -> None:
+        delay, longest = RECONCILE_RETRY_SECONDS
+        while True:
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, longest)
+            if await asyncio.to_thread(reconcile, store, backend, earlier, started):
+                logger.info("leftover job containers of an earlier process removed")
+                app.state.reconciled = True
+                return
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        retry = None if reconciled else asyncio.create_task(keep_reconciling())
+        try:
+            yield
+        finally:
+            if retry is not None:
+                retry.cancel()
+                with suppress(asyncio.CancelledError):
+                    await retry
+
+    app = FastAPI(
+        title="EEMT Workflow Service", version=EEMT_VERSION, lifespan=lifespan
+    )
+    app.state.reconciled = reconciled
     app.state.settings = settings
     app.state.store = store
     app.state.backend = backend
@@ -331,6 +428,19 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         response.headers["Referrer-Policy"] = "same-origin"
         return response
 
+    # /health is the liveness probe: it gets a thread of its own, so a default
+    # executor busy with backend calls, uploads or file work cannot delay it.
+    health_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="eemt-health")
+    app.state.health_pool = health_pool
+    zip_pool = ThreadPoolExecutor(
+        max_workers=ZIP_WORKERS, thread_name_prefix="eemt-zip"
+    )
+    # job id -> the build of its results ZIP in progress.
+    zip_builds: dict[str, asyncio.Future[None]] = {}
+    app.state.zip_builds = zip_builds
+    # Jobs whose files are being deleted: no new download or build starts.
+    deleting: set[str] = set()
+
     templates = Jinja2Templates(directory=HERE / "templates")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
@@ -342,6 +452,22 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     def zip_path(job_id: str) -> Path:
         return settings.results_dir / f"{job_id}.zip"
+
+    async def build_zip(job_id: str, src: Path, dest: Path) -> None:
+        """Build the job's results ZIP, or await the build already running."""
+        build = zip_builds.get(job_id)
+        if build is None:
+            loop = asyncio.get_running_loop()
+            build = loop.run_in_executor(zip_pool, _dir_zip, src, dest)
+            zip_builds[job_id] = build
+
+            def forget(done: asyncio.Future[None]) -> None:
+                if zip_builds.get(job_id) is done:
+                    del zip_builds[job_id]
+
+            build.add_done_callback(forget)
+        # A client that goes away does not cancel the build others await.
+        await asyncio.shield(build)
 
     def get_job_or_404(job_id: str) -> dict[str, Any]:
         job = store.get(job_id) if is_id(job_id) else None
@@ -373,14 +499,19 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     async def run_job(spec: JobSpec, run: _Run) -> None:
         job_id = spec.job_id
-        if not store.mark_running(job_id):
+
+        def no_container() -> None:
+            store.mark_container_gone(job_id)
             run.exited = True
+
+        if not store.mark_running(job_id):
+            no_container()
             return  # cancelled before it started
         try:
             # Created before the container exists, so it cannot be a planted link.
             log = _create_log(spec.output_dir / JOB_LOG)
         except OSError as exc:
-            run.exited = True
+            no_container()
             store.finish(
                 job_id, JobStatus.FAILED, error=f"cannot create the log: {exc}"
             )
@@ -389,12 +520,12 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             await asyncio.to_thread(backend.submit, spec)
         except BackendError as exc:
             log.close()
-            run.exited = True
+            no_container()
             store.finish(job_id, JobStatus.FAILED, error=str(exc))
             return
         except Exception as exc:  # pragma: no cover - defensive
             log.close()
-            run.exited = True
+            no_container()
             logger.exception("job %s: submit failed", job_id)
             store.finish(job_id, JobStatus.FAILED, error=f"submit failed: {exc}")
             return
@@ -413,6 +544,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                     if progress is not None:
                         store.set_progress(job_id, progress)
             code = await backend.wait(job_id)
+            store.mark_container_gone(job_id)
             run.exited = True
             if code == 0:
                 store.finish(job_id, JobStatus.COMPLETED, exit_code=0)
@@ -429,12 +561,27 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         finally:
             log.close()
             stopper.cancel()
+            await remove_until_gone(job_id)
+
+    async def remove_until_gone(job_id: str) -> None:
+        """Remove the job's container (or Job), retried with back-off until the
+        backend confirms it is gone (a cancelled Kubernetes pod may still be
+        terminating); only then is the row's container marked gone. Until
+        then the job stays in ``runs`` and DELETE answers 409."""
+        delay, longest = CANCEL_RETRY_SECONDS
+        while True:
             try:
                 await asyncio.to_thread(backend.remove, job_id)
-            except Exception:  # pragma: no cover - best effort
-                logger.warning("job %s: could not remove its container", job_id)
+            except Exception as exc:
+                logger.warning("job %s: its container is not gone yet: %s", job_id, exc)
+            else:
+                store.mark_container_gone(job_id)
+                return
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, longest)
 
     def start(spec: JobSpec) -> None:
+        started.add(spec.job_id)
         run = _Run()
         runs[spec.job_id] = run
         run.task = task = asyncio.create_task(run_job(spec, run))
@@ -458,14 +605,15 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     @app.get("/health")
     async def health() -> dict[str, str]:
-        ok = await asyncio.to_thread(
+        ok = await asyncio.get_running_loop().run_in_executor(
+            health_pool,
             lambda: (
                 store.writable()
                 and all(
                     os.access(d, os.W_OK)
                     for d in (settings.uploads_dir, settings.results_dir)
                 )
-            )
+            ),
         )
         if not ok:
             raise HTTPException(
@@ -597,7 +745,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         return get_job_or_404(job_id)
 
     @app.get("/api/jobs/{job_id}/logs", response_class=PlainTextResponse)
-    async def job_logs(job_id: str, tail: int = 50) -> PlainTextResponse:
+    async def job_logs(job_id: str, tail: int = LOG_TAIL_DEFAULT) -> PlainTextResponse:
         get_job_or_404(job_id)
         text = await asyncio.to_thread(_tail, results_path(job_id) / JOB_LOG, tail)
         return PlainTextResponse(text)
@@ -608,11 +756,14 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         if job["status"] != JobStatus.COMPLETED:
             raise HTTPException(status_code=409, detail="Job not completed")
         src = results_path(job_id)
-        if not src.is_dir():
-            raise HTTPException(status_code=404, detail="Results not found")
+        not_found = HTTPException(status_code=404, detail="Results not found")
+        if job_id in deleting or not src.is_dir():
+            raise not_found
         dest = zip_path(job_id)
         if not dest.is_file():
-            await asyncio.to_thread(_dir_zip, src, dest)
+            await build_zip(job_id, src, dest)
+            if job_id in deleting or not dest.is_file():
+                raise not_found  # deleted while it was being built
         return FileResponse(
             dest, media_type="application/zip", filename=f"eemt_results_{job_id}.zip"
         )
@@ -659,26 +810,41 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                 status_code=409, detail="Job is active; cancel it first"
             )
         run = runs.get(job_id)
-        if run is not None and not run.exited:
-            # Cancelled, but its container may still be writing the results.
+        if (run is not None and not run.exited) or not job["container_gone"]:
+            # Cancelled (or failed by a restart), but its container may still be
+            # writing the results.
             raise HTTPException(
                 status_code=409,
                 detail="The job's container has not stopped yet; try again later",
             )
-        # Files first, the row last: a failure leaves the job listed and retryable.
-        await asyncio.to_thread(shutil.rmtree, results_path(job_id), True)
-        zip_path(job_id).unlink(missing_ok=True)
-        if results_path(job_id).exists():
-            raise HTTPException(status_code=500, detail="Could not delete the results")
-        upload_id = job.get("upload_id")
-        if (
-            upload_id
-            and is_id(upload_id)
-            and not store.upload_in_use(upload_id, besides=job_id)
-        ):
-            upload_path(upload_id).unlink(missing_ok=True)
-            store.delete_upload(upload_id)
-        store.delete(job_id)
+        if job_id in deleting:
+            raise HTTPException(status_code=409, detail="Job is being deleted")
+        deleting.add(job_id)
+        try:
+            # A ZIP build in progress would write the archive after it was
+            # removed: let it finish first (no new one starts meanwhile).
+            build = zip_builds.get(job_id)
+            if build is not None:
+                await asyncio.wait([build])
+            # Files first, the row last: a failure leaves the job listed and
+            # retryable.
+            await asyncio.to_thread(shutil.rmtree, results_path(job_id), True)
+            zip_path(job_id).unlink(missing_ok=True)
+            if results_path(job_id).exists():
+                raise HTTPException(
+                    status_code=500, detail="Could not delete the results"
+                )
+            upload_id = job.get("upload_id")
+            if (
+                upload_id
+                and is_id(upload_id)
+                and not store.upload_in_use(upload_id, besides=job_id)
+            ):
+                upload_path(upload_id).unlink(missing_ok=True)
+                store.delete_upload(upload_id)
+            store.delete(job_id)
+        finally:
+            deleting.discard(job_id)
         return {"status": "deleted", "job_id": job_id}
 
     @app.post("/api/cleanup", dependencies=authorized)

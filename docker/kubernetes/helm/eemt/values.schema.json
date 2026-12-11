@@ -28,7 +28,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "pattern": "^[a-z0-9]([-a-z0-9.]*[a-z0-9])?$"
           }
         },
         "web": {
@@ -94,7 +95,10 @@
           "type": "object"
         },
         "tolerations": {
-          "type": "array"
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
         }
       }
     },
@@ -135,6 +139,21 @@
         "startTimeoutSeconds": {
           "type": "integer",
           "minimum": 1
+        },
+        "nodeSelector": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "tolerations": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "affinity": {
+          "type": "object"
         }
       }
     },

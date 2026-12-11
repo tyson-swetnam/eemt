@@ -9,6 +9,12 @@ the database locked. Timestamps are written by Python in UTC with an explicit of
 
 Status transitions are conditional updates: a job leaves ``pending``/``running`` once
 (to ``completed``, ``failed`` or ``cancelled``), and nothing can move it back.
+
+``container_gone`` is 0 from the job's creation until the app knows its workflow
+container (or Kubernetes Job) has exited or never existed. A finished job with
+``container_gone = 0`` (a cancel whose stop failed, a job failed by a restart whose
+leftover container could not be listed or stopped) may still be writing its
+results: delete and clean-up leave it alone.
 """
 
 from __future__ import annotations
@@ -72,7 +78,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     dem_name      TEXT,
     error_message TEXT,
     exit_code     INTEGER,
-    progress      INTEGER NOT NULL DEFAULT 0
+    progress      INTEGER NOT NULL DEFAULT 0,
+    container_gone INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS uploads (
     id            TEXT PRIMARY KEY,
@@ -84,7 +91,7 @@ CREATE TABLE IF NOT EXISTS uploads (
 
 _JOB_FIELDS = (
     "id, workflow_type, status, created_at, started_at, completed_at, parameters, "
-    "upload_id, dem_name, error_message, exit_code, progress"
+    "upload_id, dem_name, error_message, exit_code, progress, container_gone"
 )
 
 
@@ -111,6 +118,27 @@ class JobStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._tx() as conn:
             conn.executescript(_SCHEMA)
+            # One write transaction for the check and the migration, so a
+            # concurrent start (the app and the cleanup CLI) cannot add the
+            # column twice, and a crash cannot leave it added but not set.
+            conn.execute("BEGIN IMMEDIATE")
+            columns = {r["name"] for r in conn.execute("PRAGMA table_info(jobs)")}
+            if "container_gone" not in columns:
+                # A database of an earlier version. Only a completed job's
+                # container is known to have exited: a pending or running job
+                # (still running when that version stopped), a cancelled one
+                # (its stop may have failed) or a failed one (e.g. failed by a
+                # restart that could not list its container) may still have a
+                # container writing results. Those stay protected until the
+                # start-up reconciliation confirms their containers are gone.
+                conn.execute(
+                    "ALTER TABLE jobs ADD COLUMN "
+                    "container_gone INTEGER NOT NULL DEFAULT 1"
+                )
+                conn.execute(
+                    "UPDATE jobs SET container_gone = 0 WHERE status != ?",
+                    (JobStatus.COMPLETED,),
+                )
 
     def writable(self) -> bool:
         """True if a write transaction can be opened (health check)."""
@@ -171,7 +199,7 @@ class JobStore:
         with self._tx() as conn:
             conn.execute(
                 "INSERT INTO jobs (id, workflow_type, status, created_at, parameters, "
-                "upload_id, dem_name) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "upload_id, dem_name, container_gone) VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
                 (
                     job_id,
                     workflow_type,
@@ -267,6 +295,19 @@ class JobStore:
     def cancel(self, job_id: str) -> bool:
         """pending/running -> cancelled; False if the job had already finished."""
         return self.finish(job_id, JobStatus.CANCELLED, error="cancelled by user")
+
+    def mark_container_gone(self, job_id: str) -> None:
+        """The job's container has exited, was removed, or never existed."""
+        with self._tx() as conn:
+            conn.execute("UPDATE jobs SET container_gone = 1 WHERE id = ?", (job_id,))
+
+    def unconfirmed_ids(self) -> list[str]:
+        """Jobs whose container is not known to be gone."""
+        with self._tx() as conn:
+            rows = conn.execute(
+                "SELECT id FROM jobs WHERE container_gone = 0"
+            ).fetchall()
+        return [r["id"] for r in rows]
 
     def active_ids(self) -> list[str]:
         with self._tx() as conn:

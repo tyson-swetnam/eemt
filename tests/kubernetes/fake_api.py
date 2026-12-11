@@ -67,6 +67,13 @@ class FakeKubernetes:
         # (method, path prefix) -> status code returned instead of the real answer.
         self.fail: dict[tuple[str, str], int] = {}
         self.log_requests = 0
+        # True: deleting a Job leaves its pods terminating (with a
+        # deletionTimestamp, their container still running) until
+        # end_termination() is called, as the kubelet does during
+        # terminationGracePeriodSeconds. False: pods vanish with the Job.
+        self.graceful = False
+        # True: every log request fails with 503 (kubelet unreachable).
+        self.fail_logs = False
         self.lock = threading.Lock()
         fake = self
 
@@ -107,6 +114,14 @@ class FakeKubernetes:
     def add_job(self, name: str, labels: dict[str, str]) -> None:
         """A Job created by someone else (no pod)."""
         self.jobs[name] = {"metadata": {"name": name, "labels": labels}, "status": {}}
+
+    def end_termination(self) -> None:
+        """The kubelet has stopped every terminating pod: they are gone."""
+        with self.lock:
+            for pod in [
+                p for p, v in self.pods.items() if "deletionTimestamp" in v["metadata"]
+            ]:
+                del self.pods[pod]
 
     # --- pod state ------------------------------------------------------------
 
@@ -234,7 +249,12 @@ class FakeKubernetes:
                         for p, v in self.pods.items()
                         if v["metadata"]["labels"].get("job-name") == name
                     ]:
-                        del self.pods[pod]
+                        if self.graceful:
+                            self.pods[pod]["metadata"]["deletionTimestamp"] = (
+                                "2026-12-01T12:05:00Z"
+                            )
+                        else:
+                            del self.pods[pod]
             if job is None:
                 self._status(h, 404, f'jobs.batch "{name}" not found')
             elif h.command == "DELETE":
@@ -298,6 +318,9 @@ class FakeKubernetes:
             exists = pod in self.pods
             self.log_requests += 1
             first = self.log_requests == 1
+        if self.fail_logs:
+            self._status(h, 503, "kubelet unreachable")
+            return
         if script is None or not exists:
             self._status(h, 404, f'pods "{pod}" not found')
             return
@@ -326,7 +349,7 @@ class FakeKubernetes:
                 return
         while script.hold and not self.release.is_set():
             with self.lock:
-                if pod not in self.pods:
-                    break
+                if pod not in self.pods or self.fail_logs:
+                    break  # gone, or the open stream drops with the kubelet
             self.release.wait(0.01)
         chunk(b"")

@@ -28,7 +28,7 @@ fi
 sets=(
     "default|"
     "workers|workQueue.workers.enabled=true workQueue.workers.managerHost=manager.example.org workQueue.workers.passwordSecret=eemt-wq-password"
-    "options|image.registry=registry.example.org/eemt image.pullSecrets={regcred} apiToken.existingSecret=eemt-api-token persistence.accessMode=ReadWriteMany persistence.storageClass=nfs persistence.keep=false service.type=NodePort web.nodeSelector.disk=ssd"
+    "options|image.registry=registry.example.org/eemt image.pullSecrets={regcred} apiToken.existingSecret=eemt-api-token persistence.accessMode=ReadWriteMany persistence.storageClass=nfs persistence.keep=false service.type=NodePort web.nodeSelector.disk=ssd web.tolerations[0].key=gpu web.tolerations[0].operator=Exists jobs.nodeSelector.pool=batch jobs.tolerations[0].key=batch jobs.tolerations[0].operator=Exists"
     "existing-claim|persistence.existingClaim=shared-data fullnameOverride=science"
 )
 
