@@ -377,6 +377,28 @@ def test_unscheduled_pod_times_out_with_the_reason(
         run(k8s_backend.wait(spec.job_id))
 
 
+def test_start_timeout_is_counted_once_from_submit(
+    fake, k8s_backend, k8s_config
+) -> None:
+    """F-C-556: follow() and wait() run one after the other; an unstarted pod
+    fails its job start_timeout after submit, not twice that."""
+    import time
+
+    from containers.workflow_manager import BackendError
+    from fake_api import Script
+
+    assert k8s_config.start_timeout == 1.0
+    fake.script = Script(unschedulable=True)
+    spec = spec_for(k8s_config)
+    t0 = time.monotonic()
+    k8s_backend.submit(spec)
+    assert run(collect(k8s_backend, spec.job_id)) == []
+    with pytest.raises(BackendError, match="did not start within 1 s"):
+        run(k8s_backend.wait(spec.job_id))
+    elapsed = time.monotonic() - t0
+    assert 1.0 <= elapsed < 1.6, f"failed {elapsed:.2f} s after submit"
+
+
 def test_job_failed_without_a_pod(fake, k8s_backend, k8s_config) -> None:
     from containers.workflow_manager import BackendError
     from fake_api import Script

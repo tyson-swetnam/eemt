@@ -256,6 +256,12 @@ class KubernetesJobBackend(ExecutionBackend):
         self.instance = instance
         self.session = session or requests.Session()
         self.timeout = timeout
+        # job id -> monotonic time its Job was created (or first followed): the
+        # start timeout runs from there, once, for follow() and wait() together.
+        self._start_clock: dict[str, float] = {}
+
+    def _start_time(self, job_id: str) -> float:
+        return self._start_clock.setdefault(job_id, time.monotonic())
 
     # --- names and the Job object -----------------------------------------------
 
@@ -534,6 +540,7 @@ class KubernetesJobBackend(ExecutionBackend):
 
     def submit(self, spec: JobSpec) -> None:
         manifest = self.job_manifest(spec)
+        self._start_clock[spec.job_id] = time.monotonic()
         r = self._request("POST", self._jobs, json=manifest)
         if r.status_code not in (200, 201):
             raise self._error("creating the Kubernetes Job failed", r)
@@ -551,7 +558,7 @@ class KubernetesJobBackend(ExecutionBackend):
 
     async def _started_pod(self, job_id: str) -> dict[str, Any] | None:
         """Wait until the job's container runs or ended; None if it never will."""
-        started = time.monotonic()
+        started = self._start_time(job_id)
         while True:
             pod = await self._poll(self._get_pod, job_id)
             state = self._container_state(pod) if pod else {}
@@ -632,8 +639,13 @@ class KubernetesJobBackend(ExecutionBackend):
             await asyncio.sleep(self.config.poll_interval)
 
     async def wait(self, job_id: str) -> int:
-        """Exit code of the workflow container; BackendError if it never ran."""
-        started = time.monotonic()
+        """Exit code of the workflow container; BackendError if it never ran.
+
+        A pod that has not started fails start_timeout after the Job was created
+        (the same clock follow() used); once it ran, the timeout restarts whenever
+        it is seen running.
+        """
+        started = self._start_time(job_id)
         while True:
             pod = await self._poll(self._get_pod, job_id)
             code = self._exit_code(pod)
@@ -673,6 +685,7 @@ class KubernetesJobBackend(ExecutionBackend):
         r = self._delete_job(job_id)
         if r.status_code not in (200, 202, 404):
             raise self._error("deleting the Kubernetes Job failed", r)
+        self._start_clock.pop(job_id, None)
 
     def list_jobs(self) -> list[str]:
         r = self._request("GET", self._jobs, params={"labelSelector": self._selector()})
