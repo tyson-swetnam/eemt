@@ -21,7 +21,10 @@ pub struct GpuBuffers {
     pub aspect: wgpu::Buffer,
     /// Latitude [f32, rows*cols] in radians
     pub latitude: wgpu::Buffer,
-    /// Validity mask [u32, rows*cols] — 1 = valid, 0 = nodata
+    /// Validity mask [u32, rows*cols]: 1 = valid, 0 = DEM nodata, 2 = latitude nodata on a
+    /// valid DEM cell. The radiation shader computes only cells marked 1 (as
+    /// `rsun_core::compute_day`, which masks DEM and latitude nodata); the horizon shader
+    /// skips only cells marked 0, since horizons depend on the DEM alone.
     pub validity: wgpu::Buffer,
     /// Global radiation output [f32, rows*cols]
     pub glob_rad: wgpu::Buffer,
@@ -76,9 +79,21 @@ impl GpuBuffers {
         ctx.check_binding("each input grid", buf_size)?;
         ctx.push_error_scopes();
 
-        // Build validity mask
+        // Build the validity mask (see `validity`). A nodata latitude (NaN or the grid's
+        // nodata value, which check_latitudes lets through) used to be computed as a latitude
+        // and came back as 0 Wh/m2 where the CPU writes NaN (F-C-562).
         let validity_data: Vec<u32> = (0..dem.rows)
-            .flat_map(|r| (0..dem.cols).map(move |c| if dem.is_nodata(r, c) { 0u32 } else { 1u32 }))
+            .flat_map(|r| {
+                (0..dem.cols).map(move |c| {
+                    if dem.is_nodata(r, c) {
+                        0u32
+                    } else if lat.is_nodata(r, c) {
+                        2u32
+                    } else {
+                        1u32
+                    }
+                })
+            })
             .collect();
 
         let dem_buf = ctx
@@ -204,7 +219,8 @@ impl GpuBuffers {
         })
     }
 
-    /// Read back the validity mask (1 = valid, 0 = nodata), one value per pixel.
+    /// Read back the validity mask (1 = valid, 0 = DEM nodata, 2 = latitude nodata), one
+    /// value per pixel.
     pub fn readback_validity(&self, ctx: &GpuContext) -> Result<Vec<u32>, String> {
         self.readback_as(ctx, &self.validity)
     }

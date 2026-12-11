@@ -187,3 +187,59 @@ fn latitude_in_degrees_is_an_error() {
     lat.set(1, 2, f32::NAN);
     assert!(GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).is_ok());
 }
+
+/// F-C-562 (review): a cell whose latitude is nodata (NaN, or the latitude grid's own
+/// nodata value) is nodata in the output, as in `rsun_core::compute_day`. The validity mask
+/// used to come from the DEM alone, so on wgpu such a cell came back as 0 Wh/m2 and 0 h of
+/// sun. The cell still obstructs its neighbours' horizons: CPU horizons depend on the DEM
+/// only, so the horizon pipeline must give the same angles with and without that latitude.
+#[test]
+fn nodata_latitude_cell_is_nodata_as_on_the_cpu() {
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let [mut dem, slope, aspect, mut lat, lon] = inputs(5, 5);
+    dem.set(2, 2, 1100.0); // a peak that shades its neighbours
+    let full_lat = lat.clone();
+    lat.nodata = -9999.0;
+    lat.set(2, 2, f32::NAN);
+    lat.set(1, 3, -9999.0);
+
+    let p = params(172);
+    let cpu = rsun_core::compute_day(&dem, &slope, &aspect, &lat, &lon, None, &p);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat).unwrap();
+    let mut mask = vec![1u32; 25];
+    mask[2 * 5 + 2] = 2;
+    mask[5 + 3] = 2;
+    assert_eq!(buffers.readback_validity(&ctx).unwrap(), mask);
+    let gpu = RadiationPipeline::new(&ctx)
+        .compute_day(&ctx, &buffers, &p)
+        .unwrap();
+    for (r, c) in [(2, 2), (1, 3)] {
+        let i = r * 5 + c;
+        assert!(
+            cpu.glob_rad.data[i].is_nan() && cpu.insol_time.data[i].is_nan(),
+            "CPU ({r}, {c})"
+        );
+        let (g, t) = (gpu.glob_rad.data[i], gpu.insol_time.data[i]);
+        assert!(
+            g.is_nan() && t.is_nan(),
+            "wgpu ({r}, {c}) with nodata latitude: glob {g}, insol {t} (CPU: NaN)"
+        );
+    }
+    assert_eq!(
+        support::assert_day_matches_cpu("5x5, two nodata latitudes", &gpu, &cpu, p.step),
+        23
+    );
+
+    let hp = HorizonPipeline::new(&ctx);
+    let horizons = |lat: &Grid| {
+        let b = GpuBuffers::new(&ctx, &dem, &slope, &aspect, lat).unwrap();
+        let h = hp.create_buffer(&ctx, 25, 8).unwrap();
+        hp.compute(&ctx, &b, &h, 10.0, 10.0).unwrap();
+        hp.readback(&ctx, &h).unwrap()
+    };
+    let with_nodata = horizons(&lat);
+    assert!(with_nodata.iter().any(|&a| a > 0.1), "{with_nodata:?}");
+    assert_eq!(with_nodata, horizons(&full_lat));
+}

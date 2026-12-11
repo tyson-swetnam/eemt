@@ -117,6 +117,15 @@ class ArrayInputTests(unittest.TestCase):
         lat[3, 4] = np.nan
         res = rsun.compute_day(self.dem, lat, self.lon, 172, **CPU_10M)
         self.assertTrue(np.isnan(res.glob_rad[3, 4]))
+        self.assertTrue(np.isnan(res.insol_time[3, 4]))
+        # The wgpu path too (only where an adapter exists): it used to return 0.0 here.
+        if rsun.gpu_info():
+            gpu10 = dict(CPU_10M, gpu=True)
+            res = rsun.compute_day(self.dem, lat, self.lon, 172, **gpu10)
+            self.assertTrue(res.backend.startswith("wgpu"), res.backend)
+            self.assertTrue(np.isnan(res.glob_rad[3, 4]), res.glob_rad[3, 4])
+            self.assertTrue(np.isnan(res.insol_time[3, 4]), res.insol_time[3, 4])
+            self.assertTrue(np.isfinite(res.glob_rad[3, 3]))
         pole = np.full_like(self.lat, np.float32(np.pi / 2))
         rsun.compute_day(self.dem, pole, self.lon, 172, **CPU_10M)
 

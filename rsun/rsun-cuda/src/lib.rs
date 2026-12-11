@@ -339,14 +339,15 @@ impl CudaRadiationContext {
         let n_pixels = rows * cols;
         kernel_int(n_pixels, "pixels")?;
 
-        // Build validity mask
+        // Validity mask: a cell is computed when neither its elevation nor its latitude is
+        // nodata, as in rsun_core::compute_day. A nodata latitude (NaN or the grid's nodata
+        // value, which check_latitudes lets through) used to be computed as a latitude and
+        // came back as 0 Wh/m2 where the CPU writes NaN (F-C-562). Horizons come in
+        // precomputed, so this mask does not change any obstruction.
         let validity: Vec<i32> = (0..n_pixels)
             .map(|i| {
-                if dem.is_nodata(i / cols, i % cols) {
-                    0i32
-                } else {
-                    1i32
-                }
+                let (r, c) = (i / cols, i % cols);
+                i32::from(!dem.is_nodata(r, c) && !lat_grid.is_nodata(r, c))
             })
             .collect();
 

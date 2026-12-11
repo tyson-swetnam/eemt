@@ -225,8 +225,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
 
-    // Skip nodata pixels — use bitcast to produce NaN (WGSL forbids 0/0 literals)
-    if validity[pixel_idx] == 0u {
+    // Skip nodata pixels (0 = DEM nodata, 2 = latitude nodata) — use bitcast to produce
+    // NaN (WGSL forbids 0/0 literals)
+    if validity[pixel_idx] != 1u {
         glob_rad[pixel_idx] = bitcast<f32>(0x7FC00000u); // quiet NaN
         insol_time[pixel_idx] = bitcast<f32>(0x7FC00000u);
         return;
