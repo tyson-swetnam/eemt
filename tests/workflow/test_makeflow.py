@@ -242,6 +242,7 @@ def test_eemt_dag_is_closed(fetch: bool) -> None:
         staged |= {
             layout.daymet_file(v, y) for v in layout.DAYMET_VARS for y in (2019, 2020)
         }
+        staged.add(layout.daymet_elevation())
     for r in rules:
         for i in r.inputs:
             assert i in produced or i in staged, i
@@ -257,7 +258,7 @@ def test_eemt_rules_per_year_and_month() -> None:
     assert len(by_task(rules, "twi")) == 1
     assert len(by_task(rules, "rsum")) == 24  # 2020 is a leap year
     fetches = by_task(rules, "daymet-fetch")
-    assert len(fetches) == 8 and all(r.local for r in fetches)
+    assert len(fetches) == 2 and all(r.local for r in fetches)
     assert not any(r.local for r in rules if r not in fetches)
     assert by_task(eemt_year([2020], fetch=False), "daymet-fetch") == []
     assert len(by_task(eemt_year([2019]), "rsum")) == 12  # no leap year, no leap sums
@@ -282,10 +283,35 @@ def test_eemt_month_declares_what_it_reads_and_writes() -> None:
             layout.monthly_hours(month, leap=leap),
             layout.monthly_flat(month, leap=leap),
             *(layout.daymet_file(v, year) for v in layout.DAYMET_VARS),
+            layout.daymet_elevation(),
         }
         assert option(r.argv, "--solar-dir") == "."
         assert option(r.argv, "--daymet-dir") == "daymet"
         assert option(r.argv, "--twi") == layout.twi()
+
+
+def test_daymet_fetch_one_rule_per_year_and_one_elevation_producer() -> None:
+    """drivers.monthly reads daymet/elevation.nc (SDR-046 A reference elevation).
+    Exactly one rule declares it, so Work Queue stages it and parallel LOCAL fetches
+    never write it concurrently; each year's rule declares its four variables and
+    passes them on its command line."""
+    rules = eemt_year([2019, 2020, 2021])
+    fetches = by_task(rules, "daymet-fetch")
+    assert [int(option(r.argv, "--year")) for r in fetches] == [2019, 2020, 2021]
+    producers = [r for r in rules if layout.daymet_elevation() in r.outputs]
+    assert producers == [fetches[0]]
+    assert option(fetches[0].argv, "--elevation") == layout.daymet_elevation()
+    for r in fetches:
+        year = int(option(r.argv, "--year"))
+        files = {
+            r.argv[k + 1]: r.argv[k + 2] for k, a in enumerate(r.argv) if a == "--file"
+        }
+        assert files == {v: layout.daymet_file(v, year) for v in layout.DAYMET_VARS}
+        extra = [layout.daymet_elevation()] if r is fetches[0] else []
+        assert r.outputs == [*files.values(), *extra]
+        assert r.inputs == [layout.WORK_DEM]
+        if r is not fetches[0]:
+            assert "--elevation" not in r.argv
 
 
 def test_eemt_needs_years() -> None:

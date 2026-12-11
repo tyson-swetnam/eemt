@@ -18,14 +18,16 @@ prep (x1)               ``eemt-task rsun-prep``             slope, aspect for r.
 rsun (x365)             ``eemt-task rsun-day``              daily total, hours, flat
 summary (x12, +12)      ``eemt-task rsum``                  monthly sums
 terrain (x1, eemt)      ``eemt-task twi``                   ``terrain/twi.tif``
-daymet-fetch (LOCAL)    ``eemt-task daymet-fetch``          ``daymet/{var}_{year}.nc``
+daymet-fetch (LOCAL)    ``eemt-task daymet-fetch``          ``daymet/*_{year}.nc``
 eemt (per year, month)  ``eemt-task eemt-month``            ``eemt/EEMT_*_{mon}_{year}``
 ======================  ==================================  =======================
 
 The 12 leap-year sums (``*/monthly_leap/``) are generated when the EEMT year range
-contains a leap year. ``daymet-fetch`` rules run on the manager (``LOCAL``: workers
-may have no network) and are omitted when the Daymet files are supplied with
-``--daymet-dir`` (offline and CI runs). The EEMT arithmetic is in
+contains a leap year. ``daymet-fetch`` rules (one per year, all four variables) run
+on the manager (``LOCAL``: workers may have no network) and are omitted when the
+Daymet files are supplied with ``--daymet-dir`` (offline and CI runs). The rule of the
+first year also declares ``daymet/elevation.nc`` (the SDR-046 A reference elevation
+the EEMT driver reads), so exactly one rule writes it. The EEMT arithmetic is in
 ``eemt_workflow.drivers.monthly``; ``eemt-task eemt-month`` only calls it.
 
 Each rule asks for one core (``CORES=1``) and nothing else: Makeflow runs a rule only
@@ -218,32 +220,28 @@ def terrain_rule() -> Rule:
     )
 
 
-def daymet_fetch_rule(var: str, year: int) -> Rule:
-    out = layout.daymet_file(var, year)
+def daymet_fetch_rule(year: int, *, elevation: bool = False) -> Rule:
+    """Download the year's Daymet variables (and, with ``elevation``, the cell
+    elevations) on the manager. Each file is named on the command line."""
+    files = [(v, layout.daymet_file(v, year)) for v in layout.DAYMET_VARS]
+    outputs = [out for _, out in files]
+    command = ["eemt-task", "daymet-fetch", "--dem", layout.WORK_DEM]
+    command += ["--year", str(year)]
+    for var, out in files:
+        command += ["--file", var, out]
+    if elevation:
+        outputs.append(layout.daymet_elevation())
+        command += ["--elevation", layout.daymet_elevation()]
     return Rule(
-        "daymet",
-        (out,),
-        (layout.WORK_DEM,),
-        (
-            "eemt-task",
-            "daymet-fetch",
-            "--dem",
-            layout.WORK_DEM,
-            "--var",
-            var,
-            "--year",
-            str(year),
-            "--out",
-            out,
-        ),
-        local=True,
+        "daymet", tuple(outputs), (layout.WORK_DEM,), tuple(command), local=True
     )
 
 
 def eemt_month_rule(year: int, month: int) -> Rule:
     """EEMT for one month. Inputs: the DEM, the TWI, the month's solar sums (Daymet
-    leap table in leap years) and the year's Daymet files; every file the driver
-    reads must be declared here so that Work Queue stages it."""
+    leap table in leap years), the year's Daymet files and the Daymet cell
+    elevations; every file the driver reads must be declared here so that Work Queue
+    stages it."""
     leap = bool(is_leap_year(year))
     inputs = (
         layout.WORK_DEM,
@@ -252,6 +250,7 @@ def eemt_month_rule(year: int, month: int) -> Rule:
         layout.monthly_hours(month, leap=leap),
         layout.monthly_flat(month, leap=leap),
         *(layout.daymet_file(v, year) for v in layout.DAYMET_VARS),
+        layout.daymet_elevation(),
     )
     outputs = tuple(layout.eemt_month(p, month, year) for p in EEMT_PRODUCTS)
     command = [
@@ -287,7 +286,7 @@ def eemt_rules(
     rules = solar_rules(p, leap_sums=leap)
     rules.append(terrain_rule())
     if fetch_daymet:
-        rules += [daymet_fetch_rule(v, y) for y in years for v in layout.DAYMET_VARS]
+        rules += [daymet_fetch_rule(y, elevation=k == 0) for k, y in enumerate(years)]
     rules += [eemt_month_rule(y, m) for y in years for m in range(1, 13)]
     return rules
 

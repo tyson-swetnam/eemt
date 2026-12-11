@@ -360,6 +360,7 @@ def daymet_dir(tmp_path: Path, years: list[int]) -> Path:
     for y in years:
         for v in layout.DAYMET_VARS:
             (d / f"{v}_{y}.nc").write_bytes(f"{v}{y}".encode())
+    (d / "elevation.nc").write_bytes(b"elevation")
     return d
 
 
@@ -380,6 +381,9 @@ def test_eemt_with_staged_daymet(stub: Path, dem: Path) -> None:
     sidecar = json.loads((out / layout.PROVENANCE).read_text())
     assert sidecar["parameters"]["years"] == [2020]
     assert layout.daymet_file("tmax", 2020) in sidecar["inputs"]
+    # SDR-046 A reference elevation: staged and hashed like the variables
+    assert (out / layout.daymet_elevation()).read_bytes() == b"elevation"
+    assert layout.daymet_elevation() in sidecar["inputs"]
     assert {option(r.argv, "-s") for r in rsun_rules(rules)} == {"0.25"}  # F-C-039
 
 
@@ -389,7 +393,7 @@ def test_eemt_without_daymet_dir_fetches(stub: Path, dem: Path) -> None:
     assert run(argv + ["--start-year", "2019", "--end-year", "2020"]) == 0
     rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
     fetches = [r for r in rules if r.argv[1] == "daymet-fetch"]
-    assert len(fetches) == 8 and all(r.local for r in fetches)
+    assert len(fetches) == 2 and all(r.local for r in fetches)
 
 
 def test_eemt_missing_daymet_file_is_refused(stub: Path, dem: Path, capsys) -> None:
@@ -399,6 +403,20 @@ def test_eemt_missing_daymet_file_is_refused(stub: Path, dem: Path, capsys) -> N
     argv = ["eemt", "--dem", str(dem), "--output", str(out), "--daymet-dir", str(src)]
     assert run(argv + ["--start-year", "2020", "--end-year", "2020"]) == 2
     assert "vp_2020.nc" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_eemt_missing_daymet_elevation_is_refused(
+    stub: Path, dem: Path, capsys
+) -> None:
+    """drivers.monthly needs daymet/elevation.nc (SDR-046 A); a staged directory
+    without it is refused before anything is written."""
+    src = daymet_dir(stub, [2020])
+    (src / "elevation.nc").unlink()
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out), "--daymet-dir", str(src)]
+    assert run(argv + ["--start-year", "2020", "--end-year", "2020"]) == 2
+    assert "elevation.nc" in capsys.readouterr().err
     assert not out.exists()
 
 

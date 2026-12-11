@@ -212,21 +212,77 @@ def test_twi_task(monkeypatch, tmp_path: Path) -> None:
     assert calls == [(Path("d.tif"), out)]
 
 
-def test_daymet_fetch_task(monkeypatch, tmp_path: Path) -> None:
-    from eemt_workflow import daymet
-
-    calls = []
+def fake_fetch(calls: list, *, elevation: bool = True):
+    """A stand-in for eemt_workflow.daymet.fetch: writes the file and, like the
+    single-pixel backend, elevation.nc next to it."""
 
     def fetch(var, year, bbox_lcc, out_path, *, backend="auto"):
+        out_path = Path(out_path)
         calls.append((var, year, bbox_lcc, out_path))
-        out_path.write_text("nc")
+        out_path.write_text(f"{var}{year}")
+        if elevation:
+            (out_path.parent / "elevation.nc").write_text(f"elev-{var}")
+        return out_path
 
-    monkeypatch.setattr(daymet, "fetch", fetch, raising=False)
+    return fetch
+
+
+def fetch_argv(tmp_path: Path, *, elevation: bool) -> list[str]:
+    argv = ["daymet-fetch", "--dem", "d.tif", "--year", "2020"]
+    for v in ("tmax", "vp"):
+        argv += ["--file", v, str(tmp_path / "daymet" / f"{v}_2020.nc")]
+    if elevation:
+        argv += ["--elevation", str(tmp_path / "daymet" / "elevation.nc")]
+    return argv
+
+
+def test_daymet_fetch_task(monkeypatch, tmp_path: Path) -> None:
+    """Each variable is fetched into a private scratch directory and moved to its
+    declared path; elevation.nc is kept only when the rule declares it."""
+    from eemt_workflow import daymet
+
+    calls: list = []
+    monkeypatch.setattr(daymet, "fetch", fake_fetch(calls), raising=False)
     monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: (1.0, 2.0, 3.0, 4.0))
-    out = tmp_path / "daymet" / "tmax_2020.nc"
-    argv = ["daymet-fetch", "--dem", "d.tif", "--var", "tmax", "--year", "2020"]
-    assert task_cli.main([*argv, "--out", str(out)]) == 0
-    assert calls == [("tmax", 2020, (1.0, 2.0, 3.0, 4.0), out)]
+    assert task_cli.main(fetch_argv(tmp_path, elevation=True)) == 0
+    assert [(v, y, b) for v, y, b, _ in calls] == [
+        ("tmax", 2020, (1.0, 2.0, 3.0, 4.0)),
+        ("vp", 2020, (1.0, 2.0, 3.0, 4.0)),
+    ]
+    scratch = {p.parent for *_, p in calls}
+    assert len(scratch) == 1 and not next(iter(scratch)).exists()
+    out = tmp_path / "daymet"
+    assert sorted(p.name for p in out.iterdir()) == [
+        "elevation.nc",
+        "tmax_2020.nc",
+        "vp_2020.nc",
+    ]
+    assert (out / "vp_2020.nc").read_text() == "vp2020"
+
+
+def test_daymet_fetch_without_elevation_leaves_none(monkeypatch, tmp_path) -> None:
+    """A rule that does not declare elevation.nc never writes it (one producer)."""
+    from eemt_workflow import daymet
+
+    monkeypatch.setattr(daymet, "fetch", fake_fetch([]), raising=False)
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: (1.0, 2.0, 3.0, 4.0))
+    assert task_cli.main(fetch_argv(tmp_path, elevation=False)) == 0
+    assert sorted(p.name for p in (tmp_path / "daymet").iterdir()) == [
+        "tmax_2020.nc",
+        "vp_2020.nc",
+    ]
+
+
+def test_daymet_fetch_fails_without_the_elevation_it_declares(
+    monkeypatch, tmp_path: Path, capsys
+) -> None:
+    from eemt_workflow import daymet
+
+    monkeypatch.setattr(daymet, "fetch", fake_fetch([], elevation=False), raising=False)
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: (1.0, 2.0, 3.0, 4.0))
+    assert task_cli.main(fetch_argv(tmp_path, elevation=True)) == 1
+    assert "elevation.nc" in capsys.readouterr().err
+    assert not (tmp_path / "daymet" / "elevation.nc").exists()
 
 
 @pytest.mark.parametrize(

@@ -3,7 +3,8 @@
 """EEMT workflow on mcn_10m for 2020 with the committed Daymet fixture, in the image.
 
 Needs the drivers lane (eemt_workflow.drivers.monthly, eemt_workflow.twi) and its
-fixture tests/fixtures/daymet/{var}_2020.nc; skipped until both are present (the
+fixture tests/fixtures/daymet/{var}_2020.nc and elevation.nc (the SDR-046 A reference
+elevation); skipped until both are present (the
 integrator runs it after the merge). It checks the plumbing only: exit 0 and exactly
 the declared EEMT products. Numbers are the drivers lane's tests.
 """
@@ -30,9 +31,10 @@ def test_eemt_2020_with_the_daymet_fixture(
     for module in ("eemt_workflow.drivers", "eemt_workflow.twi"):
         if importlib.util.find_spec(module) is None:
             pytest.skip(f"{module} is not installed yet (drivers lane)")
-    missing = [v for v in VARS if not (FIXTURE / f"{v}_2020.nc").is_file()]
+    files = [f"{v}_2020.nc" for v in VARS] + ["elevation.nc"]
+    missing = [f for f in files if not (FIXTURE / f).is_file()]
     if missing:
-        pytest.skip(f"Daymet fixture missing for {missing} in {FIXTURE}")
+        pytest.skip(f"Daymet fixture files missing: {missing} in {FIXTURE}")
     out = tmp_path / "eemt"
     res = subprocess.run(
         ["eemt-workflow", "eemt", "--dem", str(dem), "--output", str(out)]

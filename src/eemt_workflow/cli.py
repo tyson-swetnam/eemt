@@ -357,7 +357,10 @@ def build_parser() -> argparse.ArgumentParser:
     eemt.add_argument("--start-year", type=_year, required=True)
     eemt.add_argument("--end-year", type=_year, required=True)
     eemt.add_argument(
-        "--daymet-dir", type=Path, help="directory with already downloaded Daymet files"
+        "--daymet-dir",
+        type=Path,
+        help="directory with already downloaded Daymet files: {var}_{year}.nc for "
+        "prcp, tmax, tmin, vp and every year, and elevation.nc",
     )
 
     pw = sub.add_parser(
@@ -549,8 +552,8 @@ def run_workflow(args: argparse.Namespace) -> int:
     """Generate and run the Makeflow workflow for ``eemt-workflow solar|eemt``;
     return the exit status (Makeflow's, or 2 when the run is refused before it
     starts). ``eemt`` adds the terrain, Daymet and per-month EEMT rules; with
-    ``--daymet-dir`` the files ``{var}_{year}.nc`` are copied into ``daymet/`` (and
-    hashed into the provenance) instead of being fetched."""
+    ``--daymet-dir`` the files ``{var}_{year}.nc`` and ``elevation.nc`` are copied
+    into ``daymet/`` (and hashed into the provenance) instead of being fetched."""
     out = args.output.absolute()
     if out.exists() and not out.is_dir():
         print(
@@ -574,6 +577,16 @@ def run_workflow(args: argparse.Namespace) -> int:
                     print(f"eemt-workflow: Daymet file missing: {f}", file=sys.stderr)
                     return 2
                 daymet_src[layout.daymet_file(v, y)] = f
+        # SDR-046 A: the reference elevation is the Daymet cell elevation.
+        elev = args.daymet_dir / Path(layout.daymet_elevation()).name
+        if not elev.is_file():
+            print(
+                f"eemt-workflow: Daymet cell elevations missing: {elev} (the "
+                "reference elevation of the lapse-rate adjustment, SDR-046 A)",
+                file=sys.stderr,
+            )
+            return 2
+        daymet_src[layout.daymet_elevation()] = elev
 
     # The one conversion from the user's minutes to r.sun's decimal hours (SDR-017).
     step_hours = float(step_minutes_to_hours(args.step_minutes))

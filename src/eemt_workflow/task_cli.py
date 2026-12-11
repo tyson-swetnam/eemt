@@ -9,7 +9,8 @@
                         -a ALBEDO [-n NPROCS] --total OUT --hours OUT [--flat OUT]
     eemt-task rsum      --sum OUT IN [IN ...] [--sum OUT IN [IN ...]] ...
     eemt-task twi       --dem DEM --out OUT
-    eemt-task daymet-fetch --dem DEM --var VAR --year Y --out OUT
+    eemt-task daymet-fetch --dem DEM --year Y --file VAR OUT [--file VAR OUT ...]
+                        [--elevation OUT]
     eemt-task eemt-month --dem DEM --solar-dir DIR --daymet-dir DIR --twi TWI
                         --year Y --month M --product NAME OUT [--product NAME OUT]
 
@@ -40,6 +41,8 @@ import sys
 import tempfile
 from collections.abc import Sequence
 from pathlib import Path
+
+from eemt_workflow.layout import DAYMET_VARS
 
 __all__ = ["TASKS_DIR", "build_parser", "dem_bbox_lcc", "grass_command", "main"]
 
@@ -181,12 +184,49 @@ def dem_bbox_lcc(dem: Path, densify: int = 21) -> tuple[float, float, float, flo
 
 
 def daymet_fetch(args: argparse.Namespace) -> int:
+    """Fetch each ``--file VAR OUT`` into a private scratch directory, then move it
+    to ``OUT``. The single-pixel backend writes ``elevation.nc`` (and a response
+    cache) next to each file it fetches; only a rule that declares ``--elevation``
+    keeps it, so one rule writes ``daymet/elevation.nc`` and concurrent fetch rules
+    never write the same file."""
     from eemt_workflow.daymet import fetch
 
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    fetch(args.var, args.year, dem_bbox_lcc(Path(args.dem)), out)
-    return 0 if out.is_file() else 1
+    for var, _ in args.file:
+        if var not in DAYMET_VARS:
+            print(f"eemt-task daymet-fetch: unknown variable {var!r}", file=sys.stderr)
+            return 64
+    outs = [Path(out) for _, out in args.file]
+    for out in outs:
+        out.parent.mkdir(parents=True, exist_ok=True)
+    bbox = dem_bbox_lcc(Path(args.dem))
+    scratch = Path(tempfile.mkdtemp(prefix=".daymet-fetch-", dir=outs[0].parent))
+    try:
+        fetched = []
+        for (var, _), out in zip(args.file, outs, strict=True):
+            part = scratch / out.name
+            fetch(var, args.year, bbox, part)
+            if not part.is_file():
+                print(f"eemt-task daymet-fetch: no {var} file written", file=sys.stderr)
+                return 1
+            fetched.append((part, out))
+        if args.elevation:
+            elev = scratch / "elevation.nc"
+            if not elev.is_file():
+                print(
+                    "eemt-task daymet-fetch: the Daymet backend wrote no elevation.nc "
+                    "(the SDR-046 A reference elevation the EEMT driver needs); "
+                    "stage it with the Daymet files and --daymet-dir",
+                    file=sys.stderr,
+                )
+                return 1
+            target = Path(args.elevation)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            fetched.append((elev, target))
+        for part, out in fetched:
+            os.replace(part, out)
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+    return 0
 
 
 def eemt_month(args: argparse.Namespace) -> int:
@@ -286,12 +326,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=twi)
 
     p = sub.add_parser(
-        "daymet-fetch", help="download one Daymet file", allow_abbrev=False
+        "daymet-fetch", help="download a year of Daymet files", allow_abbrev=False
     )
     p.add_argument("--dem", required=True)
-    p.add_argument("--var", required=True, choices=("prcp", "tmax", "tmin", "vp"))
     p.add_argument("--year", type=int, required=True)
-    p.add_argument("--out", required=True)
+    p.add_argument(
+        "--file",
+        nargs=2,
+        action="append",
+        required=True,
+        metavar=("VAR", "OUT"),
+        help="fetch Daymet variable VAR (prcp, tmax, tmin, vp) to OUT (repeatable)",
+    )
+    p.add_argument("--elevation", help="also write the Daymet cell elevations here")
     p.set_defaults(func=daymet_fetch)
 
     p = sub.add_parser("eemt-month", help="EEMT for one month", allow_abbrev=False)

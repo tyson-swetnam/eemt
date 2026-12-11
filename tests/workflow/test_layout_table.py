@@ -28,6 +28,7 @@ def test_contract_paths() -> None:
         == "flat/monthly_leap/flat_total_sun_feb_sum.tif"
     )
     assert layout.daymet_file("tmax", 2020) == "daymet/tmax_2020.nc"
+    assert layout.daymet_elevation() == "daymet/elevation.nc"
     assert layout.eemt_month("EEMT_Topo", 6, 2020) == "eemt/EEMT_Topo_jun_2020.tif"
 
 

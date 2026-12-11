@@ -19,6 +19,8 @@ Layout (``{d}`` = r.sun day 1..365, no zero padding; ``{mon}`` = ``jan`` .. ``de
     global/monthly_leap/..., flat/monthly_leap/...   over the Daymet leap table
     terrain/twi.tif                          wetness index (eemt only)
     daymet/{var}_{year}.nc                   Daymet V4 R1 daily NetCDF (eemt only)
+    daymet/elevation.nc                      Daymet cell elevations, the reference
+                                             elevation of SDR-046 A (eemt only)
     eemt/EEMT_{Trad,Topo}_{mon}_{year}.tif   EEMT per month (eemt only)
     eemt-provenance.json                     provenance sidecar
     eemt-job.log                             the web app's job log (not written here)
@@ -49,6 +51,7 @@ __all__ = [
     "daily_flat",
     "daily_hours",
     "daily_total",
+    "daymet_elevation",
     "daymet_file",
     "eemt_month",
     "monthly_flat",
@@ -152,6 +155,13 @@ def daymet_file(var: str, year: int) -> str:
     if var not in DAYMET_VARS:
         raise ValueError(f"unknown Daymet variable {var!r}; expected {DAYMET_VARS}")
     return f"daymet/{var}_{year}.nc"
+
+
+def daymet_elevation() -> str:
+    """Elevation Daymet assigns to each 1 km cell (``eemt_workflow.daymet``
+    ``elevation.nc``): the reference elevation of the lapse-rate adjustment
+    (SDR-046 A), read by ``eemt_workflow.drivers.monthly``."""
+    return "daymet/elevation.nc"
 
 
 def eemt_month(product: str, month: int, year: int) -> str:
