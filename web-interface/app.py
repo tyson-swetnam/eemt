@@ -25,13 +25,15 @@ import math
 import os
 import secrets
 import shutil
+import stat
 import tempfile
+import time
 import zipfile
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, BinaryIO
 
 import uvicorn
 from cleanup_jobs import cleanup
@@ -142,23 +144,68 @@ def validate_parameters(
     return problems
 
 
+# A job's output directory is writable by its workflow container, so anything in
+# it may be a symlink or a FIFO planted there. Files in it are opened only with
+# O_NOFOLLOW (and O_NONBLOCK, so a FIFO cannot block) and used only when they are
+# regular files: the unauthenticated log and results endpoints never read through
+# a link to the API token, the database or anything else outside the job.
+_NOFOLLOW = os.O_NOFOLLOW | os.O_NONBLOCK
+
+
+def _open_regular(path: Path) -> tuple[BinaryIO, os.stat_result] | None:
+    """``path`` opened for reading if it is a regular file (never via a symlink)."""
+    try:
+        fd = os.open(path, os.O_RDONLY | _NOFOLLOW)
+    except OSError:
+        return None
+    st = os.fstat(fd)
+    if not stat.S_ISREG(st.st_mode):
+        os.close(fd)
+        return None
+    return os.fdopen(fd, "rb"), st
+
+
+def _create_log(path: Path) -> BinaryIO:
+    """Create the job log before the container starts (fails if anything exists)."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NOFOLLOW, 0o644)
+    return os.fdopen(fd, "ab")
+
+
 def _tail(path: Path, lines: int) -> str:
-    if not path.is_file():
+    opened = _open_regular(path)
+    if opened is None:
         return ""
-    with path.open("r", encoding="utf-8", errors="replace") as fh:
-        content = fh.readlines()
+    with opened[0] as fh:
+        content = fh.read().decode("utf-8", errors="replace").splitlines(True)
     return "".join(content[-lines:] if lines > 0 else content)
 
 
 def _dir_zip(src: Path, dest: Path) -> None:
-    """Write ``src`` as a ZIP to ``dest`` atomically (temp file + rename)."""
+    """Write the regular files under ``src`` as a ZIP to ``dest`` atomically (temp
+    file + rename). Symlinks (to files or directories), FIFOs and other special
+    files are left out."""
     fd, tmp = tempfile.mkstemp(dir=dest.parent, prefix=f".{dest.name}.", suffix=".tmp")
     os.close(fd)
     try:
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zf:
-            for path in sorted(src.rglob("*")):
-                if path.is_file():
-                    zf.write(path, path.relative_to(src))
+            # os.walk does not descend into symlinked directories.
+            for root, dirs, files in os.walk(src):
+                dirs.sort()
+                for name in sorted(files):
+                    path = Path(root, name)
+                    opened = _open_regular(path)
+                    if opened is None:
+                        continue
+                    fh, st = opened
+                    with fh:
+                        stamp = time.localtime(max(st.st_mtime, 315532800))[:6]
+                        info = zipfile.ZipInfo(
+                            path.relative_to(src).as_posix(), date_time=stamp
+                        )
+                        info.compress_type = zipfile.ZIP_DEFLATED
+                        info.external_attr = (st.st_mode & 0o777) << 16
+                        with zf.open(info, "w") as out:
+                            shutil.copyfileobj(fh, out, 1024 * 1024)
         os.replace(tmp, dest)
     except BaseException:
         Path(tmp).unlink(missing_ok=True)
@@ -304,12 +351,23 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             run.exited = True
             return  # cancelled before it started
         try:
+            # Created before the container exists, so it cannot be a planted link.
+            log = _create_log(spec.output_dir / JOB_LOG)
+        except OSError as exc:
+            run.exited = True
+            store.finish(
+                job_id, JobStatus.FAILED, error=f"cannot create the log: {exc}"
+            )
+            return
+        try:
             await asyncio.to_thread(backend.submit, spec)
         except BackendError as exc:
+            log.close()
             run.exited = True
             store.finish(job_id, JobStatus.FAILED, error=str(exc))
             return
         except Exception as exc:  # pragma: no cover - defensive
+            log.close()
             run.exited = True
             logger.exception("job %s: submit failed", job_id)
             store.finish(job_id, JobStatus.FAILED, error=f"submit failed: {exc}")
@@ -321,9 +379,9 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                 # Cancelled while the container was being created: stop it now.
                 await try_stop(job_id, run)
                 run.stop_requested.set()
-            with (spec.output_dir / JOB_LOG).open("a", encoding="utf-8") as log:
+            with log:
                 async for line in backend.follow(job_id):
-                    log.write(line + "\n")
+                    log.write((line + "\n").encode("utf-8", errors="replace"))
                     log.flush()
                     progress = parse_progress(line)
                     if progress is not None:
@@ -343,6 +401,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             logger.exception("job %s: monitoring failed", job_id)
             store.finish(job_id, JobStatus.FAILED, error=f"monitoring failed: {exc}")
         finally:
+            log.close()
             stopper.cancel()
             try:
                 await asyncio.to_thread(backend.remove, job_id)
