@@ -34006,11 +34006,11 @@
    "legacy": [
     "rsun/rsun-core/src/solar.rs:13",
     "rsun/rsun-core/src/solar.rs:20",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:17",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:25"
+    "rsun/rsun-cuda/src/kernels/radiation.cu:17 (dead device copy at 1bc6e9d; removed in 99ebc89)",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:25 (dead device copy at 1bc6e9d; removed in 99ebc89)"
    ],
    "name": "Day angle",
-   "notes": "Other day-angle conventions exist and are NOT this row: Spencer/NOAA 2*pi*(doy-1)/365 (notebook), Sandia and FAO-56 2*pi*J/365, FAO-56 Eq. 33 2*pi*(J-81)/364, Cooper 360*(284+n)/365 degrees. The CUDA device copies are dead code (host passes precomputed values: rsun/rsun-cuda/src/lib.rs:233-236, rsun/rsun-gpu/src/pipeline.rs:106-108).",
+   "notes": "Other day-angle conventions exist and are NOT this row: Spencer/NOAA 2*pi*(doy-1)/365 (notebook), Sandia and FAO-56 2*pi*J/365, FAO-56 Eq. 33 2*pi*(J-81)/364, Cooper 360*(284+n)/365 degrees. The CUDA device copies (rsun/rsun-cuda/src/kernels/radiation.cu:16-27 at 1bc6e9d) were dead code and were removed in 99ebc89; CUDA and WGSL receive the day constants computed on the host by rsun-core in f64.",
    "origin": "solar.final.registry.toml",
    "property": [
     {
@@ -34580,7 +34580,7 @@
    "legacy": [
     "rsun/rsun-core/src/solar.rs:12-15",
     "rsun/rsun-core/src/solar.rs:103-105",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:16-22",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:16-22 (dead device copy at 1bc6e9d; removed in 99ebc89)",
     "rsun/rsun-wasm/src/lib.rs:104-106",
     "rsun/rsun-core/tests/lean4_validation_tests.rs:24-25 (test oracle: ARCSIN_AMPLITUDE = 0.40912, an upward rounding of asin 0.3978 = 0.409118)",
     "rsun/rsun-core/tests/lean4_validation_tests.rs:33-54 (test oracle: |delta| <= 0.40912 on days 1..365; |delta(80)| < 0.05)"
@@ -35305,7 +35305,7 @@
    },
    "legacy": [
     "rsun/rsun-core/src/solar.rs:19-22",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:24-27",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:24-27 (dead device copy at 1bc6e9d; removed in 99ebc89)",
     "rsun/rsun-core/tests/lean4_validation_tests.rs:22 (test oracle: ECCENTRICITY_COEFF = 0.03344)",
     "rsun/rsun-core/tests/lean4_validation_tests.rs:60-73 (test oracle: factor in [1 - 0.03344, 1 + 0.03344] on days 1..365)"
    ],
@@ -35685,7 +35685,7 @@
     "rsun/rsun-core/src/lib.rs:47",
     "rsun/rsun-gpu/src/pipeline.rs:103-104",
     "rsun/rsun-cuda/src/lib.rs:230-232",
-    "rsun/rsun-cuda/src/kernels/radiation.cu:24-27",
+    "rsun/rsun-cuda/src/kernels/radiation.cu:24-27 (dead device copy at 1bc6e9d; removed in 99ebc89)",
     "rsun/rsun-wasm/src/lib.rs:86",
     "rsun/rsun-py/src/lib.rs:118",
     "rsun/rsun-py/src/lib.rs:200",
@@ -49349,8 +49349,9 @@
    "claim": "identity",
    "code": {
     "grass": {
-     "reason": "replaced-by-python-core",
-     "status": "n/a"
+     "note": "Checked at fixed pixels against the numpy sum of the daily rasters by tests/integration/test_solar_pipeline.py::test_may_sum_includes_day_151; no refvec adapter for GRASS",
+     "status": "pending",
+     "symbol": "src/eemt_workflow/tasks/rsum.sh: r.series -n method=sum over the days of eemt_workflow.makeflow.month_day_table (eemt_core.calendar.month_ranges), for the total, hours, beam, diffuse and flat daily rasters"
     },
     "python": {
      "call": "linear_series",
