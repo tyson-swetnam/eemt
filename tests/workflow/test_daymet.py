@@ -21,11 +21,19 @@ from eemt_workflow import daymet as D
 
 prop = pytest.mark.property
 SET = settings(max_examples=200, deadline=None)
+#: The projection is PROJ through osgeo.osr (wave 3): these tests run where GDAL is,
+#: the workflow image (`pytest -m grass`, containers.yml).
+proj = pytest.mark.grass
+
+
+def _needs_proj() -> None:
+    pytest.importorskip("osgeo.osr")
 
 
 # ------------------------------------------------------------------- projection
 
 
+@proj
 @pytest.mark.parametrize(
     ("lon", "lat", "x", "y"),
     [
@@ -38,12 +46,15 @@ SET = settings(max_examples=200, deadline=None)
     ],
 )
 def test_lcc_forward_matches_proj(lon: float, lat: float, x: float, y: float) -> None:
+    _needs_proj()
     gx, gy = D.lcc_forward(lon, lat)
     # 1e-6 degree of the recorded inverse is about 0.1 m; the forward value is 0.01 m.
     assert abs(gx - x) < 0.15 and abs(gy - y) < 0.15
 
 
+@proj
 def test_lcc_forward_origin_and_arrays() -> None:
+    _needs_proj()
     x, y = D.lcc_forward(-100.0, 42.5)
     assert abs(x) < 1e-6 and abs(y) < 1e-6
     xs, ys = D.lcc_forward(np.array([-110.0, -90.0]), np.array([40.0, 40.0]))
@@ -100,7 +111,9 @@ def test_grid_index_nearest_centre(i: int, j: int, dx: float, dy: float) -> None
 # ----------------------------------------------------------------------- window
 
 
+@proj
 def test_bbox_window_se_arizona() -> None:
+    _needs_proj()
     # Registry row support.daymet_bbox_window: rows 5972..6083 are needed; the legacy
     # two-corner request (with its 2-cell buffer) was 5980..6074 and missed rows.
     w = D.bbox_window(-111.27, 31.63, -110.38, 32.57, buffer=0)
@@ -113,7 +126,9 @@ def test_bbox_window_se_arizona() -> None:
     assert wb == (w.row_min - 1, w.row_max + 1, w.col_min - 1, w.col_max + 1)
 
 
+@proj
 def test_bbox_window_straddling_central_meridian() -> None:
+    _needs_proj()
     w = D.bbox_window(-101.0, 40.0, -99.0, 41.0, buffer=0)
     _, r_meridian = D.grid_index(*D.lcc_forward(-100.0, 40.0))
     _, r_corner = D.grid_index(*D.lcc_forward(-101.0, 40.0))
@@ -121,7 +136,9 @@ def test_bbox_window_straddling_central_meridian() -> None:
     assert w.row_max == r_meridian
 
 
+@proj
 def test_bbox_window_clamps_and_rejects() -> None:
+    _needs_proj()
     full = D.Window(0, D.NROWS - 1, 0, D.NCOLS - 1)
     assert D.bbox_window(-180.0, 5.0, -10.0, 85.0, buffer=3) == full
     for bad in [
@@ -138,6 +155,7 @@ def test_bbox_window_clamps_and_rejects() -> None:
         D.bbox_window(100.0, -60.0, 110.0, -50.0)  # far outside the grid
 
 
+@proj
 @prop
 @SET
 @given(
@@ -152,6 +170,7 @@ def test_bbox_window_clamps_and_rejects() -> None:
 def test_bbox_window_covers_every_point(
     w: float, s: float, dlon: float, dlat: float, pts: list[tuple[float, float]]
 ) -> None:
+    _needs_proj()
     e, n = w + dlon, s + dlat
     win = D.bbox_window(w, s, e, n, buffer=0)
     lon = np.array([w + u * dlon for u, _ in pts] + [w, e, w, e])
@@ -165,9 +184,11 @@ def test_bbox_window_covers_every_point(
     assert rows.min() >= win.row_min and rows.max() <= win.row_max
 
 
+@proj
 def test_bbox_window_past_the_east_edge_is_clamped() -> None:
     """The falsifying example hypothesis found for the test above (w=-70, s=25,
     dlon=4, dlat=1): part of the box lies east of the last Daymet column."""
+    _needs_proj()
     win = D.bbox_window(-70.0, 25.0, -66.0, 26.0, buffer=0)
     assert win.col_max == D.NCOLS - 1
 
@@ -180,3 +201,100 @@ def test_cell_centres_round_trip() -> None:
     cols, rows = D.grid_index(xs, ys)
     assert cols.tolist() == list(range(3982, 3989))
     assert rows.tolist() == list(range(5669, 5676))
+
+
+# ------------------------------------------- PROJ forward projection (wave 3)
+
+
+def _snyder_forward(lon_deg: np.ndarray, lat_deg: np.ndarray) -> tuple:
+    """The hand-written ellipsoidal LCC that lcc_forward was until wave 3 (Snyder
+    1987, Eqs. 15-1 to 15-11), kept as the characterisation oracle."""
+    a, f = D.LCC["a"], 1.0 / D.LCC["inv_f"]
+    e = math.sqrt(2.0 * f - f * f)
+
+    def m(phi: float) -> float:
+        s = math.sin(phi)
+        return math.cos(phi) / math.sqrt(1.0 - e * e * s * s)
+
+    def t(phi):
+        s = np.sin(phi)
+        return np.tan(np.pi / 4.0 - phi / 2.0) / ((1.0 - e * s) / (1.0 + e * s)) ** (
+            e / 2.0
+        )
+
+    p1, p2, p0 = (math.radians(D.LCC[k]) for k in ("lat_1", "lat_2", "lat_0"))
+    n = (math.log(m(p1)) - math.log(m(p2))) / (math.log(t(p1)) - math.log(t(p2)))
+    big_f = m(p1) / (n * t(p1) ** n)
+    rho0 = a * big_f * t(p0) ** n
+    rho = a * big_f * t(np.radians(lat_deg)) ** n
+    theta = n * np.radians(np.asarray(lon_deg) - D.LCC["lon_0"])
+    return rho * np.sin(theta), rho0 - rho * np.cos(theta)
+
+
+@proj
+def test_lcc_forward_is_proj_and_agrees_with_the_former_formula() -> None:
+    """Refactor check: over the Daymet domain PROJ and the former Snyder formula
+    agree to 5 cm, and lcc_forward no longer carries projection constants."""
+    _needs_proj()
+    lon, lat = np.meshgrid(np.linspace(-168.0, -52.0, 59), np.linspace(14.0, 83.0, 47))
+    x, y = D.lcc_forward(lon, lat)
+    sx, sy = _snyder_forward(lon, lat)
+    assert x.shape == lon.shape
+    assert np.max(np.abs(x - sx)) < 0.05 and np.max(np.abs(y - sy)) < 0.05
+    assert not hasattr(D, "_lcc_constants") and not hasattr(D, "_RHO0")
+
+
+@proj
+def test_bbox_windows_unchanged_by_the_proj_forward() -> None:
+    """The Daymet windows of the repository's boxes and of seeded random boxes are the
+    same with PROJ as with the former formula (the projected corners move by less
+    than 5 cm, far from a cell boundary at these boxes)."""
+    _needs_proj()
+
+    def old_window(w, s, e, n, buffer=1, densify=32):
+        lon, lat = D._boundary(w, s, e, n, densify)
+        col, row = D._index(*map(np.asarray, _snyder_forward(lon, lat)))
+        c0, c1 = int(col.min()) - buffer, int(col.max()) + buffer
+        r0, r1 = int(row.min()) - buffer, int(row.max()) + buffer
+        return D.Window(
+            max(r0, 0), min(r1, D.NROWS - 1), max(c0, 0), min(c1, D.NCOLS - 1)
+        )
+
+    boxes = [
+        (-111.27, 31.63, -110.38, 32.57),  # SE Arizona (download_seaz_daymet.py)
+        (-106.66, 35.78, -106.59, 35.83),  # around mcn_10m
+        (-101.0, 40.0, -99.0, 41.0),  # straddles the central meridian
+    ]
+    rng = np.random.default_rng(64)
+    for _ in range(40):
+        w, s = rng.uniform(-125, -70), rng.uniform(25, 48)
+        boxes.append((w, s, w + rng.uniform(0.01, 5), s + rng.uniform(0.01, 3)))
+    for box in boxes:
+        assert D.bbox_window(*box) == old_window(*box), box
+
+
+@proj
+@prop
+@SET
+@given(st.floats(-160.0, -55.0), st.floats(15.0, 80.0))
+def test_lcc_round_trip(lon: float, lat: float) -> None:
+    """lcc_inverse(lcc_forward(p)) = p to 1e-9 degree (about 0.1 mm)."""
+    _needs_proj()
+    x, y = D.lcc_forward(lon, lat)
+    lon2, lat2 = D.lcc_inverse(x, y)
+    assert abs(lon2 - lon) < 1e-9 and abs(lat2 - lat) < 1e-9
+    x2, y2 = D.lcc_forward(lon2, lat2)
+    assert abs(x2 - x) < 1e-3 and abs(y2 - y) < 1e-3
+
+
+@proj
+def test_lcc_round_trip_on_cell_centres() -> None:
+    """Every centre of the 7x7 fixture window maps back to itself (arrays)."""
+    _needs_proj()
+    xs, ys = D.cell_centres(D.Window(5669, 5675, 3982, 3988))
+    xx, yy = np.meshgrid(xs, ys)
+    lon, lat = D.lcc_inverse(xx, yy)
+    x2, y2 = D.lcc_forward(lon, lat)
+    assert np.max(np.abs(x2 - xx)) < 1e-3 and np.max(np.abs(y2 - yy)) < 1e-3
+    got, want = D.grid_index(x2, y2), D.grid_index(xx, yy)
+    assert np.array_equal(got.col, want.col) and np.array_equal(got.row, want.row)

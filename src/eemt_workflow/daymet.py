@@ -130,51 +130,45 @@ class Window(NamedTuple):
     col_max: int
 
 
-def _lcc_constants() -> tuple[float, float, float, float]:
-    a = LCC["a"]
-    f = 1.0 / LCC["inv_f"]
-    e = math.sqrt(2.0 * f - f * f)
+def _lcc_transform(a: ArrayLike, b: ArrayLike, *, inverse: bool) -> tuple[Any, Any]:
+    """Transform coordinate pairs between WGS84 longitude/latitude (degrees) and the
+    Daymet LCC (:data:`LCC_PROJ4`, metres) with PROJ through the GDAL bindings
+    (``osgeo.osr``); no projection formula is written in this module. ``inverse``:
+    LCC to longitude/latitude."""
+    from osgeo import osr
 
-    def m(phi: float) -> float:
-        s = math.sin(phi)
-        return math.cos(phi) / math.sqrt(1.0 - e * e * s * s)
-
-    def t(phi: float) -> float:
-        s = math.sin(phi)
-        return math.tan(math.pi / 4.0 - phi / 2.0) / (
-            (1.0 - e * s) / (1.0 + e * s)
-        ) ** (e / 2.0)
-
-    p1, p2, p0 = (math.radians(LCC[k]) for k in ("lat_1", "lat_2", "lat_0"))
-    n = (math.log(m(p1)) - math.log(m(p2))) / (math.log(t(p1)) - math.log(t(p2)))
-    big_f = m(p1) / (n * t(p1) ** n)
-    rho0 = a * big_f * t(p0) ** n
-    return e, n, a * big_f, rho0
-
-
-_E, _N, _AF, _RHO0 = _lcc_constants()
+    osr.UseExceptions()
+    lcc = osr.SpatialReference()
+    lcc.SetFromUserInput(LCC_PROJ4)
+    geo = lcc.CloneGeogCS()
+    for sr in (lcc, geo):
+        sr.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
+    ct = (
+        osr.CoordinateTransformation(lcc, geo)
+        if inverse
+        else (osr.CoordinateTransformation(geo, lcc))
+    )
+    aa, bb = np.broadcast_arrays(
+        np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
+    )
+    if aa.size == 0:
+        return aa.copy(), bb.copy()
+    pts = np.column_stack([aa.ravel(), bb.ravel()])
+    res = np.asarray(ct.TransformPoints(pts), dtype=np.float64).reshape(-1, 3)
+    u = res[:, 0].reshape(aa.shape)
+    v = res[:, 1].reshape(aa.shape)
+    return (u[()] if u.ndim == 0 else u), (v[()] if v.ndim == 0 else v)
 
 
 def lcc_forward(lon_deg: ArrayLike, lat_deg: ArrayLike) -> tuple[Any, Any]:
-    """Project longitude/latitude (degrees, WGS84) to Daymet LCC ``(x, y)`` metres.
+    """Project longitude/latitude (degrees, WGS84) to Daymet LCC ``(x, y)`` metres, by
+    PROJ through the GDAL bindings (``osgeo.osr``), like :func:`lcc_inverse`.
 
-    Ellipsoidal Lambert Conformal Conic, two standard parallels (Snyder 1987, USGS
-    Professional Paper 1395, Eqs. 15-1 to 15-11, recalled): ``x = rho sin(theta)``,
-    ``y = rho_0 - rho cos(theta)``, ``rho = a F t^n``, ``theta = n (lon - lon_0)``.
-    Agrees with PROJ 9.8.1 to a few centimetres at the S1 probe points.
+    Until wave 3 this was a hand-written ellipsoidal LCC (Snyder 1987, Eqs. 15-1 to
+    15-11, recalled), which agreed with PROJ to a few centimetres; PROJ is now the
+    only projection code (round trip with :func:`lcc_inverse` tested).
     """
-    lon = np.asarray(lon_deg, dtype=np.float64)
-    lat = np.asarray(lat_deg, dtype=np.float64)
-    phi = np.radians(lat)
-    s = np.sin(phi)
-    t = np.tan(np.pi / 4.0 - phi / 2.0) / ((1.0 - _E * s) / (1.0 + _E * s)) ** (
-        _E / 2.0
-    )
-    rho = _AF * t**_N
-    theta = _N * np.radians(lon - LCC["lon_0"])
-    x = rho * np.sin(theta)
-    y = _RHO0 - rho * np.cos(theta)
-    return (x[()] if x.ndim == 0 else x), (y[()] if y.ndim == 0 else y)
+    return _lcc_transform(lon_deg, lat_deg, inverse=False)
 
 
 def _index(
@@ -295,23 +289,7 @@ def lcc_inverse(x: ArrayLike, y: ArrayLike) -> tuple[Any, Any]:
     formula is written here). Round trip with :func:`lcc_forward` to better than 1 mm
     over the Daymet domain (tested).
     """
-    from osgeo import osr
-
-    osr.UseExceptions()
-    src = osr.SpatialReference()
-    src.SetFromUserInput(LCC_PROJ4)
-    dst = src.CloneGeogCS()
-    for sr in (src, dst):
-        sr.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
-    ct = osr.CoordinateTransformation(src, dst)
-    xa, ya = np.broadcast_arrays(
-        np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
-    )
-    pts = np.column_stack([xa.ravel(), ya.ravel()])
-    out = np.asarray(ct.TransformPoints(pts), dtype=np.float64).reshape(-1, 3)
-    lon = out[:, 0].reshape(xa.shape)
-    lat = out[:, 1].reshape(xa.shape)
-    return (lon[()] if lon.ndim == 0 else lon), (lat[()] if lat.ndim == 0 else lat)
+    return _lcc_transform(x, y, inverse=True)
 
 
 # ------------------------------------------------------------------- files and grids
