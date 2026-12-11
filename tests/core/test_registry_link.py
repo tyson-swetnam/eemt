@@ -81,8 +81,9 @@ def _home(obj: Any) -> str:
 
 
 def test_lane_row_count() -> None:
-    # 3 solar + 17 climate + 13 pet + 14 units + 6 calendar + 5 aggregate
-    assert len(ROWS) == 58, sorted(ROWS)
+    # 5 solar (day_angle and declination since wave 3) + 17 climate + 13 pet
+    # + 14 units + 6 calendar + 5 aggregate
+    assert len(ROWS) == 60, sorted(ROWS)
 
 
 @pytest.mark.parametrize("rid", sorted(ROWS))

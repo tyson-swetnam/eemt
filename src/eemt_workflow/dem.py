@@ -18,14 +18,12 @@
   astronomical day length that is the Hamon ``H`` (SDR-028 A), from the latitude of each
   DEM cell centre and the solar declination of each Daymet day (r.sun day = Daymet yday,
   SDR-018 A). The day angle and declination (registry rows ``solar.day_angle`` and
-  ``solar.declination``, SDR-020 A) have no ``eemt_core`` implementation (the registry
-  lists them as computed by r.sun only); they are implemented here, with ``@equation``
-  and the Lean reference vectors as their test, until they move to ``eemt_core._solar``.
+  ``solar.declination``, SDR-020 A) are ``eemt_core.equations.day_angle`` and
+  ``declination``.
 """
 
 from __future__ import annotations
 
-import math
 import os
 from pathlib import Path
 from typing import Any
@@ -33,18 +31,15 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from eemt_core._registry import equation
 from eemt_core.aggregate import monthly_mean
 from eemt_core.calendar import daymet_calendar
-from eemt_core.equations import day_length
+from eemt_core.equations import day_angle, day_length, declination
 from eemt_workflow import daymet as D
 from eemt_workflow import raster
 
 __all__ = [
     "block_average",
-    "day_angle",
     "daylight_hours",
-    "declination",
     "dem_1km",
     "monthly_daylight_hours",
     "pixel_latitude",
@@ -53,30 +48,6 @@ __all__ = [
 
 
 # ------------------------------------------------------------------ solar geometry
-
-
-@equation("solar.day_angle")
-def day_angle(j: ArrayLike) -> Any:
-    """Day angle ``j' = 2 pi j / 365.25`` [rad] of day number ``j`` (1..366).
-
-    Source: Hofierka and Suri 2002, p. 4, Eq. (3) (registry row solar.day_angle,
-    primary-read). Lean: ``EEMT.Solar.dayAngle``.
-    """
-    return 2.0 * math.pi * np.asarray(j, dtype=np.float64)[()] / 365.25
-
-
-@equation("solar.declination")
-def declination(day_angle_rad: ArrayLike) -> Any:
-    """Solar declination (astronomical sign, positive in June) [rad]:
-    ``delta = asin(0.3978 sin(j' - 1.4 + 0.0355 sin(j' - 0.0489)))``.
-
-    The r.sun/ESRA form (SDR-020 A); GRASS uses ``-delta`` internally.
-
-    Source: Hofierka and Suri 2002, p. 5, Eq. (15) (registry row solar.declination,
-    primary-read; attributed there to Gruter 1984). Lean: ``EEMT.Solar.declination``.
-    """
-    jp = np.asarray(day_angle_rad, dtype=np.float64)
-    return np.arcsin(0.3978 * np.sin(jp - 1.4 + 0.0355 * np.sin(jp - 0.0489)))[()]
 
 
 def pixel_latitude(grid: raster.Grid) -> NDArray[np.float64]:

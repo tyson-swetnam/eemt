@@ -5,10 +5,8 @@
 
 from __future__ import annotations
 
-import json
 import math
 import shutil
-import struct
 from pathlib import Path
 
 import numpy as np
@@ -26,34 +24,13 @@ FIX = REPO / "tests" / "fixtures" / "daymet"
 MCN = REPO / "sol" / "examples" / "mcn_10m.tif"
 
 
-def _vectors(row: str) -> list[tuple[float, float, dict]]:
-    data = json.loads((REPO / "equations" / "refvec" / "solar.json").read_text())
-    (e,) = [x for x in data["equations"] if x["id"] == row]
+def test_dem_uses_the_core_solar_geometry() -> None:
+    """The day angle and declination are the eemt_core functions (rows solar.day_angle
+    and solar.declination); dem.py keeps no copy of its own."""
+    from eemt_core import equations as eq
 
-    def f(c: dict) -> float:
-        return struct.unpack(">d", bytes.fromhex(c["bits"][2:]))[0]
-
-    (iname,) = e["inputs"]
-    (oname,) = e["outputs"]
-    return [(f(c["in"][iname]), f(c["out"][oname]), e["tolerance"]) for c in e["cases"]]
-
-
-@pytest.mark.parametrize(
-    "row,fn", [("solar.day_angle", M.day_angle), ("solar.declination", M.declination)]
-)
-def test_against_lean_vectors(row: str, fn) -> None:
-    cases = _vectors(row)
-    assert cases
-    for x, want, tol in cases:
-        got = float(fn(x))
-        assert abs(got - want) <= tol["abs"] + tol["rel"] * abs(want), (row, x)
-    xs = np.array([c[0] for c in cases])
-    np.testing.assert_allclose(fn(xs), [c[1] for c in cases], rtol=1e-12, atol=1e-12)
-
-
-def test_registry_rows_are_marked() -> None:
-    assert "solar.day_angle" in M.day_angle.__eemt_equations__
-    assert "solar.declination" in M.declination.__eemt_equations__
+    assert M.day_angle is eq.day_angle and M.declination is eq.declination
+    assert "day_angle" not in M.__all__ and "declination" not in M.__all__
 
 
 def test_monthly_daylight_hours_is_mean_of_daily_day_length() -> None:
