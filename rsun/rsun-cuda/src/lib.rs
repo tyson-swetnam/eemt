@@ -86,6 +86,38 @@ fn kernel_int(v: usize, what: &str) -> Result<i32, String> {
 // Horizon Pipeline
 // ==========================================================================
 
+/// `Err` unless the arguments of [`CudaHorizonContext::compute_horizons`] are valid: both
+/// cell sizes positive and finite in f64 and in the kernel's f32, at least one direction,
+/// and `dem.rows * dem.cols` values. The CPU (`rsun_core::horizon::compute_horizons`)
+/// asserts the same and `HorizonPipeline::compute` returns `Err`; unchecked, a NaN cell
+/// size made the kernel's march endless (F-C-560) and 0 gave all-zero horizons.
+pub fn check_horizon_inputs(
+    dem: &Grid,
+    ew_res: f64,
+    ns_res: f64,
+    n_directions: usize,
+) -> Result<(), String> {
+    let ok = |v: f64| v.is_finite() && v > 0.0 && (v as f32).is_finite() && v as f32 > 0.0;
+    if !(ok(ew_res) && ok(ns_res)) {
+        return Err(format!(
+            "CUDA horizons: the cell size must be positive and finite (in metres), got \
+             {ew_res} x {ns_res}"
+        ));
+    }
+    if n_directions == 0 {
+        return Err("CUDA horizons: the number of directions must be > 0".to_string());
+    }
+    if dem.data.len() != dem.rows * dem.cols {
+        return Err(format!(
+            "CUDA horizons: the DEM holds {} values for {} x {} cells",
+            dem.data.len(),
+            dem.rows,
+            dem.cols
+        ));
+    }
+    Ok(())
+}
+
 /// CUDA context for horizon computation.
 pub struct CudaHorizonContext {
     ctx: Arc<CudaContext>,
@@ -108,6 +140,11 @@ impl CudaHorizonContext {
         })
     }
 
+    /// Horizon angles [radians] of every pixel of `dem` in `n_directions` directions, as
+    /// `rsun_core::horizon::compute_horizons` computes them. `Err` (before anything runs
+    /// on the device) when the cell size is not positive and finite, also as the kernel's
+    /// f32, when `n_directions` is 0, or when the DEM holds the wrong number of values; see
+    /// [`check_horizon_inputs`].
     pub fn compute_horizons(
         &self,
         dem: &Grid,
@@ -115,6 +152,7 @@ impl CudaHorizonContext {
         ns_res: f64,
         n_directions: usize,
     ) -> Result<HorizonGrid, String> {
+        check_horizon_inputs(dem, ew_res, ns_res, n_directions)?;
         let rows = dem.rows;
         let cols = dem.cols;
         let n_pixels = rows * cols;
@@ -437,5 +475,39 @@ impl CudaRadiationContext {
             glob_rad: glob_grid,
             insol_time: insol_grid,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// F-C-560: the argument check of compute_horizons runs without a GPU.
+    #[test]
+    fn horizon_inputs_are_checked() {
+        let dem = Grid::new(3, 4, 1000.0);
+        assert_eq!(check_horizon_inputs(&dem, 10.0, 10.0, 8), Ok(()));
+        for (ew, ns) in [
+            (f64::NAN, 10.0),
+            (10.0, f64::NAN),
+            (0.0, 10.0),
+            (10.0, -1.0),
+            (f64::INFINITY, 10.0),
+            (1e300, 10.0),
+            (1e-300, 10.0),
+        ] {
+            let e = check_horizon_inputs(&dem, ew, ns, 8).unwrap_err();
+            assert!(e.contains("cell size"), "{ew} x {ns}: {e}");
+        }
+        assert!(check_horizon_inputs(&dem, 10.0, 10.0, 0)
+            .unwrap_err()
+            .contains("directions"));
+        let short = Grid {
+            data: vec![0.0; 11],
+            rows: 3,
+            cols: 4,
+            nodata: f32::NAN,
+        };
+        assert!(check_horizon_inputs(&short, 10.0, 10.0, 8).is_err());
     }
 }

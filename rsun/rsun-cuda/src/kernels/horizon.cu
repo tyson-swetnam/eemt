@@ -67,7 +67,9 @@ extern "C" __global__ void compute_horizon(
         float fk = (float)k;
         float c = (float)col + cell_offset(fk, dcol, true);
         float r = (float)row + cell_offset(fk, drow, false);
-        if (r < 0.0f || r >= (float)rows || c < 0.0f || c >= (float)cols) break;
+        // !(x >= 0) also ends the march on NaN (a NaN step never leaves the grid otherwise;
+        // the host refuses such steps, F-C-560).
+        if (!(r >= 0.0f) || r >= (float)rows || !(c >= 0.0f) || c >= (float)cols) break;
         int ri = (int)r, ci = (int)c;
         if (ri == row && ci == col) continue;
         long long idx = (long long)ri * cols + ci;
