@@ -575,186 +575,6 @@
       "version": "17.4"
     },
     {
-      "author": "Giampaolo Rodola <g.rodola@gmail.com>",
-      "bom-ref": "pkg:pypi/psutil@7.2.2",
-      "cpe": "cpe:2.3:a:giampaolo_rodola_project:python-psutil:7.2.2:*:*:*:*:*:*:*",
-      "licenses": [
-        {
-          "license": {
-            "id": "BSD-3-Clause"
-          }
-        }
-      ],
-      "name": "psutil",
-      "properties": [
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g-rodola:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g-rodola:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g-rodola:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodola:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodola:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodola:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodola_project:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodola_project:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodola_project:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodolaproject:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodolaproject:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:g_rodolaproject:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodola:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodola:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodola:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodola_project:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodola_project:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodolaproject:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodolaproject:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:giampaolo_rodolaproject:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:psutil:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:psutil:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:psutil:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python-psutil:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python-psutil:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python-psutil:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python_psutil:psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python_psutil:python-psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python_psutil:python_psutil:7.2.2:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:location:0:path",
-          "value": "/usr/local/lib/python3.14/site-packages/psutil-7.2.2.dist-info/METADATA"
-        },
-        {
-          "name": "syft:location:1:path",
-          "value": "/usr/local/lib/python3.14/site-packages/psutil-7.2.2.dist-info/RECORD"
-        },
-        {
-          "name": "syft:location:2:path",
-          "value": "/usr/local/lib/python3.14/site-packages/psutil-7.2.2.dist-info/top_level.txt"
-        },
-        {
-          "name": "syft:package:foundBy",
-          "value": "python-installed-package-cataloger"
-        },
-        {
-          "name": "syft:package:language",
-          "value": "python"
-        },
-        {
-          "name": "syft:package:metadataType",
-          "value": "python-package"
-        },
-        {
-          "name": "syft:package:type",
-          "value": "python"
-        }
-      ],
-      "purl": "pkg:pypi/psutil@7.2.2",
-      "supplier": {
-        "name": "Python Package Index (PyPI)",
-        "url": [
-          "https://pypi.org"
-        ]
-      },
-      "type": "library",
-      "version": "7.2.2"
-    },
-    {
       "author": "Kenneth Reitz <me@kennethreitz.com>",
       "bom-ref": "pkg:pypi/certifi@2026.10.23",
       "cpe": "cpe:2.3:a:certifi:certifi:2026.10.23:*:*:*:*:python:*:*",
@@ -13173,97 +12993,6 @@
       "version": "8.5.1"
     },
     {
-      "bom-ref": "pkg:pypi/docker@7.2.0",
-      "cpe": "cpe:2.3:a:python-docker:python-docker:7.2.0:*:*:*:*:*:*:*",
-      "licenses": [
-        {
-          "license": {
-            "id": "Apache-2.0"
-          }
-        }
-      ],
-      "name": "docker",
-      "properties": [
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:docker:docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:docker:python-docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:docker:python_docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python-docker:docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python-docker:python_docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python:docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python:python-docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python:python_docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python_docker:docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python_docker:python-docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:cpe23",
-          "value": "cpe:2.3:a:python_docker:python_docker:7.2.0:*:*:*:*:*:*:*"
-        },
-        {
-          "name": "syft:location:0:path",
-          "value": "/usr/local/lib/python3.14/site-packages/docker-7.2.0.dist-info/METADATA"
-        },
-        {
-          "name": "syft:location:1:path",
-          "value": "/usr/local/lib/python3.14/site-packages/docker-7.2.0.dist-info/RECORD"
-        },
-        {
-          "name": "syft:package:foundBy",
-          "value": "python-installed-package-cataloger"
-        },
-        {
-          "name": "syft:package:language",
-          "value": "python"
-        },
-        {
-          "name": "syft:package:metadataType",
-          "value": "python-package"
-        },
-        {
-          "name": "syft:package:type",
-          "value": "python"
-        }
-      ],
-      "purl": "pkg:pypi/docker@7.2.0",
-      "supplier": {
-        "name": "Python Package Index (PyPI)",
-        "url": [
-          "https://pypi.org"
-        ]
-      },
-      "type": "library",
-      "version": "7.2.0"
-    },
-    {
       "bom-ref": "pkg:pypi/jinja2@3.1.6",
       "cpe": "cpe:2.3:a:python-jinja2:python-jinja2:3.1.6:*:*:*:*:*:*:*",
       "name": "jinja2",
@@ -13549,7 +13278,6 @@
         "pkg:pypi/certifi@2026.10.23",
         "pkg:pypi/charset-normalizer@3.5.2",
         "pkg:pypi/click@8.5.1",
-        "pkg:pypi/docker@7.2.0",
         "pkg:pypi/fastapi@0.163.1",
         "pkg:pypi/h11@0.16.0",
         "pkg:pypi/httptools@0.9.0",
@@ -13558,7 +13286,6 @@
         "pkg:pypi/markupsafe@3.0.4",
         "pkg:pypi/opentelemetry-api@1.45.2",
         "pkg:pypi/pip@26.2.2",
-        "pkg:pypi/psutil@7.2.2",
         "pkg:pypi/pydantic-core@2.50.4",
         "pkg:pypi/pydantic@2.14.3",
         "pkg:pypi/python-dotenv@1.2.4",
@@ -14264,25 +13991,6 @@
     },
     {
       "dependsOn": [
-        "pkg:pypi/psutil@7.2.2"
-      ],
-      "ref": "pkg:pypi/uvloop@0.23.0"
-    },
-    {
-      "dependsOn": [
-        "pkg:pypi/requests@2.34.2",
-        "pkg:pypi/urllib3@2.8.0"
-      ],
-      "ref": "pkg:pypi/docker@7.2.0"
-    },
-    {
-      "dependsOn": [
-        "pkg:pypi/requests@2.34.2"
-      ],
-      "ref": "pkg:pypi/psutil@7.2.2"
-    },
-    {
-      "dependsOn": [
         "pkg:pypi/typing-extensions@4.16.0"
       ],
       "ref": "pkg:pypi/opentelemetry-api@1.45.2"
@@ -14399,6 +14107,9 @@
       "ref": "pkg:pypi/urllib3@2.8.0"
     },
     {
+      "ref": "pkg:pypi/uvloop@0.23.0"
+    },
+    {
       "ref": "pkg:pypi/websockets@17.4"
     }
   ],
@@ -14439,7 +14150,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:c289b07f-ea08-57b6-bf2d-66be141cf586",
+  "serialNumber": "urn:uuid:9535ab66-ac82-5a52-af70-90a6632dab99",
   "specVersion": "1.7",
   "version": 1
 }

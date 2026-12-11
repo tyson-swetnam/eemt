@@ -8,8 +8,24 @@
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/eemt-d9b1c507-c2e3-5181-a72a-4f54dccd2363",
+  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/eemt-a9d8ae07-0b51-5c08-8133-25c94a86c0d1",
   "externalDocumentRefs": [
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "0b40625ae1c9def8491e28c0c1f1d1bf00b72c36"
+      },
+      "externalDocumentId": "DocumentRef-image-eemt",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-21f505ff-f019-529d-b4d9-a805ea4b2450"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "1a213b88bfe0da02e048f42598f57b3850c84916"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-web",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-web-0ee923d8-22af-506c-909c-bbba4a37cb73"
+    },
     {
       "checksum": {
         "algorithm": "SHA1",
@@ -17,6 +33,14 @@
       },
       "externalDocumentId": "DocumentRef-lean-eemtverify",
       "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/lean-eemtverify-595170ac-a4e5-5a8b-83ff-22b0b8d7652f"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "25e3ce049d42af14e3b711d73e1a0e0a509832de"
+      },
+      "externalDocumentId": "DocumentRef-env-pip-rsun-py-ci",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-rsun-py-ci-a1dc36f3-f5be-5dfd-ab53-3a21a7e97dd8"
     },
     {
       "checksum": {
@@ -29,18 +53,10 @@
     {
       "checksum": {
         "algorithm": "SHA1",
-        "checksumValue": "3d5aebe08132afec12e0c2f2f5211d51a416c829"
+        "checksumValue": "6e9f864e041be9eea7615b8673af85ebc79f6fa0"
       },
-      "externalDocumentId": "DocumentRef-cargo-rsun",
-      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/cargo-rsun-877171b9-2cd6-5caa-9060-317b3f598221"
-    },
-    {
-      "checksum": {
-        "algorithm": "SHA1",
-        "checksumValue": "9464920c891382f578e3dd3a302400353de06a9c"
-      },
-      "externalDocumentId": "DocumentRef-env-pip-web",
-      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-web-447e7ea4-1356-546e-bbd0-316e37af0751"
+      "externalDocumentId": "DocumentRef-image-eemt-web",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-web-2c50890c-db54-59b8-b345-9a7ab43acb4b"
     },
     {
       "checksum": {
@@ -49,22 +65,6 @@
       },
       "externalDocumentId": "DocumentRef-env-pip-dev",
       "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-pip-dev-660d753c-8a2f-5106-ba14-30e7b0603ccc"
-    },
-    {
-      "checksum": {
-        "algorithm": "SHA1",
-        "checksumValue": "aba87d0aa53c7b00aedfc51cc38a6dc4706a4243"
-      },
-      "externalDocumentId": "DocumentRef-image-eemt",
-      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-ee2c931b-9275-54a2-b7c0-2d888b1cd6b7"
-    },
-    {
-      "checksum": {
-        "algorithm": "SHA1",
-        "checksumValue": "b0c624a3a3e794fff4e050fc4547cdf7deb4149a"
-      },
-      "externalDocumentId": "DocumentRef-image-eemt-web",
-      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-web-48d451b1-98de-5b2f-90d4-ae023df87f6a"
     },
     {
       "checksum": {
@@ -81,6 +81,14 @@
       },
       "externalDocumentId": "DocumentRef-env-conda-notebooks",
       "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/env-conda-notebooks-50084ec6-ef6a-5d40-9ab2-52a085d4655d"
+    },
+    {
+      "checksum": {
+        "algorithm": "SHA1",
+        "checksumValue": "e1db37b7e7f72dd3cb46643f8218945989bfceeb"
+      },
+      "externalDocumentId": "DocumentRef-cargo-rsun",
+      "spdxDocument": "https://github.com/tyson-swetnam/eemt/sbom/cargo-rsun-4ee729f2-47f5-53ff-b3b9-08b8dd0fcdd5"
     },
     {
       "checksum": {
@@ -213,8 +221,22 @@
       "versionInfo": "3.0.0"
     },
     {
+      "SPDXID": "SPDXRef-Member-env-pip-rsun-py-ci",
+      "comment": "Described by sbom/env-pip-rsun-py-ci.spdx.json (7 packages).",
+      "copyrightText": "NOASSERTION",
+      "description": "Build and test tools of the rsun-py CI job (rsun.yml: maturin, NumPy, pytest), from the hashed lock rsun/rsun-py/requirements-ci.txt.",
+      "downloadLocation": "NOASSERTION",
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "NOASSERTION",
+      "name": "env-pip-rsun-py-ci",
+      "primaryPackagePurpose": "APPLICATION",
+      "supplier": "Organization: EEMT project",
+      "versionInfo": "3.0.0"
+    },
+    {
       "SPDXID": "SPDXRef-Member-env-pip-web",
-      "comment": "Described by sbom/env-pip-web.spdx.json (29 packages).",
+      "comment": "Described by sbom/env-pip-web.spdx.json (27 packages).",
       "copyrightText": "NOASSERTION",
       "description": "Python packages of the web interface, from the hashed lock web-interface/requirements.txt.",
       "downloadLocation": "NOASSERTION",
@@ -228,7 +250,7 @@
     },
     {
       "SPDXID": "SPDXRef-Member-image-eemt",
-      "comment": "Described by sbom/image-eemt.spdx.json (324 packages).",
+      "comment": "Described by sbom/image-eemt.spdx.json (325 packages).",
       "copyrightText": "NOASSERTION",
       "description": "Workflow image eemt:<docker/VERSION>: Ubuntu 26.04 runtime with the conda-forge environment of docker/workflow/conda-lock.yml (GRASS GIS, GDAL, CCTools, Python).",
       "downloadLocation": "NOASSERTION",
@@ -242,7 +264,7 @@
     },
     {
       "SPDXID": "SPDXRef-Member-image-eemt-web",
-      "comment": "Described by sbom/image-eemt-web.spdx.json (127 packages).",
+      "comment": "Described by sbom/image-eemt-web.spdx.json (125 packages).",
       "copyrightText": "NOASSERTION",
       "description": "Web interface image eemt-web:<docker/VERSION>: python:3.14.10-slim-trixie with the packages of web-interface/requirements.txt and the Docker CLI.",
       "downloadLocation": "NOASSERTION",
@@ -306,6 +328,11 @@
       "spdxElementId": "SPDXRef-Member-env-pip-refvec"
     },
     {
+      "relatedSpdxElement": "DocumentRef-env-pip-rsun-py-ci:SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBED_BY",
+      "spdxElementId": "SPDXRef-Member-env-pip-rsun-py-ci"
+    },
+    {
       "relatedSpdxElement": "DocumentRef-env-pip-web:SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBED_BY",
       "spdxElementId": "SPDXRef-Member-env-pip-web"
@@ -362,6 +389,11 @@
     },
     {
       "relatedSpdxElement": "SPDXRef-Member-env-pip-refvec",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Member-env-pip-rsun-py-ci",
       "relationshipType": "CONTAINS",
       "spdxElementId": "SPDXRef-DocumentRoot"
     },

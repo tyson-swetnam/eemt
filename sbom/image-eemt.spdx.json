@@ -10,7 +10,7 @@
     "licenseListVersion": "3.29"
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-ee2c931b-9275-54a2-b7c0-2d888b1cd6b7",
+  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/image-eemt-21f505ff-f019-529d-b4d9-a805ea4b2450",
   "hasExtractedLicensingInfos": [
     {
       "extractedText": "NOASSERTION",
@@ -2523,6 +2523,85 @@
       "sourceInfo": "acquired package info from DPKG DB: /var/lib/dpkg/status, /usr/share/doc/e2fsprogs/copyright, /var/lib/dpkg/info/e2fsprogs.conffiles, /var/lib/dpkg/info/e2fsprogs.md5sums, /var/lib/dpkg/info/e2fsprogs.list, /var/lib/dpkg/info/e2fsprogs.postinst, /var/lib/dpkg/info/e2fsprogs.postrm, /var/lib/dpkg/info/e2fsprogs.preinst, /var/lib/dpkg/info/e2fsprogs.prerm",
       "supplier": "Organization: Ubuntu (Canonical Ltd.)",
       "versionInfo": "1.47.2-3ubuntu4"
+    },
+    {
+      "SPDXID": "SPDXRef-Pkg-eemt-4970375a656a8466d150",
+      "copyrightText": "NOASSERTION",
+      "downloadLocation": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:pypi/eemt@3.0.0",
+          "referenceType": "purl"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:eemt:eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:eemt:python-eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:eemt:python_eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python-eemt:eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python-eemt:python-eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python-eemt:python_eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python:eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python:python-eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python:python_eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python_eemt:eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python_eemt:python-eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        },
+        {
+          "referenceCategory": "SECURITY",
+          "referenceLocator": "cpe:2.3:a:python_eemt:python_eemt:3.0.0:*:*:*:*:*:*:*",
+          "referenceType": "cpe23Type"
+        }
+      ],
+      "filesAnalyzed": false,
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "BSD-3-Clause",
+      "name": "eemt",
+      "sourceInfo": "acquired package info from installed python package manifest file: /opt/eemt/env/lib/python3.14/site-packages/eemt-3.0.0.dist-info/METADATA, /opt/eemt/env/lib/python3.14/site-packages/eemt-3.0.0.dist-info/RECORD, /opt/eemt/env/lib/python3.14/site-packages/eemt-3.0.0.dist-info/direct_url.json, /opt/eemt/env/lib/python3.14/site-packages/eemt-3.0.0.dist-info/top_level.txt",
+      "supplier": "Organization: Python Package Index (PyPI)",
+      "versionInfo": "3.0.0"
     },
     {
       "SPDXID": "SPDXRef-Pkg-epoxy-43c2135b35c076ad35e2",
@@ -14994,6 +15073,11 @@
       "relatedSpdxElement": "SPDXRef-Pkg-e2fsprogs-73952c23c27f59ea641a",
       "relationshipType": "DEPENDENCY_OF",
       "spdxElementId": "SPDXRef-Pkg-logsave-7fff0815210cac01b066"
+    },
+    {
+      "relatedSpdxElement": "SPDXRef-Pkg-eemt-4970375a656a8466d150",
+      "relationshipType": "CONTAINS",
+      "spdxElementId": "SPDXRef-DocumentRoot"
     },
     {
       "relatedSpdxElement": "SPDXRef-Pkg-epoxy-43c2135b35c076ad35e2",

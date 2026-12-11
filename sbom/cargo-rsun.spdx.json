@@ -10,7 +10,7 @@
     ]
   },
   "dataLicense": "CC0-1.0",
-  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/cargo-rsun-877171b9-2cd6-5caa-9060-317b3f598221",
+  "documentNamespace": "https://github.com/tyson-swetnam/eemt/sbom/cargo-rsun-4ee729f2-47f5-53ff-b3b9-08b8dd0fcdd5",
   "name": "cargo-rsun",
   "packages": [
     {
@@ -29,7 +29,7 @@
     {
       "SPDXID": "SPDXRef-Component-1",
       "copyrightText": "NOASSERTION",
-      "description": "CPU reference implementation of GRASS r.sun solar radiation model",
+      "description": "CPU implementation of the r.sun clear-sky solar radiation model (Hofierka & Suri 2002), compared with GRASS GIS r.sun",
       "downloadLocation": "NOASSERTION",
       "filesAnalyzed": false,
       "licenseConcluded": "NOASSERTION",
@@ -5508,16 +5508,6 @@
     {
       "relatedSpdxElement": "SPDXRef-Component-13",
       "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Component-2"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Component-13",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Component-3"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Component-13",
-      "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Component-56"
     },
     {
@@ -7489,11 +7479,6 @@
       "relatedSpdxElement": "SPDXRef-Component-84",
       "relationshipType": "DEPENDS_ON",
       "spdxElementId": "SPDXRef-Component-170"
-    },
-    {
-      "relatedSpdxElement": "SPDXRef-Component-84",
-      "relationshipType": "DEPENDS_ON",
-      "spdxElementId": "SPDXRef-Component-3"
     },
     {
       "relatedSpdxElement": "SPDXRef-Component-84",

@@ -52,7 +52,14 @@
       "sbom": [
         "cargo-rsun"
       ],
-      "sha256": "8d645e9cb26608c21e285a637f8cbf1ea56daaf4f301be7f560c171a9941add5"
+      "sha256": "707a71ec7b545e677857bdc26a10cacb6899c3e993e03f956f92676dfe935b48"
+    },
+    {
+      "path": "rsun/rsun-py/requirements-ci.txt",
+      "sbom": [
+        "env-pip-rsun-py-ci"
+      ],
+      "sha256": "72d19ed54451e413412c4c9a0a1d168a845dfeb02049dae43e1394507771e497"
     },
     {
       "path": "scripts/locks/tools/locktool-lock.yml",
@@ -73,7 +80,7 @@
         "env-pip-web",
         "image-eemt-web"
       ],
-      "sha256": "7c10475608754d1b0dc820e3e5ff25a768f579d23b4d67e98821c76e1744d6af"
+      "sha256": "a1570380ef69d65a907ea5e1a08ff9d270e3546d81e787a0b5b9210d9df253fc"
     }
   ],
   "source_date_epoch": 1794757179,
@@ -210,20 +217,20 @@
       }
     },
     {
-      "components": 127,
+      "components": 125,
       "cyclonedx": {
         "path": "sbom/image-eemt-web.cdx.json",
-        "sha256": "931707d5366d35d4c6e99efb3fc3c74b5421b8ffa2dd6d44a36e416b0b4b6c94",
+        "sha256": "0c15f4012df8290e8e8221a3c4b59cdf70c4e2d0c6b1d3c561e69fbc5cb74a36",
         "spec": "1.7"
       },
       "inputs": [
         {
           "path": "docker/web-interface/Dockerfile",
-          "sha256": "8a098dcdef6f7146dec24d02cb9917ad0ccbc9f3ac675e06672e44ecb58a3c19"
+          "sha256": "db7f4b8936882c55a921735ae9c79adb40c5b571fd5571a462433e4eabc7d686"
         },
         {
           "path": "web-interface/requirements.txt",
-          "sha256": "7c10475608754d1b0dc820e3e5ff25a768f579d23b4d67e98821c76e1744d6af"
+          "sha256": "a1570380ef69d65a907ea5e1a08ff9d270e3546d81e787a0b5b9210d9df253fc"
         }
       ],
       "kind": "image",
@@ -242,7 +249,7 @@
       },
       "spdx": {
         "path": "sbom/image-eemt-web.spdx.json",
-        "sha256": "82adb245d6fe4e4880f40b68c60e461bbac56f999d99eeb42081d349601a3275",
+        "sha256": "1ffe480eaa5daf512fd2e1b83d5af18e9bfdaee87978011b88b941064c0f6011",
         "spec": "SPDX-2.3"
       }
     },
@@ -250,13 +257,13 @@
       "components": 190,
       "cyclonedx": {
         "path": "sbom/cargo-rsun.cdx.json",
-        "sha256": "6400c3257563bf1f20d458df9a11d1b4a1b0fb71e4e446c3600924bede38e9e4",
+        "sha256": "fefe446e74d0a376d81a9a6d4b14fd699266b939a7e539efc8720e56f6ea8704",
         "spec": "1.7"
       },
       "inputs": [
         {
           "path": "rsun/Cargo.lock",
-          "sha256": "8d645e9cb26608c21e285a637f8cbf1ea56daaf4f301be7f560c171a9941add5"
+          "sha256": "707a71ec7b545e677857bdc26a10cacb6899c3e993e03f956f92676dfe935b48"
         },
         {
           "path": "rsun/Cargo.toml",
@@ -289,7 +296,7 @@
       },
       "spdx": {
         "path": "sbom/cargo-rsun.spdx.json",
-        "sha256": "efba2ddca546ad21f6786917d34ef64a521c851c27e2ccedaebfa2533121ee1e",
+        "sha256": "5f1a88084603218451d95a8a004a20f7d01dd3ad848f12166ccc482cec1e7b04",
         "spec": "SPDX-2.3"
       }
     },
@@ -333,20 +340,20 @@
       }
     },
     {
-      "components": 29,
+      "components": 27,
       "cyclonedx": {
         "path": "sbom/env-pip-web.cdx.json",
-        "sha256": "b0ea6344590090bec8e1e18cf1d3871d452eb7cf07a25a13fc251a6e2d984b72",
+        "sha256": "4e514cb3c9377464f21f41b2985509a0cfbee3c789f1100778fdb6952b31d37f",
         "spec": "1.7"
       },
       "inputs": [
         {
           "path": "web-interface/requirements.in",
-          "sha256": "fa95235a63f8912dbc8e53290e9a7ccde82b6ac9c024177b82ed6212b83c6724"
+          "sha256": "072fa434ce42319a1ae600c0e6e34a2b5e227a9aea78a4d0c66cb4c47e400c5b"
         },
         {
           "path": "web-interface/requirements.txt",
-          "sha256": "7c10475608754d1b0dc820e3e5ff25a768f579d23b4d67e98821c76e1744d6af"
+          "sha256": "a1570380ef69d65a907ea5e1a08ff9d270e3546d81e787a0b5b9210d9df253fc"
         }
       ],
       "kind": "pip",
@@ -372,21 +379,21 @@
       },
       "spdx": {
         "path": "sbom/env-pip-web.spdx.json",
-        "sha256": "700ec690746d11e18bb680c86b83668a5b5392f9cb71471b277ad389c680f754",
+        "sha256": "ddce92f70382ee45369c66201681a86e3c4dcbed1cfe9ab4dbf0f1186f5850ea",
         "spec": "SPDX-2.3"
       }
     },
     {
-      "components": 324,
+      "components": 325,
       "cyclonedx": {
         "path": "sbom/image-eemt.cdx.json",
-        "sha256": "c8ebce5c69857300ee9348bf45eee671f5a9761a5bbdb52511817e4552c7b84d",
+        "sha256": "1725b03d1d0e94e24c0e0dbe7ad71e26c9cc2ed5dbc51b69949ce3be587f3ad5",
         "spec": "1.7"
       },
       "inputs": [
         {
           "path": "docker/workflow/Dockerfile",
-          "sha256": "9c680004498ec317fc03d6c5734470a4a15f6870330efa09f42ff59de599ecd6"
+          "sha256": "2e0475624f7b418b9966c81432b756fbcecdb1085f056aef1f72b01a6a250a91"
         },
         {
           "path": "docker/workflow/conda-lock.yml",
@@ -409,7 +416,7 @@
       },
       "spdx": {
         "path": "sbom/image-eemt.spdx.json",
-        "sha256": "6e592b403e6a72e410cf065df56666e1c74af8ba358c139214c67c82c1d8f64a",
+        "sha256": "cf5880fe77300f8067408932a239a4f1a7132884350856e67d0c8776da999f67",
         "spec": "SPDX-2.3"
       }
     },
@@ -532,6 +539,50 @@
       "spdx": {
         "path": "sbom/env-conda-notebooks.spdx.json",
         "sha256": "efad336a1bb7abba7ebc3a0803aba4538cb209341850f14f17d539f45a563c4e",
+        "spec": "SPDX-2.3"
+      }
+    },
+    {
+      "components": 7,
+      "cyclonedx": {
+        "path": "sbom/env-pip-rsun-py-ci.cdx.json",
+        "sha256": "3624a3479fcbc41cb8f8110f9a398c0a3d71b436ec13267a1e57e60cebac1c49",
+        "spec": "1.7"
+      },
+      "inputs": [
+        {
+          "path": "rsun/rsun-py/requirements-ci.in",
+          "sha256": "d192e963e3717b1d4b87211293455d4340277c370c8dc46a8dfdd6cf87c92ffd"
+        },
+        {
+          "path": "rsun/rsun-py/requirements-ci.txt",
+          "sha256": "72d19ed54451e413412c4c9a0a1d168a845dfeb02049dae43e1394507771e497"
+        }
+      ],
+      "kind": "pip",
+      "name": "env-pip-rsun-py-ci",
+      "parent": "eemt",
+      "producers": {
+        "cdx2spdx": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "path": "scripts/sbom/cdx2spdx.py",
+          "sha256": "2a8fcf15e3a42cf754e77c70169c0304dc307c302758682357d5db88f94c36e0"
+        },
+        "cyclonedx-py": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "lock": "requirements-dev.txt",
+          "lock_sha256": "bee7945b9ee727d0e6f771786f6cc6786c993c8b5e98616f73ae76d25eb1dd4e",
+          "version": "8.0.1"
+        },
+        "normalize": {
+          "image": "python:3.14.10-slim-trixie@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f",
+          "path": "scripts/sbom/normalize.py",
+          "sha256": "1bcb32bdc5804eb91a711003abcdca344f8756a15f1e66cb56e3881e4c0475ef"
+        }
+      },
+      "spdx": {
+        "path": "sbom/env-pip-rsun-py-ci.spdx.json",
+        "sha256": "9ef2308b35153ccf707e6a39cf5b8e21c084a9009b419c800412ae07a454bfbb",
         "spec": "SPDX-2.3"
       }
     }

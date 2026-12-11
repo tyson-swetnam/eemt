@@ -11,11 +11,11 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "6400c3257563bf1f20d458df9a11d1b4a1b0fb71e4e446c3600924bede38e9e4"
+              "content": "fefe446e74d0a376d81a9a6d4b14fd699266b939a7e539efc8720e56f6ea8704"
             }
           ],
           "type": "bom",
-          "url": "urn:cdx:1d7caf7d-990c-5a4f-aff5-b544f2913201/1"
+          "url": "urn:cdx:2cc925ec-a282-5aa8-9bc6-2b5d86bcfa59/1"
         }
       ],
       "licenses": [
@@ -229,6 +229,43 @@
       "version": "3.0.0"
     },
     {
+      "bom-ref": "env-pip-rsun-py-ci",
+      "description": "Build and test tools of the rsun-py CI job (rsun.yml: maturin, NumPy, pytest), from the hashed lock rsun/rsun-py/requirements-ci.txt.",
+      "externalReferences": [
+        {
+          "comment": "sbom/env-pip-rsun-py-ci.cdx.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "3624a3479fcbc41cb8f8110f9a398c0a3d71b436ec13267a1e57e60cebac1c49"
+            }
+          ],
+          "type": "bom",
+          "url": "urn:cdx:4607231f-355b-5038-b2e5-5a7f4d050738/1"
+        }
+      ],
+      "licenses": [],
+      "name": "env-pip-rsun-py-ci",
+      "properties": [
+        {
+          "name": "eemt:component-count",
+          "value": "7"
+        },
+        {
+          "name": "eemt:sbom-target",
+          "value": "env-pip-rsun-py-ci"
+        }
+      ],
+      "supplier": {
+        "name": "EEMT project",
+        "url": [
+          "https://github.com/tyson-swetnam/eemt"
+        ]
+      },
+      "type": "application",
+      "version": "3.0.0"
+    },
+    {
       "bom-ref": "image-eemt",
       "components": [
         {
@@ -276,11 +313,11 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "c8ebce5c69857300ee9348bf45eee671f5a9761a5bbdb52511817e4552c7b84d"
+              "content": "1725b03d1d0e94e24c0e0dbe7ad71e26c9cc2ed5dbc51b69949ce3be587f3ad5"
             }
           ],
           "type": "bom",
-          "url": "urn:cdx:89136397-1f75-5b6e-8998-e1463c3cf6a0/1"
+          "url": "urn:cdx:d68326e2-ea50-58bd-a652-cac8b8d49ecc/1"
         }
       ],
       "licenses": [],
@@ -288,7 +325,7 @@
       "properties": [
         {
           "name": "eemt:component-count",
-          "value": "324"
+          "value": "325"
         },
         {
           "name": "eemt:sbom-target",
@@ -316,11 +353,11 @@
               "hashes": [
                 {
                   "alg": "SHA-256",
-                  "content": "b0ea6344590090bec8e1e18cf1d3871d452eb7cf07a25a13fc251a6e2d984b72"
+                  "content": "4e514cb3c9377464f21f41b2985509a0cfbee3c789f1100778fdb6952b31d37f"
                 }
               ],
               "type": "bom",
-              "url": "urn:cdx:a1f19e98-f119-5aa4-87e8-ea63af465f79/1"
+              "url": "urn:cdx:1b90d0a2-6e32-5bc7-8b9d-c0d24ab18e0c/1"
             }
           ],
           "licenses": [],
@@ -328,7 +365,7 @@
           "properties": [
             {
               "name": "eemt:component-count",
-              "value": "29"
+              "value": "27"
             },
             {
               "name": "eemt:sbom-target",
@@ -352,11 +389,11 @@
           "hashes": [
             {
               "alg": "SHA-256",
-              "content": "931707d5366d35d4c6e99efb3fc3c74b5421b8ffa2dd6d44a36e416b0b4b6c94"
+              "content": "0c15f4012df8290e8e8221a3c4b59cdf70c4e2d0c6b1d3c561e69fbc5cb74a36"
             }
           ],
           "type": "bom",
-          "url": "urn:cdx:c289b07f-ea08-57b6-bf2d-66be141cf586/1"
+          "url": "urn:cdx:9535ab66-ac82-5a52-af70-90a6632dab99/1"
         }
       ],
       "licenses": [],
@@ -364,7 +401,7 @@
       "properties": [
         {
           "name": "eemt:component-count",
-          "value": "127"
+          "value": "125"
         },
         {
           "name": "eemt:sbom-target",
@@ -431,6 +468,7 @@
         "env-pip-dev",
         "env-pip-docs",
         "env-pip-refvec",
+        "env-pip-rsun-py-ci",
         "image-eemt",
         "image-eemt-web",
         "lean-eemtverify"
@@ -471,6 +509,9 @@
       "ref": "env-pip-refvec"
     },
     {
+      "ref": "env-pip-rsun-py-ci"
+    },
+    {
       "ref": "env-pip-web"
     },
     {
@@ -508,7 +549,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:72d51955-a319-504b-a183-8c592fb4e869",
+  "serialNumber": "urn:uuid:801bef89-6d76-5e35-b79a-87d1407f6c4f",
   "specVersion": "1.7",
   "version": 1
 }

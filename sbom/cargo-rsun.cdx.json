@@ -28,7 +28,7 @@
     },
     {
       "bom-ref": "library:rsun-core@0.1.0",
-      "description": "CPU reference implementation of GRASS r.sun solar radiation model",
+      "description": "CPU implementation of the r.sun clear-sky solar radiation model (Hofierka & Suri 2002), compared with GRASS GIS r.sun",
       "licenses": [
         {
           "expression": "GPL-2.0-or-later"
@@ -6804,9 +6804,7 @@
     {
       "dependsOn": [
         "library:rsun-core@0.1.0",
-        "pkg:cargo/approx@0.5.1",
         "pkg:cargo/bytemuck@1.25.0",
-        "pkg:cargo/log@0.4.29",
         "pkg:cargo/pollster@0.4.0",
         "pkg:cargo/wgpu@24.0.5"
       ],
@@ -6815,7 +6813,6 @@
     {
       "dependsOn": [
         "library:rsun-core@0.1.0",
-        "pkg:cargo/approx@0.5.1",
         "pkg:cargo/cudarc@0.16.6"
       ],
       "ref": "library:rsun-cuda@0.1.0"
@@ -8020,7 +8017,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:1d7caf7d-990c-5a4f-aff5-b544f2913201",
+  "serialNumber": "urn:uuid:2cc925ec-a282-5aa8-9bc6-2b5d86bcfa59",
   "specVersion": "1.7",
   "version": 1
 }
