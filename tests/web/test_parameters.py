@@ -28,6 +28,8 @@ def post(client, **fields):
         {"albedo_value": "1.5"},
         {"albedo_value": "-0.1"},
         {"linke_value": "0"},
+        {"linke_value": "0.5"},  # (0, 8] accepted it; SDR-069 A gives [1, 8]
+        {"linke_value": "0.99"},
         {"linke_value": "8.5"},
         {"linke_value": "nan"},
         {"albedo_value": "inf"},
@@ -66,3 +68,24 @@ def test_valid_parameters_are_stored(client) -> None:
     p = job["parameters"]
     assert (p["start_year"], p["end_year"], p["num_threads"]) == (2019, 2020, 8)
     assert (p["albedo_value"], p["linke_value"]) == (0.3, 2.5)
+
+
+@pytest.mark.parametrize("linke", ["1", "1.0", "1.9", "8", "8.0"])
+def test_linke_range_end_points_are_accepted(client, linke: str) -> None:
+    """SDR-069 A: Linke turbidity is valid on [1, 8], end points included."""
+    r = post(client, linke_value=linke)
+    assert r.status_code == 200, r.text
+    job = client.get(f"/api/jobs/{r.json()['job_id']}").json()
+    assert job["parameters"]["linke_value"] == float(linke)
+
+
+def test_linke_range_matches_the_form() -> None:
+    import re
+
+    from app import LINKE_RANGE
+    from web_helpers import WEB
+
+    page = (WEB / "templates" / "index.html").read_text()
+    field = re.search(r'<input[^>]*id="linke_value"[^>]*>', page).group(0)
+    assert LINKE_RANGE == (1.0, 8.0)
+    assert 'min="1.0"' in field and 'max="8.0"' in field

@@ -99,6 +99,8 @@ STEP_MINUTES_RANGE = (1.0, 60.0)
 # Default Linke turbidity (SDR-069, approved by the owner): 1.9 everywhere, as the
 # eemt-workflow CLI (src/eemt_workflow/cli.py LINKE_DEFAULT).
 LINKE_DEFAULT = 1.9
+# Valid Linke turbidity, [1, 8] (SDR-069 A; the eemt-workflow --linke range).
+LINKE_RANGE = (1.0, 8.0)
 MAX_THREADS = 512
 FIRST_DAYMET_YEAR = 1980
 
@@ -126,8 +128,9 @@ def validate_parameters(
     lo, hi = STEP_MINUTES_RANGE
     if math.isfinite(step_minutes) and not lo <= step_minutes <= hi:
         problems.append(f"time step must be {lo:g}-{hi:g} minutes")
-    if math.isfinite(linke) and not 0 < linke <= 8:
-        problems.append("linke_value must be in (0, 8]")
+    lo, hi = LINKE_RANGE
+    if math.isfinite(linke) and not lo <= linke <= hi:
+        problems.append(f"linke_value must be in [{lo:g}, {hi:g}]")
     if math.isfinite(albedo) and not 0 <= albedo <= 1:
         problems.append("albedo_value must be in [0, 1]")
     if not 1 <= num_threads <= MAX_THREADS:
