@@ -94,7 +94,7 @@ Status counts: approved 77, pending-measurement 1, proposed 1.
 
 ## Findings
 
-Status counts: confirmed 20, deferred 20, fixed 611, refuted 4, suspected 1.
+Status counts: confirmed 22, deferred 20, fixed 622, refuted 4, suspected 1.
 
 ### Area A: Containers, locks, SBOM, licensing
 
@@ -522,6 +522,12 @@ Status counts: confirmed 20, deferred 20, fixed 611, refuted 4, suspected 1.
 | F-C-559 | medium | fixed | cell_size_metres refuses only the pseudo-Mercator method name. Ellipsoidal Mercator (EPSG:3395, ESRI:54004), spherical merc without nadgrids and Plate Carree (eqc) have the same 1/cos(lat) cell inflation and are accepted silently |  |
 | F-C-566 | medium | fixed | 85 tests that importorskip GDAL, netCDF4 or matplotlib and lack the grass marker run in no workflow |  |
 | F-C-567 | medium | fixed | tests/sbom (61 tests) and tests/notebooks (28 tests) are run by no workflow |  |
+| F-C-569 | medium | fixed | The @equation/registry bijection is only tested for hard-coded module lists. A wrong or missing @equation in any other module, such as eemt_workflow.solar, passes the whole test suite |  |
+| F-C-571 | medium | fixed | run_year (eemt_smoke_test.py, seaz_eemt_streaming.py, eemt_pinaleno_year.py) and eemt_workflow.twi accept a DEM in a geographic or non-metre CRS and use CRS units as metres in the Horn gradient and the catchment area |  |
+| F-C-572 | medium | fixed | Daymet files (elevation.nc or {var}_{year}.nc) that cover only part of the DEM are accepted; the uncovered cells become NaN and run_year exits 0 with 'all passed: ... finite values on the valid DEM' |  |
+| F-C-573 | medium | fixed | The SEAZ, 16 km Gordon Gulch and Pinaleno runners fail every year with the default --zref-source daymet (their windows exceed 121 cells, so no elevation.nc exists), and pinaleno_dispatcher.sh cannot pass --zref-source at all |  |
+| F-C-576 | medium | fixed | Gordon Gulch report's NPP diagnostic compares a monthly amount (g m-2 month-1) with the annual Lieth rate (g m-2 yr-1): on the canonical CSVs every point sits about 12x below the curve and the printed ratio is D_m/365, which the text explains as nonlinear averaging | SDR-002 (approved) |
+| F-C-577 | medium | confirmed | Annual EEMT_TOPO in the multi-year report sums twelve monthly means taken over different sets of cells, so it differs from the run's own annual EEMT_Topo mean whenever Penman PET < 0 leaves NaN holes |  |
 | F-C-013 | low | fixed | The GRASS scripts never set or check GISBASE/PATH/LD_LIBRARY_PATH, although the project documentation says each script sets them; in the legacy image every rule exits 127. |  |
 | F-C-016 | low | fixed | The default output directory is built by string-concatenating the DEM argument, so a DEM given with a path yields './sol_../examples/mcn_10m' or './sol_/abs/path/...'. |  |
 | F-C-017 | low | fixed | run-workflow accepts only a lower-case '.tif' suffix while the web interface accepts '.tiff' and any letter case, so such uploads are accepted and then fail. |  |
@@ -766,3 +772,10 @@ Status counts: confirmed 20, deferred 20, fixed 611, refuted 4, suspected 1.
 | F-C-562 | low | fixed | check_inputs and the Python and WASM bindings accept latitudes outside [-pi/2, pi/2]: a latitude in degrees silently gives zero radiation |  |
 | F-C-563 | low | fixed | cell_size_metres checks only the horizontal linear unit: a CRS whose vertical unit is US survey feet is accepted, and elevations in feet are used as metres |  |
 | F-C-568 | low | fixed | The documented regeneration command for rsun-py's CI lock does not update scripts/locks/inputs.sha256, so following it fails check.sh locks |  |
+| F-C-570 | low | fixed | The guard against passing a whole multi-output result (HamonPet, PenmanPet, LatentHeat, SunriseSunset, Slope, Northness) exists only in modules that use _arrays.floats. In _pet, _climate, units, _solar.sunrise_* and aggregate, NumPy silently broadcasts both fields as a leading axis |  |
+| F-C-574 | low | fixed | The default requests session trusts the environment, so a netrc 'default' (or daymet.ornl.gov) entry is sent as HTTP Basic credentials with every public single-pixel request |  |
+| F-C-575 | low | fixed | dem.pixel_latitude transforms the whole DEM grid through Python lists (~385 bytes per cell peak), which the SEAZ/Pinaleno memory guidance does not account for |  |
+| F-C-578 | low | confirmed | ENSO labels are assigned per calendar year from the DJF season centred on January, so the Oct-Dec frames of the animation (and the year rows of the notebook heat map) carry the phase of the previous winter: Dec 1997 is 'neutral', Dec 1983 and Dec 1998 'strong El Nino' |  |
+| F-C-579 | low | fixed | In the Gordon Gulch monthly anomaly heat map, months with undefined z are masked (white) on the RdBu_r map, whose centre z = 0 is near-white, so 'no z' cannot be told from 'average' |  |
+| F-C-580 | low | fixed | The z-score animation caption states 'over N years' with N = the number of years requested, not the number of years that have data |  |
+| F-C-581 | low | fixed | multiyear_annual_stats.csv column npp_trad_mean_peak has no unit in its name (SDR-040 A), and with --allow-mixed it mixes g m-2 month-1 and legacy values with no per-row schema |  |
