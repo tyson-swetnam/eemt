@@ -161,9 +161,11 @@ def aet_budyko(ppt: ArrayLike, pet: ArrayLike) -> Any:
 def aet_gated(t_topo: ArrayLike, aet: ArrayLike) -> Any:
     """Temperature gate on AET: ``AET`` where ``T_topo > 0 degC``, else ``0`` (mm).
 
-    An implementation rule kept by SDR-052 A (reemt.sh:194); no published source (the
-    registry row is "unsourced"). With PET = 0 for T <= 0 (SDR-068) the gate is
-    redundant.
+    With PET = 0 for T <= 0 (SDR-068) the gate is redundant.
+
+    Source: none; an implementation rule kept by SDR-052 A (eemt/eemt/reemt.sh:194).
+    No such gate is printed in VZJ 2015 or its Supplemental Material (registry
+    verification "unsourced").
     """
     t, a = _floats(t_topo, aet)
     return _out(

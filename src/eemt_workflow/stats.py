@@ -425,6 +425,9 @@ def rolling_mean(
     mean of the values that exist (a shorter window). The series is never zero-padded
     (SDR-063 A: the legacy ``np.convolve(mode='same')`` gave 3c/5 and 4c/5 at the ends
     of a constant series c).
+
+    Source: none; a plotting convention labelled "5-yr rolling mean" in the published
+    figure (registry verification "unsourced"); edge rule SDR-063 A.
     """
     if window < 1 or window % 2 == 0:
         raise ValueError(f"window must be a positive odd integer, got {window}")
