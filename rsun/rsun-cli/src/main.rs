@@ -253,7 +253,7 @@ fn run() -> Result<(), String> {
             let (horizon_grid, horizon_backend) = if horizons > 0 {
                 eprintln!("Computing horizon angles ({horizons} directions)...");
                 let t0 = Instant::now();
-                let inputs = [&dem_grid, &slope_grid, &aspect_grid, &lat_grid, &lon_grid];
+                let inputs = [&dem_grid, &slope_grid, &aspect_grid, &lat_grid];
                 let (hg, label) =
                     compute_horizons_with(request, inputs, (ew_res, ns_res), horizons)?;
                 eprintln!(
@@ -271,7 +271,6 @@ fn run() -> Result<(), String> {
                 &slope_grid,
                 &aspect_grid,
                 &lat_grid,
-                &lon_grid,
                 horizon_grid.as_ref(),
             )?;
             let backend = match &horizon_backend {
@@ -545,7 +544,7 @@ fn wgpu_context(index: Option<usize>) -> Result<rsun_gpu::context::GpuContext, S
 /// backend that computed it.
 fn compute_horizons_with(
     request: BackendRequest,
-    [dem_grid, slope, aspect, lat, lon]: [&Grid; 5],
+    [dem_grid, slope, aspect, lat]: [&Grid; 4],
     (ew_res, ns_res): (f64, f64),
     horizons: usize,
 ) -> Result<(HorizonGrid, String), String> {
@@ -572,7 +571,7 @@ fn compute_horizons_with(
         // rsun-gpu checks the binding limit itself (create_buffer returns Err); checking
         // here first avoids uploading the grids for nothing.
         ctx.check_binding("the horizon grid", buf_bytes)?;
-        let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem_grid, slope, aspect, lat, lon)?;
+        let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem_grid, slope, aspect, lat)?;
         let h_pipeline = rsun_gpu::pipeline::HorizonPipeline::new(&ctx);
         let h_buf = h_pipeline.create_buffer(&ctx, buffers.n_pixels, horizons as u32)?;
         h_pipeline.compute(&ctx, &buffers, &h_buf, ew_res, ns_res)?;
@@ -631,7 +630,6 @@ impl RadiationEngine {
         slope: &Grid,
         aspect: &Grid,
         lat: &Grid,
-        lon: &Grid,
         horizons: Option<&HorizonGrid>,
     ) -> Result<Self, String> {
         #[cfg(feature = "cuda")]
@@ -651,7 +649,7 @@ impl RadiationEngine {
                 );
             }
             let ctx = wgpu_context(index)?;
-            let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon)?;
+            let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat)?;
             let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
             Ok(Self::Wgpu {
                 ctx,
@@ -831,7 +829,7 @@ mod tests {
         };
         let (slope, aspect) = rsun_core::terrain::slope_aspect(&dem, 10.0, 10.0);
         let engine =
-            RadiationEngine::select(BackendRequest::Cpu, &dem, &slope, &aspect, &lat, &lon, None)
+            RadiationEngine::select(BackendRequest::Cpu, &dem, &slope, &aspect, &lat, None)
                 .unwrap();
         assert_eq!(engine.label(), "cpu");
         let params = SolarParams {

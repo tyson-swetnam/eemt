@@ -98,7 +98,7 @@ fn run_day(
         .map_err(PyValueError::new_err)?;
     if gpu {
         if let Some(ctx) = rsun_gpu::context::GpuContext::new() {
-            let gpu_day = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon)
+            let gpu_day = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat)
                 .and_then(|buffers| {
                     rsun_gpu::pipeline::RadiationPipeline::new(&ctx)
                         .compute_day(&ctx, &buffers, params)

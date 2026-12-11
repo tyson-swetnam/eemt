@@ -16,6 +16,3 @@ build = "build.rs"
 [dependencies]
 rsun-core = { path = "../rsun-core" }
 cudarc = { version = "0.16", features = ["driver", "nvrtc", "cuda-12000"] }
-
-[dev-dependencies]
-approx = "0.5"

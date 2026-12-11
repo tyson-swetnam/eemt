@@ -369,12 +369,9 @@ impl CudaRadiationContext {
             rsun_core::solar::corrected_solar_constant(params.day, params.solar_constant) as f32;
 
         let n_pixels_i32 = self.n_pixels as i32;
-        let cols_i32 = self.cols as i32;
-        let day_i32 = params.day as i32;
         let step_f32 = params.step as f32;
         let linke_f32 = params.linke as f32;
         let albedo_f32 = params.albedo as f32;
-        let sc_f32 = params.solar_constant as f32;
         let n_dirs = self.n_directions;
 
         let block_size = 256u32;
@@ -397,12 +394,9 @@ impl CudaRadiationContext {
                 .arg(&mut d_glob_rad)
                 .arg(&mut d_insol)
                 .arg(&n_pixels_i32)
-                .arg(&cols_i32)
-                .arg(&day_i32)
                 .arg(&step_f32)
                 .arg(&linke_f32)
                 .arg(&albedo_f32)
-                .arg(&sc_f32)
                 .arg(&n_dirs)
                 .arg(&decl)
                 .arg(&g_norm_extra)

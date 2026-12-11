@@ -11,25 +11,23 @@ use crate::buffers::GpuBuffers;
 use crate::context::GpuContext;
 use rsun_core::solar;
 use rsun_core::types::{DayResult, SolarParams};
-use wgpu;
 
 /// Uniform buffer layout — must match the WGSL Params struct exactly.
 #[repr(C)]
 #[derive(Copy, Clone, Debug, bytemuck::Pod, bytemuck::Zeroable)]
 struct GpuParams {
-    day: u32,
     n_pixels: u32,
-    cols: u32,
-    rows: u32,
+    dispatch_x: u32,
     step: f32,
     linke: f32,
     albedo: f32,
-    solar_constant: f32,
     declination: f32,
     g_norm_extra: f32,
-    dispatch_x: u32,
-    _pad1: f32,
+    _pad0: u32,
 }
+
+// WGSL uniform structs are padded to 16 bytes: 8 four-byte fields.
+const _: () = assert!(std::mem::size_of::<GpuParams>() == 32);
 
 /// GPU radiation compute pipeline.
 pub struct RadiationPipeline {
@@ -123,18 +121,14 @@ impl RadiationPipeline {
         let dispatch_y = total_workgroups.div_ceil(dispatch_x);
 
         let gpu_params = GpuParams {
-            day: params.day as u32,
             n_pixels: buffers.n_pixels,
-            cols: buffers.cols,
-            rows: buffers.rows,
+            dispatch_x,
             step: params.step as f32,
             linke: params.linke as f32,
             albedo: params.albedo as f32,
-            solar_constant: params.solar_constant as f32,
             declination: decl,
             g_norm_extra,
-            dispatch_x,
-            _pad1: 0.0,
+            _pad0: 0,
         };
 
         ctx.push_error_scopes();

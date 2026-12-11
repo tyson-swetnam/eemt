@@ -10,20 +10,17 @@
 // Each thread handles one pixel. The time loop (sunrise→sunset) runs
 // entirely within the thread — no inter-thread communication needed.
 
-// Uniforms: parameters that are constant for the entire dispatch
+// Uniforms: parameters that are constant for the entire dispatch (the day enters through
+// the declination and the corrected solar constant, computed on the host by rsun-core).
 struct Params {
-    day: u32,
     n_pixels: u32,
-    cols: u32,
-    rows: u32,
+    dispatch_x: u32,     // workgroups in x dimension (for 2D dispatch)
     step: f32,           // time step in decimal hours
     linke: f32,          // Linke turbidity factor
     albedo: f32,         // surface albedo
-    solar_constant: f32, // W/m² (typically 1367)
     declination: f32,    // solar declination in radians
-    g_norm_extra: f32,   // corrected extraterrestrial irradiance
-    dispatch_x: u32,     // workgroups in x dimension (for 2D dispatch)
-    _pad1: f32,
+    g_norm_extra: f32,   // corrected extraterrestrial irradiance [W m-2]
+    _pad0: u32,          // the struct size is a multiple of 16 bytes
 }
 
 @group(0) @binding(0) var<uniform> params: Params;
