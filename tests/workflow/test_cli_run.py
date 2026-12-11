@@ -213,6 +213,18 @@ def test_rerun_with_other_parameters_is_refused(stub: Path, dem: Path, capsys) -
     assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
 
 
+def test_output_holding_only_the_web_job_log_runs(stub: Path, dem: Path) -> None:
+    """The web app writes eemt-job.log into the job's output directory before the
+    container runs eemt-workflow (web-interface/app.py, workflow_manager.py bind
+    mount); the run must start, not be refused as files of unknown origin."""
+    out = stub / "out"
+    out.mkdir()
+    (out / layout.JOB_LOG).write_text("web app log\n")
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    assert (out / layout.JOB_LOG).read_text() == "web app log\n"
+    assert (out / layout.PROVENANCE).is_file()
+
+
 def test_missing_dem_is_refused(tmp_path: Path, capsys) -> None:
     rc = run(["solar", "--dem", str(tmp_path / "nope.tif"), "--output", str(tmp_path)])
     assert rc == 2

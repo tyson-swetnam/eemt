@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from eemt_workflow import __version__
-from eemt_workflow.layout import PROVENANCE, WORK
+from eemt_workflow.layout import JOB_LOG, PROVENANCE, WORK
 
 __all__ = [
     "SCHEMA",
@@ -131,9 +131,13 @@ def write(out_dir: Path, prov: Provenance) -> Path:
 
 
 def _has_results(out_dir: Path) -> bool:
-    """True when ``out_dir`` holds anything other than an empty working dir."""
+    """True when ``out_dir`` holds anything other than an empty working dir and the
+    web app's job log (:data:`layout.JOB_LOG`, a regular file the web app opens
+    before the workflow container starts)."""
     for entry in out_dir.iterdir():
         if entry.name == WORK and entry.is_dir() and not any(entry.iterdir()):
+            continue
+        if entry.name == JOB_LOG and entry.is_file() and not entry.is_symlink():
             continue
         return True
     return False

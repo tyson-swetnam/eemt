@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from eemt_workflow import provenance
-from eemt_workflow.layout import PROVENANCE, WORK
+from eemt_workflow.layout import JOB_LOG, PROVENANCE, WORK
 from eemt_workflow.provenance import Provenance, ProvenanceMismatch
 
 pytestmark = pytest.mark.workflow
@@ -84,6 +84,29 @@ def test_results_without_sidecar_are_refused(tmp_path: Path) -> None:
     (tmp_path / "global" / "daily").mkdir(parents=True)
     (tmp_path / "global" / "daily" / "total_sun_day_1.tif").write_bytes(b"old")
     with pytest.raises(ProvenanceMismatch, match=PROVENANCE):
+        provenance.check_reuse(tmp_path, prov())
+
+
+def test_web_job_log_alone_is_a_fresh_directory(tmp_path: Path) -> None:
+    """The web app opens its job log in the output directory before the workflow
+    container starts (web-interface/app.py JOB_LOG); that file alone must not make
+    the directory count as results of unknown origin."""
+    (tmp_path / JOB_LOG).write_text("job started\n")
+    assert provenance.check_reuse(tmp_path, prov()) is False
+    (tmp_path / WORK).mkdir()
+    assert provenance.check_reuse(tmp_path, prov()) is False
+
+
+def test_web_job_log_does_not_hide_foreign_results(tmp_path: Path) -> None:
+    (tmp_path / JOB_LOG).write_text("job started\n")
+    (tmp_path / "global").mkdir()
+    with pytest.raises(ProvenanceMismatch, match=PROVENANCE):
+        provenance.check_reuse(tmp_path, prov())
+
+
+def test_only_a_file_named_like_the_job_log_is_ignored(tmp_path: Path) -> None:
+    (tmp_path / JOB_LOG).mkdir()
+    with pytest.raises(ProvenanceMismatch):
         provenance.check_reuse(tmp_path, prov())
 
 

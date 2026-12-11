@@ -21,6 +21,7 @@ Layout (``{d}`` = r.sun day 1..365, no zero padding; ``{mon}`` = ``jan`` .. ``de
     daymet/{var}_{year}.nc                   Daymet V4 R1 daily NetCDF (eemt only)
     eemt/EEMT_{Trad,Topo}_{mon}_{year}.tif   EEMT per month (eemt only)
     eemt-provenance.json                     provenance sidecar
+    eemt-job.log                             the web app's job log (not written here)
     _workflow/                               Makeflow file and logs, DEM copy,
                                              slope and aspect for r.sun
 
@@ -37,6 +38,7 @@ from typing import Final
 __all__ = [
     "DAYMET_VARS",
     "DAYS",
+    "JOB_LOG",
     "MONTHS",
     "PROVENANCE",
     "WORK",
@@ -81,6 +83,10 @@ DAYMET_VARS: Final = ("prcp", "tmax", "tmin", "vp")
 
 #: Provenance sidecar of the output tree.
 PROVENANCE: Final = "eemt-provenance.json"
+#: Job log the web app (web-interface/app.py ``JOB_LOG``) opens in the output
+#: directory before the workflow container starts. The workflow never writes it;
+#: the provenance check does not count it as a result.
+JOB_LOG: Final = "eemt-job.log"
 #: Internal working files: Makeflow file and logs, the DEM copy, slope and aspect.
 WORK: Final = "_workflow"
 WORK_MAKEFLOW: Final = f"{WORK}/workflow.mf"
