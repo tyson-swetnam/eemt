@@ -443,3 +443,12 @@ def test_to_grid_outside_the_window_is_nan() -> None:
     out = D.to_grid(e, x, y, g)
     assert np.isnan(out[:, -5:]).all()
     assert np.isfinite(out[:, 0]).all()
+
+
+def test_default_session_user_agent_is_generic() -> None:
+    """Outbound requests carry a generic client name: no URL, account, e-mail or path."""
+    pytest.importorskip("requests")
+    ua = D._session(None).headers["User-Agent"]
+    assert ua == "eemt-workflow/3.0.0"
+    for marker in ("http", "github", "@", "/home", "swetnam", "tyson", "+"):
+        assert marker not in ua.lower(), marker

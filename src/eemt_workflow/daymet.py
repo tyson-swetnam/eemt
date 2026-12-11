@@ -339,7 +339,9 @@ _OPENDAP_URL = (
     "https://opendap.earthdata.nasa.gov/collections/C2532426483-ORNL_CLOUD/granules/"
     "Daymet_Daily_V4R1.daymet_v4_daily_na_{var}_{year}.nc"
 )
-_USER_AGENT = "eemt-workflow/3.0.0 (+https://github.com/tyson-swetnam/eemt)"
+# A generic client name only: no person, account, e-mail, URL or local path goes into
+# outbound requests (INTERFACES.md safety rules; CONTRACT-W2 Data).
+_USER_AGENT = "eemt-workflow/3.0.0"
 _SP_COLUMNS = {
     "tmin": "tmin (deg c)",
     "tmax": "tmax (deg c)",
