@@ -157,8 +157,8 @@ def g_to_kg(m_g: ArrayLike) -> Float:
 def pa_to_kpa(p_pa: ArrayLike) -> Float:
     """Pascals to kilopascals, ``p / 1000`` (SDR-008 A).
 
-    Source: SI Brochure Table 7 (kilo = 10^3). Lean: ``EEMT.Kernel.paToKPa`` (registry
-    name; same form as ``EEMT.Climate.paToKPa``).
+    Source: SI Brochure Table 7 (kilo = 10^3). Lean: ``EEMT.Climate.paToKPa`` (the
+    kernel shared with ``climate.vapour_pressure_actual_daymet``).
     """
     return _a(p_pa) / 1000.0
 
@@ -167,8 +167,7 @@ def pa_to_kpa(p_pa: ArrayLike) -> Float:
 def pa_to_hpa(p_pa: ArrayLike) -> Float:
     """Pascals to hectopascals (millibars), ``p / 100`` (SDR-008 A).
 
-    Source: SI Brochure Table 7 (hecto = 10^2). Lean: ``EEMT.Kernel.paToHPa`` (registry
-    name).
+    Source: SI Brochure Table 7 (hecto = 10^2). Lean: ``EEMT.Time.paToHPa``.
     """
     return _a(p_pa) / 100.0
 
