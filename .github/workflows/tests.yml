@@ -7,6 +7,14 @@
 # helpers (tests/reports). Tests marked grass run in the workflow image
 # (containers.yml); tests/web and tests/kubernetes have their own workflows.
 #
+# Coverage gap: this job installs only requirements-dev.txt and the refvec NumPy set.
+# A test that calls pytest.importorskip for GDAL (osgeo), netCDF4, matplotlib or Pillow
+# is SKIPPED here and is not marked grass, so no workflow runs it. Such tests must carry
+# the grass marker (they then run in the workflow image, which has those packages);
+# -ra prints every skip reason at the end of the log.
+#
+# tests/reports is added by the reports lane: merge that lane before this job runs.
+#
 # Local equivalent (pinned python:3.14.10-slim-trixie container, repository root):
 #   pip install --require-hashes -r requirements-dev.txt -r tests/refvec/requirements.txt
 #   ruff check src tests tools
