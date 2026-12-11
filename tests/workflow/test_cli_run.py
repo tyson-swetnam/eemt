@@ -333,6 +333,55 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    ("bad", "message"),
+    [
+        (["--step-minutes", "0"], "--step-minutes"),
+        (["--step-minutes", "900"], "--step-minutes"),
+        (["--step-minutes", "nan"], "--step-minutes"),
+        (["--linke_value", "0.5"], "--linke"),
+        (["--linke_value", "8.5"], "--linke"),
+        (["--albedo_value", "1.5"], "--albedo"),
+        (["--num_threads", "0"], "at least 1"),
+    ],
+)
+def test_shim_validates_like_the_cli(tmp_path: Path, bad, message) -> None:
+    """The GPU engine gets the same ranges as eemt-workflow (step 1-60 minutes,
+    Linke [1, 8], albedo [0, 1]); a bad value is refused before rsun runs."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    rsun = bindir / "rsun"
+    rsun.write_text('#!/bin/sh\ntouch "$RSUN_ARGS"\nexit 0\n')
+    rsun.chmod(0o755)
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+        RSUN_ARGS=str(tmp_path / "rsun-ran"),
+    )
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    res = shim(["--engine", "gpu", "-O", str(tmp_path / "o"), *bad, str(dem)], env)
+    assert res.returncode == 2
+    assert message in res.stderr
+    assert not (tmp_path / "rsun-ran").exists()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"step_minutes": 0.0},
+        {"step_minutes": 900.0},
+        {"linke": 0.5},
+        {"albedo": -0.1},
+    ],
+)
+def test_gpu_rsun_command_checks_ranges(kwargs) -> None:
+    args = {"step_minutes": 15.0, "linke": 1.9, "albedo": 0.2} | kwargs
+    with pytest.raises(ValueError):
+        cli.gpu_rsun_command("rsun", Path("d.tif"), Path("o"), **args)
+
+
+@pytest.mark.parametrize(
     ("argv", "expected"),
     [
         ([], "0.25"),

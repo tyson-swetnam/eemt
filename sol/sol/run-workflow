@@ -28,11 +28,16 @@ except ImportError:  # running from a checkout without the package installed
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="run-workflow", allow_abbrev=False)
     p.add_argument("-O", dest="output", type=Path)
-    p.add_argument("--step-minutes", default=str(cli.STEP_MINUTES_DEFAULT))
+    # The same types (and so the same ranges) as eemt-workflow, for both engines.
+    p.add_argument(
+        "--step-minutes", type=cli._step_minutes, default=cli.STEP_MINUTES_DEFAULT
+    )
     p.add_argument("--step", nargs="?", action=cli._RemovedStep, help=argparse.SUPPRESS)
-    p.add_argument("--linke_value", default=str(cli.LINKE_DEFAULT))  # 1.9, SDR-069
-    p.add_argument("--albedo_value", default=str(cli.ALBEDO_DEFAULT))
-    p.add_argument("--num_threads", default="4")
+    p.add_argument(
+        "--linke_value", type=cli._linke, default=cli.LINKE_DEFAULT
+    )  # 1.9, SDR-069
+    p.add_argument("--albedo_value", type=cli._albedo, default=cli.ALBEDO_DEFAULT)
+    p.add_argument("--num_threads", type=cli._positive_int, default=4)
     p.add_argument("--engine", choices=("makeflow", "gpu"), default="makeflow")
     p.add_argument("dem", type=Path)
     a = p.parse_args(argv)
@@ -47,15 +52,15 @@ def main(argv: list[str] | None = None) -> int:
             rsun,
             a.dem,
             output,
-            step_minutes=float(a.step_minutes),
-            linke=float(a.linke_value),
-            albedo=float(a.albedo_value),
+            step_minutes=a.step_minutes,
+            linke=a.linke_value,
+            albedo=a.albedo_value,
         )
         return subprocess.run(cmd, check=False).returncode
     return cli.main(
         ["solar", "--dem", str(a.dem), "--output", str(output)]
-        + ["--step-minutes", a.step_minutes, "--linke", a.linke_value]
-        + ["--albedo", a.albedo_value, "--num-threads", a.num_threads]
+        + ["--step-minutes", repr(a.step_minutes), "--linke", repr(a.linke_value)]
+        + ["--albedo", repr(a.albedo_value), "--num-threads", str(a.num_threads)]
     )
 
 

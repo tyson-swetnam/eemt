@@ -698,8 +698,16 @@ def gpu_rsun_command(
     """Argument list for the Rust ``rsun compute`` engine over days 1-365.
 
     ``rsun --step`` is in decimal hours, like ``r.sun step=``: the step is given
-    in minutes and converted once (SDR-017).
+    in minutes and converted once (SDR-017). The ranges are those of
+    ``eemt-workflow`` (``ValueError`` otherwise).
     """
+    lo, hi = STEP_MINUTES_RANGE
+    if not lo <= step_minutes <= hi:
+        raise ValueError(f"step must be in [{lo:g}, {hi:g}] minutes: {step_minutes}")
+    if not LINKE_RANGE[0] <= linke <= LINKE_RANGE[1]:
+        raise ValueError(f"Linke turbidity must be in [1, 8]: {linke}")
+    if not 0.0 <= albedo <= 1.0:
+        raise ValueError(f"albedo must be in [0, 1]: {albedo}")
     return [
         rsun,
         "compute",
