@@ -26,9 +26,9 @@ others. Nothing ships or defaults a password file.
 Work Queue workers connect to the manager by host and port (``work_queue_worker
 HOST PORT``). The manager gets no project name unless ``--project-name`` is given:
 with a project name Makeflow advertises the manager (host address, port, working
-directory, which is the output path) to the CCTools catalog server
-(``$CATALOG_HOST``, by default the public ``catalog.cse.nd.edu``), so that is
-opt-in only (F-C-543).
+directory, which is the output path) to the CCTools catalog servers
+(``$CATALOG_HOST``, by default the public :data:`DEFAULT_CATALOG_HOSTS`), so that
+is opt-in only (F-C-543).
 
 A run writes the Makeflow file (:mod:`eemt_workflow.makeflow`) into
 ``OUTPUT/_workflow/`` and runs ``makeflow`` in ``OUTPUT`` with ``subprocess`` (an
@@ -103,6 +103,10 @@ LINKE_RANGE = (1.0, 8.0)
 ALBEDO_DEFAULT = 0.2
 PROGRESS_PREFIX = "::eemt-progress::"
 BATCH_TYPES = ("local", "wq")
+#: Catalog servers CCTools 7.17.6 advertises a named Work Queue manager to when
+#: $CATALOG_HOST is unset (makeflow -d wq: "Advertising manager status to the catalog
+#: server(s) at catalog.cse.nd.edu,backup-catalog.cse.nd.edu").
+DEFAULT_CATALOG_HOSTS = "catalog.cse.nd.edu,backup-catalog.cse.nd.edu"
 
 
 @equation("time.step_minutes_to_hours")
@@ -343,8 +347,9 @@ def _add_run_options(p: argparse.ArgumentParser) -> None:
         "--project-name",
         help="Work Queue project name (wq only; default: none). Opt-in: with a "
         "project name the manager advertises its host, port and output path to the "
-        "CCTools catalog server ($CATALOG_HOST, default the public catalog.cse.nd.edu)"
-        "; workers do not need it, they connect by host and port",
+        f"CCTools catalog servers ($CATALOG_HOST, default the public "
+        f"{DEFAULT_CATALOG_HOSTS}); workers do not need it, they connect by host "
+        "and port",
     )
     p.add_argument("--test-days", type=_days, help=argparse.SUPPRESS)
 
@@ -959,10 +964,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     # No default project name (F-C-543): Makeflow advertises a named manager to the
     # catalog server; workers find the manager by host and port instead.
     if args.batch_type == "wq" and args.project_name:
-        catalog = os.environ.get("CATALOG_HOST") or "catalog.cse.nd.edu"
+        catalog = os.environ.get("CATALOG_HOST") or DEFAULT_CATALOG_HOSTS
         print(
             f"eemt-workflow: --project-name given: the Work Queue manager will be "
-            f"advertised (host, port, output path) to the catalog server {catalog}",
+            f"advertised (host, port, output path) to the catalog server(s) {catalog}",
             file=sys.stderr,
             flush=True,
         )

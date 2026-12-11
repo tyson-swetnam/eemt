@@ -203,6 +203,38 @@ def test_project_name_is_opt_in_and_announced(stub: Path, dem: Path, capsys) -> 
     assert "catalog" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize(
+    ("catalog_host", "named"),
+    [
+        # CCTools 7.17.6 default: "Advertising manager status to the catalog
+        # server(s) at catalog.cse.nd.edu,backup-catalog.cse.nd.edu" (audit log)
+        (None, ["catalog.cse.nd.edu", "backup-catalog.cse.nd.edu"]),
+        ("cat.example.org:9097", ["cat.example.org:9097"]),
+    ],
+)
+def test_project_name_warning_names_every_catalog_server(
+    stub: Path, dem: Path, capsys, monkeypatch, catalog_host, named
+) -> None:
+    """F-C-543: the opt-in warning names every server Makeflow advertises to: by
+    default both the primary and the backup catalog, else $CATALOG_HOST."""
+    if catalog_host is None:
+        monkeypatch.delenv("CATALOG_HOST", raising=False)
+    else:
+        monkeypatch.setenv("CATALOG_HOST", catalog_host)
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    capsys.readouterr()
+    argv = ["solar", "--dem", str(dem), "--output", str(stub / "o"), "--batch-type"]
+    assert run(argv + ["wq", "--password-file", str(pw), "--project-name", "p"]) == 0
+    warning = [ln for ln in capsys.readouterr().err.splitlines() if "catalog" in ln]
+    assert len(warning) == 1
+    servers = warning[0].rsplit(" ", 1)[1].split(",")
+    assert servers == named
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["solar", "--help"])
+    assert "backup-catalog.cse.nd.edu" in " ".join(capsys.readouterr().out.split())
+
+
 def test_progress_lines(stub: Path, dem: Path, capsys) -> None:
     assert run(["solar", "--dem", str(dem), "--output", str(stub / "o")]) == 0
     events = [
