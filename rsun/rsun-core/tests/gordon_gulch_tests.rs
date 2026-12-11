@@ -8,23 +8,24 @@
 //! Validates physically plausible radiation values, seasonal patterns,
 //! terrain derivatives, and nodata handling.
 //!
-//! Requires the `io` feature (GDAL) and the DEM at:
-//!   data/gordon_gulch/gordongulch_dem_10m_3dep_cog.tif
+//! Requires the `io` feature (GDAL) and the DEM, which is not in the repository: fetch it
+//! with `rsun/scripts/fetch_gordon_gulch_dem.sh` (SHA-256 checked) and set
+//! `RSUN_GORDON_GULCH_DEM` to its path. Without the variable every test here prints
+//! "SKIPPED" and returns; with the variable set to a missing or different file they fail.
 
 #![cfg(feature = "io")]
+
+mod common;
 
 use rsun_core::io::{compute_latlon_grid, read_geotiff};
 use rsun_core::terrain::slope_aspect;
 use rsun_core::types::SolarParams;
 
-const DEM_PATH: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../data/gordon_gulch/gordongulch_dem_10m_3dep_cog.tif"
-);
-
 /// Load the Gordon Gulch DEM and compute all derived grids.
 /// Returns (dem, slope, aspect, lat_grid, lon_grid, geo).
-fn load_gordon_gulch() -> (
+fn load_gordon_gulch(
+    path: &str,
+) -> (
     rsun_core::types::Grid,
     rsun_core::types::Grid,
     rsun_core::types::Grid,
@@ -32,7 +33,7 @@ fn load_gordon_gulch() -> (
     rsun_core::types::Grid,
     rsun_core::types::GeoTransform,
 ) {
-    let (dem, geo) = read_geotiff(DEM_PATH).expect("Failed to read Gordon Gulch DEM");
+    let (dem, geo) = read_geotiff(path).expect("Failed to read Gordon Gulch DEM");
     assert_eq!(dem.cols, 434, "Expected 434 columns");
     assert_eq!(dem.rows, 296, "Expected 296 rows");
 
@@ -74,7 +75,10 @@ fn grid_stats(grid: &rsun_core::types::Grid) -> (f64, f64, f64, usize) {
 
 #[test]
 fn test_gordon_gulch_dem_dimensions() {
-    let (dem, geo) = read_geotiff(DEM_PATH).expect("Failed to read DEM");
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, geo) = read_geotiff(&path).expect("Failed to read DEM");
     assert_eq!(dem.rows, 296);
     assert_eq!(dem.cols, 434);
     assert!(
@@ -91,7 +95,10 @@ fn test_gordon_gulch_dem_dimensions() {
 
 #[test]
 fn test_gordon_gulch_elevation_range() {
-    let (dem, _) = read_geotiff(DEM_PATH).expect("Failed to read DEM");
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, _) = read_geotiff(&path).expect("Failed to read DEM");
     let (mean, min, max, count) = grid_stats(&dem);
 
     eprintln!(
@@ -110,7 +117,10 @@ fn test_gordon_gulch_elevation_range() {
 
 #[test]
 fn test_gordon_gulch_terrain_derivatives() {
-    let (_dem, slope, aspect, _, _, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (_dem, slope, aspect, _, _, _) = load_gordon_gulch(&path);
 
     let (slope_mean, slope_min, slope_max, slope_count) = grid_stats(&slope);
     let (asp_mean, _asp_min, asp_max, asp_count) = grid_stats(&aspect);
@@ -131,7 +141,10 @@ fn test_gordon_gulch_terrain_derivatives() {
 
 #[test]
 fn test_gordon_gulch_latlon_grid() {
-    let (_, _, _, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (_, _, _, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     // Gordon Gulch center: ~40.01°N, -105.47°W
     let center_lat = lat_grid.get(148, 217) as f64; // center pixel
@@ -158,7 +171,10 @@ fn test_gordon_gulch_latlon_grid() {
 
 #[test]
 fn test_gordon_gulch_summer_solstice() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 172, // summer solstice
@@ -198,7 +214,10 @@ fn test_gordon_gulch_summer_solstice() {
 
 #[test]
 fn test_gordon_gulch_winter_solstice() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 355, // near winter solstice
@@ -234,7 +253,10 @@ fn test_gordon_gulch_winter_solstice() {
 
 #[test]
 fn test_gordon_gulch_seasonal_pattern() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let seasonal_days = [355u16, 80, 172, 266]; // winter, spring, summer, fall
     let labels = ["Winter (355)", "Spring (80)", "Summer (172)", "Fall (266)"];
@@ -291,7 +313,10 @@ fn test_gordon_gulch_seasonal_pattern() {
 
 #[test]
 fn test_gordon_gulch_aspect_effect() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 172,
@@ -354,13 +379,20 @@ fn test_gordon_gulch_aspect_effect() {
 
 #[test]
 fn test_gordon_gulch_nodata_preservation() {
-    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch();
+    let Some(path) = common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid, _) = load_gordon_gulch(&path);
 
     let params = SolarParams::default();
     let result = rsun_core::compute_day(&dem, &slope, &aspect, &lat_grid, &lon_grid, None, &params);
 
     // Count nodata in DEM vs output
-    let dem_nodata: usize = dem.data.iter().filter(|v| v.is_nan()).count();
+    // The DEM's nodata is its GeoTIFF sentinel (or NaN), not only NaN.
+    let dem_nodata: usize = (0..dem.rows)
+        .flat_map(|r| (0..dem.cols).map(move |c| (r, c)))
+        .filter(|&(r, c)| dem.is_nodata(r, c))
+        .count();
     let rad_nodata: usize = result.glob_rad.data.iter().filter(|v| v.is_nan()).count();
 
     eprintln!("DEM nodata: {dem_nodata}, output nodata: {rad_nodata}");

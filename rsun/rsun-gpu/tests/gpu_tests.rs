@@ -2,10 +2,15 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-use rsun_gpu::context::{GpuContext, GpuInfo};
+mod support;
+
+use rsun_gpu::context::GpuContext;
 
 #[test]
 fn test_list_adapters() {
+    if !support::enabled() {
+        return;
+    }
     let adapters = GpuContext::list_adapters();
     eprintln!("Found {} GPU adapter(s):", adapters.len());
     for (i, a) in adapters.iter().enumerate() {
@@ -23,21 +28,15 @@ fn test_list_adapters() {
 
 #[test]
 fn test_create_gpu_context() {
-    let ctx = GpuContext::new();
-    assert!(ctx.is_some(), "Should be able to create GPU context");
-
-    let ctx = ctx.unwrap();
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
     eprintln!("GPU context created:");
     eprintln!("  Adapter: {}", ctx.adapter_name);
     eprintln!("  Backend: {}", ctx.backend);
     eprintln!("  Max buffer: {} MB", ctx.vram_bytes / (1024 * 1024));
-
-    // Should be an NVIDIA A100
-    assert!(
-        ctx.adapter_name.contains("A100") || ctx.adapter_name.contains("NVIDIA"),
-        "Expected NVIDIA GPU, got: {}",
-        ctx.adapter_name
-    );
+    // Any adapter will do (the name of a Tesla T4 does not contain "NVIDIA").
+    assert!(!ctx.adapter_name.is_empty(), "adapter has no name");
 }
 
 #[test]
@@ -46,7 +45,9 @@ fn test_simple_compute_shader() {
     // This verifies the full wgpu pipeline works: shader compilation, buffer
     // creation, dispatch, readback.
 
-    let ctx = GpuContext::new().expect("GPU context required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
 
     let shader_source = r#"
         @group(0) @binding(0) var<storage, read> input: array<f32>;

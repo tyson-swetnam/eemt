@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+mod support;
+
 use rsun_core::types::{Grid, SolarParams};
 use rsun_gpu::buffers::GpuBuffers;
-use rsun_gpu::context::GpuContext;
 use rsun_gpu::pipeline::RadiationPipeline;
 use std::time::Instant;
 
@@ -29,7 +30,9 @@ fn make_test_data(rows: usize, cols: usize) -> (Grid, Grid, Grid, Grid, Grid) {
 
 #[test]
 fn test_multi_day_gpu_batch() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
     let (dem, slope, aspect, lat, lon) = make_test_data(100, 100);
     let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
     let pipeline = RadiationPipeline::new(&ctx);
@@ -102,7 +105,9 @@ fn test_multi_day_gpu_batch() {
 #[test]
 fn test_gpu_throughput_larger_grid() {
     // Test with a larger grid to measure GPU utilization
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
     let (dem, slope, aspect, lat, lon) = make_test_data(500, 500);
     let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
     let pipeline = RadiationPipeline::new(&ctx);

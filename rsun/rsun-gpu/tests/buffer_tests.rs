@@ -2,13 +2,16 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+mod support;
+
 use rsun_core::types::Grid;
 use rsun_gpu::buffers::GpuBuffers;
-use rsun_gpu::context::GpuContext;
 
 #[test]
 fn test_buffer_upload_and_readback() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
 
     // Create a small test grid
     let mut dem = Grid::new(10, 10, f32::NAN);
@@ -49,7 +52,9 @@ fn test_buffer_upload_and_readback() {
 
 #[test]
 fn test_buffer_with_nodata() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
 
     // Grid with some nodata pixels
     let mut dem = Grid::new(5, 5, f32::NAN);

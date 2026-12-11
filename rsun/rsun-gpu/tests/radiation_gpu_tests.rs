@@ -2,9 +2,10 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+mod support;
+
 use rsun_core::types::{Grid, SolarParams};
 use rsun_gpu::buffers::GpuBuffers;
-use rsun_gpu::context::GpuContext;
 use rsun_gpu::pipeline::RadiationPipeline;
 
 /// Helper: create a flat test DEM with uniform lat/lon
@@ -30,7 +31,9 @@ fn make_flat_test_data(rows: usize, cols: usize) -> (Grid, Grid, Grid, Grid, Gri
 
 #[test]
 fn test_gpu_radiation_flat_terrain() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
     let (dem, slope, aspect, lat, lon) = make_flat_test_data(10, 10);
     let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
     let pipeline = RadiationPipeline::new(&ctx);
@@ -71,7 +74,9 @@ fn test_gpu_radiation_flat_terrain() {
 #[test]
 fn test_gpu_vs_cpu_comparison() {
     // Run both GPU and CPU on the same input, compare results
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
     let (dem, slope, aspect, lat, lon) = make_flat_test_data(10, 10);
 
     let params = SolarParams {
@@ -118,7 +123,9 @@ fn test_gpu_vs_cpu_comparison() {
 
 #[test]
 fn test_gpu_seasonal_variation() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
     let (dem, slope, aspect, lat, lon) = make_flat_test_data(5, 5);
     let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
     let pipeline = RadiationPipeline::new(&ctx);

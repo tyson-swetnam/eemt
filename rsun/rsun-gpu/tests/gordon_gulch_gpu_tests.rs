@@ -8,23 +8,21 @@
 //! runs both CPU and GPU compute paths, and compares results
 //! pixel-by-pixel with RMSE and max relative error metrics.
 //!
-//! Requires: GPU available, GDAL for I/O.
+//! Requires `RSUN_GPU_TESTS=1` with a GPU adapter, GDAL for I/O, and the Gordon Gulch DEM via
+//! `RSUN_GORDON_GULCH_DEM` (fetch with `rsun/scripts/fetch_gordon_gulch_dem.sh`); each
+//! test prints SKIPPED and returns when either variable is unset.
+
+mod support;
 
 use rsun_core::io::{compute_latlon_grid, read_geotiff};
 use rsun_core::terrain::slope_aspect;
 use rsun_core::types::{Grid, SolarParams};
 use rsun_gpu::buffers::GpuBuffers;
-use rsun_gpu::context::GpuContext;
 use rsun_gpu::pipeline::RadiationPipeline;
 
-const DEM_PATH: &str = concat!(
-    env!("CARGO_MANIFEST_DIR"),
-    "/../../data/gordon_gulch/gordongulch_dem_10m_3dep_cog.tif"
-);
-
 /// Load Gordon Gulch DEM and compute all derived grids.
-fn load_gordon_gulch() -> (Grid, Grid, Grid, Grid, Grid) {
-    let (dem, geo) = read_geotiff(DEM_PATH).expect("Failed to read Gordon Gulch DEM");
+fn load_gordon_gulch(path: &str) -> (Grid, Grid, Grid, Grid, Grid) {
+    let (dem, geo) = read_geotiff(path).expect("Failed to read Gordon Gulch DEM");
     let (slope, aspect) = slope_aspect(&dem, geo.x_res, geo.y_res);
     let (lat_grid, lon_grid) =
         compute_latlon_grid(dem.rows, dem.cols, &geo).expect("Failed to compute lat/lon grid");
@@ -78,8 +76,13 @@ fn compare_grids(gpu: &Grid, cpu: &Grid, min_threshold: f32) -> (f64, f64, f64, 
 
 #[test]
 fn test_gordon_gulch_gpu_vs_cpu_summer() {
-    let ctx = GpuContext::new().expect("GPU required for this test");
-    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch();
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let Some(path) = support::core_common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 172,
@@ -132,8 +135,13 @@ fn test_gordon_gulch_gpu_vs_cpu_summer() {
 
 #[test]
 fn test_gordon_gulch_gpu_vs_cpu_winter() {
-    let ctx = GpuContext::new().expect("GPU required for this test");
-    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch();
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let Some(path) = support::core_common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 355,
@@ -168,8 +176,13 @@ fn test_gordon_gulch_gpu_vs_cpu_winter() {
 
 #[test]
 fn test_gordon_gulch_gpu_seasonal_batch() {
-    let ctx = GpuContext::new().expect("GPU required for this test");
-    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch();
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let Some(path) = support::core_common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch(&path);
 
     // Upload once, compute 4 days
     let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat_grid, &lon_grid);
@@ -228,8 +241,13 @@ fn test_gordon_gulch_gpu_seasonal_batch() {
 
 #[test]
 fn test_gordon_gulch_gpu_nodata_consistency() {
-    let ctx = GpuContext::new().expect("GPU required for this test");
-    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch();
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let Some(path) = support::core_common::data::gordon_gulch_dem() else {
+        return;
+    };
+    let (dem, slope, aspect, lat_grid, lon_grid) = load_gordon_gulch(&path);
 
     let params = SolarParams {
         day: 172,

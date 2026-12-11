@@ -2,14 +2,17 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+mod support;
+
 use rsun_core::types::Grid;
 use rsun_gpu::buffers::GpuBuffers;
-use rsun_gpu::context::GpuContext;
 use rsun_gpu::pipeline::HorizonPipeline;
 
 #[test]
 fn test_gpu_horizon_flat_terrain() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
 
     let mut dem = Grid::new(20, 20, f32::NAN);
     for r in 0..20 {
@@ -59,7 +62,9 @@ fn test_gpu_horizon_flat_terrain() {
 
 #[test]
 fn test_gpu_horizon_wall() {
-    let ctx = GpuContext::new().expect("GPU required");
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
 
     // 20x20 DEM with a 1000m wall on east side (cols >= 15)
     let mut dem = Grid::new(20, 20, f32::NAN);
