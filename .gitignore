@@ -17,6 +17,9 @@ data/
 # Temporary and output files
 *.pyc
 __pycache__/
+.hypothesis/
+.pytest_cache/
+.ruff_cache/
 *.egg-info/
 .eggs/
 dist/
