@@ -51,6 +51,7 @@ SAMPLES: dict[str, list[list[float]]] = {
     "pet.energy_to_water_depth": [[0.0, 1.0e6, 4.5e8, 2.0e9]],
     "time.pa_to_kpa": [[0.0, 610.8, 1500.0, 101325.0]],
     "time.pa_to_hpa": [[0.0, 610.8, 1500.0, 101325.0]],
+    "climate.s_topo": [[0.0, 120.5, 152340.5, 3.0e5], [0.0, 40.0, 21007.25, 6.0e4]],
 }
 
 
@@ -81,9 +82,9 @@ def _home(obj: Any) -> str:
 
 
 def test_lane_row_count() -> None:
-    # 5 solar (day_angle and declination since wave 3) + 17 climate + 13 pet
-    # + 14 units + 6 calendar + 5 aggregate
-    assert len(ROWS) == 60, sorted(ROWS)
+    # 5 solar (day_angle and declination since wave 3) + 18 climate (s_topo since
+    # wave 3) + 13 pet + 14 units + 6 calendar + 5 aggregate
+    assert len(ROWS) == 61, sorted(ROWS)
 
 
 @pytest.mark.parametrize("rid", sorted(ROWS))

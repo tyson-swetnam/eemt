@@ -21,6 +21,7 @@ from typing import NamedTuple
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import floats, out
 from eemt_core._registry import equation
 
 __all__ = [
@@ -35,6 +36,7 @@ __all__ = [
     "mean_temperature",
     "pa_to_kpa",
     "psychrometric_constant",
+    "s_topo",
     "saturation_vapour_pressure",
     "solar_index",
     "solar_temperature_term",
@@ -93,6 +95,34 @@ def mean_temperature(t_min_degc: ArrayLike, t_max_degc: ArrayLike) -> Float:
     Lean: ``EEMT.Climate.meanTemp``.
     """
     return (_a(t_min_degc) + _a(t_max_degc)) / 2.0
+
+
+@equation("climate.s_topo")
+def s_topo(beam_wh_m2: ArrayLike, diffuse_wh_m2: ArrayLike) -> Float:
+    """Topographic shortwave radiation ``S_topo = S_beam + S_diffuse`` [Wh m-2 per
+    period], the numerator of :func:`solar_index` (SDR-009 A).
+
+    The two terms are r.sun ``beam_rad`` and ``diff_rad`` on the real slope and aspect
+    with cast shadows, summed over the same period (the pipeline's ``beam_sun`` and
+    ``diff_sun`` files). r.sun ``glob_rad`` is not S_topo: it adds the ground-reflected
+    part ``alb gh (1 - cos slope)/2`` (OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:573,
+    main.c:2003-2004), which SDR-009 A excludes.
+
+    Args:
+        beam_wh_m2: beam (direct) irradiation on the terrain, shadows on [Wh m-2 per
+            period].
+        diffuse_wh_m2: diffuse irradiation on the terrain, same period and unit.
+
+    Returns:
+        ``S_topo`` in the unit of the inputs. No clip; NaN propagates.
+
+    Source: Rasmussen et al. 2015, VZJ doi:10.2136/vzj2014.07.0102, p. 6 ('Total
+    incoming shortwave solar radiation (direct and diffuse)'), with the r.sun
+    components and horizon shading of SDR-009 A. Lean: none yet (registry row
+    climate.s_topo, lean status planned).
+    """
+    b, d = floats(beam_wh_m2, diffuse_wh_m2)
+    return out(b + d)
 
 
 @equation("climate.solar_index")

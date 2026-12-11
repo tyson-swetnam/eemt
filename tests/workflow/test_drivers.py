@@ -817,3 +817,12 @@ def test_row_blocks_give_identical_results() -> None:
     ((_, d),) = DR.daily_arrays(src, 2020, months=[4], block_cells=15)
     for k in c:
         np.testing.assert_array_equal(c[k], d[k])
+
+
+def test_s_topo_is_the_core_function() -> None:
+    """SDR-009 A: S_topo = beam + diffuse comes from eemt_core (row climate.s_topo);
+    the drivers keep no formula of their own."""
+    from eemt_core import equations as eq
+
+    assert DR.s_topo is eq.s_topo
+    assert not hasattr(DR, "s_topo") or "s_topo" not in DR.__all__

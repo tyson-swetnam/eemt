@@ -114,6 +114,7 @@ from eemt_core.equations import (
     pet_topo_period,
     psychrometric_constant,
     redistributed_flux,
+    s_topo,
     solar_index,
     svp_slope_exp_fit,
     topo_temperature,
@@ -151,7 +152,6 @@ __all__ = [
     "provenance",
     "run_year",
     "S_TOPO_KINDS",
-    "s_topo",
     "solar_day_path",
     "solar_month_path",
 ]
@@ -206,7 +206,7 @@ def _mon(month: int) -> str:
 # total = r.sun glob_rad (beam + diffuse + ground-reflected), hours = insol_time,
 # beam = beam_rad, diffuse = diff_rad (terrain, cast shadows), flat = the -p run on a
 # horizontal surface. "topo" is not a file: S_topo = beam + diffuse (SDR-009 A),
-# formed by the Source from the two files (:func:`s_topo`).
+# formed by the Source from the two files (``eemt_core.equations.s_topo``).
 _SOLAR_MONTH = {
     "total": ("global", "total_sun_{mon}_sum.tif"),
     "hours": ("global", "hours_sun_{mon}_sum.tif"),
@@ -225,12 +225,14 @@ _SOLAR_DAY = {
 S_TOPO_KINDS = ("beam", "diffuse")
 
 
-def s_topo(beam_wh: Array, diffuse_wh: Array) -> Array:
-    """S_topo = r.sun beam_rad + diff_rad on the terrain with cast shadows [Wh m-2 per
-    period] (SDR-009 A; the reflected part of glob_rad is excluded). The component
-    definition of the numerator of ``eemt_core.equations.solar_index``."""
-    return np.asarray(beam_wh, dtype=np.float64) + np.asarray(
-        diffuse_wh, dtype=np.float64
+def _s_topo(beam_wh: Any, diffuse_wh: Any) -> Array:
+    """``eemt_core.equations.s_topo`` on float64 copies of the two period sums (the
+    drivers compute in float64 whatever dtype a Source returns)."""
+    return np.asarray(
+        s_topo(
+            np.asarray(beam_wh, dtype=np.float64),
+            np.asarray(diffuse_wh, dtype=np.float64),
+        )
     )
 
 
@@ -369,12 +371,12 @@ class FileSource:
 
     def solar_month(self, kind: str, year: int, month: int) -> Array:
         if kind == "topo":
-            return s_topo(*(self.solar_month(k, year, month) for k in S_TOPO_KINDS))
+            return _s_topo(*(self.solar_month(k, year, month) for k in S_TOPO_KINDS))
         return self._read(solar_month_path(self.solar_dir, kind, year, month))
 
     def solar_day(self, kind: str, yday: int) -> Array:
         if kind == "topo":
-            return s_topo(*(self.solar_day(k, yday) for k in S_TOPO_KINDS))
+            return _s_topo(*(self.solar_day(k, yday) for k in S_TOPO_KINDS))
         return self._read(solar_day_path(self.solar_dir, kind, yday))
 
 
@@ -432,13 +434,13 @@ class MemorySource:
         if (kind, int(month)) in self.solar_monthly:
             return self.solar_monthly[(kind, int(month))]
         if kind == "topo" and "topo" not in self.solar_daily:
-            return s_topo(*(self.solar_month(k, year, month) for k in S_TOPO_KINDS))
+            return _s_topo(*(self.solar_month(k, year, month) for k in S_TOPO_KINDS))
         cal = int(daymet_calendar(int(year)))
         return np.asarray(monthly_sum(cal, self.solar_daily[kind], int(month)))
 
     def solar_day(self, kind: str, yday: int) -> Array:
         if kind == "topo" and "topo" not in self.solar_daily:
-            return s_topo(*(self.solar_day(k, yday) for k in S_TOPO_KINDS))
+            return _s_topo(*(self.solar_day(k, yday) for k in S_TOPO_KINDS))
         return np.asarray(self.solar_daily[kind][int(yday) - 1], dtype=np.float64)
 
 
