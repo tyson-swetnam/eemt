@@ -424,13 +424,49 @@ def petTopoPeriodSpec : Spec where
       10.0, 1.0]
   ]
 
+/-- `pet.sat_vapour_density`. Inputs e_s [hPa], T [°C]. -/
+def satVapourDensitySpec : Spec where
+  id := "pet.sat_vapour_density"
+  leanDecl := "EEMT.satVapourDensity"
+  inputs := #["e_s_hPa", "T_degC"]
+  outputs := #["rho_sat_g_m3"]
+  exact := true
+  eval := fun xs => #[satVapourDensity xs[0]! xs[1]!]
+  cases := #[
+    c "dry" "boundary" #[0.0, 20.0],
+    c "ice_point" "interior" #[6.108, 0.0],
+    c "cold_lower" "boundary" #[0.1891, -40.0],
+    c "fao56_20C" "interior" #[23.39, 20.0],
+    c "warm_30C" "interior" #[42.43, 30.0],
+    c "hot_upper" "boundary" #[199.3, 60.0],
+    c "upper_corner" "boundary" #[250.0, 60.0]
+  ]
+
+/-- `pet.energy_to_water_depth` (SDR-022). Input E [J m⁻²]. -/
+def energyToWaterDepthSpec : Spec where
+  id := "pet.energy_to_water_depth"
+  leanDecl := "EEMT.energyToWaterDepth"
+  inputs := #["E_J_m2"]
+  outputs := #["h_mm"]
+  exact := true
+  eval := fun xs => #[energyToWaterDepth xs[0]!]
+  cases := #[
+    c "zero" "anchor" #[0.0],
+    c "one_MJ_fao56_0_408" "anchor" #[1000000.0],
+    c "lambda_one_mm" "anchor" #[2450000.0],
+    c "daily_net_radiation" "interior" #[15000000.0],
+    c "annual_one_metre" "interior" #[2450000000.0],
+    c "upper" "boundary" #[10000000000.0]
+  ]
+
 def petFamily : Family := { name := "pet", specs := #[
   hamon1963Spec, hamonDailySpec, hamonHaithShoemakerSpec, hamonPeriodSpec,
   aeroResistanceOpenWaterSpec, netShortwaveSpec, netLongwaveFaoSpec, netRadiationSpec,
   soilHeatFluxMonthlySpec, equilibriumEvaporationSpec, penmanAerodynamicTermSpec,
   penmanCombinationSpec, penmanOpenWaterSpec, priestleyTaylorSpec, penmanMonteithSpec,
   fao56ReferenceEt0Spec, aeroResistanceLogLawSpec, surfaceResistanceLaiSpec,
-  canopyHeightFromLaiSpec, hargreavesSamaniSpec, petTopoPeriodSpec] }
+  canopyHeightFromLaiSpec, hargreavesSamaniSpec, petTopoPeriodSpec, satVapourDensitySpec,
+  energyToWaterDepthSpec] }
 
 /-! ## Legacy transcriptions (`pet_legacy.json`)
 

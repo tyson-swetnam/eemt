@@ -37,6 +37,7 @@ import EEMTVerify.Time.Basic
 import EEMTVerify.Time.Calendar
 import EEMTVerify.Time.Aggregate
 import EEMTVerify.Time.Conversions
+import EEMTVerify.Time.Pressure
 import EEMTVerify.Climate.Bridges
 import EEMTVerify.Climate.Temperature
 import EEMTVerify.Climate.Vapour
@@ -50,6 +51,7 @@ import EEMTVerify.Pet.Penman
 import EEMTVerify.Pet.Docs
 import EEMTVerify.Pet.Legacy
 import EEMTVerify.Pet.Units
+import EEMTVerify.Pet.WaterDepth
 import EEMTVerify.Water.Bridges
 import EEMTVerify.Water.Lemmas
 import EEMTVerify.Water.Budyko

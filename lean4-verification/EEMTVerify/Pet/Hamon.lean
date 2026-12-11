@@ -37,6 +37,55 @@ theorem satVapourDensity_mul_denom {e T : ℝ} (hT : -273.3 < T) :
   have h : T + 2733 / 10 ≠ 0 := by linarith
   rw [div_mul_cancel₀ _ h]; norm_num
 
+/-- B (`pet.sat_vapour_density`): `0 ≤ e` and `T > -273.3` give `0 ≤ ρ_sat`. -/
+theorem satVapourDensity_nonneg {e T : ℝ} (he : 0 ≤ e) (hT : -273.3 < T) :
+    0 ≤ satVapourDensity e T := by
+  rw [satVapourDensity_real]
+  rw [c2733] at hT
+  have h : 0 < T + 2733 / 10 := by linarith
+  exact div_nonneg (by positivity) h.le
+
+/-- M (`pet.sat_vapour_density`): strictly increasing in `e` for fixed `T > -273.3`. -/
+theorem satVapourDensity_strictMono_e {T : ℝ} (hT : -273.3 < T) :
+    StrictMono (fun e : ℝ => satVapourDensity e T) := by
+  intro a b hab
+  simp only [satVapourDensity_real]
+  rw [c2733] at hT
+  have h : 0 < T + 2733 / 10 := by linarith
+  apply div_lt_div_of_pos_right _ h
+  linarith
+
+/-- M (`pet.sat_vapour_density`): strictly decreasing in `T` on `T > -273.3` for fixed `e > 0`. -/
+theorem satVapourDensity_strictAntiOn_T {e : ℝ} (he : 0 < e) :
+    StrictAntiOn (fun T : ℝ => satVapourDensity e T) (Set.Ioi (-273.3)) := by
+  intro a ha b hb hab
+  simp only [Set.mem_Ioi] at ha hb
+  simp only [satVapourDensity_real]
+  rw [c2733] at ha hb
+  apply div_lt_div_of_pos_left (by positivity) (by linarith) (by linarith)
+
+/-- U (`pet.sat_vapour_density`, constant bridge): `216.7` is `10⁵ / R_v` with
+`R_v = 461.5` J kg⁻¹ K⁻¹ to within 0.02, and for `0 ≤ T ≤ 50` °C the kernel is between 0.9995 and
+0.9997 times the ideal-gas density `1000 · (100 e) / (R_v (T + 273.15))` g m⁻³ (`e` in hPa). -/
+theorem satVapourDensity_ideal_gas :
+    |(216.7 : ℝ) - 100000 / 461.5| < 0.02 ∧
+      ∀ e T : ℝ, 0 < e → 0 ≤ T → T ≤ 50 →
+        0.9995 < satVapourDensity e T / (1000 * (100 * e) / (461.5 * (T + 273.15))) ∧
+          satVapourDensity e T / (1000 * (100 * e) / (461.5 * (T + 273.15))) < 0.9997 := by
+  refine ⟨by rw [abs_lt]; constructor <;> norm_num, fun e T he hT0 hT50 => ?_⟩
+  have h1 : (0 : ℝ) < T + 2733 / 10 := by linarith
+  have h2 : (0 : ℝ) < T + 27315 / 100 := by linarith
+  have key : satVapourDensity e T / (1000 * (100 * e) / (461.5 * (T + 273.15))) =
+      (2167 / 10 * (4615 / 10) * (T + 27315 / 100)) / (100000 * (T + 2733 / 10)) := by
+    rw [satVapourDensity_real]
+    norm_num
+    field_simp
+    ring
+  rw [key]
+  constructor
+  · rw [lt_div_iff₀ (mul_pos (by norm_num) h1)]; nlinarith
+  · rw [div_lt_iff₀ (mul_pos (by norm_num) h1)]; nlinarith
+
 /-- B: non-negative inputs give a non-negative value. -/
 theorem hamon1963_nonneg {D r K : ℝ} (hD : 0 ≤ D) (hr : 0 ≤ r) (hK : 0 ≤ K) :
     0 ≤ hamon1963 D r K := by

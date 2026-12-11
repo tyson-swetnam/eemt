@@ -83,14 +83,14 @@ Read from `equations/audit/lean-audit.json` (Lean 4.35.0, roots EEMTKernel, EEMT
 
 | Declarations | Count |
 |---|---|
-| theorem | 975 |
-| unit-bridge | 106 |
-| divergence | 153 |
-| bridge | 771 |
+| theorem | 985 |
+| unit-bridge | 109 |
+| divergence | 154 |
+| bridge | 775 |
 | helper | 250 |
-| def | 1203 |
+| def | 1209 |
 | axiom | 0 |
-| **counted (theorem + unit-bridge + divergence)** | **1234** |
+| **counted (theorem + unit-bridge + divergence)** | **1248** |
 
 `sorryAx`: 0 declarations. Axioms allowed: propext, Classical.choice, Quot.sound. Policy violations: 0. Checks: no_project_definition run, orphan run.
 
@@ -101,16 +101,16 @@ Read from `equations/audit/lean-audit.json` (Lean 4.35.0, roots EEMTKernel, EEMT
 | BiomassSupport | 66 | 10 | 9 | 85 | 59 | 36 |
 | Climate | 124 | 20 | 28 | 172 | 118 | 21 |
 | NppEemt | 75 | 16 | 25 | 116 | 76 | 24 |
-| Pet | 103 | 11 | 14 | 128 | 72 | 12 |
+| Pet | 109 | 12 | 14 | 135 | 74 | 12 |
 | Radiation | 147 | 11 | 7 | 165 | 114 | 29 |
 | RealInst | 0 | 0 | 0 | 0 | 0 | 0 |
 | Solar | 112 | 6 | 7 | 125 | 98 | 20 |
 | TerrainHorizon | 131 | 5 | 31 | 167 | 73 | 47 |
-| Time | 98 | 21 | 18 | 137 | 66 | 18 |
+| Time | 102 | 23 | 19 | 144 | 68 | 18 |
 | Units | 4 | 0 | 0 | 4 | 0 | 14 |
 | Water | 111 | 6 | 14 | 131 | 95 | 29 |
 
-Registry: 301 equation rows; Lean status planned 64, ported 237.
+Registry: 301 equation rows; Lean status planned 60, ported 241.
 
 | Registry family | rows | ported | proved | restated | planned | unproved | not-applicable |
 |---|---|---|---|---|---|---|---|
@@ -118,14 +118,14 @@ Registry: 301 equation rows; Lean status planned 64, ported 237.
 | climate | 29 | 26 | 143 | 23 | 7 | 0 | 2 |
 | horizon | 12 | 9 | 50 | 0 | 0 | 0 | 0 |
 | npp_eemt | 27 | 22 | 79 | 16 | 6 | 0 | 10 |
-| pet | 26 | 21 | 90 | 12 | 0 | 0 | 2 |
+| pet | 26 | 23 | 96 | 13 | 0 | 0 | 2 |
 | radiation | 52 | 49 | 130 | 13 | 18 | 1 | 3 |
 | solar | 27 | 23 | 84 | 11 | 0 | 0 | 16 |
 | support | 36 | 12 | 17 | 2 | 0 | 0 | 12 |
 | terrain | 16 | 12 | 65 | 4 | 0 | 0 | 0 |
-| time | 30 | 27 | 120 | 5 | 10 | 3 | 19 |
+| time | 30 | 29 | 127 | 5 | 3 | 3 | 19 |
 | water | 23 | 23 | 99 | 7 | 0 | 0 | 9 |
-| **all** | 301 | 237 | **919** | **96** | **41** | **4** | **89** |
+| **all** | 301 | 241 | **932** | **97** | **34** | **4** | **89** |
 
 Property statuses are the registry's own (`restated`: the proved statement is weaker or different, with the reason recorded; `planned`: not attempted yet; `unproved`: attempted and not closed). Merged-row records are not included here.
 
@@ -147,7 +147,7 @@ Property statuses are the registry's own (`restated`: the proved statement is we
 | | v4.16.0 (baseline audit) | now |
 |---|---|---|
 | Lean | 4.16.0 | 4.35.0 |
-| theorems (baseline: with a source range) | 212 | 1234 counted, 771 bridges and 250 helpers not counted |
+| theorems (baseline: with a source range) | 212 | 1248 counted, 775 bridges and 250 helpers not counted |
 | depending on `sorryAx` | 8 | 0 |
 | statement `True` | 2 | rejected by the audit |
 | build gate | none (project never built in CI) | `lake build --wfail` + audit |

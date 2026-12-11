@@ -52,6 +52,11 @@ water-vapour density `216.7 e_mb / (T + 273.3)` g m⁻³ (Lu et al. 2005 Appendi
 `T` in °C. -/
 def satVapourDensity (eMb T : α) : α := 216.7 * eMb / (T + 273.3)
 
+/-- `pet.energy_to_water_depth` (SDR-022): an energy total per area `E` [J m⁻²] as the depth of
+water it evaporates, `h = E / λ` [kg m⁻² = mm at ρ_w = 1000 kg m⁻³], `λ = 2.45e6` J kg⁻¹ (FAO-56
+ch. 3 Eq. 20 and Box 8: 1 MJ m⁻² ↦ 0.408 mm). -/
+def energyToWaterDepth (E : α) : α := E / 2.45e6
+
 /-- `pet.hamon_1963` (reference form): Hamon (1963) as restated by Lu et al. 2005 Appendix A,
 `0.1651 (D/12) ρ_sat K_PEC` mm day⁻¹; `D` in h, `ρ_sat` in g m⁻³, `K_PEC` dimensionless. -/
 def hamon1963 (D rhoSat K : α) : α := 0.1651 * (D / 12.0) * rhoSat * K
