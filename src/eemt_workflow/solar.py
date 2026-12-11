@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from eemt_core._arrays import reject_multi_output
 from eemt_core._registry import equation
 
 __all__ = ["solar_day_for_yday"]
@@ -32,6 +33,7 @@ def solar_day_for_yday(yday: ArrayLike) -> Any:
     option 1-365) and ``raster/r.sun/r.sun.md:64-65``; Lean kernel
     ``EEMT.Time.solarDayOfYday``.
     """
+    reject_multi_output(yday)
     arr = np.asarray(yday)
     if arr.dtype.kind not in "iuf":
         raise TypeError(f"yday must be numeric, got dtype {arr.dtype}")
