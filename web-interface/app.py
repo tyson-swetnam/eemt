@@ -46,7 +46,8 @@ logger = logging.getLogger("eemt.web")
 HERE = Path(__file__).resolve().parent
 PROGRESS_PREFIX = "::eemt-progress::"
 JOB_LOG = "eemt-job.log"
-UPLOAD_CHUNK = 1 << 20
+# First bytes of a TIFF / BigTIFF, little- and big-endian.
+TIFF_MAGIC = (b"II*\x00", b"MM\x00*", b"II+\x00", b"MM\x00+")
 
 
 def parse_progress(line: str) -> int | None:
@@ -197,19 +198,38 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     @app.post("/api/upload-file")
     async def upload_file(request: Request) -> dict[str, Any]:
-        """Store the request body as a new upload; the file name is display-only."""
+        """Store the request body as a new upload; the file name is display-only.
+
+        The body is streamed to disk; more than EEMT_MAX_UPLOAD_MB is refused with
+        413 (up front from Content-Length, else as soon as the limit is passed).
+        The file must start with a TIFF or BigTIFF signature.
+        """
+        limit = settings.max_upload_bytes
+        too_large = HTTPException(
+            status_code=413, detail=f"Upload larger than {settings.max_upload_mb} MiB"
+        )
+        declared = request.headers.get("content-length", "")
+        if declared.isdigit() and int(declared) > limit:
+            raise too_large
         original = (request.query_params.get("filename") or "upload.tif")[:255]
         upload_id = new_id()
         dest = upload_path(upload_id)
         part = dest.with_suffix(".part")
         size = 0
+        head = b""
         try:
             with part.open("wb") as fh:
                 async for chunk in request.stream():
                     size += len(chunk)
+                    if size > limit:
+                        raise too_large
+                    if len(head) < 4:
+                        head += chunk[: 4 - len(head)]
                     await asyncio.to_thread(fh.write, chunk)
-            if size == 0:
-                raise HTTPException(status_code=400, detail="Empty upload")
+            if head not in TIFF_MAGIC:
+                raise HTTPException(
+                    status_code=400, detail="Not a GeoTIFF (no TIFF signature)"
+                )
             os.replace(part, dest)
         finally:
             part.unlink(missing_ok=True)

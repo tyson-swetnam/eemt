@@ -19,6 +19,7 @@ Environment variables (default in brackets):
 - ``EEMT_DB_PATH``: job database [``$EEMT_DATA_DIR/jobs.db``]
 - ``EEMT_WORKFLOW_IMAGE``: workflow container image [``eemt:<docker/VERSION>``]
 - ``EEMT_HOST``, ``EEMT_PORT``: address and port the server binds [127.0.0.1, 5000]
+- ``EEMT_MAX_UPLOAD_MB``: largest accepted DEM upload in MiB [2048]
 - ``EEMT_JOB_MEMORY``: ``docker run --memory`` of a workflow container [8g]
 - ``EEMT_CONTAINER_USER``: ``docker run --user`` of a workflow container
   [the web process's own uid:gid]
@@ -67,6 +68,7 @@ class Settings:
     workflow_image: str = DEFAULT_WORKFLOW_IMAGE
     host: str = "127.0.0.1"
     port: int = 5000
+    max_upload_mb: int = 2048
     job_memory: str = "8g"
     container_user: str | None = None
 
@@ -74,6 +76,10 @@ class Settings:
         _bind_safe(self.data_dir, "EEMT_DATA_DIR")
         if not self.db_path.is_absolute():
             raise SettingsError(f"EEMT_DB_PATH must be absolute, got {self.db_path}")
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * (1 << 20)
 
     @property
     def uploads_dir(self) -> Path:
@@ -85,7 +91,7 @@ class Settings:
 
     @classmethod
     def for_data_dir(
-        cls, data_dir: Path, db_path: Path | None = None, **kwargs: str
+        cls, data_dir: Path, db_path: Path | None = None, **kwargs: object
     ) -> Settings:
         """Settings with every path under ``data_dir`` (tests, cleanup CLI)."""
         data_dir = data_dir.resolve()
@@ -99,14 +105,18 @@ class Settings:
         db_path = Path(env.get("EEMT_DB_PATH") or data_dir / "jobs.db")
         try:
             port = int(env.get("EEMT_PORT", "5000"))
+            max_upload_mb = int(env.get("EEMT_MAX_UPLOAD_MB", "2048"))
         except ValueError:
-            raise SettingsError("EEMT_PORT must be an integer") from None
+            raise SettingsError(
+                "EEMT_PORT and EEMT_MAX_UPLOAD_MB must be integers"
+            ) from None
         return cls(
             data_dir=data_dir,
             db_path=db_path,
             workflow_image=env.get("EEMT_WORKFLOW_IMAGE") or DEFAULT_WORKFLOW_IMAGE,
             host=env.get("EEMT_HOST") or "127.0.0.1",
             port=port,
+            max_upload_mb=max_upload_mb,
             job_memory=env.get("EEMT_JOB_MEMORY") or "8g",
             container_user=env.get("EEMT_CONTAINER_USER") or None,
         )
