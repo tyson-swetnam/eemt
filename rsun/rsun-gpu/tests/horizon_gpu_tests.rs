@@ -52,16 +52,18 @@ fn test_gpu_horizon_flat_terrain() {
     let data = pipeline.readback(&ctx, &horizon_buf).unwrap();
     assert_eq!(data.len(), 400 * 8); // 20*20 pixels * 8 directions
 
-    // Interior pixel (10, 10): all horizon angles should be ~0 on flat terrain
-    let pixel_idx = 10 * 20 + 10;
-    for d in 0..n_dirs as usize {
-        let angle = data[pixel_idx * n_dirs as usize + d];
+    // On flat terrain every sample lies below the pixel's horizontal plane (the curvature
+    // drop makes its tangent negative), so the horizon is exactly 0 in every direction of
+    // every pixel, as rsun-core computes it.
+    for (i, &angle) in data.iter().enumerate() {
         assert!(
-            angle.abs() < 0.05,
-            "Flat terrain horizon should be ~0, got {angle} at direction {d}"
+            angle == 0.0,
+            "flat terrain: pixel {} direction {}: horizon {angle} rad, expected 0",
+            i / n_dirs as usize,
+            i % n_dirs as usize
         );
     }
-    eprintln!("GPU horizon flat terrain: all angles near zero — PASS");
+    eprintln!("GPU horizon flat terrain: all angles 0 — PASS");
 }
 
 #[test]
@@ -162,11 +164,12 @@ fn test_gpu_horizon_wall() {
 
     // Same index frame: every direction agrees with the CPU (a mirrored or rotated index
     // puts the wall's angle in another direction).
+    // The tolerance is f32 rounding of positions and atan (backend_parity.rs: < 1e-5 rad).
     for d in 0..n_dirs as usize {
         let (g, c) = (data[pixel_idx * n_dirs as usize + d], cpu_angles[d]);
         assert!(
-            (g - c).abs() < 0.05,
-            "direction {d}: GPU {g:.3} rad, CPU {c:.3} rad"
+            (g - c).abs() < 1e-5,
+            "direction {d}: GPU {g:.7} rad, CPU {c:.7} rad"
         );
     }
 }
