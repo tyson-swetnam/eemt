@@ -16,11 +16,14 @@ import time
 import zipfile
 from pathlib import Path
 
-import httpx
 import pytest
 from fakes import FakeBackend
 from web_helpers import AUTH, TOKEN, upload, wait_for
 from web_helpers import submit as submit_job
+
+# httpx is in the web lock, not in the workflow image, whose in-image step
+# (containers.yml: pytest -m grass tests) collects this file too.
+httpx = pytest.importorskip("httpx")
 
 pytestmark = pytest.mark.web
 
