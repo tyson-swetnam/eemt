@@ -274,12 +274,17 @@ pub fn check_inputs(
 
 /// Compute a full day of solar radiation for every pixel in the DEM.
 ///
-/// Ported from GRASS GIS r.sun `joules2()` + `calculate()`.
+/// The daily integration of GRASS r.sun (`joules2()` in raster/r.sun/main.c: r.sun's sample
+/// times, SDR-030 A), evaluated in rsun's conventions (compass frame and geographic latitude,
+/// SDR-021 A; horizons from [`horizon::compute_horizons`], SDR-037 A). It is not a line-by-line
+/// port: the README's Validation section states where and how closely it matches GRASS.
 ///
 /// # Arguments
 /// * `dem`       - Elevation grid [metres]
 /// * `slope`     - Slope grid [radians]
-/// * `aspect`    - Aspect grid [degrees, GRASS cartographic: clockwise from North]
+/// * `aspect`    - Aspect grid [degrees, compass: 0 = North, clockwise], as
+///   [`terrain::slope_aspect`] writes it (GRASS r.slope.aspect writes this frame only with
+///   `-n`; its default is counter-clockwise from East)
 /// * `lat_grid`  - Latitude grid [radians]
 /// * `lon_grid`  - Longitude grid [radians] (reserved for future use)
 /// * `horizons`  - Optional pre-computed horizon angles; if `None` shadows are not checked
@@ -311,7 +316,7 @@ pub fn compute_day(
     let decl = declination(params.day);
     let g_norm_extra = corrected_solar_constant(params.day, params.solar_constant);
 
-    // Output buffers initialised to nodata (NaN)
+    // Output buffers; the cells that are not valid are set to NaN below.
     let n = rows * cols;
     let mut glob_flat = vec![0.0_f32; n];
     let mut insol_flat = vec![0.0_f32; n];

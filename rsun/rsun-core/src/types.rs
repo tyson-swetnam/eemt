@@ -74,7 +74,8 @@ impl Default for SolarParams {
     }
 }
 
-/// A 2D grid of f32 values with geographic metadata
+/// A row-major 2-D grid of f32 values and its nodata value (the georeferencing is in
+/// [`GeoTransform`]).
 #[derive(Debug, Clone)]
 pub struct Grid {
     pub data: Vec<f32>,
