@@ -38,7 +38,16 @@ from eemt_core.equations import specific_catchment_area, twi_floored
 from eemt_core.terrain import horn_gradient, slope_from_gradient
 from eemt_workflow import raster
 
-__all__ = ["accumulation", "compute_twi", "main", "twi_from_accumulation"]
+__all__ = [
+    "accumulation",
+    "compute_twi",
+    "ensure_twi",
+    "main",
+    "twi_from_accumulation",
+]
+
+#: Method label recorded in the sidecar of a computed TWI.
+METHOD = "SDR-016 A: r.watershed -a MFD, specific catchment area, true slope tangent"
 
 _SCRIPT = """\
 r.in.gdal input="$EEMT_DEM" output=dem --quiet
@@ -104,6 +113,43 @@ def compute_twi(dem: Path, out: Path, *, workdir: Path | None = None) -> Path:
     return raster.write(out, twi_from_accumulation(acc, z, grid), grid)
 
 
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 22), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def ensure_twi(dem: Path, out: Path) -> Path:
+    """``out`` holding the TWI of ``dem``: reused only when its sidecar ``<out>.json``
+    names the same DEM (sha256), code version and method; otherwise recomputed. A TWI
+    of another DEM or of older code is never reused silently (F-C-175)."""
+    import json
+
+    from eemt_workflow import __version__
+
+    out = Path(out)
+    side = out.with_name(out.name + ".json")
+    want = {
+        "dem_sha256": _sha256(Path(dem)),
+        "eemt_workflow": __version__,
+        "method": METHOD,
+    }
+    if out.exists() and side.exists():
+        try:
+            if json.loads(side.read_text()) == want:
+                return out
+        except ValueError:
+            pass
+    side.unlink(missing_ok=True)
+    compute_twi(Path(dem), out)
+    side.write_text(json.dumps(want, indent=1, sort_keys=True) + "\n")
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="python -m eemt_workflow.twi",
@@ -113,8 +159,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dem", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--workdir", type=Path, default=None)
+    ap.add_argument(
+        "--reuse",
+        action="store_true",
+        help="keep --out if its sidecar names the same DEM and code",
+    )
     args = ap.parse_args(argv)
-    compute_twi(args.dem, args.out, workdir=args.workdir)
+    if args.reuse:
+        ensure_twi(args.dem, args.out)
+    else:
+        compute_twi(args.dem, args.out, workdir=args.workdir)
     print(f"wrote {args.out}")
     return 0
 

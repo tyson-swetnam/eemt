@@ -70,6 +70,7 @@ incomplete periods). The outer ring of DEM cells has no Horn gradient, so EEMT_T
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -122,6 +123,9 @@ Array = NDArray[np.float64]
 
 __all__ = [
     "CANONICAL",
+    "EXIT_FAILED_CHECKS",
+    "EXIT_OK",
+    "EXIT_PROVENANCE",
     "MONTHS",
     "PRODUCTS",
     "Canonical",
@@ -129,13 +133,20 @@ __all__ = [
     "Formulas",
     "MemorySource",
     "Params",
+    "ProvenanceMismatch",
+    "RunConfig",
     "Source",
+    "add_cli_arguments",
+    "cli_main",
+    "config_from_args",
     "daily_arrays",
     "daily_streaming",
     "daymet_path",
     "monthly",
     "monthly_arrays",
     "output_path",
+    "provenance",
+    "run_year",
     "solar_day_path",
     "solar_month_path",
 ]
@@ -778,3 +789,420 @@ def daily_streaming(
         ).items():
             written[f"{k}_{_mon(m)}"] = path
     return written
+
+
+# ------------------------------------------------------------- one year, end to end
+
+#: Exit statuses of :func:`run_year`.
+EXIT_OK, EXIT_FAILED_CHECKS, EXIT_PROVENANCE = 0, 2, 3
+
+
+@dataclass
+class RunConfig:
+    """One year of EEMT for the script CLIs (scripts/eemt_smoke_test.py,
+    scripts/seaz_eemt_streaming.py, pinaleno/scripts/eemt_pinaleno_year.py)."""
+
+    dem: Path
+    solar_dir: Path
+    daymet_dir: Path
+    output_dir: Path
+    year: int
+    mode: str = "monthly"
+    twi: Path | None = None
+    params: Params = field(default_factory=Params)
+    products: tuple[str, ...] = ("EEMT_Trad", "EEMT_Topo")
+    force: bool = False
+    skip_existing: bool = False
+    label: str = ""
+
+
+class ProvenanceMismatch(RuntimeError):
+    """Existing outputs were made from other inputs, code or parameters."""
+
+
+def _sha256(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 22), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _solar_digest(solar_dir: Path, year: int, mode: str) -> dict[str, Any]:
+    """Identity of the solar inputs: the solar run's provenance file when present
+    (scripts/run_*_solar.sh write one), plus name and size of every file read."""
+    import hashlib
+
+    names = []
+    for m in range(1, 13):
+        for kind in ("total", "flat"):
+            names.append(solar_month_path(solar_dir, kind, year, m))
+    if mode == "daily":
+        names += [solar_day_path(solar_dir, "total", d) for d in range(1, 366)]
+    h = hashlib.sha256()
+    for p in names:
+        rel = p.relative_to(solar_dir)
+        size = p.stat().st_size if p.exists() else -1
+        h.update(f"{rel}\t{size}\n".encode())
+    prov = Path(solar_dir) / "solar_provenance.json"
+    import json
+
+    return {
+        "files_sha256": h.hexdigest(),
+        "solar_provenance": json.loads(prov.read_text()) if prov.exists() else None,
+    }
+
+
+def provenance(cfg: RunConfig, twi_path: Path) -> dict[str, Any]:
+    """What an output tree was made from: code, formulas, parameters, input hashes."""
+    from eemt_workflow import __version__
+
+    daymet = {
+        v: _sha256(daymet_path(cfg.daymet_dir, v, cfg.year))
+        for v in ("tmin", "tmax", "prcp", "vp")
+    }
+    elev = Path(cfg.daymet_dir) / "elevation.nc"
+    if elev.exists():
+        daymet["elevation"] = _sha256(elev)
+    return {
+        "schema": "eemt-run-provenance/1",
+        "eemt_workflow": __version__,
+        "git_sha": os.environ.get("EEMT_GIT_SHA", ""),
+        "formulas": CANONICAL.name,
+        "mode": cfg.mode,
+        "year": int(cfg.year),
+        "products": list(cfg.products),
+        "params": cfg.params.as_dict(),
+        "inputs": {
+            "dem": _sha256(cfg.dem),
+            "twi": _sha256(twi_path),
+            "daymet": daymet,
+            "solar": _solar_digest(cfg.solar_dir, cfg.year, cfg.mode),
+        },
+    }
+
+
+def _expected_outputs(cfg: RunConfig) -> list[Path]:
+    eemt_dir = Path(cfg.output_dir) / "eemt"
+    out = [
+        output_path(eemt_dir, k, cfg.year, m)
+        for k in cfg.products
+        for m in range(1, 13)
+    ]
+    return out + [Path(cfg.output_dir) / f"monthly_stats_{cfg.year}.csv"]
+
+
+def _twi_for(cfg: RunConfig, log: Callable[[str], None]) -> Path:
+    """The TWI raster: given, or ``<output_dir>/inputs/twi.tif`` from
+    :func:`eemt_workflow.twi.ensure_twi` (reused only for the same DEM and code)."""
+    from eemt_workflow import twi
+
+    if cfg.twi is not None:
+        return Path(cfg.twi)
+    path = Path(cfg.output_dir) / "inputs" / "twi.tif"
+    log(f"TWI: {path}")
+    return twi.ensure_twi(Path(cfg.dem), path)
+
+
+def _check_provenance(cfg: RunConfig, prov: dict[str, Any]) -> bool:
+    """True when complete, identical outputs exist (skip); raise on a mismatch or on
+    outputs of unknown origin; False when the run should proceed."""
+    import json
+
+    mpath = Path(cfg.output_dir) / f"eemt_provenance_{cfg.year}.json"
+    existing = [p for p in _expected_outputs(cfg) if p.exists()]
+    if not mpath.exists():
+        if existing and not cfg.force:
+            raise ProvenanceMismatch(
+                f"{len(existing)} output(s) for {cfg.year} exist in {cfg.output_dir} "
+                f"without {mpath.name} (made by older code?); refusing to mix them "
+                "with new results. Use another --output-dir or --force."
+            )
+        return False
+    old = json.loads(mpath.read_text())
+    same = {k: v for k, v in old.items() if k != "status"} == prov
+    if not same and not cfg.force:
+        diff = sorted(
+            k
+            for k in set(old) | set(prov)
+            if k != "status" and old.get(k) != prov.get(k)
+        )
+        raise ProvenanceMismatch(
+            f"outputs for {cfg.year} in {cfg.output_dir} were made with different "
+            f"{', '.join(diff)}; use another --output-dir or --force to recompute"
+        )
+    complete = old.get("status") == "complete" and len(existing) == len(
+        _expected_outputs(cfg)
+    )
+    return same and complete and cfg.skip_existing
+
+
+def _stats(a: Array) -> tuple[float, float, float, float]:
+    v = a[np.isfinite(a)]
+    if v.size == 0:
+        return (np.nan, np.nan, np.nan, np.nan)
+    return (float(v.min()), float(v.max()), float(v.mean()), float(v.std()))
+
+
+def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
+    """Compute, write and check one year; return the process exit status.
+
+    Writes ``<output_dir>/eemt/<product>_<mon>_<year>.tif``,
+    ``<output_dir>/monthly_stats_<year>.csv`` (units in the column names, SDR-040 A),
+    ``<output_dir>/eemt_report_<year>.txt`` and the provenance record
+    ``<output_dir>/eemt_provenance_<year>.json``. Exit status 0 when every check
+    passes, 2 when a check fails, 3 when existing outputs have other provenance.
+    """
+    import csv
+    import json
+
+    from eemt_core.equations import eemt_annual
+    from eemt_core.qc import EEMT_QC_MAX, EEMT_QC_MIN, eemt_in_range
+
+    if cfg.mode not in ("monthly", "daily"):
+        raise ValueError("mode must be 'monthly' or 'daily'")
+    out = Path(cfg.output_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    twi_path = _twi_for(cfg, log)
+    prov = provenance(cfg, twi_path)
+    try:
+        if _check_provenance(cfg, prov):
+            log(f"{cfg.year}: up to date ({out})")
+            return EXIT_OK
+    except ProvenanceMismatch as exc:
+        log(f"ERROR: {exc}")
+        return EXIT_PROVENANCE
+    mpath = out / f"eemt_provenance_{cfg.year}.json"
+    mpath.write_text(
+        json.dumps({**prov, "status": "running"}, indent=1, sort_keys=True) + "\n"
+    )
+
+    p = cfg.params
+    src = FileSource(
+        cfg.dem, cfg.solar_dir, cfg.daymet_dir, twi=twi_path, zref_source=p.zref_source
+    )
+    table = CANONICAL  # looked up at call time
+    st = table.prepare(src, p)
+    valid = _valid(src, st)
+    if cfg.mode == "monthly":
+        months: Iterable[tuple[int, dict[str, Array]]] = (
+            (m, monthly_arrays(src, cfg.year, m, params=p, formulas=table, static=st))
+            for m in range(1, 13)
+        )
+    else:
+        months = daily_arrays(src, cfg.year, params=p, formulas=table, static=st)
+
+    rows: list[list[str]] = []
+    problems: list[str] = []
+    annual: dict[str, Any] = {"Trad": 0.0, "Topo": 0.0}
+    for m, a in months:
+        _write(a, cfg.products, out / "eemt", cfg.year, m, src.grid)
+        for kind in ("Trad", "Topo"):
+            e, pp, bb = a[f"EEMT_{kind}"], a[f"E_PPT_{kind}"], a[f"E_BIO_{kind}"]
+            ok = np.isfinite(e)
+            if not np.allclose(e[ok], (pp + bb)[ok], rtol=1e-12, atol=1e-12):
+                problems.append(f"{_mon(m)}: EEMT_{kind} != E_PPT + E_BIO")
+            if np.any(pp[ok] < 0) or np.any(bb[ok] < 0):
+                problems.append(f"{_mon(m)}: negative energy term in EEMT_{kind}")
+            if not ok[valid].any():
+                problems.append(f"{_mon(m)}: no finite EEMT_{kind} on the valid DEM")
+            # running annual total (eemt_annual of the months so far; one array)
+            annual[kind] = eemt_annual(annual[kind], e, 0.0, 0.0)
+        row = [
+            _mon(m),
+            *(
+                f"{x:.4f}"
+                for x in (np.nanmean(a["T_mean_loc"]), np.nanmean(a["T_mean_topo"]))
+            ),
+        ]
+        for k in ("EEMT_Trad", "EEMT_Topo"):
+            row += [f"{x:.4f}" for x in _stats(a[k])]
+        row += [
+            f"{np.nanmean(a[k]):.4f}"
+            for k in (
+                "NPP_Trad",
+                "E_PPT_Trad",
+                "E_BIO_Trad",
+                "E_PPT_Topo",
+                "E_BIO_Topo",
+                "PPT",
+                "PET_Hamon",
+                "PET_Penman",
+            )
+        ]
+        row += [f"{np.count_nonzero(np.isfinite(a['EEMT_Topo']) & valid)}"]
+        rows.append(row)
+        log(
+            f"  {_mon(m)}: EEMT_Trad mean {np.nanmean(a['EEMT_Trad']):.4f}, "
+            f"EEMT_Topo mean {np.nanmean(a['EEMT_Topo']):.4f} MJ m-2"
+        )
+
+    header = ["month", "t_mean_loc_degC", "t_mean_topo_degC"]
+    for k in ("eemt_trad", "eemt_topo"):
+        header += [f"{k}_{s}_MJ_m2" for s in ("min", "max", "mean", "std")]
+    header += [
+        "npp_trad_mean_g_m2",
+        "e_ppt_trad_mean_MJ_m2",
+        "e_bio_trad_mean_MJ_m2",
+        "e_ppt_topo_mean_MJ_m2",
+        "e_bio_topo_mean_MJ_m2",
+        "ppt_mean_mm",
+        "pet_hamon_mean_mm",
+        "pet_penman_mean_mm",
+        "eemt_topo_valid_cells",
+    ]
+    csv_path = out / f"monthly_stats_{cfg.year}.csv"
+    with open(csv_path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(header)
+        w.writerows(rows)
+
+    lines = [
+        f"EEMT {cfg.label or 'run'} {cfg.year} ({cfg.mode} basis, canonical formulas)",
+        f"DEM: {cfg.dem} ({src.shape[1]} x {src.shape[0]} cells, "
+        f"{src.dx:g} x {src.dy:g} m); valid cells: {int(valid.sum())}",
+        f"solar: {cfg.solar_dir}; daymet: {cfg.daymet_dir}; TWI: {twi_path}",
+        f"parameters: {json.dumps(p.as_dict(), sort_keys=True)}",
+        "",
+    ]
+    for k, v in annual.items():
+        mn, mx, mean, sd = _stats(v)
+        inr = eemt_in_range(v[valid])
+        lines.append(
+            f"annual EEMT_{k}: mean {mean:.3f}, min {mn:.3f}, max {mx:.3f} "
+            f"MJ m-2 yr-1; {100.0 * np.mean(inr):.1f} % of valid cells in "
+            f"the plausibility range [{EEMT_QC_MIN}, {EEMT_QC_MAX}]"
+        )
+    lines += ["", "checks (failures set exit status 2):"]
+    lines += [f"  FAIL {x}" for x in problems] or [
+        "  all passed: EEMT = E_PPT + "
+        "E_BIO, energy terms >= 0, "
+        "finite values on the valid DEM"
+    ]
+    (out / f"eemt_report_{cfg.year}.txt").write_text("\n".join(lines) + "\n")
+    mpath.write_text(
+        json.dumps(
+            {**prov, "status": "complete" if not problems else "failed-checks"},
+            indent=1,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+    mean_trad = _stats(annual["Trad"])[2]
+    mean_topo = _stats(annual["Topo"])[2]
+    log(
+        f"{cfg.year}: EEMT_Trad mean={mean_trad:.3f}, EEMT_Topo mean={mean_topo:.3f} "
+        f"MJ m-2 yr-1" + (f"; {len(problems)} check(s) FAILED" if problems else "")
+    )
+    return EXIT_FAILED_CHECKS if problems else EXIT_OK
+
+
+def add_cli_arguments(ap: Any, *, default_mode: str) -> None:
+    """The common command line of the three EEMT script CLIs."""
+    ap.add_argument("--dem", type=Path, required=True, help="DEM GeoTIFF (projected)")
+    ap.add_argument(
+        "--solar-dir",
+        type=Path,
+        required=True,
+        help="r.sun outputs in the pipeline layout (global/, flat/)",
+    )
+    ap.add_argument(
+        "--daymet-dir",
+        type=Path,
+        required=True,
+        help="{var}_{year}.nc and elevation.nc (eemt_workflow.daymet)",
+    )
+    ap.add_argument("--output-dir", type=Path, required=True)
+    ap.add_argument("--year", type=int, required=True)
+    ap.add_argument(
+        "--twi",
+        type=Path,
+        default=None,
+        help="TWI raster on the DEM grid (default: computed, SDR-016 A)",
+    )
+    ap.add_argument("--mode", choices=("monthly", "daily"), default=default_mode)
+    ap.add_argument(
+        "--lapse-rate",
+        type=float,
+        default=LAPSE_RATE_DEFAULT,
+        help="degC per m (SDR-010 C)",
+    )
+    ap.add_argument("--albedo", type=float, default=0.2)
+    ap.add_argument("--wind", type=float, default=5.0, help="m/s (SDR-048 A)")
+    ap.add_argument(
+        "--zref-source",
+        choices=("daymet", "dem-block-mean"),
+        default="daymet",
+        help="reference elevation (SDR-046 A: daymet)",
+    )
+    ap.add_argument("--label", default="", help="dataset name for the report")
+    ap.add_argument(
+        "--skip-existing",
+        action="store_true",
+        help="exit 0 if this year's outputs exist with the same provenance",
+    )
+    ap.add_argument(
+        "--force",
+        action="store_true",
+        help="recompute even if existing outputs have another provenance",
+    )
+    ap.add_argument("--quiet", "-q", action="store_true")
+    ap.add_argument("--daily", action="store_true", help="same as --mode daily")
+    for gone in ("--per-year-output", "--keep-cache"):
+        ap.add_argument(
+            gone,
+            action="store_true",
+            help="removed: pass --output-dir per year (no Daymet cache)",
+        )
+
+
+def config_from_args(args: Any) -> RunConfig:
+    """A :class:`RunConfig` from :func:`add_cli_arguments` results."""
+    for name, flag in (
+        ("per_year_output", "--per-year-output"),
+        ("keep_cache", "--keep-cache"),
+    ):
+        if getattr(args, name, False):
+            raise SystemExit(
+                f"{flag} was removed: pass --output-dir per year; there "
+                "is no Daymet cache any more"
+            )
+    mode = "daily" if getattr(args, "daily", False) else args.mode
+    return RunConfig(
+        dem=args.dem,
+        solar_dir=args.solar_dir,
+        daymet_dir=args.daymet_dir,
+        output_dir=args.output_dir,
+        year=args.year,
+        mode=mode,
+        twi=args.twi,
+        params=Params(
+            lapse_rate=args.lapse_rate,
+            albedo=args.albedo,
+            wind_m_s=args.wind,
+            zref_source=args.zref_source,
+        ),
+        force=args.force,
+        skip_existing=args.skip_existing,
+        label=args.label,
+    )
+
+
+def cli_main(
+    argv: Sequence[str] | None, *, prog: str, description: str, default_mode: str
+) -> int:
+    """argparse + :func:`run_year` for the script CLIs."""
+    import argparse
+
+    ap = argparse.ArgumentParser(prog=prog, description=description)
+    add_cli_arguments(ap, default_mode=default_mode)
+    args = ap.parse_args(argv)
+    cfg = config_from_args(args)
+
+    def log(msg: str) -> None:
+        if not args.quiet or msg.startswith(("ERROR", f"{cfg.year}:")):
+            print(msg, flush=True)
+
+    return run_year(cfg, log=log)

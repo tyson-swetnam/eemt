@@ -135,3 +135,23 @@ def test_legacy_d8_twi_differs_on_a_plane() -> None:
     canonical = math.log(j * 7.5 / 0.3)
     assert legacy[r, j] == pytest.approx(math.log((j + 1) * 100.0 / 0.3), rel=1e-6)
     assert abs(legacy[r, j] - canonical) > 2.0
+
+
+@pytest.mark.grass
+@needs_grass
+def test_ensure_twi_reuses_only_for_the_same_dem(tmp_path: Path) -> None:
+    """F-C-175: a computed TWI is reused only when its sidecar names the same DEM and
+    code; another DEM at the same path is recomputed, not reused."""
+    z, g = _plane(rows=12, cols=12)
+    R.write(tmp_path / "a.tif", z, g)
+    out = tmp_path / "twi.tif"
+    T.ensure_twi(tmp_path / "a.tif", out)
+    t0 = out.stat().st_mtime_ns
+    T.ensure_twi(tmp_path / "a.tif", out)
+    assert out.stat().st_mtime_ns == t0
+    R.write(tmp_path / "a.tif", z[:, ::-1], g)  # mirrored DEM, same file name
+    T.ensure_twi(tmp_path / "a.tif", out)
+    assert out.stat().st_mtime_ns != t0
+    t, _ = R.read(out)
+    assert t[6, 2] > t[6, 9]  # now wetter towards the west
+    assert T.main(["--dem", str(tmp_path / "a.tif"), "--out", str(out), "--reuse"]) == 0
