@@ -345,7 +345,7 @@ _SP_COLUMNS = {
     "vp": "vp (Pa)",
 }
 _CITATION = (
-    "Thornton, M.M., R. Shrestha, Y. Wei, P.E. Thornton, S-C. Kao, and B.E. Wilson. "
+    "Thornton, M.M., R. Shrestha, Y. Wei, P.E. Thornton, and S-C. Kao. "
     "2022. Daymet: Daily Surface Weather Data on a 1-km Grid for North America, "
     "Version 4 R1. ORNL DAAC, Oak Ridge, Tennessee, USA. "
     "https://doi.org/10.3334/ORNLDAAC/2129"

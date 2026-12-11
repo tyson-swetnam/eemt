@@ -19,7 +19,7 @@ Usage (workflow image, repository root)::
 
 (``-I`` ignores PYTHONPATH; the script puts the repository's ``src`` on ``sys.path``.)
 
-Data: Thornton, M.M., R. Shrestha, Y. Wei, P.E. Thornton, S-C. Kao, and B.E. Wilson.
+Data: Thornton, M.M., R. Shrestha, Y. Wei, P.E. Thornton, and S-C. Kao.
 2022. Daymet: Daily Surface Weather Data on a 1-km Grid for North America, Version 4
 R1. ORNL DAAC, Oak Ridge, Tennessee, USA. https://doi.org/10.3334/ORNLDAAC/2129
 """
