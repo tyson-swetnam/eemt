@@ -237,6 +237,80 @@ def test_in_image_step_selects_grass_and_gdal() -> None:
     assert _in_image_selection() == "grass or gdal"
 
 
+_GDAL_SKIP = (
+    "SKIPPED [1] tests/workflow/test_dem.py:15: could not import 'osgeo.gdal': "
+    "No module named 'osgeo'"
+)
+_NETCDF_SKIP = (
+    "SKIPPED [1] tests/workflow/test_cli_run.py:641: could not import 'netCDF4': "
+    "No module named 'netCDF4'"
+)
+_YAML_SKIP = (
+    "SKIPPED [1] tests/sbom/test_ci_coverage.py:25: could not import 'yaml': "
+    "No module named 'yaml'"
+)
+
+
+@pytest.mark.parametrize(
+    ("pytest_output", "pytest_rc", "step_fails"),
+    [
+        (_GDAL_SKIP, 0, True),
+        (_NETCDF_SKIP, 0, True),
+        (f"{_YAML_SKIP}\n{_GDAL_SKIP}", 1, True),
+        (_YAML_SKIP, 0, False),
+        ("2 passed", 0, False),
+        ("no tests ran", 5, False),
+        ("1 failed", 1, True),
+    ],
+    ids=[
+        "gdal-skip",
+        "netcdf-skip",
+        "fail-and-gdal-skip",
+        "yaml-skip",
+        "pass",
+        "none-collected",
+        "fail",
+    ],
+)
+def test_in_image_step_fails_when_gdal_or_netcdf_is_missing(
+    tmp_path: Path, pytest_output: str, pytest_rc: int, step_fails: bool
+) -> None:
+    """In the image, a missing osgeo or netCDF4 would turn every gdal-marked test into
+    an import skip and the step would stay green. Runs the step's script, as GitHub
+    runs it (bash -eo pipefail), with `docker` replaced by a stub printing
+    `pytest_output` and exiting `pytest_rc`."""
+    steps = _load_workflow("containers.yml")["jobs"]["images-sbom"]["steps"]
+    (script,) = [
+        s["run"] for s in steps if s.get("name", "").startswith("In-image tests")
+    ]
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    stub = bindir / "docker"
+    stub.write_text('#!/bin/sh\nprintf "%s\\n" "$FAKE_OUT"\nexit "$FAKE_RC"\n')
+    stub.chmod(0o755)
+    work = tmp_path / "work"
+    (work / "tests").mkdir(parents=True)
+    (tmp_path / "step.sh").write_text(script)
+    runner_temp = tmp_path / "runner-temp"
+    runner_temp.mkdir()
+    env = {
+        "PATH": f"{bindir}:/usr/local/bin:/usr/bin:/bin",
+        "FAKE_OUT": pytest_output,
+        "FAKE_RC": str(pytest_rc),
+        "VERSION": "0.0.0",
+        "EEMT_SBOM_IMAGE_PREFIX": "",
+        "RUNNER_TEMP": str(runner_temp),
+    }
+    done = subprocess.run(
+        ["bash", "--noprofile", "--norc", "-eo", "pipefail", str(tmp_path / "step.sh")],
+        cwd=work,
+        env=env,
+        capture_output=True,
+        text=True,
+    )
+    assert (done.returncode != 0) is step_fails, done.stdout + done.stderr
+
+
 def test_notebooks_job_paths_parsed() -> None:
     assert "tests/reports" in _notebooks_job_paths()
 
