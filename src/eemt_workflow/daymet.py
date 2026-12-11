@@ -24,7 +24,8 @@ the elevation Daymet assigns to each cell (the reference elevation of the lapse-
 adjustment, SDR-046 A), when the source reports it (the single-pixel service does).
 
 Download (:func:`fetch`): the ``single-pixel`` backend queries the public Daymet
-single-pixel service cell by cell (no credentials; at most 121 cells) and checks each
+single-pixel service cell by cell (no credentials: its session never reads a netrc
+file, :func:`_session`; at most 121 cells) and checks each
 response's LCC coordinates against the requested cell; the ``earthdata`` backend reads
 an OPeNDAP subset of the NASA Earthdata Cloud granule with a bearer token
 (``EARTHDATA_TOKEN``) or, without one, whatever netrc entry the ``requests`` library
@@ -681,13 +682,32 @@ class _CellRecord(NamedTuple):
     values: dict[str, NDArray[np.float64]]
 
 
-def _session(session: Any) -> Any:
+def _session(session: Any, *, public: bool = False) -> Any:
+    """``session``, or a new ``requests.Session`` with the module's User-Agent.
+
+    ``public=True`` (the single-pixel service, which needs no credentials): the new
+    session does not trust the environment, so ``requests`` never looks up a netrc
+    entry. With ``trust_env`` left on, a netrc ``default`` entry (or one for
+    ``daymet.ornl.gov``) is sent as HTTP Basic credentials with every request and
+    every redirect. The proxy settings and CA bundle the environment would have
+    given are applied explicitly instead. The Earthdata backend keeps the default
+    (``public=False``): it authenticates with ``EARTHDATA_TOKEN`` or the netrc entry
+    ``requests`` finds. A caller's ``session`` is used as given.
+    """
     if session is not None:
         return session
     import requests
 
     s = requests.Session()
     s.headers["User-Agent"] = _USER_AGENT
+    if public:
+        s.trust_env = False
+        s.proxies.update(requests.utils.get_environ_proxies(_SINGLE_PIXEL_URL))
+        bundle = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get(
+            "CURL_CA_BUNDLE"
+        )
+        if bundle:
+            s.verify = bundle
     return s
 
 
@@ -778,7 +798,7 @@ def _single_pixel(
             if cached.exists():
                 text = cached.read_text()
             else:
-                s = s or _session(session)
+                s = s or _session(session, public=True)
                 lon, lat = lcc_inverse(x[i], y[j])
                 params = {
                     "lat": f"{lat:.6f}",
