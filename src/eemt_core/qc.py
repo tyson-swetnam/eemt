@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from eemt_core._arrays import out as _out
 from eemt_core._registry import equation
 
 __all__ = ["EEMT_QC_MAX", "EEMT_QC_MIN", "eemt_in_range"]
@@ -37,5 +38,4 @@ def eemt_in_range(
     x = np.asarray(eemt_mj_m2_yr)
     if not (np.issubdtype(x.dtype, np.floating) or np.issubdtype(x.dtype, np.integer)):
         raise TypeError(f"eemt_in_range needs numbers, got dtype {x.dtype}")
-    r = (x >= lo) & (x <= hi)
-    return r[()] if r.ndim == 0 else r
+    return _out((x >= lo) & (x <= hi))

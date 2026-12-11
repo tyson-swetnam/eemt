@@ -26,6 +26,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from eemt_core._arrays import any_nan as _any_nan
+from eemt_core._arrays import floats as _floats
+from eemt_core._arrays import out as _out
 from eemt_core._registry import equation
 
 __all__ = [
@@ -50,44 +53,6 @@ OMEGA_FU = 2.63
 
 #: Floor on tan(beta) for flat cells (water.twi_slope_floor; unsourced code constant).
 TWI_TAN_FLOOR = 0.001
-
-
-def _floats(*xs: ArrayLike) -> list[NDArray[np.floating[Any]]]:
-    """The inputs as arrays of one common floating dtype (never copies a float input
-    of that dtype, never modifies one)."""
-    for x in xs:
-        # A multi-output result (Slope, Northness, WelchResult, ...) is a NamedTuple;
-        # NumPy would broadcast all of its outputs as an extra leading axis without
-        # any error. Callers must pass one field (e.g. ``northness(p, q).n``).
-        if isinstance(x, tuple) and hasattr(x, "_fields"):
-            raise TypeError(
-                f"got a {type(x).__name__} result with fields {x._fields}; "
-                "pass one of its fields, not the whole result"
-            )
-    # Python scalars stay weak (a float32 array with a Python float stays float32);
-    # lists and other sequences become arrays first: np.result_type would read a list
-    # as a structured-dtype description.
-    ys = [
-        x if isinstance(x, (int, float, np.ndarray, np.generic)) else np.asarray(x)
-        for x in xs
-    ]
-    dt = np.result_type(*ys)
-    if not np.issubdtype(dt, np.floating):
-        dt = np.dtype(np.float64)
-    return [np.asarray(y, dtype=dt) for y in ys]
-
-
-def _out(a: Any) -> Any:
-    """A 0-d result as a NumPy scalar, anything else unchanged."""
-    a = np.asarray(a)
-    return a[()] if a.ndim == 0 else a
-
-
-def _any_nan(*xs: NDArray[np.floating[Any]]) -> NDArray[np.bool_]:
-    m = np.isnan(xs[0])
-    for x in xs[1:]:
-        m = m | np.isnan(x)
-    return m
 
 
 # --------------------------------------------------------------------------- Budyko
