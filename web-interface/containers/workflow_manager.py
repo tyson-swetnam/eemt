@@ -142,7 +142,11 @@ class ExecutionBackend(ABC):
 
     @abstractmethod
     def remove(self, job_id: str) -> None:
-        """Delete whatever the finished job left in the backend (container, Job)."""
+        """Delete whatever the finished job left in the backend (container, Job).
+
+        Returns only once nothing of the job can still run or write; raises
+        BackendError otherwise (the app retries and keeps the job's results).
+        """
 
     @abstractmethod
     def list_jobs(self) -> list[str]:
@@ -306,7 +310,13 @@ class DockerCliBackend(ExecutionBackend):
         )
 
     def remove(self, job_id: str) -> None:
-        self._cli("rm", "--force", self.container_name(job_id))
+        """``docker rm --force``; BackendError unless the container is gone."""
+        result = self._cli("rm", "--force", self.container_name(job_id))
+        if result.returncode == 0 or "no such container" in result.stderr.lower():
+            return
+        raise BackendError(
+            f"docker rm failed ({result.returncode}): {result.stderr.strip()[:300]}"
+        )
 
     def list_jobs(self) -> list[str]:
         result = self._cli(

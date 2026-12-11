@@ -112,6 +112,21 @@ def test_submit_follow_wait_remove(stub: Path, tmp_path: Path) -> None:
     assert calls[-1] == ["rm", "--force", f"eemt-job-{JOB}"]
 
 
+def test_remove_reports_a_failed_docker_rm(stub: Path) -> None:
+    """F-C-553: the app marks a job's container gone once remove() returns, so
+    a `docker rm --force` that failed (daemon unreachable, removal refused)
+    must raise; only "No such container" means it is already gone."""
+    from containers.workflow_manager import BackendError
+
+    b = make_backend(stub)
+    (stub / "rm_rc").write_text("1")
+    (stub / "rm_stderr").write_text("Cannot connect to the Docker daemon\n")
+    with pytest.raises(BackendError, match="docker rm failed"):
+        b.remove(JOB)
+    (stub / "rm_stderr").write_text(f"Error: No such container: eemt-job-{JOB}\n")
+    b.remove(JOB)  # already gone
+
+
 def test_failed_docker_run_raises(stub: Path, tmp_path: Path) -> None:
     from containers.workflow_manager import BackendError
 
