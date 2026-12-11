@@ -315,6 +315,13 @@ def welch_p(t: ArrayLike, nu: ArrayLike) -> Any:
     ``nu = inf`` gives the normal limit ``erfc(|t|/sqrt 2)``, which is the legacy
     formula and is anti-conservative for small samples. ``nu <= 0`` gives NaN.
 
+    Limits: each element runs a pure-Python continued fraction (about 10 us per
+    element, ~0.9 s per 300 x 300 array), sized for report tables, not per-pixel maps
+    of full rasters. The relative error grows for very large ``nu`` (the log-beta
+    prefactor cancels): about 1e-7 at ``nu = 1e8``, 1e-5 at ``1e10``, 6e-5 at
+    ``1e12``. A Welch df never exceeds ``n1 + n2 - 2``; pass ``nu = inf`` for the
+    normal limit.
+
     Source: Welch 1947 with the Student t reference distribution (registry verification
     "recalled"); SDR-062 A.
     """
