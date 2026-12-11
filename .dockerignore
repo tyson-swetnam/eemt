@@ -17,6 +17,8 @@
 
 # Credentials and local configuration
 **/.eemt-makeflow-password
+**/*wq-password*
+**/*.password
 **/.env
 **/*.env.local
 
