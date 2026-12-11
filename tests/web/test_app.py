@@ -148,6 +148,25 @@ def test_progress_only_from_progress_events(tmp_path: Path) -> None:
         wait_status(c, job_id, "completed")
 
 
+def test_progress_reaches_100_only_with_exit_status_0(tmp_path: Path) -> None:
+    """Every task done is still 99 % while the workflow runs: only exit status 0
+    completes a job, so the bar can never show 100 % for a job that then fails."""
+    from app import parse_progress
+
+    assert parse_progress('::eemt-progress:: {"done": 365, "total": 365}') == 99
+    assert parse_progress('::eemt-progress:: {"done": 1, "total": 2}') == 50
+    lines = ['::eemt-progress:: {"stage": "monthly", "done": 12, "total": 12}']
+    for code, final, progress in ((0, "completed", 100), (2, "failed", 99)):
+        backend = FakeBackend(lines, exit_code=code, hold=True)
+        with make_client(tmp_path / str(code), backend) as c:
+            job_id = submit_job(c, upload(c))
+            wait_for(lambda c=c, j=job_id: status_of(c, j)["progress"] == 99)
+            assert status_of(c, job_id)["status"] == "running"
+            backend.release.set()
+            job = wait_status(c, job_id, final)
+        assert job["progress"] == progress
+
+
 def test_backend_unavailable_fails_the_job(tmp_path: Path) -> None:
     """F-C-320, F-C-322: no mock run, no fake .tif outputs, job fails."""
     backend = FakeBackend(fail_submit="docker CLI not found (docker)")
