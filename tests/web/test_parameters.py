@@ -89,3 +89,20 @@ def test_linke_range_matches_the_form() -> None:
     field = re.search(r'<input[^>]*id="linke_value"[^>]*>', page).group(0)
     assert LINKE_RANGE == (1.0, 8.0)
     assert 'min="1.0"' in field and 'max="8.0"' in field
+    # The help text under the input states the same range.
+    after = page[page.index(field) + len(field) :]
+    help_text = re.search(r'<div class="form-text">([^<]*)</div>', after).group(1)
+    assert "[1, 8]" in help_text, help_text
+
+
+def test_no_stale_linke_range_in_web_texts() -> None:
+    """The pre-SDR-069 range (0, 8] appears in no template, script or README."""
+    import re
+
+    from web_helpers import WEB
+
+    texts = [WEB / "README.md", *sorted((WEB / "templates").glob("*.html"))]
+    texts += sorted(p for p in (WEB / "static").glob("*.js"))
+    stale = re.compile(r"\(0,\s*8\]")
+    hits = [str(p) for p in texts if stale.search(p.read_text())]
+    assert hits == []

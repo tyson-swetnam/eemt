@@ -104,7 +104,7 @@ session storage). Reading pages, job lists, logs and results needs no token.
 | `workflow_type` | `solar` or `eemt` | required |
 | `upload_id` | id returned by the upload endpoint | required |
 | `step_minutes` | r.sun time step, 1-60 minutes (converted once to hours) | 15 |
-| `linke_value` | Linke turbidity, (0, 8] | 1.9 |
+| `linke_value` | Linke turbidity, [1, 8] (SDR-069 A) | 1.9 |
 | `albedo_value` | ground albedo, [0, 1] | 0.2 |
 | `num_threads` | parallel tasks, 1-512 (`--cpus` is capped at the host's CPUs) | 4 |
 | `start_year`, `end_year` | EEMT only: 1980 <= start <= end <= last full year | required for EEMT |
