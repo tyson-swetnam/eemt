@@ -30,8 +30,9 @@ import tempfile
 import time
 import unicodedata
 import zipfile
-from collections.abc import Mapping
+from collections.abc import AsyncIterator, Container, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -71,6 +72,9 @@ CANCEL_RETRY_SECONDS = (1.0, 30.0)
 # build writes a temporary copy of a job's results and deflates it on a thread of
 # its own pool; one build per job at a time, later requests await it.
 ZIP_WORKERS = 2
+# Start-up reconciliation that could not list or stop the leftover containers is
+# retried in the background: first and longest wait between attempts.
+RECONCILE_RETRY_SECONDS = (1.0, 60.0)
 
 
 @dataclass
@@ -296,27 +300,46 @@ def load_or_create_token(path: Path) -> str:
     return token
 
 
-def reconcile(store: JobStore, backend: ExecutionBackend) -> None:
-    """Start-up: no job of an earlier process can still be followed.
+def reconcile(
+    store: JobStore,
+    backend: ExecutionBackend,
+    earlier: set[str],
+    ours: Container[str] = (),
+) -> bool:
+    """Stop and remove the containers an earlier process left; True when done.
 
-    Its pending/running rows are failed, and the containers it left behind are
-    stopped and removed. The backend lists only containers carrying this
-    instance's eemt labels, so nothing else on the daemon is touched.
+    ``earlier`` holds the jobs of earlier processes whose container is not yet
+    known to be gone (``container_gone = 0`` at start-up); each one is marked
+    gone, and dropped from the set, once its container is removed or is not
+    listed at all. Jobs in ``ours`` were started by this process and are never
+    touched. The backend lists only containers carrying this instance's eemt
+    labels, so nothing else on the daemon or in the namespace is touched.
+    False (try again later) if the backend could not be listed or a leftover
+    container could not be stopped.
     """
-    interrupted = store.fail_interrupted()
-    if interrupted:
-        logger.warning("%d job(s) interrupted by a restart", len(interrupted))
     try:
-        orphans = backend.list_jobs()
+        listed = set(backend.list_jobs())
     except BackendError as exc:
         logger.warning("could not list leftover job containers: %s", exc)
-        return
-    for job_id in orphans:
+        return False
+    complete = True
+    for job_id in sorted(listed):
+        if job_id in ours:
+            continue
         try:
             backend.cancel(job_id)
             backend.remove(job_id)
         except BackendError as exc:
             logger.warning("could not remove leftover container of %s: %s", job_id, exc)
+            complete = False
+            continue
+        if job_id in earlier:
+            store.mark_container_gone(job_id)
+            earlier.discard(job_id)
+    for job_id in sorted(earlier - listed):
+        store.mark_container_gone(job_id)  # no container left
+        earlier.discard(job_id)
+    return complete
 
 
 def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
@@ -325,7 +348,15 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     for d in (settings.data_dir, settings.uploads_dir, settings.results_dir):
         d.mkdir(parents=True, exist_ok=True)
     store.init()
-    reconcile(store, backend)
+    # No job of an earlier process can still be followed: its active rows fail,
+    # and its leftover containers are stopped (retried in the background).
+    interrupted = store.fail_interrupted()
+    if interrupted:
+        logger.warning("%d job(s) interrupted by a restart", len(interrupted))
+    earlier = set(store.unconfirmed_ids())
+    # Jobs started by this process (added before their container is created).
+    started: set[str] = set()
+    reconciled = reconcile(store, backend, earlier, started)
     if settings.api_token:
         token = settings.api_token
         logger.info("API token taken from EEMT_API_TOKEN")
@@ -348,7 +379,31 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     authorized = [Depends(require_token)]
 
-    app = FastAPI(title="EEMT Workflow Service", version=EEMT_VERSION)
+    async def keep_reconciling() -> None:
+        delay, longest = RECONCILE_RETRY_SECONDS
+        while True:
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, longest)
+            if await asyncio.to_thread(reconcile, store, backend, earlier, started):
+                logger.info("leftover job containers of an earlier process removed")
+                app.state.reconciled = True
+                return
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        retry = None if reconciled else asyncio.create_task(keep_reconciling())
+        try:
+            yield
+        finally:
+            if retry is not None:
+                retry.cancel()
+                with suppress(asyncio.CancelledError):
+                    await retry
+
+    app = FastAPI(
+        title="EEMT Workflow Service", version=EEMT_VERSION, lifespan=lifespan
+    )
+    app.state.reconciled = reconciled
     app.state.settings = settings
     app.state.store = store
     app.state.backend = backend
@@ -436,14 +491,19 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     async def run_job(spec: JobSpec, run: _Run) -> None:
         job_id = spec.job_id
-        if not store.mark_running(job_id):
+
+        def no_container() -> None:
+            store.mark_container_gone(job_id)
             run.exited = True
+
+        if not store.mark_running(job_id):
+            no_container()
             return  # cancelled before it started
         try:
             # Created before the container exists, so it cannot be a planted link.
             log = _create_log(spec.output_dir / JOB_LOG)
         except OSError as exc:
-            run.exited = True
+            no_container()
             store.finish(
                 job_id, JobStatus.FAILED, error=f"cannot create the log: {exc}"
             )
@@ -452,12 +512,12 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             await asyncio.to_thread(backend.submit, spec)
         except BackendError as exc:
             log.close()
-            run.exited = True
+            no_container()
             store.finish(job_id, JobStatus.FAILED, error=str(exc))
             return
         except Exception as exc:  # pragma: no cover - defensive
             log.close()
-            run.exited = True
+            no_container()
             logger.exception("job %s: submit failed", job_id)
             store.finish(job_id, JobStatus.FAILED, error=f"submit failed: {exc}")
             return
@@ -476,6 +536,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                     if progress is not None:
                         store.set_progress(job_id, progress)
             code = await backend.wait(job_id)
+            store.mark_container_gone(job_id)
             run.exited = True
             if code == 0:
                 store.finish(job_id, JobStatus.COMPLETED, exit_code=0)
@@ -496,8 +557,11 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                 await asyncio.to_thread(backend.remove, job_id)
             except Exception:  # pragma: no cover - best effort
                 logger.warning("job %s: could not remove its container", job_id)
+            else:
+                store.mark_container_gone(job_id)
 
     def start(spec: JobSpec) -> None:
+        started.add(spec.job_id)
         run = _Run()
         runs[spec.job_id] = run
         run.task = task = asyncio.create_task(run_job(spec, run))
@@ -726,8 +790,9 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                 status_code=409, detail="Job is active; cancel it first"
             )
         run = runs.get(job_id)
-        if run is not None and not run.exited:
-            # Cancelled, but its container may still be writing the results.
+        if (run is not None and not run.exited) or not job["container_gone"]:
+            # Cancelled (or failed by a restart), but its container may still be
+            # writing the results.
             raise HTTPException(
                 status_code=409,
                 detail="The job's container has not stopped yet; try again later",

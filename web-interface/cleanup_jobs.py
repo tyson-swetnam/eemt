@@ -7,7 +7,8 @@ One function, :func:`cleanup`, used by this command line and by
 ``POST /api/cleanup``. Both open the database the app uses (same
 :class:`settings.Settings`), so they always see the same jobs.
 
-Policy (active jobs are never touched):
+Policy (active jobs, and jobs whose container is not known to be gone, are
+never touched):
 
 - completed jobs older than ``success_retention_days``: their results
   directory and ZIP are removed; the job row (its configuration) is kept;
@@ -143,7 +144,9 @@ def cleanup(
         if not is_id(job_id):
             report.errors.append(f"job row with an invalid id skipped: {job_id!r}")
             continue
-        if status in ACTIVE or done_at is None:
+        if status in ACTIVE or done_at is None or not job.get("container_gone", 1):
+            # Still running, or its container may be (a cancel whose stop failed,
+            # a restart whose leftover container was not yet removed).
             if upload_id:
                 still_needed.add(upload_id)
             continue

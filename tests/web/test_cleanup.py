@@ -259,3 +259,101 @@ def test_cli_does_not_follow_symlinked_results(env, tmp_path: Path) -> None:
     os.symlink(outside, target)
     run_cli(settings, "--apply")
     assert (outside / "precious").exists()
+
+
+class StuckStop(FakeBackend):
+    """Holds its job; ``cancel`` raises (the stop fails) until ``works`` is set."""
+
+    def __init__(self) -> None:
+        super().__init__(hold=True)
+        import threading
+
+        self.works = threading.Event()
+
+    def cancel(self, job_id: str) -> bool:
+        from containers.workflow_manager import BackendError
+
+        if not self.works.is_set():
+            raise BackendError("stop failed")
+        return super().cancel(job_id)
+
+
+def test_cleanup_skips_a_cancelled_job_whose_container_still_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F-C-553: cancel failed to stop the container; DELETE refuses the job with
+    409, and the clean-up (API and CLI) must not remove it either."""
+    import app as app_module
+    from app import create_app
+    from fastapi.testclient import TestClient
+    from settings import Settings
+
+    monkeypatch.setattr(app_module, "CANCEL_RETRY_SECONDS", (60.0, 60.0))
+    settings = Settings.for_data_dir(tmp_path / "data", api_token=TOKEN)
+    backend = StuckStop()
+    with TestClient(create_app(settings, backend), headers=AUTH) as c:
+        up = upload(c)
+        job = submit_job(c, up)
+        wait_for(lambda: job in backend.running)
+        assert c.post(f"/api/jobs/{job}/cancel").status_code == 502
+        assert c.delete(f"/api/jobs/{job}").status_code == 409
+        r = c.post(
+            "/api/cleanup",
+            params={"dry_run": "false", "failed_retention_hours": 0},
+        )
+        assert r.status_code == 200
+        body = r.json()
+        assert job not in body["results_removed"] + body["jobs_deleted"]
+        assert up not in body["uploads_deleted"]
+        later = datetime.now(UTC) + timedelta(days=30)
+        cli = cleanup_main_at(settings, later, "--apply")
+        assert cli == 0
+        assert (settings.results_dir / job).exists()
+        assert (settings.uploads_dir / f"{up}.tif").exists()
+        assert c.post(f"/api/jobs/{job}/cancel").status_code == 502  # still there
+        backend.works.set()
+        assert c.post(f"/api/jobs/{job}/cancel").status_code == 200
+        wait_for(lambda: job in backend.removed)
+        wait_for(lambda: not c.app.state.tasks)
+        r = c.post(
+            "/api/cleanup",
+            params={"dry_run": "false", "failed_retention_hours": 0},
+        )
+        assert job in r.json()["jobs_deleted"]
+        assert not (settings.results_dir / job).exists()
+
+
+def cleanup_main_at(settings, now: datetime, *args: str) -> int:
+    from cleanup_jobs import main
+
+    return main(["--data-dir", str(settings.data_dir), *args], now=now)
+
+
+def test_cli_skips_rows_whose_container_was_never_confirmed_gone(
+    tmp_path: Path,
+) -> None:
+    """F-C-553, F-C-554: a job failed by a restart whose container could not be
+    listed or stopped stays until the app confirms the container is gone."""
+    from app import create_app
+    from containers.workflow_manager import BackendError
+    from settings import Settings
+    from store import JobStore
+
+    settings = Settings.for_data_dir(tmp_path / "data", api_token=TOKEN)
+    settings.data_dir.mkdir(parents=True)
+    store = JobStore(settings.db_path)
+    store.init()
+    job = store.create_job("solar", {}, upload_id=None, dem_name="x.tif")
+    store.mark_running(job)
+    (settings.results_dir / job).mkdir(parents=True)
+
+    class Down(FakeBackend):
+        def list_jobs(self):
+            raise BackendError("API unreachable")
+
+    create_app(settings, Down())  # fails the row; cannot confirm the container
+    assert store.get(job)["status"] == "failed"
+    later = datetime.now(UTC) + timedelta(days=30)
+    assert cleanup_main_at(settings, later, "--apply") == 0
+    assert store.get(job) is not None
+    assert (settings.results_dir / job).exists()
