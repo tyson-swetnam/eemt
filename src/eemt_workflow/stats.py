@@ -25,8 +25,10 @@ from numpy.typing import ArrayLike, NDArray
 from eemt_core._registry import equation
 
 __all__ = [
+    "Summary",
     "WelchResult",
     "betainc_regularized",
+    "describe",
     "ols_slope",
     "ols_total_change",
     "pearson_r",
@@ -159,6 +161,47 @@ def zscore_monthly(
     if clip is not None:
         z = np.clip(z, -clip, clip)
     return _out(z.astype(a.dtype, copy=False))
+
+
+class Summary(NamedTuple):
+    """Summary of one sample (:func:`describe`). ``sd`` is the sample standard
+    deviation (ddof = 1); quartiles use NumPy's default linear interpolation."""
+
+    n: int
+    mean: float
+    median: float
+    sd: float
+    min: float
+    max: float
+    q25: float
+    q75: float
+    iqr: float
+
+
+def describe(x: ArrayLike) -> Summary:
+    """Summary statistics of a 1-D sample, the convention of every reported "+/-"
+    (SDR-063 A): ``n``, mean, median, sample standard deviation ``s = sqrt(variance(x,
+    ddof=1))`` (NaN for n < 2), min, max, the 25th and 75th percentiles (linear
+    interpolation between order statistics, NumPy's default) and their difference.
+
+    The sample must be non-empty; a NaN in it makes every statistic NaN (filter
+    incomplete records first). Source: textbook definitions; SDR-063 A.
+    """
+    a = np.asarray(x, dtype=np.float64).reshape(-1)
+    if a.size == 0:
+        raise ValueError("describe() needs at least one value")
+    q25, q50, q75 = (float(v) for v in np.percentile(a, [25.0, 50.0, 75.0]))
+    return Summary(
+        n=int(a.size),
+        mean=float(a.mean()),
+        median=q50,
+        sd=float(np.sqrt(variance(a, ddof=1))),
+        min=float(a.min()),
+        max=float(a.max()),
+        q25=q25,
+        q75=q75,
+        iqr=q75 - q25,
+    )
 
 
 # ------------------------------------------------------------------------ Welch
