@@ -887,3 +887,46 @@ def test_app_start_up_waits_for_a_terminating_pod_of_an_earlier_process(
             fake.end_termination()
         wait_for(lambda: c.app.state.reconciled is True)
         assert c.delete(f"/api/jobs/{job_id}").status_code == 200
+
+
+def test_start_timeout_does_not_apply_once_the_pod_ran(
+    fake, k8s_backend, k8s_config
+) -> None:
+    """F-C-556 follow-up: wait() takes the start timeout from the Job's
+    creation only while its pod has never been seen running. A job that ran
+    longer than start_timeout and whose pod then vanished (a node drain)
+    fails with the reason Kubernetes gives, not "did not start"."""
+    import time
+
+    from containers.workflow_manager import BackendError
+    from fake_api import Script
+
+    fake.script = Script(hold=True)
+    spec = spec_for(k8s_config)  # start_timeout 1 s
+    k8s_backend.submit(spec)
+    assert run(k8s_backend._started_pod(spec.job_id)) is not None  # running
+    time.sleep(1.2)  # ran longer than the start timeout
+    name = k8s_backend.job_name(spec.job_id)
+    with fake.lock:
+        for pod in list(fake.pods):
+            del fake.pods[pod]  # drained; the Job has no Failed condition yet
+
+    async def scenario() -> None:
+        task = asyncio.create_task(k8s_backend.wait(spec.job_id))
+        await asyncio.sleep(0.3)
+        assert not task.done(), "wait() gave up before the Job's reason was known"
+        with fake.lock:
+            fake.jobs[name]["status"] = {
+                "conditions": [
+                    {
+                        "type": "Failed",
+                        "status": "True",
+                        "reason": "PodFailurePolicy",
+                        "message": "pod was deleted by a node drain",
+                    }
+                ]
+            }
+        with pytest.raises(BackendError, match="Job failed: PodFailurePolicy"):
+            await asyncio.wait_for(task, 5)
+
+    run(scenario())

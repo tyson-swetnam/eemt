@@ -396,6 +396,9 @@ class KubernetesJobBackend(ExecutionBackend):
         # job id -> monotonic time its Job was created (or first followed): the
         # start timeout runs from there, once, for follow() and wait() together.
         self._start_clock: dict[str, float] = {}
+        # Jobs whose workflow container has been seen running or ended: the
+        # start timeout (from the Job's creation) no longer applies to them.
+        self._ran: set[str] = set()
 
     def _start_time(self, job_id: str) -> float:
         return self._start_clock.setdefault(job_id, time.monotonic())
@@ -714,6 +717,7 @@ class KubernetesJobBackend(ExecutionBackend):
             pod = await self._poll(self._get_pod, job_id)
             state = self._container_state(pod) if pod else {}
             if "running" in state or "terminated" in state:
+                self._ran.add(job_id)
                 return pod
             if self._start_failure(pod) is not None:
                 return None
@@ -794,11 +798,15 @@ class KubernetesJobBackend(ExecutionBackend):
     async def wait(self, job_id: str) -> int:
         """Exit code of the workflow container; BackendError if it never ran.
 
-        A pod that has not started fails start_timeout after the Job was created
-        (the same clock follow() used); once it ran, the timeout restarts whenever
-        it is seen running.
+        A pod that has never been seen running fails start_timeout after the Job
+        was created (the same clock follow() used). Once it ran, the clock starts
+        when wait() starts and restarts whenever the pod is seen running, so a
+        pod that vanished after a long run gets the time to show its real reason.
         """
-        started = self._start_time(job_id)
+        if job_id in self._ran:
+            started = time.monotonic()
+        else:
+            started = self._start_time(job_id)
         while True:
             pod = await self._poll(self._get_pod, job_id)
             code = self._exit_code(pod)
@@ -818,6 +826,7 @@ class KubernetesJobBackend(ExecutionBackend):
                             f"{cond.get('message', '')}"
                         )
             if pod is not None and "running" in self._container_state(pod):
+                self._ran.add(job_id)
                 started = time.monotonic()  # the start timeout covers unstarted pods
             elif time.monotonic() - started > self.config.start_timeout:
                 raise BackendError(
@@ -858,6 +867,7 @@ class KubernetesJobBackend(ExecutionBackend):
                 f"{self.job_name(job_id)} has not stopped yet"
             )
         self._start_clock.pop(job_id, None)
+        self._ran.discard(job_id)
 
     def list_jobs(self) -> list[str]:
         """Jobs of this instance, and jobs whose Job is already deleted but
