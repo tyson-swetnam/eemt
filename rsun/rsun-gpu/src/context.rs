@@ -55,6 +55,7 @@ impl GpuContext {
     /// below them, e.g. Mesa lavapipe (2 GiB buffers, 128 MiB bindings), and the failure
     /// read as "no GPU".
     pub fn try_new(index: Option<usize>) -> Result<Self, String> {
+        let _guard = creation_lock();
         pollster::block_on(Self::new_async(index))
     }
 
@@ -153,6 +154,7 @@ impl GpuContext {
     /// List the adapters of the [`BACKENDS`] rsun-gpu uses; the position in this list is the
     /// index [`Self::with_index`] takes.
     pub fn list_adapters() -> Vec<GpuInfo> {
+        let _guard = creation_lock();
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
             backends: BACKENDS,
             ..Default::default()
@@ -172,6 +174,16 @@ impl GpuContext {
             })
             .collect()
     }
+}
+
+/// Serialises wgpu instance and device creation within the process. On the NVIDIA Vulkan
+/// driver (535.216.03, Tesla T4) threads that created instances and devices at the same time
+/// hung now and then: the rsun-gpu test binaries, whose tests run in parallel, hung in 11 of
+/// 40 runs without this lock and in none of 40 with one test thread.
+fn creation_lock() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    // A panic while holding the lock leaves nothing to repair.
+    LOCK.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// Map a staging buffer that holds one 4-byte value per element and copy it out.
