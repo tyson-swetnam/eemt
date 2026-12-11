@@ -31,9 +31,11 @@
 # Optional: STEP_HOURS (0.25; 1/60..1), LINKE (1.9; 1..8), ALBEDO (0.2; 0..1),
 #   NPROCS (r.sun threads, 4), MAX_PARALLEL (days at once, 8),
 #   EEMT_SOLAR_DAYS ("1-365" or a list such as "172 355"), GRASS (grass),
-#   FORCE=1 (recompute every day even when outputs and provenance exist).
+#   FORCE=1 (recompute the listed days even when outputs and provenance exist).
 # A directory with outputs but another (or no) provenance is refused (exit 3): r.sun
-# outputs of different steps or Linke values must never be summed together.
+# outputs of different steps or Linke values must never be summed together. With
+# FORCE=1 such a directory's solar GeoTIFFs (daily and monthly) are deleted first, so
+# a partial EEMT_SOLAR_DAYS list can never leave old days next to new ones.
 # Exit status: 0 all done, 1 a day or month failed, 2 bad arguments, 3 provenance.
 # Needs GRASS >= 8.4 (`grass --tmp-project`), as in the workflow image.
 set -euo pipefail
@@ -83,12 +85,20 @@ GRASS_VERSION=$("$GRASS" --version 2>/dev/null | head -1 || true)
 PROV="$OUTDIR/solar_provenance.json"
 WANT=$(printf '{"schema": "eemt-solar-provenance/2", "dem_sha256": "%s", "step_hours": %s, "linke": %s, "albedo": %s, "grass": "%s", "total_sun": "r.sun glob_rad", "s_topo": "beam_sun + diff_sun: r.sun beam_rad + diff_rad, cast shadows, real slope and aspect", "s_flat": "r.sun -p beam_rad + diff_rad, slope = aspect = 0"}' \
     "$DEM_SHA" "$STEP_HOURS" "$LINKE" "$ALBEDO" "$GRASS_VERSION")
+other=""
 if [ -f "$PROV" ]; then
-    if [ "$(cat "$PROV")" != "$WANT" ] && [ "$FORCE" != 1 ]; then
-        die "$OUTDIR holds r.sun outputs of another run ($PROV differs); use another EEMT_SOLAR_DIR or FORCE=1" 3
+    [ "$(cat "$PROV")" = "$WANT" ] || other="$PROV differs"
+elif compgen -G "$OUTDIR/global/daily/*.tif" > /dev/null \
+    || compgen -G "$OUTDIR/flat/daily/*.tif" > /dev/null; then
+    other="no $PROV (older runs used step=15 hours)"
+fi
+if [ -n "$other" ]; then
+    if [ "$FORCE" != 1 ]; then
+        die "$OUTDIR holds r.sun outputs of another run ($other); refusing to mix them; use another EEMT_SOLAR_DIR or FORCE=1" 3
     fi
-elif compgen -G "$OUTDIR/global/daily/*.tif" > /dev/null && [ "$FORCE" != 1 ]; then
-    die "$OUTDIR has r.sun outputs without $PROV (older runs used step=15 hours); refusing to mix" 3
+    echo "FORCE=1: deleting the solar GeoTIFFs of the other run in $OUTDIR ($other)"
+    find "$OUTDIR/global" "$OUTDIR/flat" -mindepth 2 -maxdepth 2 -type f \
+        \( -name '*_sun_day_*.tif' -o -name '*_sun_*_sum.tif' \) -delete
 fi
 printf '%s' "$WANT" > "$PROV"
 

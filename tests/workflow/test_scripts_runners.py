@@ -353,7 +353,36 @@ def test_solar_failure_and_provenance(tmp_path: Path) -> None:
     (tmp_path / "solar" / "solar_provenance.json").unlink()
     env["LINKE"] = "1.9"
     r = _run(SCRIPTS / "run_seaz_solar.sh", env)
-    assert r.returncode == 3 and "without" in r.stderr
+    assert r.returncode == 3 and "no " in r.stderr and "solar_provenance" in r.stderr
+
+
+def test_solar_force_partial_days_never_mixes_runs(tmp_path: Path) -> None:
+    """CONTRACT-W2 caches: FORCE=1 with a partial day list on a directory of another
+    run (other Linke value) deletes that run's solar GeoTIFFs first, so old days are
+    never left beside new ones (and never summed into a month with them)."""
+    env = _fake_grass(tmp_path)
+    env["EEMT_SOLAR_DAYS"] = "1 2"
+    assert _run(SCRIPTS / "run_seaz_solar.sh", env).returncode == 0
+    out = tmp_path / "solar"
+    stale = out / "global/monthly/total_sun_jan_sum.tif"
+    stale.parent.mkdir(parents=True, exist_ok=True)
+    stale.write_text("old")
+    assert (out / "global/daily/beam_sun_day_2.tif").exists()
+    env.update(LINKE="3.0", FORCE="1", EEMT_SOLAR_DAYS="1")
+    r = _run(SCRIPTS / "run_seaz_solar.sh", env)
+    assert r.returncode == 0, r.stderr
+    assert "deleting the solar GeoTIFFs" in r.stdout
+    assert (out / "global/daily/beam_sun_day_1.tif").exists()
+    for name in ("total", "hours", "beam", "diff"):
+        assert not (out / f"global/daily/{name}_sun_day_2.tif").exists()
+    assert not (out / "flat/daily/flat_total_sun_day_2.tif").exists()
+    assert not stale.exists()
+    assert '"linke": 3.0' in (out / "solar_provenance.json").read_text()
+    # same parameters again: FORCE recomputes the listed day and deletes nothing
+    env["EEMT_SOLAR_DAYS"] = "2"
+    r = _run(SCRIPTS / "run_seaz_solar.sh", env)
+    assert r.returncode == 0 and "deleting" not in r.stdout
+    assert (out / "global/daily/beam_sun_day_1.tif").exists()
 
 
 def test_pinaleno_solar_wrapper(tmp_path: Path) -> None:
