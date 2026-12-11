@@ -50,9 +50,9 @@ for _pkg in (eemt_core, eemt_workflow):
     for _m in pkgutil.walk_packages(_pkg.__path__, _pkg.__name__ + "."):
         importlib.import_module(_m.name)
 
-#: Registered modules not checked here: eemt_workflow.cli belongs to another lane
-#: (its step_minutes_to_hours has no guard yet; reported to the integrator).
-UNCHECKED_MODULES = {"eemt_workflow.cli"}
+#: Registered modules not checked here (none: eemt_workflow.cli is guarded since
+#: the integration of wave 3c).
+UNCHECKED_MODULES: set[str] = set()
 
 
 class Pair(NamedTuple):

@@ -68,6 +68,7 @@ from pathlib import Path
 from types import FrameType
 from typing import Any, NoReturn
 
+from eemt_core._arrays import reject_multi_output
 from eemt_core._registry import equation
 from eemt_core.calendar import is_leap_year
 from eemt_workflow import layout, makeflow, provenance
@@ -117,8 +118,10 @@ def step_minutes_to_hours[T](step_minutes: T) -> T:
     Table 8). GRASS ``r.sun step=`` is in decimal hours (GRASS 8.5.0
     raster/r.sun/main.c:463-464), so 15 minutes is ``step=0.25``. Broadcasts over
     NumPy arrays, keeps the float dtype, NaN in gives NaN out. The CLI accepts 1-60
-    minutes; this function itself does not clip.
+    minutes; this function itself does not clip. A whole multi-output result (a
+    NamedTuple) is refused, as in every core function (F-C-570).
     """
+    reject_multi_output(step_minutes)
     return step_minutes / 60.0  # type: ignore[operator, return-value]
 
 
@@ -419,13 +422,18 @@ class DemInfo:
 
 def inspect_dem(path: Path) -> DemInfo:
     """Open ``path`` with GDAL and check that it is a single-band raster in a
-    projected CRS (metres): a DEM without a CRS would be placed at a fictitious
-    location (F-C-084) and a geographic one would give r.slope.aspect degrees as
-    horizontal distances. The file name and suffix do not matter (F-C-017)."""
+    projected CRS in metres, horizontal and (for a compound CRS) vertical: a DEM
+    without a CRS would be placed at a fictitious location (F-C-084), a geographic
+    one would give r.slope.aspect degrees as horizontal distances, and one in feet
+    would pass the solar stage and be refused only by the EEMT drivers (F-C-571;
+    the same check, ``eemt_workflow.raster.metre_crs_problem``). The file name and
+    suffix do not matter (F-C-017)."""
     if not path.is_file():
         raise DemError(f"DEM not found: {path}")
     try:
-        from osgeo import gdal, osr
+        from osgeo import gdal
+
+        from eemt_workflow.raster import metre_crs_problem
     except ImportError as exc:  # pragma: no cover - the workflow image has GDAL
         raise DemError(f"GDAL Python bindings are needed to read {path}") from exc
     gdal.UseExceptions()
@@ -436,13 +444,11 @@ def inspect_dem(path: Path) -> DemInfo:
     if ds.RasterCount < 1:
         raise DemError(f"DEM {path} has no raster band")
     wkt = ds.GetProjection()
-    if not wkt:
-        raise DemError(f"DEM {path} has no coordinate reference system")
-    srs = osr.SpatialReference(wkt=wkt)
-    if not srs.IsProjected():
+    problem = metre_crs_problem(wkt)
+    if problem is not None:
         raise DemError(
-            f"DEM {path} is in a geographic CRS; reproject it to a projected CRS "
-            "in metres (for example UTM) first"
+            f"DEM {path} {problem}; reproject it to a projected CRS in metres "
+            "(for example UTM) first"
         )
     return DemInfo(path, ds.RasterXSize, ds.RasterYSize, wkt)
 

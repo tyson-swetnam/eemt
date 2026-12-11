@@ -44,7 +44,12 @@ def test_console_scripts(installed) -> None:
 
 @pytest.mark.parametrize(
     ("epsg", "message"),
-    [(None, "no coordinate reference system"), (4326, "geographic")],
+    [
+        (None, "no coordinate reference system"),
+        (4326, "geographic"),
+        (2223, "horizontal units of foot"),  # international feet (F-C-571)
+        (2229, "horizontal units of US survey foot"),
+    ],
 )
 def test_dem_without_projected_crs_is_refused(
     installed, tmp_path, epsg, message
