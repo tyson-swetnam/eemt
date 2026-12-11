@@ -38,14 +38,18 @@ fn test_gpu_horizon_flat_terrain() {
         }
     }
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = HorizonPipeline::new(&ctx);
     let n_dirs = 8u32;
-    let horizon_buf = pipeline.create_buffer(&ctx, buffers.n_pixels, n_dirs);
+    let horizon_buf = pipeline
+        .create_buffer(&ctx, buffers.n_pixels, n_dirs)
+        .unwrap();
 
-    pipeline.compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0);
+    pipeline
+        .compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0)
+        .unwrap();
 
-    let data = pipeline.readback(&ctx, &horizon_buf);
+    let data = pipeline.readback(&ctx, &horizon_buf).unwrap();
     assert_eq!(data.len(), 400 * 8); // 20*20 pixels * 8 directions
 
     // Interior pixel (10, 10): all horizon angles should be ~0 on flat terrain
@@ -90,14 +94,18 @@ fn test_gpu_horizon_wall() {
         }
     }
 
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = HorizonPipeline::new(&ctx);
     let n_dirs = 16u32;
-    let horizon_buf = pipeline.create_buffer(&ctx, buffers.n_pixels, n_dirs);
+    let horizon_buf = pipeline
+        .create_buffer(&ctx, buffers.n_pixels, n_dirs)
+        .unwrap();
 
-    pipeline.compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0);
+    pipeline
+        .compute(&ctx, &buffers, &horizon_buf, 10.0, 10.0)
+        .unwrap();
 
-    let data = pipeline.readback(&ctx, &horizon_buf);
+    let data = pipeline.readback(&ctx, &horizon_buf).unwrap();
 
     // Pixel (10, 5): looking east must see the wall. Direction d has compass azimuth
     // 2 pi d / 16 (0 = North, clockwise, as rsun-core and CUDA): east is d = 4.

@@ -99,17 +99,19 @@ impl RadiationPipeline {
     }
 
     /// Dispatch the radiation shader for a single day.
+    ///
+    /// `Err` for parameters rsun-core rejects (`SolarParams::validate`: e.g. a step <= 0,
+    /// which would never end the shader's time loop) and for wgpu errors; never panics on
+    /// them (F-C-451).
     pub fn compute_day(
         &self,
         ctx: &GpuContext,
         buffers: &GpuBuffers,
         params: &SolarParams,
-    ) -> DayResult {
-        // A step <= 0 never ends the shader's time loop and 15 (minutes taken for hours)
-        // integrates 15 h per sample: reject what rsun-core's compute_day rejects.
-        if let Err(e) = params.validate() {
-            panic!("RadiationPipeline::compute_day: {e}");
-        }
+    ) -> Result<DayResult, String> {
+        params
+            .validate()
+            .map_err(|e| format!("RadiationPipeline::compute_day: {e}"))?;
         let decl = solar::declination(params.day) as f32;
         let g_norm_extra =
             solar::corrected_solar_constant(params.day, params.solar_constant) as f32;
@@ -135,6 +137,7 @@ impl RadiationPipeline {
             _pad1: 0.0,
         };
 
+        ctx.push_error_scopes();
         let params_buffer = ctx
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -198,16 +201,17 @@ impl RadiationPipeline {
             pass.dispatch_workgroups(dispatch_x, dispatch_y, 1);
         }
         ctx.queue.submit(Some(encoder.finish()));
+        ctx.pop_error_scopes("RadiationPipeline::compute_day")?;
 
         // Readback results
-        let glob_rad = buffers.readback_glob_rad(ctx);
-        let insol_time = buffers.readback_insol_time(ctx);
+        let glob_rad = buffers.readback_glob_rad(ctx)?;
+        let insol_time = buffers.readback_insol_time(ctx)?;
 
-        DayResult {
+        Ok(DayResult {
             day: params.day,
             glob_rad,
             insol_time,
-        }
+        })
     }
 }
 
@@ -290,14 +294,25 @@ impl HorizonPipeline {
         }
     }
 
-    /// Create horizon buffer on GPU.
+    /// Create the horizon buffer on the GPU: `n_pixels * n_directions` f32 values, bound
+    /// whole by the shader. `Err` (no allocation) when that exceeds the device's binding
+    /// limit, e.g. 36 directions over more than 7,456,540 pixels at the 1 GiB rsun-gpu
+    /// requests; wgpu would otherwise panic in [`Self::compute`] (F-C-451).
     pub fn create_buffer(
         &self,
         ctx: &GpuContext,
         n_pixels: u32,
         n_directions: u32,
-    ) -> GpuHorizonBuffer {
+    ) -> Result<GpuHorizonBuffer, String> {
+        if n_directions == 0 {
+            return Err("HorizonPipeline::create_buffer: n_directions must be > 0".into());
+        }
         let buf_size = (n_pixels as u64) * (n_directions as u64) * 4;
+        ctx.check_binding(
+            &format!("the horizon grid ({n_pixels} pixels x {n_directions} directions)"),
+            buf_size,
+        )?;
+        ctx.push_error_scopes();
 
         let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("horizons"),
@@ -313,17 +328,21 @@ impl HorizonPipeline {
             mapped_at_creation: false,
         });
 
-        GpuHorizonBuffer {
+        ctx.pop_error_scopes("HorizonPipeline::create_buffer")?;
+
+        Ok(GpuHorizonBuffer {
             buffer,
             staging,
             n_pixels,
             n_directions,
-        }
+        })
     }
 
     /// Compute horizon angles for all pixels and all directions.
     ///
-    /// Dispatches the shader once per direction, iterating over N directions.
+    /// Dispatches the shader once per direction, iterating over N directions. `Err` when
+    /// the horizon buffer was made for another grid, for a non-positive cell size, or on a
+    /// wgpu error.
     pub fn compute(
         &self,
         ctx: &GpuContext,
@@ -331,7 +350,19 @@ impl HorizonPipeline {
         horizon_buf: &GpuHorizonBuffer,
         ew_res: f64,
         ns_res: f64,
-    ) {
+    ) -> Result<(), String> {
+        if horizon_buf.n_pixels != buffers.n_pixels {
+            return Err(format!(
+                "HorizonPipeline::compute: horizon buffer holds {} pixels, the grid {}",
+                horizon_buf.n_pixels, buffers.n_pixels
+            ));
+        }
+        if !(ew_res > 0.0 && ns_res > 0.0 && ew_res.is_finite() && ns_res.is_finite()) {
+            return Err(format!(
+                "HorizonPipeline::compute: cell size must be positive, got {ew_res} x {ns_res}"
+            ));
+        }
+        ctx.push_error_scopes();
         let total_workgroups = buffers.n_pixels.div_ceil(64);
         let max_wg = 65535u32;
         let h_dispatch_x = total_workgroups.min(max_wg);
@@ -409,10 +440,15 @@ impl HorizonPipeline {
 
         // Wait for all directions to complete
         ctx.device.poll(wgpu::Maintain::Wait);
+        ctx.pop_error_scopes("HorizonPipeline::compute")
     }
 
     /// Read back horizon data to CPU.
-    pub fn readback(&self, ctx: &GpuContext, horizon_buf: &GpuHorizonBuffer) -> Vec<f32> {
+    pub fn readback(
+        &self,
+        ctx: &GpuContext,
+        horizon_buf: &GpuHorizonBuffer,
+    ) -> Result<Vec<f32>, String> {
         let buf_size = (horizon_buf.n_pixels as u64) * (horizon_buf.n_directions as u64) * 4;
 
         let mut encoder = ctx
@@ -423,20 +459,7 @@ impl HorizonPipeline {
         encoder.copy_buffer_to_buffer(&horizon_buf.buffer, 0, &horizon_buf.staging, 0, buf_size);
         ctx.queue.submit(Some(encoder.finish()));
 
-        let buffer_slice = horizon_buf.staging.slice(..);
-        let (tx, rx) = std::sync::mpsc::channel();
-        buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
-            tx.send(result).unwrap();
-        });
-        ctx.device.poll(wgpu::Maintain::Wait);
-        rx.recv().unwrap().expect("Horizon readback failed");
-
-        let data = buffer_slice.get_mapped_range();
-        let result: Vec<f32> = bytemuck::cast_slice(&data).to_vec();
-        drop(data);
-        horizon_buf.staging.unmap();
-
-        result
+        crate::context::read_staging(ctx, &horizon_buf.staging, "horizon readback")
     }
 }
 

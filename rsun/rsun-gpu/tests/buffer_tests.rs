@@ -2,52 +2,78 @@
 //
 // SPDX-License-Identifier: GPL-2.0-or-later
 
+//! Buffer upload, readback and the error paths of rsun-gpu (F-C-451, F-C-454). GPU tests:
+//! they run with `RSUN_GPU_TESTS=1` and print SKIPPED otherwise.
+
 mod support;
 
-use rsun_core::types::Grid;
+use rsun_core::types::{Grid, SolarParams};
 use rsun_gpu::buffers::GpuBuffers;
+use rsun_gpu::pipeline::{HorizonPipeline, RadiationPipeline};
+
+/// A `rows x cols` grid filled by `f(row, col)`.
+fn grid(rows: usize, cols: usize, f: impl Fn(usize, usize) -> f32) -> Grid {
+    let mut g = Grid::new(rows, cols, f32::NAN);
+    for r in 0..rows {
+        for c in 0..cols {
+            g.set(r, c, f(r, c));
+        }
+    }
+    g
+}
+
+/// DEM, slope, aspect, latitude and longitude of a 10 x 10 grid of tilted cells (slope and
+/// aspect vary per pixel so that a readback in the wrong order would show).
+fn inputs(rows: usize, cols: usize) -> [Grid; 5] {
+    [
+        grid(rows, cols, |r, c| 1000.0 + (r * cols + c) as f32),
+        grid(rows, cols, |r, c| {
+            (5.0 + 3.0 * ((r + c) % 7) as f32).to_radians()
+        }),
+        grid(rows, cols, |r, c| ((r * 37 + c * 53) % 360) as f32),
+        grid(rows, cols, |_, _| 40.0_f32.to_radians()),
+        grid(rows, cols, |_, _| (-105.0_f32).to_radians()),
+    ]
+}
+
+fn params(day: u16) -> SolarParams {
+    SolarParams {
+        day,
+        step: 0.25,
+        linke: 1.9,
+        albedo: 0.2,
+        solar_constant: 1367.0,
+    }
+}
 
 #[test]
 fn test_buffer_upload_and_readback() {
     let Some(ctx) = support::gpu() else {
         return;
     };
-
-    // Create a small test grid
-    let mut dem = Grid::new(10, 10, f32::NAN);
-    for r in 0..10 {
-        for c in 0..10 {
-            dem.set(r, c, (r * 10 + c) as f32 * 100.0);
-        }
-    }
-
-    let mut slope = Grid::new(10, 10, f32::NAN);
-    let mut aspect = Grid::new(10, 10, f32::NAN);
-    let mut lat = Grid::new(10, 10, f32::NAN);
-    let mut lon = Grid::new(10, 10, f32::NAN);
-    for r in 0..10 {
-        for c in 0..10 {
-            slope.set(r, c, 0.0);
-            aspect.set(r, c, 0.0);
-            lat.set(r, c, 40.0_f32.to_radians());
-            lon.set(r, c, (-105.0_f32).to_radians());
-        }
-    }
-
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
-
-    assert_eq!(buffers.rows, 10);
-    assert_eq!(buffers.cols, 10);
-    assert_eq!(buffers.n_pixels, 100);
-
-    eprintln!(
-        "Buffer upload successful: {}x{} = {} pixels",
-        buffers.rows, buffers.cols, buffers.n_pixels
+    let [dem, slope, aspect, lat, lon] = inputs(10, 10);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    assert_eq!(
+        (buffers.rows, buffers.cols, buffers.n_pixels),
+        (10, 10, 100)
     );
 
-    // We can't directly readback input buffers (they're STORAGE only),
-    // but we can verify the dimensions and that no errors occurred.
-    // The full readback test will be done with the compute shader in Phase 2.3.
+    // The uploaded validity mask reads back as all valid.
+    assert_eq!(buffers.readback_validity(&ctx).unwrap(), vec![1u32; 100]);
+
+    // The radiation outputs read back pixel by pixel in the CPU's order: every tilted
+    // pixel has its own value, so a transposed or shifted readback fails here.
+    let p = params(172);
+    let gpu = RadiationPipeline::new(&ctx)
+        .compute_day(&ctx, &buffers, &p)
+        .unwrap();
+    let cpu = rsun_core::compute_day(&dem, &slope, &aspect, &lat, &lon, None, &p);
+    assert_eq!(gpu.glob_rad.rows, 10);
+    assert_eq!(gpu.glob_rad.cols, 10);
+    assert_eq!(
+        support::assert_day_matches_cpu("10x10 tilted, day 172", &gpu, &cpu, p.step),
+        100
+    );
 }
 
 #[test]
@@ -55,26 +81,92 @@ fn test_buffer_with_nodata() {
     let Some(ctx) = support::gpu() else {
         return;
     };
-
-    // Grid with some nodata pixels
-    let mut dem = Grid::new(5, 5, f32::NAN);
-    for r in 0..5 {
-        for c in 0..5 {
-            if r == 2 && c == 2 {
-                // leave as NAN (nodata)
-            } else {
-                dem.set(r, c, 100.0);
-            }
-        }
-    }
-
-    let slope = Grid::new(5, 5, f32::NAN);
-    let aspect = Grid::new(5, 5, f32::NAN);
-    let lat = Grid::new(5, 5, f32::NAN);
-    let lon = Grid::new(5, 5, f32::NAN);
-
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let [mut dem, slope, aspect, lat, lon] = inputs(5, 5);
+    dem.set(2, 2, f32::NAN);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     assert_eq!(buffers.n_pixels, 25);
 
-    eprintln!("Buffer with nodata created successfully");
+    let mut expected = vec![1u32; 25];
+    expected[2 * 5 + 2] = 0;
+    assert_eq!(buffers.readback_validity(&ctx).unwrap(), expected);
+
+    let gpu = RadiationPipeline::new(&ctx)
+        .compute_day(&ctx, &buffers, &params(172))
+        .unwrap();
+    for i in 0..25 {
+        let (g, t) = (gpu.glob_rad.data[i], gpu.insol_time.data[i]);
+        if i == 2 * 5 + 2 {
+            assert!(g.is_nan() && t.is_nan(), "nodata pixel: {g}, {t}");
+        } else {
+            assert!(
+                g.is_finite() && g > 0.0 && t.is_finite(),
+                "pixel {i}: {g}, {t}"
+            );
+        }
+    }
+}
+
+/// F-C-451: a horizon buffer above the device's binding limit is an `Err` from
+/// `create_buffer` (nothing is allocated), not a wgpu validation panic in `compute`.
+#[test]
+fn horizon_buffer_above_the_binding_limit_is_an_error() {
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let limit = ctx.max_binding_bytes();
+    let dirs = 36u32;
+    let n_pixels = u32::try_from(limit / (4 * dirs as u64) + 1).unwrap();
+    let err = HorizonPipeline::new(&ctx)
+        .create_buffer(&ctx, n_pixels, dirs)
+        .err()
+        .expect("a horizon buffer above the binding limit must be refused");
+    eprintln!("{err}");
+    assert!(err.contains("binds at most"), "{err}");
+
+    // Just below the limit is accepted by the check (not allocated here: 1 GiB).
+    assert!(ctx
+        .check_binding("test", (n_pixels as u64 - 1) * 4 * dirs as u64)
+        .is_ok());
+}
+
+/// F-C-451: the other misuse cases return `Err` instead of panicking.
+#[test]
+fn misuse_is_an_error_not_a_panic() {
+    let Some(ctx) = support::gpu() else {
+        return;
+    };
+    let [dem, slope, aspect, lat, lon] = inputs(4, 4);
+    let [_, small, ..] = inputs(3, 4);
+    assert!(GpuBuffers::new(&ctx, &dem, &small, &aspect, &lat, &lon)
+        .err()
+        .unwrap()
+        .contains("slope grid is 3 x 4"));
+
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
+    let rp = RadiationPipeline::new(&ctx);
+    for bad in [
+        SolarParams {
+            step: 0.0,
+            ..params(172)
+        },
+        SolarParams {
+            step: 25.0,
+            ..params(172)
+        },
+        SolarParams {
+            day: 0,
+            ..params(172)
+        },
+    ] {
+        assert!(rp.compute_day(&ctx, &buffers, &bad).is_err(), "{bad:?}");
+    }
+
+    let hp = HorizonPipeline::new(&ctx);
+    assert!(hp.create_buffer(&ctx, 16, 0).is_err());
+    let other = hp.create_buffer(&ctx, 9, 8).unwrap();
+    assert!(hp.compute(&ctx, &buffers, &other, 10.0, 10.0).is_err());
+    let hbuf = hp.create_buffer(&ctx, 16, 8).unwrap();
+    assert!(hp.compute(&ctx, &buffers, &hbuf, 0.0, 10.0).is_err());
+    hp.compute(&ctx, &buffers, &hbuf, 10.0, 10.0).unwrap();
+    assert_eq!(hp.readback(&ctx, &hbuf).unwrap().len(), 16 * 8);
 }

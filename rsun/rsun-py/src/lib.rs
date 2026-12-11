@@ -82,7 +82,9 @@ impl DayResult {
 }
 
 /// Run one day on the wgpu GPU when `gpu` is true and an adapter exists, else on the CPU.
-/// Inputs are checked first (parameters and shapes) and reported as ValueError.
+/// Inputs are checked first (parameters and shapes) and reported as ValueError. A GPU that
+/// cannot take the grid (e.g. above its binding limit) falls back to the CPU, as a missing
+/// adapter does; `DayResult.backend` records which one computed the result.
 fn run_day(
     dem: &Grid,
     slope: &Grid,
@@ -96,15 +98,19 @@ fn run_day(
         .map_err(PyValueError::new_err)?;
     if gpu {
         if let Some(ctx) = rsun_gpu::context::GpuContext::new() {
-            let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon);
-            let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
-            let result = pipeline.compute_day(&ctx, &buffers, params);
-            return Ok(DayResult {
-                day: params.day,
-                backend: format!("wgpu ({})", ctx.adapter_name),
-                glob_rad_grid: result.glob_rad,
-                insol_time_grid: result.insol_time,
-            });
+            let gpu_day = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon)
+                .and_then(|buffers| {
+                    rsun_gpu::pipeline::RadiationPipeline::new(&ctx)
+                        .compute_day(&ctx, &buffers, params)
+                });
+            if let Ok(result) = gpu_day {
+                return Ok(DayResult {
+                    day: params.day,
+                    backend: format!("wgpu ({})", ctx.adapter_name),
+                    glob_rad_grid: result.glob_rad,
+                    insol_time_grid: result.insol_time,
+                });
+            }
         }
     }
     let result = rsun_core::compute_day(dem, slope, aspect, lat, lon, None, params);

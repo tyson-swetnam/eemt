@@ -35,7 +35,7 @@ fn test_gpu_radiation_flat_terrain() {
         return;
     };
     let (dem, slope, aspect, lat, lon) = make_flat_test_data(10, 10);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let params = SolarParams {
@@ -46,7 +46,7 @@ fn test_gpu_radiation_flat_terrain() {
         solar_constant: 1367.0,
     };
 
-    let result = pipeline.compute_day(&ctx, &buffers, &params);
+    let result = pipeline.compute_day(&ctx, &buffers, &params).unwrap();
 
     let gpu_rad = result.glob_rad.get(5, 5);
     let gpu_insol = result.insol_time.get(5, 5);
@@ -88,9 +88,9 @@ fn test_gpu_vs_cpu_comparison() {
     };
 
     // GPU
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
-    let gpu_result = pipeline.compute_day(&ctx, &buffers, &params);
+    let gpu_result = pipeline.compute_day(&ctx, &buffers, &params).unwrap();
 
     // CPU
     let cpu_result = rsun_core::compute_day(&dem, &slope, &aspect, &lat, &lon, None, &params);
@@ -127,7 +127,7 @@ fn test_gpu_seasonal_variation() {
         return;
     };
     let (dem, slope, aspect, lat, lon) = make_flat_test_data(5, 5);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let mut seasonal_rad = Vec::new();
@@ -139,7 +139,7 @@ fn test_gpu_seasonal_variation() {
             albedo: 0.2,
             solar_constant: 1367.0,
         };
-        let result = pipeline.compute_day(&ctx, &buffers, &params);
+        let result = pipeline.compute_day(&ctx, &buffers, &params).unwrap();
         let rad = result.glob_rad.get(2, 2);
         eprintln!("Day {day}: glob_rad={rad:.1} Wh/m²");
         seasonal_rad.push(rad);

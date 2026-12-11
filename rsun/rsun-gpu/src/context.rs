@@ -102,6 +102,46 @@ impl GpuContext {
         })
     }
 
+    /// The device's `max_storage_buffer_binding_size` [bytes]: the largest buffer a shader
+    /// can bind whole (rsun-gpu requests 1 GiB).
+    pub fn max_binding_bytes(&self) -> u64 {
+        self.device.limits().max_storage_buffer_binding_size as u64
+    }
+
+    /// `Err` when a storage buffer of `bytes` cannot be bound whole on this device (or
+    /// allocated at all). wgpu reports such a binding as a validation error, and its
+    /// default handler panics; rsun-gpu checks first so that callers get an error they can
+    /// act on (F-C-451).
+    pub fn check_binding(&self, what: &str, bytes: u64) -> Result<(), String> {
+        let limit = self.max_binding_bytes();
+        let max_buffer = self.device.limits().max_buffer_size;
+        if bytes > limit || bytes > max_buffer {
+            return Err(format!(
+                "{what} needs a {bytes}-byte storage buffer; this device binds at most \
+                 {limit} bytes (max buffer {max_buffer} bytes)"
+            ));
+        }
+        Ok(())
+    }
+
+    /// Capture validation and out-of-memory errors of the calls that follow, instead of
+    /// letting wgpu's default handler panic. Pair with [`Self::pop_error_scopes`].
+    pub(crate) fn push_error_scopes(&self) {
+        self.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+        self.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    }
+
+    /// End the scopes opened by [`Self::push_error_scopes`]; the first captured error, if
+    /// any, becomes `Err`.
+    pub(crate) fn pop_error_scopes(&self, what: &str) -> Result<(), String> {
+        let validation = pollster::block_on(self.device.pop_error_scope());
+        let oom = pollster::block_on(self.device.pop_error_scope());
+        match validation.or(oom) {
+            Some(e) => Err(format!("{what}: wgpu error: {e}")),
+            None => Ok(()),
+        }
+    }
+
     /// List all available GPU adapters.
     pub fn list_adapters() -> Vec<GpuInfo> {
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
@@ -123,4 +163,28 @@ impl GpuContext {
             })
             .collect()
     }
+}
+
+/// Map a staging buffer that holds one 4-byte value per element and copy it out.
+pub(crate) fn read_staging<T: bytemuck::Pod>(
+    ctx: &GpuContext,
+    staging: &wgpu::Buffer,
+    what: &str,
+) -> Result<Vec<T>, String> {
+    let buffer_slice = staging.slice(..);
+    let (tx, rx) = std::sync::mpsc::channel();
+    buffer_slice.map_async(wgpu::MapMode::Read, move |result| {
+        // The receiver lives until the poll below has run the callback.
+        let _ = tx.send(result);
+    });
+    ctx.device.poll(wgpu::Maintain::Wait);
+    rx.recv()
+        .map_err(|_| format!("{what}: the map callback did not run"))?
+        .map_err(|e| format!("{what} failed: {e}"))?;
+
+    let data = buffer_slice.get_mapped_range();
+    let result: Vec<T> = bytemuck::cast_slice(&data).to_vec();
+    drop(data);
+    staging.unmap();
+    Ok(result)
 }

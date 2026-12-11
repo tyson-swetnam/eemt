@@ -34,7 +34,7 @@ fn test_multi_day_gpu_batch() {
         return;
     };
     let (dem, slope, aspect, lat, lon) = make_test_data(100, 100);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let days: Vec<u16> = (1..=365).collect();
@@ -50,8 +50,7 @@ fn test_multi_day_gpu_batch() {
             albedo: 0.2,
             solar_constant: 1367.0,
         };
-        let result = pipeline.compute_day(&ctx, &buffers, &params);
-        gpu_results.push(result.glob_rad.get(50, 50));
+        gpu_results.push(pipeline.compute_day(&ctx, &buffers, &params).unwrap());
     }
     let gpu_elapsed = gpu_start.elapsed();
 
@@ -66,8 +65,9 @@ fn test_multi_day_gpu_batch() {
             albedo: 0.2,
             solar_constant: 1367.0,
         };
-        let result = rsun_core::compute_day(&dem, &slope, &aspect, &lat, &lon, None, &params);
-        cpu_results.push(result.glob_rad.get(50, 50));
+        cpu_results.push(rsun_core::compute_day(
+            &dem, &slope, &aspect, &lat, &lon, None, &params,
+        ));
     }
     let cpu_elapsed = cpu_start.elapsed();
 
@@ -86,20 +86,11 @@ fn test_multi_day_gpu_batch() {
     );
     eprintln!("Speedup: {speedup:.1}x");
 
-    // Verify GPU and CPU agree on seasonal pattern
-    // Summer (day 172) should be highest
-    let gpu_summer = gpu_results[171];
-    let cpu_summer = cpu_results[171];
-    let rel_err = ((gpu_summer - cpu_summer) / cpu_summer).abs() * 100.0;
-    eprintln!("\nDay 172 comparison: GPU={gpu_summer:.1} CPU={cpu_summer:.1} err={rel_err:.2}%");
-
-    assert!(
-        rel_err < 1.0,
-        "GPU vs CPU summer radiation error too large: {rel_err:.2}%"
-    );
-
-    // GPU should be faster (even at this small size, dispatch overhead should be < CPU compute)
-    eprintln!("GPU speedup: {speedup:.1}x");
+    // Every pixel of every day agrees with the CPU (timings are printed, not asserted: they
+    // depend on the host).
+    for (gpu, cpu) in gpu_results.iter().zip(&cpu_results) {
+        support::assert_day_matches_cpu(&format!("day {}", cpu.day), gpu, cpu, 0.5);
+    }
 }
 
 #[test]
@@ -109,7 +100,7 @@ fn test_gpu_throughput_larger_grid() {
         return;
     };
     let (dem, slope, aspect, lat, lon) = make_test_data(500, 500);
-    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon);
+    let buffers = GpuBuffers::new(&ctx, &dem, &slope, &aspect, &lat, &lon).unwrap();
     let pipeline = RadiationPipeline::new(&ctx);
 
     let params = SolarParams {
@@ -121,23 +112,33 @@ fn test_gpu_throughput_larger_grid() {
     };
 
     // Warm up
-    let _ = pipeline.compute_day(&ctx, &buffers, &params);
+    pipeline.compute_day(&ctx, &buffers, &params).unwrap();
 
     // Benchmark: 10 days
     let gpu_start = Instant::now();
+    let mut gpu_days = Vec::new();
     for day in 170..180 {
         let p = SolarParams { day, ..params };
-        let _ = pipeline.compute_day(&ctx, &buffers, &p);
+        gpu_days.push(pipeline.compute_day(&ctx, &buffers, &p).unwrap());
     }
     let gpu_elapsed = gpu_start.elapsed();
 
     // CPU benchmark: 10 days
     let cpu_start = Instant::now();
+    let mut cpu_days = Vec::new();
     for day in 170..180 {
         let p = SolarParams { day, ..params };
-        let _ = rsun_core::compute_day(&dem, &slope, &aspect, &lat, &lon, None, &p);
+        cpu_days.push(rsun_core::compute_day(
+            &dem, &slope, &aspect, &lat, &lon, None, &p,
+        ));
     }
     let cpu_elapsed = cpu_start.elapsed();
+
+    // The timed results are the real ones: all 250,000 pixels of every day must agree.
+    for (gpu, cpu) in gpu_days.iter().zip(&cpu_days) {
+        let n = support::assert_day_matches_cpu(&format!("day {}", cpu.day), gpu, cpu, 0.5);
+        assert_eq!(n, 500 * 500);
+    }
 
     let speedup = cpu_elapsed.as_secs_f64() / gpu_elapsed.as_secs_f64();
     let pixels = 500 * 500;

@@ -223,11 +223,14 @@ fn cpu_wgsl_cuda_agree() {
         } = inp;
         // Horizons: CPU, WGSL, CUDA.
         let hz_cpu = compute_horizons(dem, inp.ew_res, inp.ns_res, DIRECTIONS);
-        let buffers = GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon);
+        let buffers = GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon).unwrap();
         let hp = HorizonPipeline::new(&ctx);
-        let hbuf = hp.create_buffer(&ctx, buffers.n_pixels, DIRECTIONS as u32);
-        hp.compute(&ctx, &buffers, &hbuf, inp.ew_res, inp.ns_res);
-        let hz_wgsl = hp.readback(&ctx, &hbuf);
+        let hbuf = hp
+            .create_buffer(&ctx, buffers.n_pixels, DIRECTIONS as u32)
+            .unwrap();
+        hp.compute(&ctx, &buffers, &hbuf, inp.ew_res, inp.ns_res)
+            .unwrap();
+        let hz_wgsl = hp.readback(&ctx, &hbuf).unwrap();
         let hz_cuda = rsun_cuda::CudaHorizonContext::new(0)
             .and_then(|c| c.compute_horizons(dem, inp.ew_res, inp.ns_res, DIRECTIONS))
             .expect("CUDA horizons");
@@ -258,7 +261,7 @@ fn cpu_wgsl_cuda_agree() {
                 solar_constant: 1367.0,
             };
             let cpu = rsun_core::compute_day(dem, slope, aspect, lat, lon, None, &p);
-            let wgsl = rp.compute_day(&ctx, &buffers, &p);
+            let wgsl = rp.compute_day(&ctx, &buffers, &p).unwrap();
             let cuda = cuda_plain.compute_day(&p).unwrap();
             let cpu_h = rsun_core::compute_day(dem, slope, aspect, lat, lon, Some(&hz_cpu), &p);
             let cuda_h = cuda_shaded.compute_day(&p).unwrap();

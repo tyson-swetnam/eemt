@@ -572,17 +572,14 @@ fn compute_horizons_with(
     };
     let wgpu = |index: Option<usize>| -> Result<(HorizonGrid, String), String> {
         let ctx = wgpu_context(index)?;
-        let limit = ctx.device.limits().max_storage_buffer_binding_size as u64;
-        if buf_bytes > limit {
-            return Err(format!(
-                "horizon buffer of {buf_bytes} bytes exceeds the wgpu binding limit of {limit}"
-            ));
-        }
-        let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem_grid, slope, aspect, lat, lon);
+        // rsun-gpu checks the binding limit itself (create_buffer returns Err); checking
+        // here first avoids uploading the grids for nothing.
+        ctx.check_binding("the horizon grid", buf_bytes)?;
+        let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem_grid, slope, aspect, lat, lon)?;
         let h_pipeline = rsun_gpu::pipeline::HorizonPipeline::new(&ctx);
-        let h_buf = h_pipeline.create_buffer(&ctx, buffers.n_pixels, horizons as u32);
-        h_pipeline.compute(&ctx, &buffers, &h_buf, geo.x_res, geo.y_res);
-        let angles = h_pipeline.readback(&ctx, &h_buf);
+        let h_buf = h_pipeline.create_buffer(&ctx, buffers.n_pixels, horizons as u32)?;
+        h_pipeline.compute(&ctx, &buffers, &h_buf, geo.x_res, geo.y_res)?;
+        let angles = h_pipeline.readback(&ctx, &h_buf)?;
         let azimuths = (0..horizons)
             .map(|d| 2.0 * std::f64::consts::PI * d as f64 / horizons as f64)
             .collect();
@@ -657,7 +654,7 @@ impl RadiationEngine {
                 );
             }
             let ctx = wgpu_context(index)?;
-            let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon);
+            let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon)?;
             let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
             Ok(Self::Wgpu {
                 ctx,
@@ -712,10 +709,7 @@ impl RadiationEngine {
                 ctx,
                 buffers,
                 pipeline,
-            } => {
-                params.validate()?;
-                Ok(pipeline.compute_day(ctx, buffers, params))
-            }
+            } => pipeline.compute_day(ctx, buffers, params),
             #[cfg(feature = "cuda")]
             Self::Cuda { ctx, .. } => ctx.compute_day(params),
         }
