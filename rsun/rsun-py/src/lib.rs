@@ -10,10 +10,11 @@
 //! - rsun.compute_terrain() — slope/aspect from DEM
 //! - rsun.gpu_info() — list available GPU adapters
 
-use numpy::{PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
+use numpy::{PyArray1, PyArray2, PyArrayMethods, PyReadonlyArray2, PyUntypedArrayMethods};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rsun_core::types::{Grid, SolarParams};
+use std::sync::OnceLock;
 
 /// Convert a 2-D array-like to an rsun Grid (row-major float32, NaN = nodata).
 ///
@@ -42,18 +43,16 @@ fn numpy_to_grid(py: Python<'_>, obj: &Bound<'_, PyAny>, name: &str) -> PyResult
     })
 }
 
-/// Convert an rsun Grid to a numpy 2D array.
-fn grid_to_numpy<'py>(py: Python<'py>, grid: &Grid) -> Bound<'py, PyArray2<f32>> {
-    PyArray2::from_vec2(py, &grid_to_vec2(grid)).unwrap()
-}
-
-fn grid_to_vec2(grid: &Grid) -> Vec<Vec<f32>> {
-    (0..grid.rows)
-        .map(|r| (0..grid.cols).map(|c| grid.get(r, c)).collect())
-        .collect()
+/// Move an rsun Grid into a numpy 2-D array (the data is not copied).
+fn grid_to_numpy(py: Python<'_>, grid: Grid) -> PyResult<Bound<'_, PyArray2<f32>>> {
+    let (rows, cols) = (grid.rows, grid.cols);
+    PyArray1::from_vec(py, grid.data).reshape([rows, cols])
 }
 
 /// Result of a single-day computation, returned to Python.
+///
+/// `glob_rad` and `insol_time` are numpy arrays made once, when the result is created:
+/// every access returns the same array, without a copy.
 #[pyclass]
 struct DayResult {
     #[pyo3(get)]
@@ -62,29 +61,56 @@ struct DayResult {
     /// differ in precision (CPU f64, GPU f32).
     #[pyo3(get)]
     backend: String,
-    glob_rad_grid: Grid,
-    insol_time_grid: Grid,
+    /// Global radiation [Wh/m²]
+    #[pyo3(get)]
+    glob_rad: Py<PyArray2<f32>>,
+    /// Insolation time [hours]
+    #[pyo3(get)]
+    insol_time: Py<PyArray2<f32>>,
 }
 
-#[pymethods]
-impl DayResult {
-    /// Global radiation as numpy array [Wh/m²]
-    #[getter]
-    fn glob_rad<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray2<f32>> {
-        grid_to_numpy(py, &self.glob_rad_grid)
-    }
+/// A day computed without the GIL, before its grids become numpy arrays.
+struct Day {
+    day: u16,
+    backend: String,
+    glob_rad: Grid,
+    insol_time: Grid,
+}
 
-    /// Insolation time as numpy array [hours]
-    #[getter]
-    fn insol_time<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray2<f32>> {
-        grid_to_numpy(py, &self.insol_time_grid)
+impl Day {
+    fn into_py(self, py: Python<'_>) -> PyResult<DayResult> {
+        Ok(DayResult {
+            day: self.day,
+            backend: self.backend,
+            glob_rad: grid_to_numpy(py, self.glob_rad)?.unbind(),
+            insol_time: grid_to_numpy(py, self.insol_time)?.unbind(),
+        })
     }
 }
 
-/// Run one day on the wgpu GPU when `gpu` is true and an adapter exists, else on the CPU.
-/// Inputs are checked first (parameters and shapes) and reported as ValueError. A GPU that
-/// cannot take the grid (e.g. above its binding limit) falls back to the CPU, as a missing
-/// adapter does; `DayResult.backend` records which one computed the result.
+/// The wgpu device and radiation pipeline, made on first use and kept for the process
+/// (every call used to build both, which took longer than a small day's computation).
+struct Gpu {
+    ctx: rsun_gpu::context::GpuContext,
+    pipeline: rsun_gpu::pipeline::RadiationPipeline,
+}
+
+/// The process's [`Gpu`], or `None` when there is no usable wgpu adapter (decided once).
+fn gpu() -> Option<&'static Gpu> {
+    static GPU: OnceLock<Option<Gpu>> = OnceLock::new();
+    GPU.get_or_init(|| {
+        let ctx = rsun_gpu::context::GpuContext::new()?;
+        let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
+        Some(Gpu { ctx, pipeline })
+    })
+    .as_ref()
+}
+
+/// Run one day on the wgpu GPU when `use_gpu` is true and an adapter exists, else on the
+/// CPU. Inputs are checked first (parameters and shapes); `Err` is the message of a
+/// ValueError. A GPU that cannot take the grid (e.g. above its binding limit) falls back to
+/// the CPU, as a missing adapter does; `Day::backend` records which one computed the
+/// result. Called without the GIL.
 fn run_day(
     dem: &Grid,
     slope: &Grid,
@@ -92,33 +118,29 @@ fn run_day(
     lat: &Grid,
     lon: &Grid,
     params: &SolarParams,
-    gpu: bool,
-) -> PyResult<DayResult> {
-    rsun_core::check_inputs(dem, slope, aspect, lat, lon, None, params)
-        .map_err(PyValueError::new_err)?;
-    if gpu {
-        if let Some(ctx) = rsun_gpu::context::GpuContext::new() {
-            let gpu_day = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat)
-                .and_then(|buffers| {
-                    rsun_gpu::pipeline::RadiationPipeline::new(&ctx)
-                        .compute_day(&ctx, &buffers, params)
-                });
+    use_gpu: bool,
+) -> Result<Day, String> {
+    rsun_core::check_inputs(dem, slope, aspect, lat, lon, None, params)?;
+    if use_gpu {
+        if let Some(g) = gpu() {
+            let gpu_day = rsun_gpu::buffers::GpuBuffers::new(&g.ctx, dem, slope, aspect, lat)
+                .and_then(|buffers| g.pipeline.compute_day(&g.ctx, &buffers, params));
             if let Ok(result) = gpu_day {
-                return Ok(DayResult {
+                return Ok(Day {
                     day: params.day,
-                    backend: format!("wgpu ({})", ctx.adapter_name),
-                    glob_rad_grid: result.glob_rad,
-                    insol_time_grid: result.insol_time,
+                    backend: format!("wgpu ({})", g.ctx.adapter_name),
+                    glob_rad: result.glob_rad,
+                    insol_time: result.insol_time,
                 });
             }
         }
     }
     let result = rsun_core::compute_day(dem, slope, aspect, lat, lon, None, params);
-    Ok(DayResult {
+    Ok(Day {
         day: params.day,
         backend: "cpu".to_string(),
-        glob_rad_grid: result.glob_rad,
-        insol_time_grid: result.insol_time,
+        glob_rad: result.glob_rad,
+        insol_time: result.insol_time,
     })
 }
 
@@ -175,8 +197,6 @@ fn compute_day(
     let lat_grid = numpy_to_grid(py, lat, "lat")?;
     let lon_grid = numpy_to_grid(py, lon, "lon")?;
 
-    let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
-
     let params = SolarParams {
         day,
         step,
@@ -184,15 +204,20 @@ fn compute_day(
         albedo,
         solar_constant: 1367.0,
     };
-    run_day(
-        &dem_grid,
-        &slope_grid,
-        &aspect_grid,
-        &lat_grid,
-        &lon_grid,
-        &params,
-        gpu,
-    )
+    // Terrain and radiation run without the GIL, so other Python threads keep running.
+    let day = py.detach(|| {
+        let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
+        run_day(
+            &dem_grid,
+            &slope_grid,
+            &aspect_grid,
+            &lat_grid,
+            &lon_grid,
+            &params,
+            gpu,
+        )
+    });
+    day.map_err(PyValueError::new_err)?.into_py(py)
 }
 
 /// Compute solar radiation from a GeoTIFF DEM file.
@@ -214,6 +239,7 @@ fn compute_day(
 #[pyfunction]
 #[pyo3(signature = (dem_path, day, step=0.5, linke=1.9, albedo=0.2, gpu=true))]
 fn compute_day_from_file(
+    py: Python<'_>,
     dem_path: &str,
     day: u16,
     step: f64,
@@ -221,17 +247,6 @@ fn compute_day_from_file(
     albedo: f64,
     gpu: bool,
 ) -> PyResult<DayResult> {
-    let (dem_grid, geo) =
-        rsun_core::io::read_geotiff(dem_path).map_err(pyo3::exceptions::PyIOError::new_err)?;
-    // The cell size in metres (a geographic or non-metre CRS is a ValueError).
-    let (ew_res, ns_res) = rsun_core::io::cell_size_metres(&geo).map_err(PyValueError::new_err)?;
-
-    let (lat_grid, lon_grid) =
-        rsun_core::io::compute_latlon_grid(dem_grid.rows, dem_grid.cols, &geo)
-            .map_err(PyValueError::new_err)?;
-
-    let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
-
     let params = SolarParams {
         day,
         step,
@@ -239,15 +254,29 @@ fn compute_day_from_file(
         albedo,
         solar_constant: 1367.0,
     };
-    run_day(
-        &dem_grid,
-        &slope_grid,
-        &aspect_grid,
-        &lat_grid,
-        &lon_grid,
-        &params,
-        gpu,
-    )
+    // Reading, terrain and radiation run without the GIL.
+    let day = py.detach(|| {
+        let (dem_grid, geo) =
+            rsun_core::io::read_geotiff(dem_path).map_err(pyo3::exceptions::PyIOError::new_err)?;
+        // The cell size in metres (a geographic or non-metre CRS is a ValueError).
+        let (ew_res, ns_res) =
+            rsun_core::io::cell_size_metres(&geo).map_err(PyValueError::new_err)?;
+        let (lat_grid, lon_grid) =
+            rsun_core::io::compute_latlon_grid(dem_grid.rows, dem_grid.cols, &geo)
+                .map_err(PyValueError::new_err)?;
+        let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
+        run_day(
+            &dem_grid,
+            &slope_grid,
+            &aspect_grid,
+            &lat_grid,
+            &lon_grid,
+            &params,
+            gpu,
+        )
+        .map_err(PyValueError::new_err)
+    });
+    day?.into_py(py)
 }
 
 /// List available GPU adapters.
@@ -293,8 +322,8 @@ fn compute_terrain<'py>(
     // A default of 1.0 turned a 2-degree slope on a 10 m DEM into 19.25 degrees.
     check_cell_size(ew_res, ns_res)?;
     let dem_grid = numpy_to_grid(py, dem, "dem")?;
-    let (slope, aspect) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
-    Ok((grid_to_numpy(py, &slope), grid_to_numpy(py, &aspect)))
+    let (slope, aspect) = py.detach(|| rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res));
+    Ok((grid_to_numpy(py, slope)?, grid_to_numpy(py, aspect)?))
 }
 
 /// rsun Python module

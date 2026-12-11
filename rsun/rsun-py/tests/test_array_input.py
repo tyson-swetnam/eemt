@@ -16,6 +16,8 @@ Run after installing the wheel (stdlib unittest, NumPy 2)::
 
 from __future__ import annotations
 
+import threading
+import time
 import unittest
 
 import numpy as np
@@ -156,6 +158,50 @@ class ArrayInputTests(unittest.TestCase):
     def test_result_records_the_backend(self) -> None:
         res = rsun.compute_day(self.dem, self.lat, self.lon, 172, **CPU_10M)
         self.assertEqual(res.backend, "cpu")
+
+
+class BindingCostTests(unittest.TestCase):
+    """F-C-484: the bindings held the GIL for the whole computation and copied the full
+    grid on every ``.glob_rad`` / ``.insol_time`` access."""
+
+    def test_result_arrays_are_made_once(self) -> None:
+        dem, lat, lon = _inputs()
+        res = rsun.compute_day(dem, lat, lon, 172, **CPU_10M)
+        self.assertIs(res.glob_rad, res.glob_rad)
+        self.assertIs(res.insol_time, res.insol_time)
+        self.assertEqual(res.glob_rad.shape, dem.shape)
+        self.assertEqual(res.glob_rad.dtype, np.float32)
+        self.assertTrue(res.glob_rad.flags.c_contiguous)
+
+    def test_compute_day_releases_the_gil(self) -> None:
+        """While one thread computes a large grid, another thread keeps running Python.
+        With the GIL held the main thread woke at most once or twice during the call."""
+        n = 700
+        dem = np.full((n, n), 2500.0, dtype=np.float32)
+        lat = np.full((n, n), np.radians(40.0), dtype=np.float32)
+        lon = np.full((n, n), np.radians(-105.0), dtype=np.float32)
+        done = threading.Event()
+        seconds: list[float] = []
+
+        def work() -> None:
+            t0 = time.perf_counter()
+            rsun.compute_day(dem, lat, lon, 172, step=0.05, **CPU_10M)
+            seconds.append(time.perf_counter() - t0)
+            done.set()
+
+        worker = threading.Thread(target=work)
+        worker.start()
+        wakeups = 0
+        while not done.is_set():
+            time.sleep(0.002)
+            wakeups += 1
+        worker.join()
+        # Meaningful only when the call takes a while; it does by a wide margin (about
+        # 0.5 s here), and the bound is a fifth of the wake-ups a free main thread gets.
+        self.assertGreater(seconds[0], 0.1, "the workload is too small to test")
+        self.assertGreater(
+            wakeups, seconds[0] / 0.002 / 5, f"{wakeups} wake-ups in {seconds[0]:.2f} s"
+        )
 
 
 if __name__ == "__main__":
