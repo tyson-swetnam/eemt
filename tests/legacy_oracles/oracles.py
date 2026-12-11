@@ -40,18 +40,42 @@ HERE = Path(__file__).resolve().parent
 #: sha256 of the frozen files (equal to the sha256 pinned by
 #: tests/refvec/legacy/python_legacy_outputs.json for the original scripts).
 FROZEN = {
-    "eemt_smoke_test.py": "778ccbb73b7966f0a76cbb6bffd87b5907ef23f30b94439412199a392b91a1cf",
-    "seaz_eemt_streaming.py": "4fddfa9ee9de4a4d6ad016a17de68bc2396ffcdb1a490378a01cc5623db6897c",
-    "eemt_pinaleno_year.py": "3634e29348aedd910fc43aa022fa11084df85b5ecc74abfd634ab8a21b15d2d4",
+    "eemt_smoke_test.py": (
+        "778ccbb73b7966f0a76cbb6bffd87b5907ef23f30b94439412199a392b91a1cf"
+    ),
+    "seaz_eemt_streaming.py": (
+        "4fddfa9ee9de4a4d6ad016a17de68bc2396ffcdb1a490378a01cc5623db6897c"
+    ),
+    "eemt_pinaleno_year.py": (
+        "3634e29348aedd910fc43aa022fa11084df85b5ecc74abfd634ab8a21b15d2d4"
+    ),
 }
 
-MONTHS = ["jan", "feb", "mar", "apr", "may", "jun",
-          "jul", "aug", "sep", "oct", "nov", "dec"]
+MONTHS = [
+    "jan",
+    "feb",
+    "mar",
+    "apr",
+    "may",
+    "jun",
+    "jul",
+    "aug",
+    "sep",
+    "oct",
+    "nov",
+    "dec",
+]
 #: The legacy non-leap month table (every legacy script bins with it in every year).
 LEGACY_MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 #: Keys of the per-month result dicts that the legacy loops return.
-RESULT_KEYS = ("EEMT_Trad", "EEMT_Topo", "NPP_trad", "E_ppt_trad", "E_bio_trad",
-               "tmean_loc")
+RESULT_KEYS = (
+    "EEMT_Trad",
+    "EEMT_Topo",
+    "NPP_trad",
+    "E_ppt_trad",
+    "E_bio_trad",
+    "tmean_loc",
+)
 SEED = 20261210
 SHAPE = (4, 5)
 YEAR = 2019  # non-leap: the legacy and Daymet calendars agree
@@ -81,7 +105,7 @@ def load_seaz() -> ModuleType:
 
 
 def load_pinaleno() -> ModuleType:
-    """The Pinaleno runner, with a fresh frozen ``seaz_eemt_streaming`` as its ``st``."""
+    """The Pinaleno runner; a fresh frozen ``seaz_eemt_streaming`` is its ``st``."""
     seaz = load_seaz()
     saved = sys.modules.get("seaz_eemt_streaming")
     saved_path = list(sys.path)
@@ -138,12 +162,18 @@ def synthetic(seed: int = SEED, shape: tuple[int, int] = SHAPE) -> dict[str, Any
         "seed": seed,
         "year": YEAR,
         "shape": list(shape),
-        "daily": {k: v.astype(f32).astype(np.float64)
-                  for k, v in {"tmin": tmin, "tmax": tmax, "prcp": prcp,
-                               "vp": vp}.items()},
-        "solar_daily": {k: v.astype(f32).astype(np.float64)
-                        for k, v in {"total_sun": total, "hours_sun": hours,
-                                     "flat_total_sun": flat}.items()},
+        "daily": {
+            k: v.astype(f32).astype(np.float64)
+            for k, v in {"tmin": tmin, "tmax": tmax, "prcp": prcp, "vp": vp}.items()
+        },
+        "solar_daily": {
+            k: v.astype(f32).astype(np.float64)
+            for k, v in {
+                "total_sun": total,
+                "hours_sun": hours,
+                "flat_total_sun": flat,
+            }.items()
+        },
         "static": {k: v.astype(f32).astype(np.float64) for k, v in static.items()},
     }
     return out
@@ -161,8 +191,10 @@ def solar_monthly_sums(data: dict[str, Any], kind: str) -> list[np.ndarray]:
     """Monthly sums of a daily solar field over the legacy month table, rounded to
     float32 as a GeoTIFF would store them."""
     d = data["solar_daily"][kind]
-    return [d[s].sum(axis=0).astype(np.float32).astype(np.float64)
-            for s in legacy_month_slices()]
+    return [
+        d[s].sum(axis=0).astype(np.float32).astype(np.float64)
+        for s in legacy_month_slices()
+    ]
 
 
 # ------------------------------------------------------------------------- runners
@@ -177,15 +209,19 @@ class _Store:
         sd = data["solar_daily"]
         for d in range(365):
             n = d + 1
-            self.files[f"{solar_dir}/global/daily/total_sun_day_{n}.tif"] = (
-                sd["total_sun"][d])
-            self.files[f"{solar_dir}/insol/daily/hours_sun_day_{n}.tif"] = (
-                sd["hours_sun"][d])
+            self.files[f"{solar_dir}/global/daily/total_sun_day_{n}.tif"] = sd[
+                "total_sun"
+            ][d]
+            self.files[f"{solar_dir}/insol/daily/hours_sun_day_{n}.tif"] = sd[
+                "hours_sun"
+            ][d]
         for mi, m in enumerate(MONTHS):
             self.files[f"{solar_dir}/global/monthly/total_sun_{m}_sum.tif"] = (
-                solar_monthly_sums(data, "total_sun")[mi])
+                solar_monthly_sums(data, "total_sun")[mi]
+            )
             self.files[f"{solar_dir}/insol/monthly/hours_sun_{m}_sum.tif"] = (
-                solar_monthly_sums(data, "hours_sun")[mi])
+                solar_monthly_sums(data, "hours_sun")[mi]
+            )
 
     def read(self, path: str, band: int | None = None) -> np.ndarray:
         arr = self.files[str(path)]
@@ -208,8 +244,10 @@ def _tmpdir() -> str:
 def _results(monthly: list[dict[str, np.ndarray]]) -> dict[str, list[list[float]]]:
     """Per key, the 12 monthly arrays flattened (float64 values of the legacy
     float32/float64 results)."""
-    return {k: [np.asarray(m[k], dtype=np.float64).ravel().tolist() for m in monthly]
-            for k in RESULT_KEYS}
+    return {
+        k: [np.asarray(m[k], dtype=np.float64).ravel().tolist() for m in monthly]
+        for k in RESULT_KEYS
+    }
 
 
 def run_smoke_monthly(data: dict[str, Any]) -> dict[str, list[list[float]]]:
@@ -231,9 +269,19 @@ def run_smoke_monthly(data: dict[str, Any]) -> dict[str, list[list[float]]]:
                 agg[var] = np.sum(d, axis=0) if var == "prcp" else np.mean(d, axis=0)
             total_sun = tsum[mi]
             res = est.compute_eemt_month(
-                s["dem"], s["dem_1km"], agg["tmin"], agg["tmax"], agg["vp"],
-                agg["prcp"], total_sun, hsum[mi], np.mean(total_sun[valid]),
-                s["slope_rad"], s["aspect_rad"], s["twi"], valid,
+                s["dem"],
+                s["dem_1km"],
+                agg["tmin"],
+                agg["tmax"],
+                agg["vp"],
+                agg["prcp"],
+                total_sun,
+                hsum[mi],
+                np.mean(total_sun[valid]),
+                s["slope_rad"],
+                s["aspect_rad"],
+                s["twi"],
+                valid,
             )
             out.append(res)
     return _results(out)
@@ -256,8 +304,16 @@ def run_smoke_daily(data: dict[str, Any]) -> dict[str, list[list[float]]]:
 
     with np.errstate(all="ignore"), contextlib.redirect_stdout(io.StringIO()):
         res = est.compute_eemt_daily_to_monthly(
-            s["dem"], s["dem_1km"], daymet, valid, s["slope_rad"], s["aspect_rad"],
-            s["twi"], data["year"], "/out", "/dem.tif",
+            s["dem"],
+            s["dem_1km"],
+            daymet,
+            valid,
+            s["slope_rad"],
+            s["aspect_rad"],
+            s["twi"],
+            data["year"],
+            "/out",
+            "/dem.tif",
         )
     return _results(res)
 
@@ -270,8 +326,9 @@ def run_seaz(data: dict[str, Any]) -> dict[str, list[list[float]]]:
     year = data["year"]
     for var in ("tmin", "tmax", "prcp", "vp"):
         for d in range(365):
-            store.files[f"/cache/{var}_{year}_day_{d + 1:03d}.tif"] = (
-                data["daily"][var][d])
+            store.files[f"/cache/{var}_{year}_day_{d + 1:03d}.tif"] = data["daily"][
+                var
+            ][d]
     st.read_raster = store.read
     st.write_raster = store.write
     st.prewarp_daymet_year = lambda *a, **k: "/cache"
@@ -279,8 +336,16 @@ def run_seaz(data: dict[str, Any]) -> dict[str, list[list[float]]]:
     valid = s["dem"] > 0
     with np.errstate(all="ignore"):
         res = st.compute_eemt_streaming(
-            year, s["dem"], s["dem_1km"], valid, s["slope_rad"], s["aspect_rad"],
-            s["twi"], "/dem.tif", _tmpdir(), quiet=True,
+            year,
+            s["dem"],
+            s["dem_1km"],
+            valid,
+            s["slope_rad"],
+            s["aspect_rad"],
+            s["twi"],
+            "/dem.tif",
+            _tmpdir(),
+            quiet=True,
         )
     return _results(res)
 
@@ -301,8 +366,16 @@ def run_pinaleno(data: dict[str, Any]) -> dict[str, list[list[float]]]:
     valid = s["dem"] > 0
     with np.errstate(all="ignore"):
         res = pin.compute_eemt_multiband(
-            year, s["dem"], s["dem_1km"], valid, s["slope_rad"], s["aspect_rad"],
-            s["twi"], "/dem.tif", _tmpdir(), quiet=True,
+            year,
+            s["dem"],
+            s["dem_1km"],
+            valid,
+            s["slope_rad"],
+            s["aspect_rad"],
+            s["twi"],
+            "/dem.tif",
+            _tmpdir(),
+            quiet=True,
         )
     return _results(res)
 
