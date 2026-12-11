@@ -48,27 +48,26 @@ RUN groupadd --gid "${EEMT_GID}" eemt \
            --home-dir /home/eemt --create-home --shell /bin/bash eemt
 
 # Only what the web app needs: the FastAPI app, its workflow manager, templates and
-# static files, the cleanup tool, and the master/worker launchers (on PATH).
+# static files and the cleanup tool.
 WORKDIR /app
 COPY web-interface/app.py web-interface/cleanup_jobs.py web-interface/settings.py web-interface/store.py /app/
 COPY web-interface/containers/ /app/containers/
 COPY web-interface/templates/ /app/templates/
 COPY web-interface/static/ /app/static/
 COPY docker/web-interface/startup.sh /app/startup.sh
-COPY scripts/start-master.py scripts/start-worker.py /scripts/
 
 # Runtime state directories: writable for any UID (compose may run the container with
 # --user UID:GID and usually bind-mounts host directories over them). /app itself is
 # sticky and world-writable because cleanup_jobs.py writes cleanup_jobs.log and
 # cleanup_summary_*.json next to itself; the root-owned code files stay read-only.
-RUN chmod 0755 /app/startup.sh /scripts/start-master.py /scripts/start-worker.py \
+RUN chmod 0755 /app/startup.sh \
     && chmod 1777 /app \
     && mkdir -p /app/uploads /app/results /app/temp /app/cache /app/shared /app/logs \
     && chown "${EEMT_UID}:${EEMT_GID}" /app/uploads /app/results /app/temp /app/cache /app/shared /app/logs \
     && chmod 1777 /app/uploads /app/results /app/temp /app/cache /app/shared /app/logs \
     && python -c "import fastapi, starlette, docker, urllib3, uvicorn, jinja2, multipart, psutil, requests" \
     && docker --version \
-    && state="$(find /app /scripts \( -name '*.db' -o -name '*.sqlite' -o -name '*.tif' -o -name '*.tiff' \
+    && state="$(find /app \( -name '*.db' -o -name '*.sqlite' -o -name '*.tif' -o -name '*.tiff' \
            -o -name '*.password' -o -name '.eemt-makeflow-password' -o -name '.env' \
            -o -name 'cleanup_summary_*.json' -o -name '*.log' -o -name '__pycache__' \) -print)" \
     && if [ -n "${state}" ]; then \
@@ -77,7 +76,6 @@ RUN chmod 0755 /app/startup.sh /scripts/start-master.py /scripts/start-worker.py
        fi
 
 ENV PYTHONPATH=/app \
-    PATH="/scripts:${PATH}" \
     HOME=/home/eemt \
     EEMT_SUCCESS_RETENTION_DAYS=7 \
     EEMT_FAILED_RETENTION_HOURS=12 \
@@ -102,8 +100,8 @@ LABEL org.opencontainers.image.title="eemt-web" \
 # from /etc/group, so the user is in the docker group; "UID:GID" would drop it.
 USER ${EEMT_UID}
 
-# 5000: web interface; 9123: Work Queue manager (distributed mode).
-EXPOSE 5000 9123
+# 5000: web interface.
+EXPOSE 5000
 
 # No curl in the image: probe /health with the standard library.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
