@@ -53,6 +53,7 @@ import ipaddress
 import json
 import os
 import re
+import threading
 import time
 from collections.abc import AsyncIterator, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -303,6 +304,70 @@ def _iter_lines(response: requests.Response) -> Iterator[bytes]:
         yield from lines
     if pending:
         yield pending
+
+
+# End of a log stream, as handed from a _LineReader thread to the event loop.
+_EOF = object()
+# Lines a _LineReader may read ahead of its consumer.
+_READ_AHEAD = 1000
+
+
+class _LineReader:
+    """Reads the lines of a streamed response in a thread of its own.
+
+    A followed pod log may stay silent for minutes; a blocking read in the
+    default executor would hold one of its few threads for all that time, and
+    with more running jobs than threads every other ``asyncio.to_thread`` call of
+    the app (``/health``, cancel, submit, uploads) would queue behind them. Each
+    reader is one daemon thread that hands lines to the event loop; it reads at
+    most _READ_AHEAD lines ahead of the consumer.
+    """
+
+    def __init__(
+        self, response: requests.Response, loop: asyncio.AbstractEventLoop
+    ) -> None:
+        self.response = response
+        self.loop = loop
+        self.queue: asyncio.Queue[object] = asyncio.Queue()
+        self.slots = threading.Semaphore(_READ_AHEAD)
+        self.stopped = threading.Event()
+        self.thread = threading.Thread(
+            target=self._run, name="eemt-k8s-log", daemon=True
+        )
+
+    def start(self) -> None:
+        self.thread.start()
+
+    def _put(self, item: object) -> bool:
+        try:
+            self.loop.call_soon_threadsafe(self.queue.put_nowait, item)
+        except RuntimeError:  # the event loop is closed
+            return False
+        return True
+
+    def _run(self) -> None:
+        item: object = _EOF
+        try:
+            for line in _iter_lines(self.response):
+                while not self.slots.acquire(timeout=0.5):
+                    if self.stopped.is_set():
+                        return
+                if self.stopped.is_set() or not self._put(line):
+                    return
+        except Exception as exc:  # handed to the consumer, which decides
+            item = exc
+        self._put(item)
+
+    async def get(self) -> object:
+        """The next line (bytes), _EOF, or the exception that ended the read."""
+        item = await self.queue.get()
+        if isinstance(item, bytes):
+            self.slots.release()
+        return item
+
+    def close(self) -> None:
+        self.stopped.set()
+        self.response.close()
 
 
 def _stamp_key(stamp: str) -> tuple[str, int]:
@@ -698,12 +763,16 @@ class KubernetesJobBackend(ExecutionBackend):
                 await asyncio.sleep(self.config.poll_interval)
                 continue
             failures = 0
-            lines = _iter_lines(response)
+            reader = _LineReader(response, asyncio.get_running_loop())
+            reader.start()
             try:
                 while True:
-                    raw = await asyncio.to_thread(next, lines, None)
-                    if raw is None:
-                        break
+                    raw = await reader.get()
+                    if raw is _EOF or isinstance(raw, requests.RequestException):
+                        break  # ended, dropped or idle: reopen below if it runs
+                    if isinstance(raw, BaseException):
+                        raise raw
+                    assert isinstance(raw, bytes)
                     stamp, text = _split_timestamp(
                         raw.decode("utf-8", errors="replace").rstrip("\r")
                     )
@@ -712,10 +781,8 @@ class KubernetesJobBackend(ExecutionBackend):
                             continue  # already read before a reconnect
                         last = stamp
                     yield text
-            except requests.RequestException:
-                pass  # dropped or idle: reopen below while the container runs
             finally:
-                response.close()
+                reader.close()
             try:
                 pod = await asyncio.to_thread(self._get_pod, job_id)
             except BackendError:

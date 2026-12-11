@@ -700,3 +700,67 @@ def test_manifest_carries_pull_secrets_and_scheduling(k8s_config) -> None:
     assert terms == [dict(t, matchFields=[pin]) for t in user_terms]
     # The configuration itself is not modified by building a manifest.
     assert "matchFields" not in user_terms[0]
+
+
+# --- the default executor is not held by followers (F-C-549) --------------------
+
+
+def test_running_jobs_do_not_starve_the_server(tmp_path: Path, fake, k8s_config):
+    """F-C-549: each running job's log stream used to park a default-executor
+    thread in a blocking read for as long as the job ran. With more running jobs
+    than executor threads, /health, cancel, submit and uploads queued behind them
+    (and the liveness probe then restarted the web pod). Here the default
+    executor has 2 threads and 4 jobs run: every follower must open its log, and
+    /health and cancel must answer at once."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    import httpx
+    from app import create_app
+    from containers.kubernetes_backend import KubernetesJobBackend
+    from fake_api import Script
+    from k8s_helpers import TIFF
+    from settings import Settings
+
+    settings = Settings.for_data_dir(k8s_config.data_dir, api_token=TOKEN)
+    cfg = dataclasses.replace(k8s_config, data_dir=settings.data_dir, start_timeout=30)
+    backend = KubernetesJobBackend("eemt:3.0.0", cfg, instance="inst0123456789ab")
+    fake.script = Script(lines=["working"], hold=True)
+    app = create_app(settings, backend)
+    n_jobs = 4
+
+    async def scenario() -> None:
+        loop = asyncio.get_running_loop()
+        loop.set_default_executor(ThreadPoolExecutor(max_workers=2))
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://t", headers=AUTH, timeout=10
+        ) as c:
+            try:
+                r = await c.post(
+                    "/api/upload-file", params={"filename": "d.tif"}, content=TIFF
+                )
+                upload_id = r.json()["upload_id"]
+                jobs = []
+                for _ in range(n_jobs):
+                    r = await c.post(
+                        "/api/submit-job",
+                        data={"workflow_type": "solar", "upload_id": upload_id},
+                    )
+                    jobs.append(r.json()["job_id"])
+                deadline = loop.time() + 10
+                while fake.log_requests < n_jobs and loop.time() < deadline:
+                    await asyncio.sleep(0.02)
+                assert fake.log_requests >= n_jobs, (
+                    f"only {fake.log_requests} of {n_jobs} log streams opened"
+                )
+                r = await asyncio.wait_for(c.get("/health"), 3)
+                assert r.status_code == 200
+                r = await asyncio.wait_for(c.post(f"/api/jobs/{jobs[0]}/cancel"), 3)
+                assert r.status_code == 200, r.text
+            finally:
+                fake.release.set()
+            await asyncio.wait(list(app.state.tasks), timeout=10)
+            statuses = [(await c.get(f"/api/jobs/{j}")).json()["status"] for j in jobs]
+        assert statuses == ["cancelled"] + ["completed"] * (n_jobs - 1)
+
+    asyncio.run(scenario())

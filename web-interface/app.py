@@ -31,6 +31,7 @@ import time
 import unicodedata
 import zipfile
 from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -360,6 +361,11 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         response.headers["Referrer-Policy"] = "same-origin"
         return response
 
+    # /health is the liveness probe: it gets a thread of its own, so a default
+    # executor busy with backend calls, uploads or file work cannot delay it.
+    health_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="eemt-health")
+    app.state.health_pool = health_pool
+
     templates = Jinja2Templates(directory=HERE / "templates")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
@@ -487,14 +493,15 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
 
     @app.get("/health")
     async def health() -> dict[str, str]:
-        ok = await asyncio.to_thread(
+        ok = await asyncio.get_running_loop().run_in_executor(
+            health_pool,
             lambda: (
                 store.writable()
                 and all(
                     os.access(d, os.W_OK)
                     for d in (settings.uploads_dir, settings.results_dir)
                 )
-            )
+            ),
         )
         if not ok:
             raise HTTPException(

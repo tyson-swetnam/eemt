@@ -115,17 +115,21 @@ spec:
                   name: {{ . }}
                   key: {{ $.Values.apiToken.key }}
             {{- end }}
+          # /health runs on its own thread in the app; the timeout is explicit
+          # (the default is 1 s), so a briefly slow volume does not restart it.
           readinessProbe:
             httpGet:
               path: /health
               port: http
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /health
               port: http
             initialDelaySeconds: 10
             periodSeconds: 30
+            timeoutSeconds: 10
             failureThreshold: 3
           resources:
             {{- toYaml .Values.web.resources | nindent 12 }}

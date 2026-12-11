@@ -285,6 +285,8 @@ def test_web_pod_security_and_start() -> None:
     assert mounts == {"/data": "data", "/tmp": "tmp"}
     for probe in ("readinessProbe", "livenessProbe"):
         assert c[probe]["httpGet"] == {"path": "/health", "port": "http"}
+        # F-C-549: an explicit timeout, not the 1 s default.
+        assert c[probe]["timeoutSeconds"] >= 5, probe
     assert not pod.get("initContainers")
     assert "nodeSelector" not in pod
 
