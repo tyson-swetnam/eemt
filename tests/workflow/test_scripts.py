@@ -33,6 +33,7 @@ FIX = REPO / "tests" / "fixtures" / "daymet"
 SCRIPTS = {
     "smoke": REPO / "scripts" / "eemt_smoke_test.py",
     "seaz": REPO / "scripts" / "seaz_eemt_streaming.py",
+    "pinaleno": REPO / "pinaleno" / "scripts" / "eemt_pinaleno_year.py",
 }
 
 
