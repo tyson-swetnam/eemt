@@ -1040,7 +1040,7 @@ test = "tests/workflow/test_drivers.py::test_solar_index_uses_flat_surface_per_p
 changes_scientific_output = true
 sdr = "SDR-009"
 fix_commit = "2eff292, b2e75f9, 49afb20, c1e477c, 497c82a, d08f28b, 6ae0954, f95abd2, c677d63"
-reason = "pipeline: SDR-009 decision finding. Its locations are drivers lane scripts. The pipeline now writes the SDR-009 A numerator components (beam_sun, diff_sun daily and monthly, 2eff292) and the denominator (flat_total_sun, b2e75f9); drivers.monthly must use beam + diffuse as S_topo."
+reason = "pipeline: SDR-009 decision finding. Its locations are drivers lane scripts. The pipeline now writes the SDR-009 A numerator components (beam_sun, diff_sun daily and monthly, 2eff292) and the denominator (flat_total_sun, b2e75f9); drivers.monthly must use beam + diffuse as S_topo. Wave 3: d0a71e0 moved the definition into eemt_core.equations.s_topo (registry row climate.s_topo); the fixing commits are the ones listed."
 
 [[finding]]
 id = "F-B-016"
@@ -1424,13 +1424,13 @@ id = "F-B-045"
 title = "Jucker back-transformation factor: 1.02 attributed to Snowdon (1991) vs exp(0.204^2/2) = 1.0210 (Baskerville 1972) in the source; 'alpha' labelling"
 location = ["notebooks/energetics.ipynb cell 13 line 1 (defaults alpha=0.109, beta=1.79, bias_correction=1.02)", "notebooks/energetics.ipynb cell 13 line 24 (agb_kg = alpha * (height_m * crown_diameter_m) ** beta * bias_correction)", "notebooks/energetics.ipynb cell 15 line 2 (applied to all trees)", "CyVerse public folder https://data.cyverse.org/dav-anon/iplant/home/tswetnam/projects/eemt/ gordongulch_tree_census_05m.csv (sha256 35fdfe10...aa5aa9, 253,476 rows; the published census output): agb_kg = 0.109 (H CD)^1.79 x 1.02 in every row (max relative error 5.5e-7; 1.0e-3 against exp(0.204^2/2)), with CD = 1.2 H^0.6: the published census used the legacy factor 1.02", "notebooks/energetics.ipynb cell 13 line 24 with bias_correction = 1.02 (SDR-057)"]
 severity = "high"
-status = "confirmed"
+status = "deferred"
 evidence = "Lean divergence theorems proved (lake build --wfail, audit status ok, no sorryAx) for rows biomass.jucker_agb: EEMT.Biomass.juckerAgb_gt_legacy, EEMT.Biomass.juckerAgb_legacy_ratio. Decision: SDR-057 approved (option A)."
-test = ""
+test = "tests/core/test_biomass.py::test_backtransform_correction"
 changes_scientific_output = true
 sdr = "SDR-057"
-fix_commit = "821e23d"
-reason = "Notebook location fixed in 821e23d (JUCKER_BIAS = exp(0.204^2/2)). The canonical kernel in eemt_core (SDR-057 A) is wave 3a; the published CyVerse census used 1.02 and must be recomputed."
+fix_commit = "821e23d, e6042a9"
+reason = "Code fixed: eemt_core.biomass.jucker_agb uses backtransform_correction = exp(0.204^2/2) (SDR-057 A, e6042a9) and the notebook calls it (821e23d). Deferred: the published CyVerse census gordongulch_tree_census_05m.csv was made with 1.02; recomputing and republishing it needs the 818 MB of LAZ tiles and is the owner's action."
 
 [[finding]]
 id = "F-B-046"
@@ -1637,13 +1637,13 @@ id = "F-C-012"
 title = "With --engine gpu the workflow writes no monthly sums, ignores --num_threads, uses a different step default and unit expectation, and delegates to an rsun build whose direction conventions S1 found defective."
 location = ["sol/sol/run-workflow:151-176", "rsun/rsun-cli/src/main.rs:28-30", "rsun/rsun-cli/src/main.rs:64-66"]
 severity = "medium"
-status = "confirmed"
+status = "fixed"
 evidence = "Area C audit unit sol-pipeline (sol-pipeline-12): Code reading of run-workflow:160-169 against rsun-cli/src/main.rs:19-67 (flag names --dem/--day/--step/--linke/--albedo/--gpu/--output-dir match; --monthly-sums absent from the call). Not executed: no rsun binary was built for this audit. Engine defects: S1. Verifier: Reproduced with a stub rsun on PATH (area-c/audit/sol-pipeline.verify/v3.log D1): argv 'compute --dem /data/mcn_10m.tif --day 1-365 --step 15.0 --linke 3.0 --albedo 0.2 --gpu auto --output-dir /data/out' (no --monthly-sums, no --horizons, step forwarded as given), driver rc 0, global/monthly empty (0 files). rsun-cli main.rs:64-66 creates and writes monthly files only when --monthly-sums is set (main.rs:207-211, 426-470). The missing-shading part is split out as sol-pipeline-32."
-test = ""
+test = "tests/workflow/test_cli_run.py::test_shim_gpu_engine_command; ::test_shim_gpu_engine_writes_the_pipeline_layout; ::test_gpu_monthly_sums_skip_incomplete_months; ::test_gpu_monthly_sums_are_the_core_monthly_sum; ::test_gpu_environment"
 changes_scientific_output = true
 sdr = ""
-fix_commit = "5ac0924, fca2898, 5137ef7, c6e08b5, 33f6ada"
-reason = "Partly fixed: step unit, Linke default and input validation of the GPU engine; rsun-cli side done. Open in wave 3a: monthly sums and --num_threads for sol/sol/run-workflow --engine gpu."
+fix_commit = "5ac0924, fca2898, 5137ef7, c6e08b5, 33f6ada, 240bd5d, 8a4ff42"
+reason = "Step unit, Linke default and input validation of the GPU engine and the rsun-cli side were fixed in wave 2. Wave 3 (240bd5d, 8a4ff42): --engine gpu writes the pipeline layout, its monthly sums are eemt_core.aggregate.monthly_sum on the SDR-018 A month table, and it honours --num_threads. 240bd5d/8a4ff42 carry Science-output: no: they add the 12 x 2 monthly rasters the GPU tree lacked and change no existing number."
 
 [[finding]]
 id = "F-C-013"
@@ -4222,15 +4222,15 @@ reason = ""
 [[finding]]
 id = "F-C-211"
 title = "Group and decadal standard deviations use the population formula (ddof=0) on samples as small as 3, inconsistent with the ddof=1 variances in the t-test, and the annual mean temperature is an unweighted mean of monthly means."
-location = ["scripts/eemt_multiyear_report.py:84", "scripts/eemt_multiyear_report.py:113", "scripts/eemt_multiyear_report.py:205", "scripts/eemt_multiyear_report.py:332", "scripts/eemt_multiyear_report.py:468"]
+location = ["scripts/eemt_multiyear_report.py:84", "scripts/eemt_multiyear_report.py:113", "scripts/eemt_multiyear_report.py:205", "scripts/eemt_multiyear_report.py:332", "scripts/eemt_multiyear_report.py:468", "src/eemt_workflow/drivers.py (_stats: std columns of monthly_stats_<year>.csv, found in wave 3)"]
 severity = "low"
 status = "fixed"
 evidence = "Area C audit unit streaming-reports (streaming-reports-35): `np.std([30,34,38]) = 3.266` vs sample std 4.000 (run). Verifier: compute_group_stats on [30,34,38] returns std 3.266 (sample 4.0) (report.log); tmean_annual is np.mean of 12 monthly means (code). The animation's z-score also uses np.nanstd ddof=0 (eemt_zscore_animation.py:123)."
-test = "tests/reports/test_multiyear_report.py::test_group_sd_is_sample_sd (animation part: cb768ba tests/reports/test_zscore_animation.py::test_z_uses_sample_sd)"
+test = "tests/reports/test_multiyear_report.py::test_group_sd_is_sample_sd (animation part: cb768ba tests/reports/test_zscore_animation.py::test_z_uses_sample_sd); tests/workflow/test_drivers.py::test_csv_std_is_the_sample_sd"
 changes_scientific_output = true
 sdr = "SDR-063"
-fix_commit = "8472689, cb768ba"
-reason = ""
+fix_commit = "8472689, cb768ba, dde557f"
+reason = "Same defect found in wave 3 at a further location, eemt_workflow.drivers _stats (monthly_stats CSV std columns used ddof=0): fixed in dde557f (Science-output: yes, SDR-063 A). On mcn_10m with the 2020 fixture only eemt_topo_std changes at 4 decimals in December (0.1536 -> 0.1537); EEMT rasters and annual means are unchanged."
 
 [[finding]]
 id = "F-C-212"
@@ -8098,13 +8098,13 @@ id = "F-C-509"
 title = "energetics.ipynb calls landscape_energy_summary(), which is defined nowhere, so the landscape census step raises NameError before the tree census CSV is written."
 location = ["notebooks/energetics.ipynb:278 (cell 21 l.14)", "notebooks/energetics.ipynb:278 (cell 21 l.24)"]
 severity = "high"
-status = "confirmed"
+status = "fixed"
 evidence = "Area C audit unit notebooks-reports (notebooks-reports-24): `grep -rn landscape_energy_summary` over the work clone returns only notebooks/energetics.ipynb (the call). Verifier: area-c/audit/notebooks-reports.verify/v_checks2.py -> area-c/audit/notebooks-reports.verify/v_checks2.out (local image quay.io/jupyter/datascience-notebook id 122336331ea4 (numpy 2.5.4, matplotlib 3.11.2, sympy 1.14.0; plotly 7.1.0, rasterio 1.5.2, xarray 2026.9.0, pyvista 0.49.2 pip-installed into a scratch HOME); executes notebook function source / imports utilities/data_access.py from a byte-identical scratch copy): cells 11, 13, 15, 17-19 then 21 executed from the notebook source on a synthetic CHM: 'cell 21 raises NameError | name landscape_energy_summary is not defined | census CSV writ…"
-test = ""
+test = "tests/notebooks/test_energetics_functions.py::test_no_equation_is_written_in_the_notebook; ::test_landscape_summary_uses_the_given_area; tests/core/test_biomass.py::test_tree_and_landscape_energy"
 changes_scientific_output = false
 sdr = ""
-fix_commit = "821e23d, 00e780c"
-reason = "Notebook part fixed (821e23d, 00e780c). SDR-060 A also needs the landscape summary in eemt_core, called from the notebook: wave 3a. The published census must be recomputed from the LAZ tiles."
+fix_commit = "821e23d, 00e780c, e6042a9"
+reason = "The NameError was fixed in wave 2 (00e780c). e6042a9 moves the landscape summary into eemt_core.biomass (SDR-060 A) and the notebook calls it. 9567dff and a199ee8 also carry Finding: F-C-509 but only update the same notebook (status text, pixel-centre function); they are not fixes of this finding. Recomputing the published census belongs to F-B-045."
 
 [[finding]]
 id = "F-C-510"

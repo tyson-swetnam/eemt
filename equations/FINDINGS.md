@@ -94,7 +94,7 @@ Status counts: approved 77, pending-measurement 1, proposed 1.
 
 ## Findings
 
-Status counts: confirmed 22, deferred 19, fixed 584, refuted 4, suspected 1.
+Status counts: confirmed 19, deferred 20, fixed 586, refuted 4, suspected 1.
 
 ### Area A: Containers, locks, SBOM, licensing
 
@@ -175,7 +175,7 @@ Status counts: confirmed 22, deferred 19, fixed 584, refuted 4, suspected 1.
 | F-B-040 | high | fixed | Saturation vapour pressure set to zero at or below 0 degC (per-term guards) versus the plain mean of e°(T_max) and e°(T_min); where a freezing rule belongs | SDR-044 (approved) |
 | F-B-041 | high | fixed | Slope of the saturation vapour pressure curve: the supplement's exponential fit 0.04145 exp(0.06088 T) versus the FAO-56 Eq. 13 derivative | SDR-045 (approved) |
 | F-B-044 | high | fixed | The Miami precipitation-limited term is applied in the Pinaleno pipeline only, as a day-wise hybrid, and is not part of the published EEMT method | SDR-055 (approved) |
-| F-B-045 | high | confirmed | Jucker back-transformation factor: 1.02 attributed to Snowdon (1991) vs exp(0.204^2/2) = 1.0210 (Baskerville 1972) in the source; 'alpha' labelling | SDR-057 (approved) |
+| F-B-045 | high | deferred | Jucker back-transformation factor: 1.02 attributed to Snowdon (1991) vs exp(0.204^2/2) = 1.0210 (Baskerville 1972) in the source; 'alpha' labelling | SDR-057 (approved) |
 | F-B-049 | medium | confirmed | The science sign-off gate checks only commit trailers (Science-output/SDR), not registry link changes, legacy code diffs or changed canonical vectors as the design critique required |  |
 | F-B-001 | low | confirmed | Lieth temperature NPP is printed three different ways in the docs (and misprinted in two of the papers) | SDR-001 (approved) |
 | F-B-016 | low | fixed | Lapse-rate sign convention in the docs; 6.49 versus 6.5 degC per km | SDR-010 (approved) |
@@ -300,7 +300,7 @@ Status counts: confirmed 22, deferred 19, fixed 584, refuted 4, suspected 1.
 | F-C-486 | high | fixed | Solar-topography notebook mixes a south-referenced solar azimuth with a north-referenced slope aspect, so every aspect result is rotated 180 degrees (north-facing slopes come out sunniest at 40 N). | SDR-026 (approved) |
 | F-C-487 | high | fixed | Solar-topography notebook treats beam-normal irradiance as 'radiation on a horizontal surface' (no sin(elevation) factor), so flat-surface totals are 1.4-2.8x too high and slope irradiance can exceed the direct beam itself. | SDR-024 (approved) |
 | F-C-494 | high | fixed | calculate_e_ppt() in the thermodynamics notebook divides mm by 1000 and never multiplies by water density, so E_PPT is 1000x too small. | SDR-038 (approved) |
-| F-C-509 | high | confirmed | energetics.ipynb calls landscape_energy_summary(), which is defined nowhere, so the landscape census step raises NameError before the tree census CSV is written. |  |
+| F-C-509 | high | fixed | energetics.ipynb calls landscape_energy_summary(), which is defined nowhere, so the landscape census step raises NameError before the tree census CSV is written. |  |
 | F-C-510 | high | fixed | Energy density in energetics.ipynb divides the energy of every tree in the 12.85 km2 DEM box by a hard-coded 2.6 km2, overstating per-area energy 4.94-fold (confirmed on the published census). | SDR-060 (approved) |
 | F-C-514 | high | fixed | The 'Lean 4 Formal Verification Results' table in the Gordon Gulch report is a literal list of 'PASS' strings and the '8/8 checks: PASS' line is printed unconditionally. |  |
 | F-C-536 | high | fixed | Energetics tree segmentation turns every pixel of a flat CHM plateau into a tree: 47 % of the published census (119,627 of 253,476 'trees') are adjacent equal-height duplicates carrying 25 % of the reported energy. | SDR-060 (approved) |
@@ -311,7 +311,7 @@ Status counts: confirmed 22, deferred 19, fixed 584, refuted 4, suspected 1.
 | F-C-008 | medium | fixed | rsum.sh has no 'set -e' and no --overwrite: it exits 0 after failed imports, failed r.series or failed exports, writing a monthly sum of fewer days or leaving a stale file in place. |  |
 | F-C-009 | medium | fixed | Every task names its GRASS location and rc file from a bare $RANDOM inside the shared project directory; a collision between concurrent rsum.sh tasks silently doubles the sums, and locations left by failed tasks make later tasks fail. |  |
 | F-C-010 | medium | deferred | Radiation outputs are NULL on a one-cell frame and beside every DEM nodata cell because r.sun is fed raw r.slope.aspect maps. |  |
-| F-C-012 | medium | confirmed | With --engine gpu the workflow writes no monthly sums, ignores --num_threads, uses a different step default and unit expectation, and delegates to an rsun build whose direction conventions S1 found defective. |  |
+| F-C-012 | medium | fixed | With --engine gpu the workflow writes no monthly sums, ignores --num_threads, uses a different step default and unit expectation, and delegates to an rsun build whose direction conventions S1 found defective. |  |
 | F-C-014 | medium | fixed | run-workflow crashes in getpass.getuser() when the UID has no passwd entry, to compute a Work Queue name that the solar workflow never uses. |  |
 | F-C-015 | medium | fixed | No numeric parameter is validated: step, Linke, albedo and thread count pass straight into Makeflow rules, so out-of-range values run silently or crash with a traceback. |  |
 | F-C-023 | medium | fixed | A Makeflow password file is tracked in git under sol/ and copied into the workflow image world-readable. |  |
