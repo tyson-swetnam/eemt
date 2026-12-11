@@ -240,6 +240,24 @@ def test_weighted_mean_witness_sdr039() -> None:
         annual_mean_weighted(0, *feb[:11])
 
 
+@pytest.mark.parametrize(
+    "cal", [0.0, np.float64(0.0), np.array([0.0, 2.0]), np.array([np.nan, 1.0])]
+)
+def test_weighted_mean_keeps_float32_with_a_float64_calendar(cal: Any) -> None:
+    # Before: day counts from a float64 calendar code promoted float32 means to float64.
+    means = np.linspace(1.0, 12.0, 12, dtype=np.float32)
+    got = annual_mean_weighted(cal, means)
+    assert np.asarray(got).dtype == np.float32
+    stacked = np.repeat(means[:, None], 2, axis=1)
+    assert np.asarray(annual_mean_weighted(cal, stacked)).dtype == np.float32
+    want = annual_mean_weighted(0, means.astype(np.float64))
+    first = np.asarray(got).reshape(-1)[0]
+    if np.isnan(np.asarray(cal, dtype=float).reshape(-1)[0]):
+        assert np.isnan(first)  # a NaN calendar code still gives NaN
+    else:
+        assert np.isclose(first, want, rtol=1e-6)
+
+
 # --- annual rate to a period -------------------------------------------------------
 
 

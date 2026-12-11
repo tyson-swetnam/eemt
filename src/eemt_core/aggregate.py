@@ -79,14 +79,15 @@ def _fold(code: int, x: NDArray[Any], month: int) -> Any:
 
 
 def _weight(days: Any, like: Any) -> Any:
-    """A day count in the float dtype of ``like``, so a float32 series stays float32."""
+    """A day count in the float dtype of ``like``, so float32 means stay float32 even
+    when the calendar code is a float64 value (NaN codes stay NaN)."""
     d = np.asarray(days)
-    if d.dtype.kind == "f":
-        return d[()]
-    if d.ndim == 0:
-        return float(d)
     like_dtype = np.asarray(like).dtype
-    return d.astype(like_dtype if like_dtype.kind == "f" else np.float64)
+    if like_dtype.kind == "f":
+        dt = like_dtype
+    else:
+        dt = d.dtype if d.dtype.kind == "f" else np.dtype(np.float64)
+    return d.astype(dt)[()]
 
 
 @equation("time.monthly_sum")
