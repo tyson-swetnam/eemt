@@ -26,7 +26,7 @@ for p in (WEB, REPO / "src", HERE):
         sys.path.insert(0, str(p))
 
 # Name of the time-step form field of POST /api/submit-job.
-STEP_FIELD = "step"
+STEP_FIELD = "step_minutes"
 
 TOKEN = "test-token"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}

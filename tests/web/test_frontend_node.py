@@ -55,7 +55,7 @@ def test_escape_and_num(tmp_path: Path) -> None:
 GOOD = {
     "workflow": "solar",
     "upload": "a" * 32,
-    "step": "15",
+    "step_minutes": "15",
     "num_threads": "4",
     "linke_value": "3",
     "albedo_value": "0.2",
@@ -74,8 +74,8 @@ def test_solar_form_ignores_hidden_year_fields(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "change",
     [
-        {"step": ""},  # emptied field
-        {"step": "abc"},
+        {"step_minutes": ""},  # emptied field
+        {"step_minutes": "abc"},
         {"num_threads": "1e2"},  # the old parseInt read this as 1
         {"num_threads": "2.5"},
         {"linke_value": ""},

@@ -81,36 +81,33 @@ def container_dem_path(spec: JobSpec) -> str:
 
 
 def workflow_command(spec: JobSpec) -> list[str]:
-    """The command run inside the workflow image for ``spec``.
+    """The ``eemt-workflow`` command run inside the workflow image for ``spec``.
 
-    The legacy container scripts take ``--step`` and pass it to r.sun unchanged.
+    The contract is src/eemt_workflow/cli.py (tests/web/test_backend_contract.py
+    parses this list with its parser). The time step is passed in minutes as
+    ``--step-minutes``; the CLI converts it once to the decimal hours r.sun reads
+    (SDR-017). Numbers are written with ``repr`` so they round-trip exactly.
     """
-    script = {
-        "solar": "/opt/eemt/bin/run-solar-workflow.py",
-        "eemt": "/opt/eemt/bin/run-eemt-workflow.py",
-    }[spec.workflow]
     cmd = [
-        "python",
-        script,
+        "eemt-workflow",
+        spec.workflow,
         "--dem",
         container_dem_path(spec),
         "--output",
         "/data/output",
-    ]
-    if spec.workflow == "eemt":
-        cmd += ["--start-year", str(spec.start_year), "--end-year", str(spec.end_year)]
-    cmd += [
-        "--step",
-        f"{spec.step_minutes:g}",
-        "--linke-value",
-        f"{spec.linke:g}",
-        "--albedo-value",
-        f"{spec.albedo:g}",
+        "--step-minutes",
+        repr(float(spec.step_minutes)),
+        "--linke",
+        repr(float(spec.linke)),
+        "--albedo",
+        repr(float(spec.albedo)),
         "--num-threads",
         str(spec.num_threads),
         "--job-id",
         spec.job_id,
     ]
+    if spec.workflow == "eemt":
+        cmd += ["--start-year", str(spec.start_year), "--end-year", str(spec.end_year)]
     return cmd
 
 

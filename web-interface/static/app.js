@@ -265,7 +265,7 @@ function collectForm() {
     const problems = [];
     if (state.uploadXhr) problems.push('wait for the upload to finish');
     else if (!state.uploadId) problems.push('choose a DEM file (it uploads on selection)');
-    const step = numberField('step');
+    const step = numberField('step_minutes');
     const threads = numberField('num_threads');
     const linke = numberField('linke_value');
     const albedo = numberField('albedo_value');
@@ -278,7 +278,7 @@ function collectForm() {
     const fields = {
         workflow_type: workflow,
         upload_id: state.uploadId,
-        step: String(step),
+        step_minutes: String(step),
         num_threads: String(threads),
         linke_value: String(linke),
         albedo_value: String(albedo),

@@ -91,7 +91,7 @@ def validate_parameters(
     if workflow_type not in ("solar", "eemt"):
         problems.append("workflow_type must be 'solar' or 'eemt'")
     for name, value in (
-        ("step", step_minutes),
+        ("step_minutes", step_minutes),
         ("linke_value", linke),
         ("albedo_value", albedo),
     ):
@@ -375,16 +375,26 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     async def submit_job(
         workflow_type: Annotated[str, Form()],
         upload_id: Annotated[str, Form()],
-        step: Annotated[float, Form()] = 15.0,
+        step_minutes: Annotated[float, Form()] = 15.0,
+        step: Annotated[str | None, Form()] = None,
         linke_value: Annotated[float, Form()] = 3.0,
         albedo_value: Annotated[float, Form()] = 0.2,
         num_threads: Annotated[int, Form()] = 4,
         start_year: Annotated[int | None, Form()] = None,
         end_year: Annotated[int | None, Form()] = None,
     ) -> dict[str, str]:
+        if step is not None:
+            # Older clients sent minutes as `step`, which reached r.sun as hours.
+            raise HTTPException(
+                status_code=422,
+                detail=[
+                    "the time step field is step_minutes (minutes, 1-60); "
+                    "step is no longer accepted"
+                ],
+            )
         problems = validate_parameters(
             workflow_type,
-            step,
+            step_minutes,
             linke_value,
             albedo_value,
             num_threads,
@@ -399,7 +409,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
                 status_code=400, detail="Unknown upload_id; upload a DEM first"
             )
         parameters: dict[str, Any] = {
-            "step": step,
+            "step_minutes": step_minutes,
             "linke_value": linke_value,
             "albedo_value": albedo_value,
             "num_threads": num_threads,
@@ -420,7 +430,7 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             workflow=workflow_type,
             dem_path=upload_path(upload_id),
             output_dir=out,
-            step_minutes=step,
+            step_minutes=step_minutes,
             linke=linke_value,
             albedo=albedo_value,
             num_threads=num_threads,
