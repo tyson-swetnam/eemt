@@ -832,3 +832,14 @@ def test_s_topo_is_the_core_function() -> None:
 
     assert DR.s_topo is eq.s_topo
     assert not hasattr(DR, "s_topo") or "s_topo" not in DR.__all__
+
+
+def test_csv_std_is_the_sample_sd() -> None:
+    """SDR-063 A: every reported spread is the sample SD (ddof = 1). The monthly
+    CSV's eemt_*_std_MJ_m2 is the SD over the finite cells: for 1, 2, 3, 4 it is
+    sqrt(5/3) = 1.2910 (ddof 0 gave sqrt(5/4) = 1.1180); one cell gives NaN."""
+    mn, mx, mean, sd = DR._stats(np.array([[1.0, 2.0], [3.0, np.nan], [4.0, np.nan]]))
+    assert (mn, mx, mean) == (1.0, 4.0, 2.5)
+    assert sd == pytest.approx(math.sqrt(5.0 / 3.0), rel=1e-15)
+    assert math.isnan(DR._stats(np.array([7.0]))[3])
+    assert all(math.isnan(v) for v in DR._stats(np.array([np.nan])))

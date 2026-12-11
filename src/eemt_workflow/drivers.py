@@ -123,6 +123,7 @@ from eemt_core.equations import (
 from eemt_core.terrain import horn_gradient, northness
 from eemt_core.units import celsius_to_kelvin, j_to_mj, wh_to_mj
 from eemt_workflow import layout
+from eemt_workflow.stats import variance
 
 Array = NDArray[np.float64]
 
@@ -1030,10 +1031,13 @@ def _check_provenance(cfg: RunConfig, prov: dict[str, Any]) -> bool:
 
 
 def _stats(a: Array) -> tuple[float, float, float, float]:
+    """Min, max, mean and sample standard deviation (ddof = 1, SDR-063 A:
+    ``eemt_workflow.stats.variance``; NaN for one cell) over the finite cells."""
     v = a[np.isfinite(a)]
     if v.size == 0:
         return (np.nan, np.nan, np.nan, np.nan)
-    return (float(v.min()), float(v.max()), float(v.mean()), float(v.std()))
+    sd = float(np.sqrt(variance(v, ddof=1, axis=None)))
+    return (float(v.min()), float(v.max()), float(v.mean()), sd)
 
 
 def run_year(cfg: RunConfig, *, log: Callable[[str], None] = print) -> int:
