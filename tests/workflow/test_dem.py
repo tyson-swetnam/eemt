@@ -14,6 +14,7 @@ import pytest
 
 pytest.importorskip("osgeo.gdal")
 pytest.importorskip("netCDF4")
+pytestmark = pytest.mark.gdal
 
 from eemt_workflow import daymet as D  # noqa: E402
 from eemt_workflow import dem as M  # noqa: E402

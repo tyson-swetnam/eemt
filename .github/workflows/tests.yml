@@ -3,16 +3,19 @@
 #
 # Python tests that need neither GRASS GIS, a container runtime, a cluster, the network
 # nor a GPU: the equation core (tests/core), the workflow package (tests/workflow), the
-# reference vectors (tests/refvec), the registry tooling (tests/eqreg) and the report
-# helpers (tests/reports). Tests marked grass run in the workflow image
-# (containers.yml); tests/web and tests/kubernetes have their own workflows.
+# reference vectors (tests/refvec), the registry tooling (tests/eqreg), the report
+# helpers (tests/reports) and the SBOM, secret-scan and CI-coverage checks (tests/sbom).
+# Tests marked grass run in the workflow image (containers.yml); tests/web,
+# tests/kubernetes and tests/integration have their own workflows.
 #
 # Coverage gap: this job installs only requirements-dev.txt and the refvec NumPy set.
 # A test that calls pytest.importorskip for GDAL (osgeo), netCDF4, matplotlib or Pillow
-# is SKIPPED here. Such tests must carry the grass marker (they then run in the
-# workflow image, which has those packages) or live in tests/notebooks, tests/reports
-# or tests/workflow/test_stats_describe.py, which the "notebooks" job runs in the
-# notebook environment; -ra prints every skip reason at the end of the log.
+# is SKIPPED here. Such tests must carry the gdal marker (GDAL or netCDF4) or the grass
+# marker (GRASS GIS): containers.yml runs `pytest -m "grass or gdal"` in the workflow
+# image, which has those packages. Or they live in tests/notebooks, tests/reports or
+# tests/workflow/test_stats_describe.py, which the "notebooks" job runs in the notebook
+# environment (matplotlib, Pillow, SciPy, ...). tests/sbom/test_ci_coverage.py checks
+# module-level GDAL/netCDF4 skips; -ra prints every skip reason at the end of the log.
 #
 # Job "notebooks": builds the CI-only image docker/notebooks/Dockerfile (the
 # environment of notebooks/conda-lock.yml: GRASS GIS 8.5, GDAL, netCDF4, SciPy,
@@ -31,7 +34,7 @@
 #   ruff format --check src tests tools
 #   PYTHONPATH=src python -m pytest -p no:cacheprovider \
 #       -m "not grass and not docker and not kubernetes and not network and not gpu" \
-#       tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+#       tests/core tests/workflow tests/refvec tests/eqreg tests/reports tests/sbom
 name: Tests
 
 on:
@@ -88,7 +91,7 @@ jobs:
         run: |
           python -m pytest -p no:cacheprovider -ra \
             -m "not grass and not docker and not kubernetes and not network and not gpu" \
-            tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+            tests/core tests/workflow tests/refvec tests/eqreg tests/reports tests/sbom
 
   notebooks:
     runs-on: ubuntu-24.04

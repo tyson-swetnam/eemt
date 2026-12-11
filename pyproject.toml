@@ -36,6 +36,7 @@ markers = [
     "workflow: Makeflow generation and DAG tests that need no GRASS",
     "web: FastAPI tests that use a fake execution backend",
     "grass: must run inside the workflow image (GRASS GIS and CCTools present)",
+    "gdal: needs GDAL (osgeo) or netCDF4; runs inside the workflow image (containers.yml)",
     "container: runs inside the built workflow image without the source mounted",
     "fullyear: full 365-day solar run (several minutes; CI selects it explicitly)",
     "docker: needs a docker CLI and daemon on the host",
@@ -47,7 +48,17 @@ markers = [
 
 [tool.ruff]
 target-version = "py312"
-extend-exclude = ["site", "rsun/target", "lean4-verification/.lake"]
+extend-exclude = [
+    "site",
+    "rsun/target",
+    "lean4-verification/.lake",
+    # Frozen legacy oracles: byte copies of the legacy scripts, pinned by sha256 in
+    # tests/legacy_oracles/oracles.py (FROZEN) and never edited, so neither formatted
+    # nor linted. The harness next to them (oracles.py, capture.py, conftest.py) is.
+    "tests/legacy_oracles/eemt_pinaleno_year.py",
+    "tests/legacy_oracles/eemt_smoke_test.py",
+    "tests/legacy_oracles/seaz_eemt_streaming.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
