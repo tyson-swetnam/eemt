@@ -10,7 +10,7 @@
 use crate::buffers::GpuBuffers;
 use crate::context::GpuContext;
 use rsun_core::solar;
-use rsun_core::types::{DayResult, Grid, SolarParams};
+use rsun_core::types::{DayResult, SolarParams};
 use wgpu;
 
 /// Uniform buffer layout — must match the WGSL Params struct exactly.
@@ -115,10 +115,10 @@ impl RadiationPipeline {
             solar::corrected_solar_constant(params.day, params.solar_constant) as f32;
 
         // Compute 2D dispatch dimensions to stay within 65535 workgroup limit
-        let total_workgroups = (buffers.n_pixels + 63) / 64;
+        let total_workgroups = buffers.n_pixels.div_ceil(64);
         let max_wg = 65535u32;
         let dispatch_x = total_workgroups.min(max_wg);
-        let dispatch_y = (total_workgroups + dispatch_x - 1) / dispatch_x;
+        let dispatch_y = total_workgroups.div_ceil(dispatch_x);
 
         let gpu_params = GpuParams {
             day: params.day as u32,
@@ -332,10 +332,10 @@ impl HorizonPipeline {
         ew_res: f64,
         ns_res: f64,
     ) {
-        let total_workgroups = (buffers.n_pixels + 63) / 64;
+        let total_workgroups = buffers.n_pixels.div_ceil(64);
         let max_wg = 65535u32;
         let h_dispatch_x = total_workgroups.min(max_wg);
-        let h_dispatch_y = (total_workgroups + h_dispatch_x - 1) / h_dispatch_x;
+        let h_dispatch_y = total_workgroups.div_ceil(h_dispatch_x);
 
         let azimuths: Vec<f64> = (0..horizon_buf.n_directions)
             .map(|d| 2.0 * std::f64::consts::PI * d as f64 / horizon_buf.n_directions as f64)

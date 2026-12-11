@@ -171,7 +171,7 @@ fn test_simple_compute_shader() {
         });
         pass.set_pipeline(&pipeline);
         pass.set_bind_group(0, &bind_group, &[]);
-        pass.dispatch_workgroups((input_data.len() as u32 + 63) / 64, 1, 1);
+        pass.dispatch_workgroups((input_data.len() as u32).div_ceil(64), 1, 1);
     }
     encoder.copy_buffer_to_buffer(
         &output_buffer,
@@ -195,12 +195,12 @@ fn test_simple_compute_shader() {
     let output: &[f32] = bytemuck::cast_slice(&data);
 
     // Verify: each element should be doubled
-    for i in 0..256 {
+    assert_eq!(output.len(), 256);
+    for (i, &v) in output.iter().enumerate() {
         let expected = i as f32 * 2.0;
         assert!(
-            (output[i] - expected).abs() < 0.001,
-            "output[{i}] = {}, expected {expected}",
-            output[i]
+            (v - expected).abs() < 0.001,
+            "output[{i}] = {v}, expected {expected}"
         );
     }
 
@@ -210,6 +210,4 @@ fn test_simple_compute_shader() {
     eprintln!("Compute shader test PASSED: 256 elements doubled on GPU");
 }
 
-use bytemuck;
-use wgpu;
 use wgpu::util::DeviceExt;

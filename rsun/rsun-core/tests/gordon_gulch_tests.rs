@@ -346,7 +346,7 @@ fn test_gordon_gulch_aspect_effect() {
 
             if a >= 315.0 || a <= 45.0 {
                 north_rads.push(rad);
-            } else if a >= 135.0 && a <= 225.0 {
+            } else if (135.0..=225.0).contains(&a) {
                 south_rads.push(rad);
             }
         }

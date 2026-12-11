@@ -135,7 +135,7 @@ impl CudaHorizonContext {
         })?;
 
         let block_size = 256u32;
-        let grid_size = ((n_pixels as u32) + block_size - 1) / block_size;
+        let grid_size = (n_pixels as u32).div_ceil(block_size);
         let cfg = LaunchConfig {
             grid_dim: (grid_size, 1, 1),
             block_dim: (block_size, 1, 1),
@@ -153,9 +153,8 @@ impl CudaHorizonContext {
         // The same f32 march steps as rsun-core, so CPU and CUDA sample the same cells.
         let steps = rsun_core::horizon::march_steps(ew_res, ns_res, &azimuths);
 
-        for dir in 0..n_directions {
+        for (dir, &(dcol, drow)) in steps.iter().enumerate() {
             let dir_i32 = dir as i32;
-            let (dcol, drow) = steps[dir];
             unsafe {
                 stream
                     .launch_builder(&func)
@@ -219,7 +218,8 @@ impl CudaHorizonContext {
 /// reused across multiple days.
 pub struct CudaRadiationContext {
     ctx: Arc<CudaContext>,
-    module: Arc<CudaModule>,
+    /// Kept so the compiled module outlives every launch of `func`.
+    _module: Arc<CudaModule>,
     func: CudaFunction,
     // Persistent GPU buffers (uploaded once, reused for all days)
     d_dem: CudaSlice<f32>,
@@ -328,7 +328,7 @@ impl CudaRadiationContext {
 
         Ok(CudaRadiationContext {
             ctx,
-            module,
+            _module: module,
             func,
             d_dem,
             d_slope,
@@ -377,7 +377,7 @@ impl CudaRadiationContext {
         let n_dirs = self.n_directions;
 
         let block_size = 256u32;
-        let grid_size = ((self.n_pixels as u32) + block_size - 1) / block_size;
+        let grid_size = (self.n_pixels as u32).div_ceil(block_size);
         let cfg = LaunchConfig {
             grid_dim: (grid_size, 1, 1),
             block_dim: (block_size, 1, 1),

@@ -120,7 +120,7 @@ fn parse_days(spec: &str, year: Option<u16>) -> Result<Vec<u16>, String> {
 
 fn is_leap_year(year: u16) -> bool {
     let y = year as u32;
-    (y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)
+    (y.is_multiple_of(4) && !y.is_multiple_of(100)) || y.is_multiple_of(400)
 }
 
 fn run() -> Result<(), String> {
@@ -614,6 +614,8 @@ fn compute_horizons_with(
 }
 
 /// The radiation backend, with whatever it uploaded once for all days.
+// One engine exists per run, so the size of the wgpu variant does not matter.
+#[allow(clippy::large_enum_variant)]
 enum RadiationEngine {
     Cpu,
     Wgpu {
@@ -718,6 +720,34 @@ impl RadiationEngine {
             Self::Cuda { ctx, .. } => ctx.compute_day(params),
         }
     }
+}
+
+fn main() {
+    if let Err(e) = run() {
+        eprintln!("Error: {e}");
+        std::process::exit(1);
+    }
+}
+
+/// Sum a set of daily GeoTIFFs into a single Grid (pixel-wise addition).
+/// NaN values are propagated: a pixel is NaN if any contributing day is NaN.
+fn sum_daily_geotiffs(days: &[u16], dir: &str, prefix: &str) -> Result<Grid, String> {
+    let first_path = format!("{dir}/{prefix}_{}.tif", days[0]);
+    let (first, _) = read_geotiff(&first_path)?;
+
+    let mut sum_data: Vec<f64> = first.data.iter().map(|&v| v as f64).collect();
+
+    for &day in &days[1..] {
+        let path = format!("{dir}/{prefix}_{day}.tif");
+        let (grid, _) = read_geotiff(&path)?;
+        for (i, &v) in grid.data.iter().enumerate() {
+            sum_data[i] += v as f64;
+        }
+    }
+
+    let mut result = Grid::new(first.rows, first.cols, f32::NAN);
+    result.data = sum_data.iter().map(|&v| v as f32).collect();
+    Ok(result)
 }
 
 #[cfg(test)]
@@ -826,33 +856,5 @@ mod tests {
         // Interior cell of a flat plain at 40 N on day 172: about 8 kWh m-2.
         let g = r.glob_rad.get(2, 2);
         assert!(g > 5000.0 && g < 12000.0, "glob {g}");
-    }
-}
-
-/// Sum a set of daily GeoTIFFs into a single Grid (pixel-wise addition).
-/// NaN values are propagated: a pixel is NaN if any contributing day is NaN.
-fn sum_daily_geotiffs(days: &[u16], dir: &str, prefix: &str) -> Result<Grid, String> {
-    let first_path = format!("{dir}/{prefix}_{}.tif", days[0]);
-    let (first, _) = read_geotiff(&first_path)?;
-
-    let mut sum_data: Vec<f64> = first.data.iter().map(|&v| v as f64).collect();
-
-    for &day in &days[1..] {
-        let path = format!("{dir}/{prefix}_{day}.tif");
-        let (grid, _) = read_geotiff(&path)?;
-        for (i, &v) in grid.data.iter().enumerate() {
-            sum_data[i] += v as f64;
-        }
-    }
-
-    let mut result = Grid::new(first.rows, first.cols, f32::NAN);
-    result.data = sum_data.iter().map(|&v| v as f32).collect();
-    Ok(result)
-}
-
-fn main() {
-    if let Err(e) = run() {
-        eprintln!("Error: {e}");
-        std::process::exit(1);
     }
 }

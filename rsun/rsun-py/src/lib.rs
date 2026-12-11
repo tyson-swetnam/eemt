@@ -207,12 +207,12 @@ fn compute_day_from_file(
     albedo: f64,
     gpu: bool,
 ) -> PyResult<DayResult> {
-    let (dem_grid, geo) = rsun_core::io::read_geotiff(dem_path)
-        .map_err(|e| PyErr::new::<pyo3::exceptions::PyIOError, _>(e))?;
+    let (dem_grid, geo) =
+        rsun_core::io::read_geotiff(dem_path).map_err(pyo3::exceptions::PyIOError::new_err)?;
 
     let (lat_grid, lon_grid) =
         rsun_core::io::compute_latlon_grid(dem_grid.rows, dem_grid.cols, &geo)
-            .map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e))?;
+            .map_err(PyValueError::new_err)?;
 
     let (slope_grid, aspect_grid) =
         rsun_core::terrain::slope_aspect(&dem_grid, geo.x_res, geo.y_res);
@@ -254,6 +254,9 @@ fn gpu_info() -> Vec<std::collections::HashMap<String, String>> {
         .collect()
 }
 
+/// A pair of 2-D float32 arrays returned to Python.
+type ArrayPair<'py> = (Bound<'py, PyArray2<f32>>, Bound<'py, PyArray2<f32>>);
+
 /// Compute slope and aspect from a 2D elevation array.
 ///
 /// Args:
@@ -271,7 +274,7 @@ fn compute_terrain<'py>(
     dem: &Bound<'_, PyAny>,
     ew_res: f64,
     ns_res: f64,
-) -> PyResult<(Bound<'py, PyArray2<f32>>, Bound<'py, PyArray2<f32>>)> {
+) -> PyResult<ArrayPair<'py>> {
     let dem_grid = numpy_to_grid(py, dem, "dem")?;
     let (slope, aspect) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
     Ok((grid_to_numpy(py, &slope), grid_to_numpy(py, &aspect)))
