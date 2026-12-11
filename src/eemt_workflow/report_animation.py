@@ -50,6 +50,7 @@ __all__ = [
     "render_frames",
     "write_gif",
     "write_mp4",
+    "year_counts",
 ]
 
 MONTH_NAMES: tuple[str, ...] = (
@@ -197,11 +198,42 @@ def frame_rgba(
     return rgba
 
 
-def caption(n_years: int, sigma_floor: float, clip: float | None, vmax: float) -> str:
-    """The caption every frame carries (SDR-063 A: the clip is stated)."""
+def year_counts(stack: Stack) -> tuple[int, int, int]:
+    """``(years with at least one raster, min n, max n)``: ``n`` is the number of
+    years with a value per pixel and calendar month, over the pixel-months with any
+    (the sample :func:`stats.zscore_monthly` uses). ``(0, 0, 0)`` without data."""
+    n_years = int(np.count_nonzero(stack.present.any(axis=1)))
+    n = np.isfinite(stack.data).sum(axis=0)
+    n = n[n > 0]
+    if n.size == 0:
+        return (n_years, 0, 0)
+    return (n_years, int(n.min()), int(n.max()))
+
+
+def caption(
+    n_years: int,
+    sigma_floor: float,
+    clip: float | None,
+    vmax: float,
+    *,
+    n_range: tuple[int, int] | None = None,
+) -> str:
+    """The caption every frame carries (SDR-063 A: the clip is stated).
+
+    ``n_years`` is the number of years that have data; ``n_range`` the smallest and
+    largest number of years per pixel and calendar month (:func:`year_counts`)."""
     clip_txt = f"|z| clipped at {clip:g}; " if clip is not None else ""
+    if n_range is None or n_range[0] == n_range[1] == n_years:
+        over = f"over {n_years} years"
+    else:
+        lo, hi = n_range
+        per = f"{lo}" if lo == hi else f"{lo}–{hi}"
+        over = (
+            f"over the years with data ({n_years} years have rasters; n = {per} "
+            "years per pixel and month)"
+        )
     return (
-        f"z = (x - mean) / s per pixel and calendar month over {n_years} years "
+        f"z = (x - mean) / s per pixel and calendar month {over} "
         f"(s: sample SD, ddof = 1). {clip_txt}colours saturate at ±{vmax:g}. "
         f"Light grey: no data. Dark grey: s ≤ {sigma_floor:g} or < 2 years "
         "(z undefined)."
@@ -230,7 +262,8 @@ def render_frames(
     from matplotlib.colors import Normalize
 
     name = PRODUCTS[product][1]
-    cap = caption(len(stack.years), an.sigma_floor, an.clip, vmax)
+    n_years, n_lo, n_hi = year_counts(stack)
+    cap = caption(n_years, an.sigma_floor, an.clip, vmax, n_range=(n_lo, n_hi))
     labels = {
         "strong_el_nino": "strong El Niño",
         "el_nino": "El Niño",
