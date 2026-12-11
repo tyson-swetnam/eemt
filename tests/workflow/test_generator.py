@@ -181,3 +181,12 @@ def test_sol_readme_describes_the_pipeline() -> None:
     assert "Lambert" not in text
     for word in ("eemt-workflow solar", "global/daily", "global/monthly", "flat/daily"):
         assert word in text
+
+
+@pytest.mark.parametrize(
+    "path", ["rebuild-container.sh", "test-deployment.sh", "monitor-deployment.sh"]
+)
+def test_root_deployment_scripts_are_gone(path: str) -> None:
+    """F-C-114..F-C-122: replaced by docker/build.sh, eemt-selftest and
+    tests/integration (see the deleting commit)."""
+    assert not (REPO / path).exists()
