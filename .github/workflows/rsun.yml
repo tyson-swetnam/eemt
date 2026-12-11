@@ -1,5 +1,5 @@
 # SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
-# SPDX-License-Identifier: GPL-2.0-or-later
+# SPDX-License-Identifier: BSD-3-Clause
 #
 # rsun (Rust port of GRASS r.sun): formatting, lints and tests on the CPU.
 #
@@ -22,6 +22,7 @@ on:
   push:
     paths:
       - "rsun/**"
+      - "sol/examples/mcn_10m.tif"
       - "tests/fixtures/grass/**"
       - "equations/refvec/**"
       - "equations/generated/registry.json"
@@ -29,6 +30,7 @@ on:
   pull_request:
     paths:
       - "rsun/**"
+      - "sol/examples/mcn_10m.tif"
       - "tests/fixtures/grass/**"
       - "equations/refvec/**"
       - "equations/generated/registry.json"
@@ -62,7 +64,9 @@ jobs:
 
       - name: Toolchain from rust-toolchain.toml
         run: |
-          rustup show active-toolchain || rustup toolchain install
+          # Installs the toolchain named in rust-toolchain.toml (implicit installation by
+          # other rustup commands is deprecated).
+          rustup toolchain install
           rustc --version
           cargo --version
 
