@@ -93,7 +93,14 @@ pub fn compute_horizons(dem: &Grid, ew_res: f64, ns_res: f64, n_directions: usiz
     let angles_flat: Vec<f32> = (0..n_pixels)
         .into_par_iter()
         .flat_map(|pixel_idx| {
-            pixel_horizons(dem, pixel_idx / cols, pixel_idx % cols, ew_res, ns_res, &azimuths)
+            pixel_horizons(
+                dem,
+                pixel_idx / cols,
+                pixel_idx % cols,
+                ew_res,
+                ns_res,
+                &azimuths,
+            )
         })
         .collect();
 
