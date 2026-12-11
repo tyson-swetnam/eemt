@@ -107,9 +107,11 @@ outside [0, 1], day outside 1..366) are errors.
 The DEM must be a north-up GeoTIFF (no rotation, row 0 at the northern edge) in a projected
 CRS whose unit is the metre, with elevations in metres: Horn's slope and the horizon march
 divide elevation differences by the cell size. A geographic CRS (cell size in degrees), a
-projected CRS in feet, a raster without a CRS, and a south-up or rotated raster are errors;
-reproject or warp the DEM first (e.g. `gdalwarp -t_srs EPSG:<UTM zone>`). The same holds for
-`rsun.compute_day_from_file` in Python (`ValueError` / `OSError`).
+projected CRS in feet, Web Mercator (EPSG:3857 and its aliases: its metres grow as
+1/cos(latitude), so they are not ground metres), a raster without a CRS, and a south-up or
+rotated raster are errors; reproject or warp the DEM first (e.g.
+`gdalwarp -t_srs EPSG:<UTM zone>`). The same holds for `rsun.compute_day_from_file` in Python
+(`ValueError` / `OSError`).
 
 ### Python
 
@@ -130,6 +132,10 @@ result = rsun.compute_day(dem, lat, lon, 172, ew_res=10.0, ns_res=10.0, step=0.2
 slope, aspect = rsun.compute_terrain(dem, ew_res=10.0, ns_res=10.0)
 print(rsun.gpu_info())
 ```
+
+The functions release the GIL while they compute, so Python threads can run several days at
+once. With `gpu=True` the process keeps one wgpu device, and its GPU computations run one at
+a time (wgpu's error scopes belong to the device, not to the thread).
 
 ### WebAssembly (JavaScript)
 
