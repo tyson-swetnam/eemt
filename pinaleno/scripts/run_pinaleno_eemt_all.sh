@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # EEMT for the Pinaleno + Santa Teresa DEM, START_YEAR..END_YEAR (default 1980-2024),
-# daily basis, with pinaleno/scripts/eemt_pinaleno_year.py as the year CLI. The three
+# monthly basis by default (SDR-015 C; EEMT_MODE=daily for the daily basis), with
+# pinaleno/scripts/eemt_pinaleno_year.py as the year CLI. The three
 # former Pinaleno runners (run_pinaleno_eemt.sh, run_pinaleno_eemt_all.sh,
 # run_pinaleno_eemt_streaming.sh) ran three different models into the same output
 # paths; all three now run the same canonical driver through scripts/run_all_years.sh

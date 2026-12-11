@@ -7,7 +7,9 @@ A thin command line over :func:`eemt_workflow.drivers.run_year` (``daily`` mode,
 canonical ``eemt_core`` formulas), identical in science to
 ``scripts/seaz_eemt_streaming.py``: NPP_TRAD is the published Lieth temperature NPP
 in periods with P > PET (SDR-055 A: no precipitation branch in any pipeline) and the
-Penman PET is computed (the former constant 1.0 is gone). Paths come from the command
+Penman PET is computed (the former constant 1.0 is gone). Called directly it defaults
+to the daily basis; the Pinaleno runners pass ``--mode monthly`` (SDR-015 C default)
+unless ``EEMT_MODE=daily``. Paths come from the command
 line (or the environment variables the Pinaleno runners set); nothing points at a
 particular checkout or data volume.
 

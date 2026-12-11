@@ -161,7 +161,7 @@ def test_all_years_runs_bounded_and_reports_failures(tmp_path: Path) -> None:
     assert "eemt_smoke_test.py" in line
     for flag in (
         "--skip-existing",
-        "--mode daily",
+        "--mode monthly",
         "--quiet",
         f"--twi {tmp_path / 'twi.tif'}",
         f"--output-dir {tmp_path / 'out' / '2004'}",
@@ -202,7 +202,13 @@ def test_dataset_wrappers(tmp_path: Path, script: Path, cli: str) -> None:
     )
     r = _run(script, env)
     assert r.returncode == 0, r.stderr
-    assert cli in (tmp_path / "stub.log").read_text()
+    log = (tmp_path / "stub.log").read_text()
+    assert cli in log
+    # SDR-015 C: monthly is the default basis; EEMT_MODE=daily selects the daily one
+    assert "--mode monthly" in log and "--mode daily" not in log
+    env.update(EEMT_MODE="daily", START_YEAR="2021", END_YEAR="2021")
+    assert _run(script, env).returncode == 0
+    assert "--mode daily" in (tmp_path / "stub.log").read_text()
 
 
 @pytest.mark.parametrize(
@@ -233,6 +239,7 @@ def test_pinaleno_runners_share_one_model(tmp_path: Path, name: str) -> None:
     log = (tmp_path / "stub.log").read_text()
     assert "eemt_pinaleno_year.py" in log and str(root / "eemt" / "1999") in log
     assert "--label Pinaleno" in log
+    assert "--mode monthly" in log  # SDR-015 C default basis
     r = _run(PIN / name, {"PATH": os.environ["PATH"]})
     assert r.returncode == 2 and "PINALENO_ROOT" in r.stderr
 

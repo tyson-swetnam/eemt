@@ -10,8 +10,8 @@
 # Usage (environment variables; nothing is hard-wired):
 #   EEMT_DEM=dem.tif EEMT_SOLAR_DIR=solar EEMT_DAYMET_DIR=daymet \
 #   EEMT_OUTPUT_DIR=out scripts/run_all_years.sh [MAX_PARALLEL]
-# Optional: START_YEAR (1980), END_YEAR (2024), MAX_PARALLEL (4), EEMT_MODE (daily;
-#   or monthly), EEMT_LABEL, EEMT_TWI (precomputed TWI; default: computed once into
+# Optional: START_YEAR (1980), END_YEAR (2024), MAX_PARALLEL (4), EEMT_MODE (monthly,
+#   the default basis of SDR-015 C; or daily), EEMT_LABEL, EEMT_TWI (precomputed TWI; default: computed once into
 #   $EEMT_OUTPUT_DIR/inputs/twi.tif and reused only for the same DEM and code),
 #   EEMT_CLI (the year script), EEMT_PYTHON (python3), EEMT_EXTRA_ARGS (more CLI
 #   arguments, e.g. "--lapse-rate 0.0065"), EEMT_REPORT_CMD (a command run after all
@@ -38,7 +38,7 @@ done
 START_YEAR=${START_YEAR:-1980}
 END_YEAR=${END_YEAR:-2024}
 MAX_PARALLEL=${1:-${MAX_PARALLEL:-4}}
-MODE=${EEMT_MODE:-daily}
+MODE=${EEMT_MODE:-monthly}
 PYTHON=${EEMT_PYTHON:-python3}
 CLI=${EEMT_CLI:-$SCRIPT_DIR/eemt_smoke_test.py}
 LABEL=${EEMT_LABEL:-}

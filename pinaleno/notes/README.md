@@ -51,8 +51,12 @@ Script paths are relative to `pinaleno/`.
 5. `scripts/precompute_twi.sh` — wetness index (GRASS r.watershed MFD, specific
    catchment area, true slope tangent; `python -m eemt_workflow.twi`).
 6. `scripts/run_pinaleno_eemt.sh` (or `pinaleno_dispatcher.sh` on a shared host) —
-   EEMT for each year with `scripts/eemt_pinaleno_year.py`, the daily driver of
-   `eemt_workflow.drivers` with the canonical `eemt_core` formulas.
+   EEMT for each year with `scripts/eemt_pinaleno_year.py` over
+   `eemt_workflow.drivers` with the canonical `eemt_core` formulas. The runners use
+   the monthly basis by default (SDR-015 C, the published basis); `EEMT_MODE=daily`
+   selects the daily basis (results differ: on mcn_10m 2020 the annual mean
+   EEMT_Trad is 4.62 monthly vs 7.47 daily MJ m-2 yr-1). Called directly, the year
+   CLI defaults to `--mode daily`.
    `run_pinaleno_eemt_all.sh` and `run_pinaleno_eemt_streaming.sh` are the same
    runner under their former names.
 

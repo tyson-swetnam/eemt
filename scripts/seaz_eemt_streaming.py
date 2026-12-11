@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: BSD-3-Clause
 """EEMT for one year, computed day by day and summed to months (any DEM).
 
-Formerly the SE Arizona streaming script. A thin command line over
+Formerly the SE Arizona streaming script. Called directly it defaults to the daily
+basis; the runners (scripts/run_seaz_eemt.sh, run_all_years.sh) pass ``--mode
+monthly``, the default basis of SDR-015 C, unless ``EEMT_MODE=daily``. A thin command
+line over
 :func:`eemt_workflow.drivers.run_year` in ``daily`` mode with the canonical formulas of
 ``eemt_core``: each Daymet day is paired with r.sun day ``yday`` on the Daymet calendar
 of the year (leap years keep 29 February and drop 31 December), one month's

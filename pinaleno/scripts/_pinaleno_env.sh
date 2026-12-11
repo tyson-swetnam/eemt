@@ -24,4 +24,5 @@ export EEMT_DAYMET_DIR=${EEMT_DAYMET_DIR:-$PINALENO_ROOT/daymet/daily}
 export EEMT_OUTPUT_DIR=${EEMT_OUTPUT_DIR:-$PINALENO_ROOT/eemt}
 export EEMT_CLI=${EEMT_CLI:-$PINALENO_SCRIPTS/eemt_pinaleno_year.py}
 export EEMT_LABEL=${EEMT_LABEL:-Pinaleno}
-export EEMT_MODE=${EEMT_MODE:-daily}
+# monthly basis by default (SDR-015 C); EEMT_MODE=daily for the daily basis
+export EEMT_MODE=${EEMT_MODE:-monthly}
