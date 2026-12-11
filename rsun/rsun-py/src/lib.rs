@@ -119,19 +119,21 @@ fn run_day(
 /// Compute solar radiation for a single day.
 ///
 /// Args:
-///     dem: 2D numpy array of elevation [meters]
+///     dem: 2D numpy array of elevation [meters] (row 0 = north edge)
 ///     lat: 2D numpy array of latitude [radians]
 ///     lon: 2D numpy array of longitude [radians]
 ///     day: Day of year (1-366)
+///     ew_res: East-west cell size [meters], keyword-only and required (SDR-034)
+///     ns_res: North-south cell size [meters], keyword-only and required (SDR-034)
 ///     step: Time step in decimal hours (default 0.5)
 ///     linke: Linke turbidity factor in [1, 8] (default 1.9, SDR-069)
 ///     albedo: Surface albedo (default 0.2)
 ///     gpu: Use GPU if available (default True)
 ///
 /// Returns:
-///     DayResult with .glob_rad and .insol_time numpy arrays
+///     DayResult with .glob_rad and .insol_time numpy arrays and .backend
 #[pyfunction]
-#[pyo3(signature = (dem, lat, lon, day, step=0.5, linke=1.9, albedo=0.2, gpu=true))]
+#[pyo3(signature = (dem, lat, lon, day, *, ew_res, ns_res, step=0.5, linke=1.9, albedo=0.2, gpu=true))]
 #[allow(clippy::too_many_arguments)]
 fn compute_day(
     py: Python<'_>,
@@ -139,16 +141,28 @@ fn compute_day(
     lat: &Bound<'_, PyAny>,
     lon: &Bound<'_, PyAny>,
     day: u16,
+    ew_res: f64,
+    ns_res: f64,
     step: f64,
     linke: f64,
     albedo: f64,
     gpu: bool,
 ) -> PyResult<DayResult> {
+    // Horn's gradient divides by 8 ew_res and 8 ns_res (Horn 1981 p. 18; GRASS r.slope.aspect
+    // main.c:811-812): a cell size of 1 m on a 10 m DEM turned a 2-degree slope into 19.25
+    // degrees, so there is no default.
+    for (name, v) in [("ew_res", ew_res), ("ns_res", ns_res)] {
+        if !(v.is_finite() && v > 0.0) {
+            return Err(PyValueError::new_err(format!(
+                "{name} must be a positive cell size in metres, got {v}"
+            )));
+        }
+    }
     let dem_grid = numpy_to_grid(py, dem, "dem")?;
     let lat_grid = numpy_to_grid(py, lat, "lat")?;
     let lon_grid = numpy_to_grid(py, lon, "lon")?;
 
-    let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, 1.0, 1.0);
+    let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
 
     let params = SolarParams {
         day,

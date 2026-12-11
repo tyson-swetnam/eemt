@@ -22,6 +22,9 @@ import numpy as np
 
 import rsun
 
+# Keyword arguments for a CPU run on 10 m cells (ew_res and ns_res are required, SDR-034).
+CPU_10M = {"ew_res": 10.0, "ns_res": 10.0, "gpu": False}
+
 
 def _inputs(rows: int = 12, cols: int = 9) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """A tilted, non-symmetric surface so that a transposed or mis-ordered read changes
@@ -43,7 +46,7 @@ def _unaligned(a: np.ndarray) -> np.ndarray:
 
 
 def _run(dem: np.ndarray, lat: np.ndarray, lon: np.ndarray) -> tuple[np.ndarray, ...]:
-    res = rsun.compute_day(dem, lat, lon, 172, gpu=False)
+    res = rsun.compute_day(dem, lat, lon, 172, **CPU_10M)
     return res.glob_rad, res.insol_time
 
 
@@ -92,30 +95,52 @@ class ArrayInputTests(unittest.TestCase):
 
     def test_mismatched_shapes_raise_value_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "latitude grid"):
-            rsun.compute_day(self.dem, self.lat[:-1], self.lon, 172, gpu=False)
+            rsun.compute_day(self.dem, self.lat[:-1], self.lon, 172, **CPU_10M)
 
     def test_invalid_parameters_raise_value_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "step"):
-            rsun.compute_day(self.dem, self.lat, self.lon, 172, step=0.0, gpu=False)
+            rsun.compute_day(self.dem, self.lat, self.lon, 172, step=0.0, **CPU_10M)
         with self.assertRaisesRegex(ValueError, "day"):
-            rsun.compute_day(self.dem, self.lat, self.lon, 0, gpu=False)
+            rsun.compute_day(self.dem, self.lat, self.lon, 0, **CPU_10M)
 
     def test_non_2d_input_raises_value_error(self) -> None:
         with self.assertRaisesRegex(ValueError, "dem must be a 2-D array"):
-            rsun.compute_day(self.dem.ravel(), self.lat, self.lon, 172, gpu=False)
+            rsun.compute_day(self.dem.ravel(), self.lat, self.lon, 172, **CPU_10M)
 
     def test_default_linke_is_1_9(self) -> None:
         """SDR-069 A: the default Linke turbidity factor is 1.9 (was 3.0)."""
-        default = rsun.compute_day(self.dem, self.lat, self.lon, 172, gpu=False)
+        default = rsun.compute_day(self.dem, self.lat, self.lon, 172, **CPU_10M)
         explicit = rsun.compute_day(
-            self.dem, self.lat, self.lon, 172, linke=1.9, gpu=False
+            self.dem, self.lat, self.lon, 172, linke=1.9, **CPU_10M
         )
-        old = rsun.compute_day(self.dem, self.lat, self.lon, 172, linke=3.0, gpu=False)
+        old = rsun.compute_day(self.dem, self.lat, self.lon, 172, linke=3.0, **CPU_10M)
         np.testing.assert_array_equal(default.glob_rad, explicit.glob_rad)
         self.assertFalse(np.array_equal(default.glob_rad, old.glob_rad))
 
+    def test_cell_size_is_required(self) -> None:
+        """SDR-034 A: ew_res and ns_res are required (keyword-only, no default)."""
+        with self.assertRaises(TypeError):
+            rsun.compute_day(self.dem, self.lat, self.lon, 172, gpu=False)
+        with self.assertRaisesRegex(ValueError, "ew_res"):
+            rsun.compute_day(
+                self.dem, self.lat, self.lon, 172, ew_res=0.0, ns_res=10.0, gpu=False
+            )
+
+    def test_plane_daily_total_matches_grass_with_10m_cells(self) -> None:
+        """SDR-034 A: a 30-degree south-facing plane of 10 m cells at 32.51 N, 1500 m,
+        day 355, step 0.5 h, Linke 3.0: GRASS r.sun -p gives 6304.54 Wh m-2 (S1 run,
+        equations/decisions.toml SDR-021 effect). With the former 1 m cell size the Horn
+        slope was arctan(10 tan 30) = 80.2 degrees."""
+        n, t = 21, np.tan(np.radians(30.0))
+        r = np.arange(n, dtype=np.float64)[:, None] * np.ones((1, n))
+        dem = (1500.0 + t * 10.0 * (10.0 - r)).astype(np.float32)  # rises to the north
+        lat = np.full((n, n), np.radians(32.510246936326084), dtype=np.float32)
+        lon = np.zeros((n, n), dtype=np.float32)
+        res = rsun.compute_day(dem, lat, lon, 355, step=0.5, linke=3.0, **CPU_10M)
+        self.assertAlmostEqual(float(res.glob_rad[10, 10]), 6304.54, delta=0.06)
+
     def test_result_records_the_backend(self) -> None:
-        res = rsun.compute_day(self.dem, self.lat, self.lon, 172, gpu=False)
+        res = rsun.compute_day(self.dem, self.lat, self.lon, 172, **CPU_10M)
         self.assertEqual(res.backend, "cpu")
 
 
