@@ -518,16 +518,19 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             return
         try:
             await asyncio.to_thread(backend.submit, spec)
-        except BackendError as exc:
+        except Exception as exc:
             log.close()
-            no_container()
-            store.finish(job_id, JobStatus.FAILED, error=str(exc))
-            return
-        except Exception as exc:  # pragma: no cover - defensive
-            log.close()
-            no_container()
-            logger.exception("job %s: submit failed", job_id)
-            store.finish(job_id, JobStatus.FAILED, error=f"submit failed: {exc}")
+            if isinstance(exc, BackendError):
+                error = str(exc)
+            else:  # pragma: no cover - defensive
+                logger.exception("job %s: submit failed", job_id)
+                error = f"submit failed: {exc}"
+            store.finish(job_id, JobStatus.FAILED, error=error)
+            # A submit that failed late (a `docker run` timeout, a lost reply to
+            # the Kubernetes create) may have started the container: the job is
+            # marked gone only once the backend confirms the removal.
+            await remove_until_gone(job_id)
+            run.exited = True
             return
         stopper = asyncio.create_task(keep_stopping(job_id, run))
         try:
