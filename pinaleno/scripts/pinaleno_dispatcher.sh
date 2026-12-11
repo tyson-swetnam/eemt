@@ -125,6 +125,10 @@ ticks=0
 while true; do
     own=$(own_running)
     if all_finished; then
+        # a worker may have written its status after own_running looked at it:
+        # reap the workers and log every finish before leaving
+        wait
+        own_running > /dev/null
         break
     fi
     load1=$(awk 'NR == 1 { print $1 }' "$LOADAVG" 2> /dev/null || true)
