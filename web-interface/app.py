@@ -222,6 +222,15 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
     app.state.store = store
     app.state.backend = backend
     app.state.tasks = set()
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next: Any) -> Any:
+        response = await call_next(request)
+        # Uploaded and logged text must never be sniffed into HTML or script.
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        return response
+
     templates = Jinja2Templates(directory=HERE / "templates")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
