@@ -936,10 +936,23 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 
+#: Provenance sidecars a solar tree may carry: this lane's solar runners and the
+#: pipeline's output tree (eemt_workflow.layout.PROVENANCE).
+SOLAR_SIDECARS = ("solar_provenance.json", "eemt-provenance.json")
+
+
 def _solar_digest(solar_dir: Path, year: int, mode: str) -> dict[str, Any]:
-    """Identity of the solar inputs: the solar run's provenance file when present
-    (scripts/run_*_solar.sh write one), plus name and size of every file read."""
+    """Identity of the solar inputs: every file read (path, size and modification
+    time in ns), plus the tree's provenance sidecars when present.
+
+    The modification time makes a recomputed raster of the same size count as a
+    different input (a solar tree without a sidecar, e.g. one copied in by hand, is
+    still told apart); a copy that does not keep mtimes is reported as different too,
+    which fails closed (the run refuses and asks for ``--force``). File contents are
+    not hashed: a daily year reads 1000+ grid-sized rasters.
+    """
     import hashlib
+    import json
 
     names = []
     for m in range(1, 13):
@@ -954,14 +967,21 @@ def _solar_digest(solar_dir: Path, year: int, mode: str) -> dict[str, Any]:
     h = hashlib.sha256()
     for p in names:
         rel = p.relative_to(solar_dir)
-        size = p.stat().st_size if p.exists() else -1
-        h.update(f"{rel}\t{size}\n".encode())
-    prov = Path(solar_dir) / "solar_provenance.json"
-    import json
-
+        st = p.stat() if p.exists() else None
+        size, mtime = (st.st_size, st.st_mtime_ns) if st else (-1, -1)
+        h.update(f"{rel}\t{size}\t{mtime}\n".encode())
+    sidecars = {}
+    for name in SOLAR_SIDECARS:
+        sc = Path(solar_dir) / name
+        if sc.exists():
+            try:
+                sidecars[name] = json.loads(sc.read_text())
+            except ValueError:
+                sidecars[name] = {"sha256": _sha256(sc)}
     return {
         "files_sha256": h.hexdigest(),
-        "solar_provenance": json.loads(prov.read_text()) if prov.exists() else None,
+        "solar_provenance": sidecars.get("solar_provenance.json"),
+        "sidecars": sidecars,
     }
 
 

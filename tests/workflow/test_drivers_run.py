@@ -150,6 +150,32 @@ def test_skip_existing_and_provenance_refusal(
     assert _main(_args(inputs, stale)) == 3
 
 
+def test_solar_digest_sees_recomputed_rasters_of_equal_size(tmp_path: Path) -> None:
+    """Review should_fix (caches): a solar tree without a provenance sidecar (as the
+    pipeline's) whose raster is recomputed with the same size is a different input;
+    the pipeline's eemt-provenance.json is part of the digest when present."""
+    import os
+
+    solar = tmp_path / "s"
+    for m in range(1, 13):
+        for kind in ("beam", "diffuse", "flat"):
+            f = DR.solar_month_path(solar, kind, 2019, m)
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(b"A" * 64)
+            os.utime(f, ns=(1_000_000_000, 1_000_000_000))
+    a = DR._solar_digest(solar, 2019, "monthly")
+    assert a == DR._solar_digest(solar, 2019, "monthly")
+    f = DR.solar_month_path(solar, "beam", 2019, 7)
+    f.write_bytes(b"B" * 64)  # recomputed: same size, new content and mtime
+    os.utime(f, ns=(2_000_000_000, 2_000_000_000))
+    b = DR._solar_digest(solar, 2019, "monthly")
+    assert b["files_sha256"] != a["files_sha256"]
+    (solar / "eemt-provenance.json").write_text('{"linke": 1.9}')
+    c = DR._solar_digest(solar, 2019, "monthly")
+    assert c["sidecars"] == {"eemt-provenance.json": {"linke": 1.9}}
+    assert c != b
+
+
 def test_failed_check_sets_exit_status(
     inputs: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
