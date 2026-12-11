@@ -15,6 +15,7 @@ pub struct GpuContext {
     pub queue: wgpu::Queue,
     pub adapter_name: String,
     pub backend: String,
+    /// The adapter's `max_buffer_size` limit [bytes] (not its memory size).
     pub vram_bytes: u64,
 }
 

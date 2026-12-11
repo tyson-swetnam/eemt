@@ -4,8 +4,9 @@
 
 //! CUDA-accelerated solar radiation computation for rsun.
 //!
-//! Uses cudarc for CUDA runtime access with NVRTC for JIT kernel compilation.
-//! No buffer size limits beyond available VRAM (80 GB on A100, 160 GB with NVLink).
+//! Uses cudarc for CUDA runtime access with NVRTC for JIT kernel compilation (libcuda and
+//! libnvrtc 12.x are loaded at run time; see [`cuda_available`]). Grids are limited by the
+//! device memory; indices into the horizon table are 64-bit.
 //!
 //! Two pipelines:
 //! - `CudaHorizonContext::compute_horizons()` — horizon pre-computation
