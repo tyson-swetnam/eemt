@@ -163,7 +163,7 @@ def test_unknown_workflow_type_is_rejected(client) -> None:
     r = client.post(
         "/api/submit-job", data={"workflow_type": "bogus", "upload_id": upload(client)}
     )
-    assert r.status_code == 400
+    assert r.status_code == 422
     assert client.get("/api/jobs").json() == []
 
 

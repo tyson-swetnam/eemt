@@ -20,11 +20,13 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import os
 import secrets
 import shutil
 import tempfile
 import zipfile
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -67,6 +69,53 @@ def parse_progress(line: str) -> int | None:
     if total <= 0 or not 0 <= done <= total:
         return None
     return min(99, done * 100 // total)
+
+
+# Ranges accepted by POST /api/submit-job (the same as the eemt-workflow CLI).
+STEP_MINUTES_RANGE = (1.0, 60.0)
+MAX_THREADS = 512
+FIRST_DAYMET_YEAR = 1980
+
+
+def validate_parameters(
+    workflow_type: str,
+    step_minutes: float,
+    linke: float,
+    albedo: float,
+    num_threads: int,
+    start_year: int | None,
+    end_year: int | None,
+) -> list[str]:
+    """Problems with the submitted parameters (empty when they are valid)."""
+    problems = []
+    if workflow_type not in ("solar", "eemt"):
+        problems.append("workflow_type must be 'solar' or 'eemt'")
+    for name, value in (
+        ("step", step_minutes),
+        ("linke_value", linke),
+        ("albedo_value", albedo),
+    ):
+        if not math.isfinite(value):
+            problems.append(f"{name} must be a finite number")
+    lo, hi = STEP_MINUTES_RANGE
+    if math.isfinite(step_minutes) and not lo <= step_minutes <= hi:
+        problems.append(f"time step must be {lo:g}-{hi:g} minutes")
+    if math.isfinite(linke) and not 0 < linke <= 8:
+        problems.append("linke_value must be in (0, 8]")
+    if math.isfinite(albedo) and not 0 <= albedo <= 1:
+        problems.append("albedo_value must be in [0, 1]")
+    if not 1 <= num_threads <= MAX_THREADS:
+        problems.append(f"num_threads must be 1-{MAX_THREADS}")
+    if workflow_type == "eemt":
+        last = datetime.now(UTC).year - 1
+        if start_year is None or end_year is None:
+            problems.append("eemt jobs need start_year and end_year")
+        elif not FIRST_DAYMET_YEAR <= start_year <= end_year <= last:
+            problems.append(
+                f"years must satisfy {FIRST_DAYMET_YEAR} <= start_year <= end_year "
+                f"<= {last} (Daymet)"
+            )
+    return problems
 
 
 def _tail(path: Path, lines: int) -> str:
@@ -324,10 +373,17 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
         start_year: Annotated[int | None, Form()] = None,
         end_year: Annotated[int | None, Form()] = None,
     ) -> dict[str, str]:
-        if workflow_type not in ("solar", "eemt"):
-            raise HTTPException(
-                status_code=400, detail="workflow_type must be solar or eemt"
-            )
+        problems = validate_parameters(
+            workflow_type,
+            step,
+            linke_value,
+            albedo_value,
+            num_threads,
+            start_year,
+            end_year,
+        )
+        if problems:
+            raise HTTPException(status_code=422, detail=problems)
         upload = store.get_upload(upload_id) if is_id(upload_id) else None
         if upload is None or not upload_path(upload_id).is_file():
             raise HTTPException(
@@ -340,8 +396,8 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             "num_threads": num_threads,
         }
         if workflow_type == "eemt":
-            parameters["start_year"] = start_year or 2020
-            parameters["end_year"] = end_year or parameters["start_year"]
+            parameters["start_year"] = start_year
+            parameters["end_year"] = end_year
         job_id = store.create_job(
             workflow_type,
             parameters,

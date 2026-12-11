@@ -25,6 +25,9 @@ for p in (WEB, REPO / "src", HERE):
     if str(p) not in sys.path:
         sys.path.insert(0, str(p))
 
+# Name of the time-step form field of POST /api/submit-job.
+STEP_FIELD = "step"
+
 TOKEN = "test-token"
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
 
