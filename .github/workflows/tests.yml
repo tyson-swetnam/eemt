@@ -9,11 +9,21 @@
 #
 # Coverage gap: this job installs only requirements-dev.txt and the refvec NumPy set.
 # A test that calls pytest.importorskip for GDAL (osgeo), netCDF4, matplotlib or Pillow
-# is SKIPPED here and is not marked grass, so no workflow runs it. Such tests must carry
-# the grass marker (they then run in the workflow image, which has those packages);
-# -ra prints every skip reason at the end of the log.
+# is SKIPPED here. Such tests must carry the grass marker (they then run in the
+# workflow image, which has those packages) or live in tests/notebooks, tests/reports
+# or tests/workflow/test_stats_describe.py, which the "notebooks" job runs in the
+# notebook environment; -ra prints every skip reason at the end of the log.
 #
-# tests/reports is added by the reports lane: merge that lane before this job runs.
+# Job "notebooks": builds the CI-only image docker/notebooks/Dockerfile (the
+# environment of notebooks/conda-lock.yml: GRASS GIS 8.5, GDAL, netCDF4, SciPy,
+# pandas, matplotlib, nbclient; micromamba base pinned by digest, every package pinned
+# by URL and sha256) and runs tests/notebooks (the notebooks are executed),
+# tests/reports and tests/workflow/test_stats_describe.py in it, with the checkout
+# mounted read-only and no network. Nothing is pushed. Local equivalent:
+#   docker build -f docker/notebooks/Dockerfile -t eemt-notebooks:ci .
+#   docker run --rm --network none --user "$(id -u):$(id -g)" -e PYTHONPATH=/repo/src \
+#       -v "$PWD:/repo:ro" -w /repo eemt-notebooks:ci python -m pytest -p no:cacheprovider \
+#       -ra tests/notebooks tests/reports tests/workflow/test_stats_describe.py
 #
 # Local equivalent (pinned python:3.14.10-slim-trixie container, repository root):
 #   pip install --require-hashes -r requirements-dev.txt -r tests/refvec/requirements.txt
@@ -79,3 +89,28 @@ jobs:
           python -m pytest -p no:cacheprovider -ra \
             -m "not grass and not docker and not kubernetes and not network and not gpu" \
             tests/core tests/workflow tests/refvec tests/eqreg tests/reports
+
+  notebooks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DOCKER_BUILDKIT: "1"
+      IMAGE: eemt-notebooks:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # docker/notebooks/Dockerfile.dockerignore limits the context to the lock file
+      # and scripts/locks/assert-conda-env.sh (BuildKit reads it instead of the root
+      # .dockerignore, which excludes notebooks/).
+      - name: Build the notebook test image (notebooks/conda-lock.yml)
+        run: docker build -f docker/notebooks/Dockerfile -t "$IMAGE" .
+
+      - name: Notebooks, reports and the stats summary (notebook environment)
+        run: |
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -e PYTHONDONTWRITEBYTECODE=1 -e PYTHONPATH=/repo/src \
+            -v "$PWD:/repo:ro" -w /repo "$IMAGE" \
+            python -m pytest -p no:cacheprovider -ra \
+              tests/notebooks tests/reports tests/workflow/test_stats_describe.py

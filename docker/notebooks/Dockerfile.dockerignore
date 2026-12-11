@@ -1,0 +1,9 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Build-context filter of docker/notebooks/Dockerfile only (BuildKit uses
+# <Dockerfile>.dockerignore instead of the root .dockerignore, which excludes
+# notebooks/). The image needs exactly these two files.
+*
+!notebooks/conda-lock.yml
+!scripts/locks/assert-conda-env.sh
