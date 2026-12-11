@@ -445,6 +445,30 @@ fn adapters() -> Vec<Adapter> {
             f32_tol: Some(PLANE_SLOPE),
         },
         Adapter {
+            target: "terrain.horn_dzdx",
+            how: "terrain::horn_dzdx(z_NW, z_W, z_SW, z_NE, z_E, z_SE, dx), which slope_aspect \
+                  calls",
+            run: |x| {
+                Some(vec![(
+                    "p",
+                    terrain::horn_dzdx(x[0], x[1], x[2], x[3], x[4], x[5], x[6]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "terrain.horn_dzdy",
+            how: "terrain::horn_dzdy(z_NW, z_N, z_NE, z_SW, z_S, z_SE, dy), which slope_aspect \
+                  calls",
+            run: |x| {
+                Some(vec![(
+                    "q",
+                    terrain::horn_dzdy(x[0], x[1], x[2], x[3], x[4], x[5], x[6]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
             target: "terrain.aspect_compass",
             how: "terrain::slope_aspect on the f32 plane z = p x + q y; aspect degrees -> radians",
             run: |x| {

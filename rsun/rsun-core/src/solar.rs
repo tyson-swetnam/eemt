@@ -26,7 +26,9 @@ pub fn corrected_solar_constant(day: u16, solar_constant: f64) -> f64 {
 }
 
 /// Compute sunrise and sunset times in decimal hours (solar time).
-/// From GRASS com_par_const().
+/// From GRASS com_par_const() (rsunlib.c:153-166). Outside the normal branch (SDR-027 A)
+/// rsun defines what GRASS leaves unset: polar night gives (12, 12), a day length of 0, and
+/// polar day gives (0, 24); `|cos φ cos δ| < 1e-4` is decided by the sign of `sin φ sin δ`.
 pub fn sunrise_sunset(latitude: f64, declination: f64) -> (f64, f64) {
     let sin_lat = latitude.sin();
     let cos_lat = latitude.cos();

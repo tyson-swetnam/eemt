@@ -48,14 +48,25 @@ pub fn slope_aspect(dem: &Grid, ew_res: f64, ns_res: f64) -> (Grid, Grid) {
 
             // Horn's method (3x3 weighted differences); row r-1 is north of row r.
             // p = dz/dx, positive when the surface rises towards east
-            let dz_dx = ((z(1, 1) + 2.0 * z(0, 1) + z(-1, 1))
-                - (z(1, -1) + 2.0 * z(0, -1) + z(-1, -1)))
-                / (8.0 * ew_res);
-
+            let dz_dx = horn_dzdx(
+                z(-1, -1),
+                z(0, -1),
+                z(1, -1),
+                z(-1, 1),
+                z(0, 1),
+                z(1, 1),
+                ew_res,
+            );
             // q = dz/dy, positive when the surface rises towards north
-            let dz_dy = ((z(-1, -1) + 2.0 * z(-1, 0) + z(-1, 1))
-                - (z(1, -1) + 2.0 * z(1, 0) + z(1, 1)))
-                / (8.0 * ns_res);
+            let dz_dy = horn_dzdy(
+                z(-1, -1),
+                z(-1, 0),
+                z(-1, 1),
+                z(1, -1),
+                z(1, 0),
+                z(1, 1),
+                ns_res,
+            );
 
             let slope_rad = (dz_dx * dz_dx + dz_dy * dz_dy).sqrt().atan();
             slope.set(r, c, slope_rad as f32);
@@ -88,4 +99,18 @@ pub fn aspect_compass_deg(p: f64, q: f64) -> f64 {
         // + 0.0 turns atan2's -0.0 (due north, p = -0.0) into 0.0
         a + 0.0
     }
+}
+
+/// Horn's east-west gradient `p = [(z_NE + 2 z_E + z_SE) - (z_NW + 2 z_W + z_SW)] / (8 dx)`
+/// (Horn 1981 p. 18; SDR-035 A; registry `terrain.horn_dzdx`), positive when the surface rises
+/// towards east. `dx` is the east-west cell size.
+pub fn horn_dzdx(z_nw: f64, z_w: f64, z_sw: f64, z_ne: f64, z_e: f64, z_se: f64, dx: f64) -> f64 {
+    ((z_se + 2.0 * z_e + z_ne) - (z_sw + 2.0 * z_w + z_nw)) / (8.0 * dx)
+}
+
+/// Horn's north-south gradient `q = [(z_NW + 2 z_N + z_NE) - (z_SW + 2 z_S + z_SE)] / (8 dy)`
+/// (Horn 1981 p. 18; SDR-035 A; registry `terrain.horn_dzdy`), positive when the surface rises
+/// towards north. `dy` is the north-south cell size.
+pub fn horn_dzdy(z_nw: f64, z_n: f64, z_ne: f64, z_sw: f64, z_s: f64, z_se: f64, dy: f64) -> f64 {
+    ((z_nw + 2.0 * z_n + z_ne) - (z_sw + 2.0 * z_s + z_se)) / (8.0 * dy)
 }

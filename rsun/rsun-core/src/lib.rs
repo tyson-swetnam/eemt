@@ -135,7 +135,9 @@ pub fn irradiance_at(
         out.diffuse = diff_t;
         out.reflected = refl_t;
     } else {
-        // Diffuse + reflected even when shadowed (sky is still visible)
+        // Diffuse + reflected even when shadowed (sky is still visible). The ground-reflected
+        // term then uses the horizontal global irradiance without its beam part (b_h = 0),
+        // as GRASS does (main.c:1413-1421, rsunlib.c:545, 573; SDR-031 A).
         let (diff_t, refl_t) = drad(
             0.0,
             0.0,
