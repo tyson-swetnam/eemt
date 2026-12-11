@@ -17,13 +17,16 @@ against reference vectors. Do not copy a formula from legacy code.
 
 | Path | What |
 |---|---|
-| `src/eemt_core/` | Pure-NumPy equation core: one function per registry row, `@equation("<row id>")`, broadcasting, float dtype preserved, NaN in gives NaN out, no I/O |
-| `src/eemt_workflow/` | I/O and orchestration: CLI parser (`cli.py`), Daymet access, grids, statistics, solar-day pairing; the CLI run logic, Makeflow generator, task CLIs, drivers and TWI are being added by the wave-2 lanes |
-| `sol/`, `eemt/` | Legacy Makeflow generators and GRASS shell tasks, being replaced by `eemt_workflow` |
+| `src/eemt_core/` | Pure-NumPy equation core: one function per registry row, `@equation("<row id>")`, broadcasting, float dtype preserved, NaN in gives NaN out, no I/O. Families in `_solar`, `_climate`, `_pet`, `_water`, `_npp_eemt` (re-exported by `equations`), plus `terrain`, `units`, `calendar`, `aggregate`, `qc`, `biomass` |
+| `src/eemt_workflow/` | I/O and orchestration: `cli.py` (`eemt-workflow`: parser, run logic, `wq-password`), `task_cli.py` (`eemt-task`), `makeflow.py` (rule generator), `layout.py` (the one table of output and input paths), `provenance.py`, `wq.py`, `tasks/` (GRASS task scripts), `drivers.py` (EEMT_TRAD/EEMT_TOPO per month or day), `twi.py`, `daymet.py`, `dem.py`, `raster.py`, `grids.py`, `stats.py`, `report.py` and `report_animation.py` (multi-year report) |
+| `sol/`, `eemt/` | `run-workflow` compatibility shims over `eemt-workflow` (`sol/sol/run-workflow --engine gpu` runs `rsun compute`); `sol/examples/mcn_10m.tif` is the test DEM (USGS 3DEP) |
+| `scripts/` | Year runners and reports over the drivers (`eemt_smoke_test.py`, `seaz_eemt_streaming.py`, `run_*.sh`, `eemt_multiyear_report.py`, `eemt_zscore_animation.py`, Daymet download scripts) |
+| `notebooks/` | Teaching and analysis notebooks; environment `notebooks/conda-lock.yml` |
 | `web-interface/` | FastAPI app (`app.py`), job store (`store.py`, SQLite), settings, Docker and Kubernetes backends (`containers/`), pages (`templates/`, `static/`) |
 | `docker/workflow/` | Workflow image `eemt:<docker/VERSION>` (conda-forge lock, `conda-lock.yml`) |
 | `docker/web-interface/` | Web image `eemt-web:<docker/VERSION>` |
 | `docker/kubernetes/helm/eemt/` | Helm chart (web Deployment, workflow Jobs) |
+| `docker/notebooks/` | CI-only test image of the notebook environment (not shipped) |
 | `rsun/` | Rust r.sun reimplementation (CPU, WGSL, CUDA); GPL-2.0-or-later |
 | `equations/` | `registry.toml` (equations), `decisions.toml` (science decisions SDR-nnn), `refvec/` (reference vectors), `audit/lean-audit.json`, generated `registry.json` and `FINDINGS.md` |
 | `lean4-verification/` | Lean 4 project: `EEMTKernel` (Mathlib-free kernels, Float instance, vector cases), `EEMTVerify` (ℝ bridges, theorems, units), `refvec` executable, `scripts/Audit.lean` |
@@ -36,7 +39,9 @@ against reference vectors. Do not copy a formula from legacy code.
 
 - Workflow image `eemt:3.0.0` (`docker/VERSION`): Ubuntu 26.04 runtime with a
   conda-forge environment from `docker/workflow/conda-lock.yml`: Python 3.14,
-  GRASS GIS 8.5.0, GDAL 3.12.3, PROJ 9.7, CCTools 7.17.6 (Makeflow, Work Queue).
+  GRASS GIS 8.5.0, GDAL 3.12.3, PROJ 9.7.1, CCTools 7.17.6 (Makeflow, Work Queue), and
+  the `eemt` package (console scripts `eemt-workflow`, `eemt-task`); `eemt-selftest`
+  (`/opt/eemt/bin`) checks the image.
   `GISBASE=/opt/eemt/env/lib/grass85`, `PROJ_NETWORK=OFF`.
 - Web image `eemt-web:3.0.0`: `python:3.14.10-slim-trixie` (by digest), hashed
   `web-interface/requirements.txt`, the Docker CLI binary; runs as a non-root user.
@@ -69,20 +74,30 @@ eemt-workflow wq-password init [PATH]
   "total": m}`. The exit code is the job status; no log text is interpreted as status.
 - In a container: `eemt-workflow <solar|eemt> ...` with the DEM at `/data/input/<file>`
   and output at `/data/output`.
-- Status on this branch: `src/eemt_workflow/cli.py` holds the parser
-  (`build_parser`, `step_minutes_to_hours`); `main`, the run logic and the console
-  scripts `eemt-workflow`/`eemt-task` land with the pipeline lane.
+- `eemt-workflow` writes `_workflow/workflow.mf` into the output directory and runs
+  Makeflow there; the rules run `eemt-task` subcommands. Without `--daymet-dir` the EEMT
+  workflow fetches Daymet per year; a DEM whose Daymet window exceeds the single-pixel
+  service's 121 cells is refused up front (the Earthdata files carry no `elevation.nc`,
+  SDR-046 A).
 
-Solar outputs: `global/daily/total_sun_day_{1..365}.tif`, `hours_sun_day_{d}.tif`,
-`flat/daily/flat_total_sun_day_{d}.tif`, monthly sums `global/monthly/total_sun_{jan..dec}_sum.tif`
-(leap years under `monthly_leap/`). Daymet inputs are `{var}_{year}.nc` (V4 R1, 365 steps;
-December 31 is dropped in leap years). The single-pixel Daymet service needs no
-credentials; gridded downloads need Earthdata credentials (never read `~/.netrc`).
+Paths come from `src/eemt_workflow/layout.py` only. Solar outputs:
+`global/daily/{total,hours,beam,diff}_sun_day_{1..365}.tif`,
+`flat/daily/flat_total_sun_day_{d}.tif`, monthly sums `global/monthly/{total,hours,beam,diff}_sun_{jan..dec}_sum.tif`
+and `flat/monthly/flat_total_sun_{mon}_sum.tif` (leap years under `monthly_leap/`).
+S_topo is beam + diffuse (SDR-009 A), S_flat the flat run. Daymet inputs are
+`daymet/{var}_{year}.nc` (V4 R1, 365 steps; December 31 is dropped in leap years) and
+`daymet/elevation.nc`; EEMT products `eemt/EEMT_{Trad,Topo}_{mon}_{year}.tif`. The
+single-pixel Daymet service needs no credentials; gridded downloads need Earthdata
+credentials (never read `~/.netrc`).
 
-## Web app
+## Web app and compose
 
 - `python web-interface/app.py` or the `eemt-web` compose service (`docker compose up`;
-  port 5000 on 127.0.0.1). Settings come from `EEMT_*` variables
+  port 5000 on 127.0.0.1).
+- Compose profiles (`docker-compose.yml`): default `eemt-web`; `docs` adds `eemt-docs`;
+  `distributed` adds `eemt-wq-manager` (`eemt-workflow ... --batch-type wq`) and
+  `eemt-wq-worker` (`work_queue_worker`, scalable), reading a user-created password file
+  (`EEMT_WQ_PASSWORD_FILE`) as a compose secret. Settings come from `EEMT_*` variables
   (`web-interface/settings.py`): `EEMT_DATA_DIR` (jobs.db, uploads, results, api-token),
   `EEMT_BACKEND=docker|kubernetes`, `EEMT_WORKFLOW_IMAGE`, `EEMT_API_TOKEN`,
   `EEMT_MAX_UPLOAD_MB`, `EEMT_HOST`/`EEMT_PORT`.
@@ -154,14 +169,20 @@ PYTHONPATH=src python -m pytest -p no:cacheprovider \
 python -m pytest tests/web            # FastAPI with a fake backend
 python -m pytest tests/kubernetes     # fake API server; helm in a pinned container
 python -m pytest -m grass tests       # inside the workflow image
+python -m pytest -m "container and not fullyear" tests/integration   # built image, no source mount
+python -m pytest tests/notebooks tests/reports tests/workflow/test_stats_describe.py
+                                      # in the docker/notebooks image
 scripts/locks/check.sh all            # pins, locks, hashes (offline)
 scripts/locks/check.sh vulns          # osv-scanner on every lock (Docker + api.osv.dev)
 ```
 
 Markers (`pyproject.toml`): property, workflow, web, grass, docker, kubernetes, network,
-gpu, slow. Workflows in `.github/workflows/`: `tests.yml` (the selection above), `web.yml`,
-`kubernetes.yml` (chart, kind v0.33.0), `containers.yml` (image builds, in-image grass
-tests, SBOM), `lean.yml`, `science-signoff.yml`, `rsun.yml`, `reuse.yml`, `ghpages.yml`.
+gpu, slow, container, fullyear. Workflows in `.github/workflows/`: `tests.yml` (the
+selection above; job `notebooks` runs the notebook, report and stats tests in the
+`docker/notebooks` image), `integration.yml` (pipelines in the built workflow image),
+`web.yml`, `kubernetes.yml` (chart, kind v0.33.0), `containers.yml` (image builds,
+in-image grass tests, SBOM), `lean.yml`, `science-signoff.yml`, `rsun.yml`, `reuse.yml`,
+`ghpages.yml` (Zensical site).
 
 Locks: edit an input (`*.in`, `environment*.yml`, `Cargo.toml`), then
 `scripts/locks/refresh.sh <kind>`, and commit the lock with its line in

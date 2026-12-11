@@ -1,8 +1,9 @@
 # EEMT workflow image
 
-`eemt:<version>` (version in [`docker/VERSION`](../VERSION)) runs the solar (`sol/`) and full
-EEMT (`eemt/`) pipelines: GRASS GIS, GDAL, CCTools (Makeflow, Work Queue) and Python, all from
-conda-forge, installed from a lock file in which every package is pinned by URL and sha256.
+`eemt:<version>` (version in [`docker/VERSION`](../VERSION)) runs the solar and full EEMT
+pipelines of the `eemt` package (`eemt-workflow solar|eemt`, `src/eemt_workflow/`): GRASS
+GIS, GDAL, CCTools (Makeflow, Work Queue) and Python, all from conda-forge, installed from a
+lock file in which every package is pinned by URL and sha256.
 This directory replaces `docker/ubuntu/24.04/` (image `eemt:ubuntu24.04`).
 
 | Component | Version |
@@ -44,7 +45,8 @@ docker/build.sh --no-cache --pull   # clean rebuild
 docker run --rm --network none --user "$(id -u):$(id -g)" \
   -v "$PWD/sol/examples:/in:ro" eemt:3.0.0 eemt-selftest --dem /in/mcn_10m.tif
 
-# Solar workflow: 365 daily + 12 monthly r.sun rasters (step in minutes, 1-60)
+# Solar workflow: per day r.sun glob_rad, insol_time, beam_rad, diff_rad and the
+# flat-surface run, and their monthly sums (step in minutes, 1-60)
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/sol/examples:/data/input:ro" -v "$PWD/test-output:/data/output" \
   eemt:3.0.0 eemt-workflow solar \
@@ -52,10 +54,18 @@ docker run --rm --user "$(id -u):$(id -g)" \
 ```
 
 `eemt-workflow` (from the installed `eemt` package, `src/eemt_workflow/cli.py`) writes
-`_workflow/workflow.mf` into the output directory and runs Makeflow there; its exit status
-is Makeflow's. `eemt-workflow --help` lists the options; `eemt-task` is what the Makeflow
-rules run. `docker-compose.yml` passes this image to the web interface as
-`EEMT_WORKFLOW_IMAGE`, and the web app runs the same `eemt-workflow` command.
+`_workflow/workflow.mf` into the output directory and runs Makeflow there, in local batch
+mode unless `--batch-type wq` is given; its exit status is the job status (a rule that
+failed fails the run even when Makeflow exits 0). `eemt-workflow --help` lists the
+options; `eemt-task` is what the Makeflow rules run. The output layout is
+`src/eemt_workflow/layout.py`. `docker-compose.yml` passes this image to the web
+interface as `EEMT_WORKFLOW_IMAGE`, and the web app runs the same `eemt-workflow` command.
+
+The EEMT workflow (`eemt-workflow eemt ... --start-year Y --end-year Y`) reads Daymet
+from `--daymet-dir` (`{var}_{year}.nc` and `elevation.nc`, the Daymet cell elevations of
+SDR-046 A) or, without it, fetches them per year from the Daymet single-pixel service
+(no credentials, at most 121 cells). A DEM whose Daymet window is larger is refused before
+anything runs: the Earthdata files carry no cell elevations.
 
 ### Any user ID
 
@@ -98,8 +108,8 @@ mode (the default) needs no password.
 | SAGA GIS | Not packaged on conda-forge. The SAGA script `eemt/eemt/twi.sh` is deleted; the EEMT pipeline's terrain rule calls `eemt_workflow.twi.compute_twi` (SDR-016 A). |
 | `r.sun.mp` and other GRASS add-ons | Not installed and not used: the task scripts call core `r.sun` with `nprocs=` (OpenMP, `libgomp` linked). |
 | QGIS, PDAL tools, Jupyter, pandas, xarray, rasterio | No pipeline code uses them. `libpdal-core` is present only as a GRASS dependency. |
-| opencv, ffmpeg, matplotlib | Needed only by the report script `scripts/eemt_zscore_animation.py`, which therefore does not run in this image. Adding them solves on Python 3.14 but adds 77 packages (Qt-free "headless" opencv, openvino, a GPL ffmpeg build) and changes the build of `snappy` and `blosc` under GDAL/netCDF; matplotlib with pillow alone adds 13 packages and changes nothing else. |
-| `docker` and `psutil` Python packages | Only the web interface needs them (it has its own image). The compose `distributed` profile runs `eemt-workflow --batch-type wq` as the manager and plain `work_queue_worker` processes as workers, both from this image. |
+| matplotlib, Pillow, ffmpeg | Needed only by the z-score animation (`scripts/eemt_zscore_animation.py`, `eemt_workflow.report_animation`: a GIF, MP4 only on request through ffmpeg), which runs in the notebook environment (`notebooks/conda-lock.yml`), not in this image. |
+| Web-interface packages | The web interface has its own image (`docker/web-interface/`). The compose `distributed` profile runs `eemt-workflow --batch-type wq` as the manager and plain `work_queue_worker` processes as workers, both from this image. |
 
 ## Updating the lock
 
