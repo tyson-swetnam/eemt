@@ -145,5 +145,8 @@ deletes the namespace or anything the release did not create.
 
 ## Checks
 
-`tests/kubernetes/` tests the rendered chart (with `helm` on `PATH`) and the Job
-backend against a fake Kubernetes API.
+`docker/kubernetes/check-chart.sh [OUT_DIR]` runs `helm lint --strict` and
+`helm template` for several value sets, then kubeconform `-strict` against the
+Kubernetes 1.37 schemas (`KUBE_VERSION` to change), all in digest-pinned
+containers. `tests/kubernetes/` tests the rendered chart (with `helm` on `PATH`) and
+the Job backend against a fake Kubernetes API.

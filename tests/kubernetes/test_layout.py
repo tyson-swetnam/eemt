@@ -10,6 +10,7 @@ F-C-400, F-C-407, F-C-412, F-C-413), and no ELF executable is tracked anywhere
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -63,3 +64,17 @@ def test_no_elf_executables_are_tracked() -> None:
         except (FileNotFoundError, IsADirectoryError, PermissionError):
             continue
     assert elf == []
+
+
+def test_chart_check_script_pins_its_tools() -> None:
+    """check-chart.sh runs helm and kubeconform from digest-pinned images and
+    validates strictly (replaces validate-deployment.sh, F-C-395, F-C-396)."""
+    script = (K8S / "check-chart.sh").read_text()
+    assert "set -euo pipefail" in script
+    images = re.findall(r'_IMAGE="([^"]+)"', script)
+    assert len(images) == 2
+    for image in images:
+        assert re.search(r"@sha256:[0-9a-f]{64}$", image), image
+    assert "helm lint --strict" in script
+    assert "-strict" in script.replace("lint --strict", "")
+    assert (K8S / "check-chart.sh").stat().st_mode & 0o111
