@@ -118,13 +118,26 @@ class JobStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         with self._tx() as conn:
             conn.executescript(_SCHEMA)
+            # One write transaction for the check and the migration, so a
+            # concurrent start (the app and the cleanup CLI) cannot add the
+            # column twice, and a crash cannot leave it added but not set.
+            conn.execute("BEGIN IMMEDIATE")
             columns = {r["name"] for r in conn.execute("PRAGMA table_info(jobs)")}
             if "container_gone" not in columns:
-                # Databases of earlier versions: their jobs' containers are
-                # taken as gone (the start-up reconciliation removes leftovers).
+                # A database of an earlier version. Only a completed job's
+                # container is known to have exited: a pending or running job
+                # (still running when that version stopped), a cancelled one
+                # (its stop may have failed) or a failed one (e.g. failed by a
+                # restart that could not list its container) may still have a
+                # container writing results. Those stay protected until the
+                # start-up reconciliation confirms their containers are gone.
                 conn.execute(
                     "ALTER TABLE jobs ADD COLUMN "
                     "container_gone INTEGER NOT NULL DEFAULT 1"
+                )
+                conn.execute(
+                    "UPDATE jobs SET container_gone = 0 WHERE status != ?",
+                    (JobStatus.COMPLETED,),
                 )
 
     def writable(self) -> bool:
