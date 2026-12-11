@@ -167,6 +167,10 @@ const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[
         "solar.azimuth",
         "SDR-021 A: solar_position returns the compass azimuth (north component -L_y)",
     ),
+    (
+        "horizon.shadow_test",
+        "SDR-021 A: shadow iff H > h (horizon::is_shadowed), was h <= H",
+    ),
 ];
 
 /// Legacy oracles of rsun code that a decision has replaced: rsun must now *differ* from the
@@ -368,6 +372,21 @@ fn adapters() -> Vec<Adapter> {
                 Some(vec![(
                     "cos_incidence",
                     radiation::cos_incidence(x[0], x[1], x[2], x[3], x[4]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "horizon.shadow_test",
+            how: "horizon::is_shadowed(H, h) as 1/0",
+            run: |x| {
+                Some(vec![(
+                    "shadow",
+                    if rsun_core::horizon::is_shadowed(x[0], x[1]) {
+                        1.0
+                    } else {
+                        0.0
+                    },
                 )])
             },
             f32_tol: None,

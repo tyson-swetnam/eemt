@@ -13,7 +13,7 @@ pub mod io;
 
 use rayon::prelude::*;
 
-use crate::horizon::{interpolate_angles, HorizonGrid};
+use crate::horizon::{interpolate_angles, is_shadowed, HorizonGrid};
 use crate::radiation::{brad, cos_incidence, drad};
 use crate::solar::{
     corrected_solar_constant, declination, hour_to_time_angle, hourangle, solar_position,
@@ -102,7 +102,7 @@ pub fn irradiance_at(
 
     // --- Shadow check via horizon interpolation ---
     out.shadowed = match horizon {
-        Some(angles) => solar_alt <= interpolate_angles(angles, solar_az),
+        Some(angles) => is_shadowed(interpolate_angles(angles, solar_az), solar_alt),
         None => false,
     };
 

@@ -280,7 +280,8 @@ extern "C" __global__ void compute_day_radiation(
             int shadowed = 0;
             if (my_horizons != NULL) {
                 float horizon_alt = horizon_interpolate(my_horizons, n_directions, solar_az);
-                shadowed = (solar_alt <= horizon_alt) ? 1 : 0;
+                // strictly below the horizon, as GRASS (rsunlib.c:361; SDR-021 A)
+                shadowed = (horizon_alt > solar_alt) ? 1 : 0;
             }
 
             float s0 = cos_incidence(slope_rad, aspect_rad, lat, decl_rad, time_angle);

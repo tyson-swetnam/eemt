@@ -39,6 +39,14 @@ impl HorizonGrid {
     }
 }
 
+/// Whether a sun at altitude `solar_alt` is behind a horizon of altitude `horizon_alt`
+/// (radians, same azimuth): strictly lower than the horizon, as GRASS r.sun decides
+/// (`horizonHeight > solarAltitude`, rsunlib.c:361; registry row `horizon.shadow_test`,
+/// SDR-021 A). A sun exactly on the horizon line is not shadowed.
+pub fn is_shadowed(horizon_alt: f64, solar_alt: f64) -> bool {
+    horizon_alt > solar_alt
+}
+
 /// Linearly interpolate one pixel's horizon angles (`angles[d]` at azimuth `2π d / N`) at
 /// `azimuth` (radians, same frame as the grid). Wraps at 2π.
 pub fn interpolate_angles(angles: &[f32], azimuth: f64) -> f64 {
