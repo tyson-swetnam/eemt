@@ -91,8 +91,8 @@ async function checkDockerStatus() {
                     </div>
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <span><i class="bi bi-layers"></i> EEMT Image:</span>
-                        <span class="text-success small">
-                            <i class="bi bi-check-circle-fill"></i> ubuntu24.04
+                        <span class="text-success small" id="workflow_image_name">
+                            <i class="bi bi-check-circle-fill"></i>
                         </span>
                     </div>
                     ${status.active_jobs ? `
@@ -103,7 +103,10 @@ async function checkDockerStatus() {
                 </div>
             `;
             systemStatusDiv.innerHTML = dockerStatusHtml;
-            
+            // Image name from the server (EEMT_WORKFLOW_IMAGE), inserted as text.
+            document.getElementById('workflow_image_name')
+                .append(' ' + (status.image_name || 'unknown'));
+
             // Show active workflows if any
             if (status.active_jobs > 0) {
                 activeWorkflowsDiv.style.display = 'block';

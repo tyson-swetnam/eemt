@@ -19,7 +19,7 @@ import logging
 import subprocess
 from pathlib import Path
 from typing import Dict, Optional, AsyncGenerator, List
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import threading
 import requests
@@ -35,10 +35,21 @@ class NodeType(Enum):
     MASTER = "master"        # Master/foreman node
     WORKER = "worker"        # Worker node
 
+# Release of the workflow image this web app is built against: keep equal to
+# docker/VERSION (tests/web/test_workflow_image.py checks it).
+EEMT_VERSION = "3.0.0"
+DEFAULT_WORKFLOW_IMAGE = f"eemt:{EEMT_VERSION}"
+
+
+def _workflow_image_from_env() -> str:
+    """Workflow image: EEMT_WORKFLOW_IMAGE (set by docker-compose.yml), else eemt:<VERSION>."""
+    return os.environ.get("EEMT_WORKFLOW_IMAGE") or DEFAULT_WORKFLOW_IMAGE
+
+
 @dataclass
 class ContainerConfig:
     """Container execution configuration"""
-    image: str = "eemt:ubuntu24.04"
+    image: str = field(default_factory=_workflow_image_from_env)
     cpu_limit: str = "4"
     memory_limit: str = "8G"
     disk_limit: str = "50G"
