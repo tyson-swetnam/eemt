@@ -5,27 +5,41 @@
 //! Python bindings for rsun solar radiation library.
 //!
 //! Provides:
-//! - rsun.compute_day() — single-day radiation computation
-//! - rsun.compute_year() — full-year streaming computation
+//! - rsun.compute_day() — single-day radiation from 2-D elevation/latitude/longitude arrays
+//! - rsun.compute_day_from_file() — single-day radiation from a GeoTIFF DEM
 //! - rsun.compute_terrain() — slope/aspect from DEM
 //! - rsun.gpu_info() — list available GPU adapters
 
 use numpy::{PyArray2, PyReadonlyArray2, PyUntypedArrayMethods};
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use rsun_core::types::{Grid, SolarParams};
 
-/// Convert a numpy 2D array to an rsun Grid.
-fn numpy_to_grid(arr: PyReadonlyArray2<'_, f32>) -> Grid {
+/// Convert a 2-D array-like to an rsun Grid (row-major float32, NaN = nodata).
+///
+/// rsun-core reads a flat row-major buffer, so the input is first passed through
+/// `numpy.require(obj, float32, ["C_CONTIGUOUS", "ALIGNED"])`: Fortran-ordered arrays,
+/// strided views and unaligned buffers are copied into a C-ordered aligned array (they used to
+/// be read in memory order, panic in `as_slice().unwrap()`, or both), and float64 input is
+/// converted.
+fn numpy_to_grid(py: Python<'_>, obj: &Bound<'_, PyAny>, name: &str) -> PyResult<Grid> {
+    let numpy = py.import("numpy")?;
+    let arr = numpy.call_method1("require", (obj, "float32", vec!["C_CONTIGUOUS", "ALIGNED"]))?;
+    let arr: PyReadonlyArray2<'_, f32> = arr
+        .extract()
+        .map_err(|_| PyValueError::new_err(format!("{name} must be a 2-D array of numbers")))?;
     let shape = arr.shape();
-    let rows = shape[0];
-    let cols = shape[1];
-    let data: Vec<f32> = arr.as_slice().unwrap().to_vec();
-    Grid {
+    let (rows, cols) = (shape[0], shape[1]);
+    let data: Vec<f32> = arr
+        .as_slice()
+        .map_err(|e| PyValueError::new_err(format!("{name}: {e}")))?
+        .to_vec();
+    Ok(Grid {
         data,
         rows,
         cols,
         nodata: f32::NAN,
-    }
+    })
 }
 
 /// Convert an rsun Grid to a numpy 2D array.
@@ -44,6 +58,10 @@ fn grid_to_vec2(grid: &Grid) -> Vec<Vec<f32>> {
 struct DayResult {
     #[pyo3(get)]
     day: u16,
+    /// The backend that computed the result: "cpu" or "wgpu (<adapter>)". The backends
+    /// differ in precision (CPU f64, GPU f32).
+    #[pyo3(get)]
+    backend: String,
     glob_rad_grid: Grid,
     insol_time_grid: Grid,
 }
@@ -61,20 +79,41 @@ impl DayResult {
     fn insol_time<'py>(&self, py: Python<'py>) -> Bound<'py, PyArray2<f32>> {
         grid_to_numpy(py, &self.insol_time_grid)
     }
+}
 
-    /// Save global radiation to GeoTIFF.
-    #[cfg(feature = "pyo3/extension-module")]
-    fn save_glob_rad(&self, path: &str, dem_path: Option<&str>) -> PyResult<()> {
-        let geo = rsun_core::types::GeoTransform {
-            x_origin: 0.0,
-            y_origin: 0.0,
-            x_res: 1.0,
-            y_res: 1.0,
-            crs_wkt: String::new(),
-        };
-        rsun_core::io::write_geotiff(path, &self.glob_rad_grid, &geo, dem_path)
-            .map_err(|e| PyErr::new::<pyo3::exceptions::PyIOError, _>(e))
+/// Run one day on the wgpu GPU when `gpu` is true and an adapter exists, else on the CPU.
+/// Inputs are checked first (parameters and shapes) and reported as ValueError.
+fn run_day(
+    dem: &Grid,
+    slope: &Grid,
+    aspect: &Grid,
+    lat: &Grid,
+    lon: &Grid,
+    params: &SolarParams,
+    gpu: bool,
+) -> PyResult<DayResult> {
+    rsun_core::check_inputs(dem, slope, aspect, lat, lon, None, params)
+        .map_err(PyValueError::new_err)?;
+    if gpu {
+        if let Some(ctx) = rsun_gpu::context::GpuContext::new() {
+            let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem, slope, aspect, lat, lon);
+            let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
+            let result = pipeline.compute_day(&ctx, &buffers, params);
+            return Ok(DayResult {
+                day: params.day,
+                backend: format!("wgpu ({})", ctx.adapter_name),
+                glob_rad_grid: result.glob_rad,
+                insol_time_grid: result.insol_time,
+            });
+        }
     }
+    let result = rsun_core::compute_day(dem, slope, aspect, lat, lon, None, params);
+    Ok(DayResult {
+        day: params.day,
+        backend: "cpu".to_string(),
+        glob_rad_grid: result.glob_rad,
+        insol_time_grid: result.insol_time,
+    })
 }
 
 /// Compute solar radiation for a single day.
@@ -93,19 +132,21 @@ impl DayResult {
 ///     DayResult with .glob_rad and .insol_time numpy arrays
 #[pyfunction]
 #[pyo3(signature = (dem, lat, lon, day, step=0.5, linke=3.0, albedo=0.2, gpu=true))]
+#[allow(clippy::too_many_arguments)]
 fn compute_day(
-    dem: PyReadonlyArray2<'_, f32>,
-    lat: PyReadonlyArray2<'_, f32>,
-    lon: PyReadonlyArray2<'_, f32>,
+    py: Python<'_>,
+    dem: &Bound<'_, PyAny>,
+    lat: &Bound<'_, PyAny>,
+    lon: &Bound<'_, PyAny>,
     day: u16,
     step: f64,
     linke: f64,
     albedo: f64,
     gpu: bool,
 ) -> PyResult<DayResult> {
-    let dem_grid = numpy_to_grid(dem);
-    let lat_grid = numpy_to_grid(lat);
-    let lon_grid = numpy_to_grid(lon);
+    let dem_grid = numpy_to_grid(py, dem, "dem")?;
+    let lat_grid = numpy_to_grid(py, lat, "lat")?;
+    let lon_grid = numpy_to_grid(py, lon, "lon")?;
 
     let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, 1.0, 1.0);
 
@@ -116,44 +157,15 @@ fn compute_day(
         albedo,
         solar_constant: 1367.0,
     };
-
-    // Try GPU
-    if gpu {
-        if let Some(ctx) = rsun_gpu::context::GpuContext::new() {
-            let buffers = rsun_gpu::buffers::GpuBuffers::new(
-                &ctx,
-                &dem_grid,
-                &slope_grid,
-                &aspect_grid,
-                &lat_grid,
-                &lon_grid,
-            );
-            let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
-            let result = pipeline.compute_day(&ctx, &buffers, &params);
-            return Ok(DayResult {
-                day,
-                glob_rad_grid: result.glob_rad,
-                insol_time_grid: result.insol_time,
-            });
-        }
-    }
-
-    // CPU fallback
-    let result = rsun_core::compute_day(
+    run_day(
         &dem_grid,
         &slope_grid,
         &aspect_grid,
         &lat_grid,
         &lon_grid,
-        None,
         &params,
-    );
-
-    Ok(DayResult {
-        day,
-        glob_rad_grid: result.glob_rad,
-        insol_time_grid: result.insol_time,
-    })
+        gpu,
+    )
 }
 
 /// Compute solar radiation from a GeoTIFF DEM file.
@@ -198,42 +210,15 @@ fn compute_day_from_file(
         albedo,
         solar_constant: 1367.0,
     };
-
-    if gpu {
-        if let Some(ctx) = rsun_gpu::context::GpuContext::new() {
-            let buffers = rsun_gpu::buffers::GpuBuffers::new(
-                &ctx,
-                &dem_grid,
-                &slope_grid,
-                &aspect_grid,
-                &lat_grid,
-                &lon_grid,
-            );
-            let pipeline = rsun_gpu::pipeline::RadiationPipeline::new(&ctx);
-            let result = pipeline.compute_day(&ctx, &buffers, &params);
-            return Ok(DayResult {
-                day,
-                glob_rad_grid: result.glob_rad,
-                insol_time_grid: result.insol_time,
-            });
-        }
-    }
-
-    let result = rsun_core::compute_day(
+    run_day(
         &dem_grid,
         &slope_grid,
         &aspect_grid,
         &lat_grid,
         &lon_grid,
-        None,
         &params,
-    );
-
-    Ok(DayResult {
-        day,
-        glob_rad_grid: result.glob_rad,
-        insol_time_grid: result.insol_time,
-    })
+        gpu,
+    )
 }
 
 /// List available GPU adapters.
@@ -269,13 +254,13 @@ fn gpu_info() -> Vec<std::collections::HashMap<String, String>> {
 #[pyo3(signature = (dem, ew_res=1.0, ns_res=1.0))]
 fn compute_terrain<'py>(
     py: Python<'py>,
-    dem: PyReadonlyArray2<'_, f32>,
+    dem: &Bound<'_, PyAny>,
     ew_res: f64,
     ns_res: f64,
-) -> (Bound<'py, PyArray2<f32>>, Bound<'py, PyArray2<f32>>) {
-    let dem_grid = numpy_to_grid(dem);
+) -> PyResult<(Bound<'py, PyArray2<f32>>, Bound<'py, PyArray2<f32>>)> {
+    let dem_grid = numpy_to_grid(py, dem, "dem")?;
     let (slope, aspect) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
-    (grid_to_numpy(py, &slope), grid_to_numpy(py, &aspect))
+    Ok((grid_to_numpy(py, &slope), grid_to_numpy(py, &aspect)))
 }
 
 /// rsun Python module
