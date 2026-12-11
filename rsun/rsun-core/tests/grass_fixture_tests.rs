@@ -464,3 +464,49 @@ fn grass_wall_noon_shadows_match_r_sun() {
     assert_eq!(n, 60);
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
+
+/// Daily totals on the 30-degree planes against GRASS r.sun `-p` (no shadows), day 355,
+/// step 0.5 h, Linke 3.0 (r.sun's default), albedo 0.2, 32.51 N, 1500 m: N 697.47,
+/// E 3548.30, S 6304.54, W 3548.30 Wh m-2, as recorded with the S1 conventions run (GRASS
+/// 8.3.2; INTERFACES.md records 8.3.2 and 8.5.0 as bit-identical for r.sun) in
+/// `equations/decisions.toml` SDR-021, effect "30 deg planes at 32.51 N, day 355". These pin
+/// the daily integration: the sample times (SDR-030 A) and the compass frame (SDR-021 A).
+/// Bound: the values are printed to 0.01 Wh m-2 (rounding <= 0.005), and the instantaneous
+/// agreement above (<= 0.005 W m-2 over <= 20 samples of 0.5 h) adds <= 0.05: 0.06 Wh m-2.
+#[test]
+fn grass_plane_daily_totals_match_r_sun_without_shadows() {
+    let j = fixture();
+    let lat = meta_num(&j, "centre_lat_deg").to_radians();
+    let p = SolarParams {
+        day: 355,
+        step: 0.5,
+        linke: 3.0,
+        albedo: 0.2,
+        solar_constant: 1367.0,
+    };
+    let decl = solar::declination(p.day);
+    let g0 = solar::corrected_solar_constant(p.day, p.solar_constant);
+    let mut failures = Vec::new();
+    for (name, grass) in [
+        ("plane_N", 697.47),
+        ("plane_E", 3548.30),
+        ("plane_S", 6304.54),
+        ("plane_W", 3548.30),
+    ] {
+        let dem = build_dem(&j, name);
+        let (slope, aspect) = terrain::slope_aspect(&dem, RES, RES);
+        let cell = Cell {
+            elevation: dem.get(100, 100) as f64,
+            slope: slope.get(100, 100) as f64,
+            aspect_deg: aspect.get(100, 100) as f64,
+            latitude: lat,
+        };
+        let (glob, insol) = rsun_core::cell_day(&cell, decl, g0, None, &p);
+        if (glob - grass).abs() > 0.06 {
+            failures.push(format!(
+                "{name}: rsun {glob:.3} Wh m-2 ({insol} h), GRASS {grass:.2}"
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}

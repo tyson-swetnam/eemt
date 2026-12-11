@@ -16,8 +16,7 @@ use rayon::prelude::*;
 use crate::horizon::{interpolate_angles, is_shadowed, HorizonGrid};
 use crate::radiation::{brad, cos_incidence, drad};
 use crate::solar::{
-    corrected_solar_constant, declination, hour_to_time_angle, hourangle, solar_position,
-    sunrise_sunset,
+    corrected_solar_constant, declination, hour_to_time_angle, solar_position, sunrise_sunset,
 };
 use crate::types::{DayResult, Grid, SolarParams};
 
@@ -155,34 +154,39 @@ pub fn irradiance_at(
     out
 }
 
-/// Hour angles (radians, 0 = solar noon) at which the daily loop samples a cell whose sun
-/// rises at `sunrise_h` and sets at `sunset_h` (solar hours), for a step of `step_h` hours.
-pub fn sample_hour_angles(sunrise_h: f64, sunset_h: f64, step_h: f64) -> Vec<f64> {
-    let ha_step = step_h * hourangle(); // time step in radians
-
-    // Snap first time step to the grid of step_h intervals that
-    // GRASS uses: first angle = ceil(sunrise / step) * step, clamped.
-    let first_h = if sunrise_h <= 0.0 {
-        step_h
+/// First sample time of a day [solar hours] for a step of `step_h` hours and sunrise at
+/// `sunrise_h` (SDR-030 A; registry `radiation.daily_sample_times`; GRASS 8.5.0
+/// r.sun main.c:1385-1392): with `n = floor(t_sr / Δt)`, the centre of the step interval that
+/// contains sunrise, `(n + 1/2) Δt`, unless sunrise lies in that interval's second half, in
+/// which case the next centre, `(n + 3/2) Δt`. Each sample stands for the interval of length
+/// `Δt` around it.
+pub fn first_sample_time(step_h: f64, sunrise_h: f64) -> f64 {
+    let n = (sunrise_h / step_h).floor();
+    if 0.5 * step_h < sunrise_h - n * step_h {
+        (n + 1.5) * step_h
     } else {
-        let n_steps = (sunrise_h / step_h).ceil();
-        n_steps * step_h
-    };
-
-    let first_angle = hour_to_time_angle(first_h);
-    let last_angle = hour_to_time_angle(sunset_h);
-
-    let mut out = Vec::new();
-    let mut time_angle = first_angle;
-    while time_angle <= last_angle + 1e-9 {
-        out.push(time_angle);
-        time_angle += ha_step;
+        (n + 0.5) * step_h
     }
-    out
+}
+
+/// The sample times [solar hours] of one day: from [`first_sample_time`] in steps of
+/// `step_h`, stopping after the first sample `t` with `t + Δt > t_ss` (r.sun's do-while,
+/// main.c:1405-1442), so at least one sample is always taken (it contributes nothing when
+/// the sun is below the horizon).
+pub fn sample_times(step_h: f64, sunrise_h: f64, sunset_h: f64) -> Vec<f64> {
+    let mut out = Vec::new();
+    let mut t = first_sample_time(step_h, sunrise_h);
+    loop {
+        out.push(t);
+        if sunset_h < t + step_h {
+            return out;
+        }
+        t += step_h;
+    }
 }
 
 /// Daily global irradiation [Wh m-2] and insolation time [h] of one cell: the sum over
-/// [`sample_hour_angles`] of [`irradiance_at`] times the step.
+/// [`sample_times`] of [`irradiance_at`] times the step.
 pub fn cell_day(
     cell: &Cell,
     declination: f64,
@@ -194,7 +198,8 @@ pub fn cell_day(
     let (sunrise_h, sunset_h) = sunrise_sunset(cell.latitude, declination);
     let mut glob_acc: f64 = 0.0;
     let mut insol_acc: f64 = 0.0;
-    for time_angle in sample_hour_angles(sunrise_h, sunset_h, step_h) {
+    for t in sample_times(step_h, sunrise_h, sunset_h) {
+        let time_angle = hour_to_time_angle(t);
         let inst = irradiance_at(cell, declination, g_norm_extra, time_angle, horizon, params);
         if inst.altitude > 0.0 {
             glob_acc += inst.global() * step_h;

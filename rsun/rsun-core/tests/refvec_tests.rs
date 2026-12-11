@@ -171,6 +171,10 @@ const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[
         "horizon.shadow_test",
         "SDR-021 A: shadow iff H > h (horizon::is_shadowed), was h <= H",
     ),
+    (
+        "radiation.daily_sample_times",
+        "SDR-030 A: half-step-centred samples and r.sun's do-while (was ceil(t_sr/Δt)Δt)",
+    ),
 ];
 
 /// Legacy oracles of rsun code that a decision has replaced: rsun must now *differ* from the
@@ -373,6 +377,19 @@ fn adapters() -> Vec<Adapter> {
                     "cos_incidence",
                     radiation::cos_incidence(x[0], x[1], x[2], x[3], x[4]),
                 )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "radiation.daily_sample_times",
+            how: "rsun_core::sample_times(Δt, t_sr, t_ss): first, last and count",
+            run: |x| {
+                let t = rsun_core::sample_times(x[0], x[1], x[2]);
+                Some(vec![
+                    ("t_first_h", t[0]),
+                    ("t_last_h", *t.last().unwrap()),
+                    ("n_samples", t.len() as f64),
+                ])
             },
             f32_tol: None,
         },

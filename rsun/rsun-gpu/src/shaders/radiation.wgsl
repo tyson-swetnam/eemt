@@ -240,7 +240,6 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let lat = latitude[pixel_idx];
     let decl = params.declination;
     let step_hours = params.step;
-    let step_rad = step_hours * HOURANGLE;
 
     // Compass aspect (degrees clockwise from North) in radians: the shader works in the
     // compass frame throughout (SDR-021 A), no frame conversion and no special case for 0.
@@ -251,28 +250,23 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let sunrise = sun_times.x;
     let sunset = sun_times.y;
 
-    // First time step (aligned to step intervals, matching GRASS)
-    let sr_step_no = i32(sunrise / step_hours);
-    var first_time: f32;
-    if (sunrise - f32(sr_step_no) * step_hours) > 0.5 * step_hours {
-        first_time = (f32(sr_step_no) + 1.5) * step_hours;
+    // Sample times (SDR-030 A, as rsun-core first_sample_time / sample_times and GRASS
+    // main.c:1385-1392, 1405-1442): the centre of the step interval holding sunrise (or the
+    // next one when sunrise is in its second half), then every step until the first sample
+    // whose interval reaches past sunset; at least one sample (do-while).
+    let sr_n = floor(sunrise / step_hours);
+    var t: f32;
+    if 0.5 * step_hours < sunrise - sr_n * step_hours {
+        t = (sr_n + 1.5) * step_hours;
     } else {
-        first_time = (f32(sr_step_no) + 0.5) * step_hours;
+        t = (sr_n + 0.5) * step_hours;
     }
-
-    let first_angle = (first_time - 12.0) * HOURANGLE;
-    let last_angle = (sunset - 12.0) * HOURANGLE;
 
     var total_rad: f32 = 0.0;
     var total_insol: f32 = 0.0;
-    var time_angle = first_angle;
-
     // Time integration loop: sunrise to sunset
     loop {
-        if time_angle > last_angle {
-            break;
-        }
-
+        let time_angle = (t - 12.0) * HOURANGLE;
         let sun_pos = solar_position(lat, decl, time_angle);
         let solar_alt = sun_pos.x;
         let solar_az = sun_pos.y;
@@ -303,7 +297,10 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
             }
         }
 
-        time_angle += step_rad;
+        if sunset < t + step_hours {
+            break;
+        }
+        t += step_hours;
     }
 
     glob_rad[pixel_idx] = total_rad;
