@@ -36,6 +36,7 @@ markers = [
     "workflow: Makeflow generation and DAG tests that need no GRASS",
     "web: FastAPI tests that use a fake execution backend",
     "grass: must run inside the workflow image (GRASS GIS and CCTools present)",
+    "gdal: needs GDAL (osgeo) or netCDF4; runs inside the workflow image (containers.yml)",
     "container: runs inside the built workflow image without the source mounted",
     "fullyear: full 365-day solar run (several minutes; CI selects it explicitly)",
     "docker: needs a docker CLI and daemon on the host",

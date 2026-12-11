@@ -11,7 +11,9 @@ supply-chain tests (tests/sbom), which the tests.yml "python" job runs.
 
 from __future__ import annotations
 
+import ast
 import re
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -79,3 +81,87 @@ def test_tests_python_job_runs_the_sbom_tests() -> None:
     pytest_runs = [s["run"] for s in steps if "pytest" in s.get("run", "")]
     assert len(pytest_runs) == 1
     assert _names_path(pytest_runs[0], "tests/sbom")
+
+
+# --- modules that need GDAL or netCDF4 run in an image that has them (F-C-566) ----
+
+#: Imports the tests.yml "python" job lacks (requirements-dev.txt + refvec NumPy set).
+IMAGE_ONLY_IMPORTS = ("osgeo", "netCDF4")
+#: A module-level marker that selects a module into containers.yml's in-image step.
+IN_IMAGE_MARKERS = {"grass", "gdal"}
+
+
+def _in_image_selection() -> str:
+    """The -m expression of containers.yml's in-image pytest step."""
+    steps = _load_workflow("containers.yml")["jobs"]["images-sbom"]["steps"]
+    runs = [s["run"] for s in steps if s.get("name", "").startswith("In-image tests")]
+    assert len(runs) == 1
+    m = re.search(r"python -m pytest\s+-m\s+(\"[^\"]*\"|'[^']*'|\S+)", runs[0])
+    assert m, runs[0]
+    return m.group(1).strip("\"'")
+
+
+def _notebooks_job_paths() -> list[str]:
+    """Test paths the tests.yml "notebooks" job runs in the notebook environment."""
+    steps = _load_workflow("tests.yml")["jobs"]["notebooks"]["steps"]
+    runs = [s["run"] for s in steps if "pytest" in s.get("run", "")]
+    assert len(runs) == 1
+    return re.findall(r"(?<![\w./-])(tests/[\w./-]+)", runs[0])
+
+
+def _module_level(tree: ast.Module) -> tuple[set[str], set[str]]:
+    """(top-level packages importorskip'ed at module level, module pytestmark marks)."""
+    skips: set[str] = set()
+    marks: set[str] = set()
+    for node in tree.body:
+        value = node.value if isinstance(node, (ast.Expr, ast.Assign)) else None
+        if (
+            isinstance(value, ast.Call)
+            and isinstance(value.func, ast.Attribute)
+            and value.func.attr == "importorskip"
+            and value.args
+            and isinstance(value.args[0], ast.Constant)
+            and isinstance(value.args[0].value, str)
+        ):
+            skips.add(value.args[0].value.split(".")[0])
+        if isinstance(node, ast.Assign) and any(
+            isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets
+        ):
+            for sub in ast.walk(node.value):
+                if (
+                    isinstance(sub, ast.Attribute)
+                    and isinstance(sub.value, ast.Attribute)
+                    and sub.value.attr == "mark"
+                ):
+                    marks.add(sub.attr)
+    return skips, marks
+
+
+def test_gdal_marker_is_declared() -> None:
+    markers = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
+        "tool"
+    ]["pytest"]["ini_options"]["markers"]
+    assert any(m.split(":")[0].strip() == "gdal" for m in markers)
+
+
+def test_in_image_step_selects_grass_and_gdal() -> None:
+    assert _in_image_selection() == "grass or gdal"
+
+
+def test_notebooks_job_paths_parsed() -> None:
+    assert "tests/reports" in _notebooks_job_paths()
+
+
+def test_modules_needing_gdal_or_netcdf_are_marked_for_the_image() -> None:
+    """Such a module skips in the python job; it must be selected by the in-image step
+    (pytestmark grass or gdal) or live under a path the notebooks job runs."""
+    elsewhere = _notebooks_job_paths()
+    unmarked = []
+    for path in sorted(TESTS.rglob("test_*.py")):
+        rel = path.relative_to(ROOT).as_posix()
+        if any(rel == p or rel.startswith(p.rstrip("/") + "/") for p in elsewhere):
+            continue
+        skips, marks = _module_level(ast.parse(path.read_text(encoding="utf-8")))
+        if skips & set(IMAGE_ONLY_IMPORTS) and not marks & IN_IMAGE_MARKERS:
+            unmarked.append(rel)
+    assert unmarked == []

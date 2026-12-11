@@ -10,10 +10,12 @@
 #
 # Coverage gap: this job installs only requirements-dev.txt and the refvec NumPy set.
 # A test that calls pytest.importorskip for GDAL (osgeo), netCDF4, matplotlib or Pillow
-# is SKIPPED here. Such tests must carry the grass marker (they then run in the
-# workflow image, which has those packages) or live in tests/notebooks, tests/reports
-# or tests/workflow/test_stats_describe.py, which the "notebooks" job runs in the
-# notebook environment; -ra prints every skip reason at the end of the log.
+# is SKIPPED here. Such tests must carry the gdal marker (GDAL or netCDF4) or the grass
+# marker (GRASS GIS): containers.yml runs `pytest -m "grass or gdal"` in the workflow
+# image, which has those packages. Or they live in tests/notebooks, tests/reports or
+# tests/workflow/test_stats_describe.py, which the "notebooks" job runs in the notebook
+# environment (matplotlib, Pillow, SciPy, ...). tests/sbom/test_ci_coverage.py checks
+# module-level GDAL/netCDF4 skips; -ra prints every skip reason at the end of the log.
 #
 # Job "notebooks": builds the CI-only image docker/notebooks/Dockerfile (the
 # environment of notebooks/conda-lock.yml: GRASS GIS 8.5, GDAL, netCDF4, SciPy,

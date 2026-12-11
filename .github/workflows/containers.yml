@@ -174,7 +174,10 @@ jobs:
           docker run --rm "$image" eemt-selftest
           docker run --rm --user 12345:12345 "$image" eemt-selftest
 
-      - name: In-image tests (pytest -m grass)
+      # grass: needs GRASS GIS / CCTools. gdal: needs GDAL (osgeo) or netCDF4, which the
+      # tests.yml python job lacks (such modules skip there at import). -ra lists every
+      # skip reason.
+      - name: In-image tests (pytest -m "grass or gdal")
         if: steps.scope.outputs.build == 'true'
         env:
           VERSION: ${{ steps.args.outputs.version }}
@@ -186,9 +189,9 @@ jobs:
           rc=0
           docker run --rm --user "$(id -u):$(id -g)" -e PYTHONDONTWRITEBYTECODE=1 \
             -v "$PWD:/repo:ro" -w /repo "${EEMT_SBOM_IMAGE_PREFIX}eemt:$VERSION" \
-            python -m pytest -m grass -p no:cacheprovider tests || rc=$?
+            python -m pytest -m "grass or gdal" -p no:cacheprovider -ra tests || rc=$?
           if [[ $rc -eq 5 ]]; then
-            echo "No test marked 'grass' was collected (pytest exit status 5); nothing to run."
+            echo "No test marked 'grass' or 'gdal' was collected (pytest exit status 5); nothing to run."
             rc=0
           fi
           exit "$rc"

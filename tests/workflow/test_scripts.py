@@ -22,6 +22,7 @@ import pytest
 
 pytest.importorskip("osgeo.gdal")
 pytest.importorskip("netCDF4")
+pytestmark = pytest.mark.gdal
 
 from eemt_core.aggregate import monthly_sum  # noqa: E402
 from eemt_core.calendar import is_leap_year  # noqa: E402

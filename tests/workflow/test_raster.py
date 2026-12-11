@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 gdal = pytest.importorskip("osgeo.gdal")
+pytestmark = pytest.mark.gdal
 
 from eemt_workflow import raster as R  # noqa: E402
 
