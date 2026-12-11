@@ -37,6 +37,20 @@ def test_year_counts() -> None:
     assert A.year_counts(_stack()) == (3, 2, 3)
 
 
+def test_year_counts_ignore_pixel_months_without_z() -> None:
+    """A pixel-month with one year has no z (< 2 years, dark grey), so its n = 1 is
+    not a sample size of any z the frames show."""
+    s = _stack()
+    s.data[1:, 2] = np.nan  # March: 2000 only
+    s.present[1:, 2] = False
+    assert A.year_counts(s) == (3, 3, 3)
+    s.data[1:] = np.nan  # every month: 2000 only
+    s.present[1:] = False
+    assert A.year_counts(s) == (1, 0, 0)
+    cap = A.caption(1, 0.001, 5.0, 3.0, n_range=(0, 0))
+    assert "z undefined everywhere" in cap and "n = 0" not in cap
+
+
 def test_year_counts_without_data() -> None:
     s = A.Stack((2000,), np.full((1, 12, 2, 2), np.nan), np.zeros((1, 12), bool))
     assert A.year_counts(s) == (0, 0, 0)
@@ -74,4 +88,7 @@ def test_render_frames_uses_the_counts(
     assert len(frames) == 36
     ((args, kw),) = seen
     assert args[0] == 2  # 2000 and 2001 have rasters, 2003 none
-    assert kw["n_range"] == (1, 2)  # March: only 2000
+    # March has only 2000 (n = 1, no z): not part of the range of the z sample sizes
+    assert kw["n_range"] == (2, 2)
+    # every z drawn uses both years; March (one year) is dark grey, explained
+    assert "calendar month over 2 years (s: sample SD" in real(*args, **kw)

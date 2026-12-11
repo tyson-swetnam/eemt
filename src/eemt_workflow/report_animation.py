@@ -200,11 +200,13 @@ def frame_rgba(
 
 def year_counts(stack: Stack) -> tuple[int, int, int]:
     """``(years with at least one raster, min n, max n)``: ``n`` is the number of
-    years with a value per pixel and calendar month, over the pixel-months with any
-    (the sample :func:`stats.zscore_monthly` uses). ``(0, 0, 0)`` without data."""
+    years with a value per pixel and calendar month (the sample
+    :func:`stats.zscore_monthly` uses), over the pixel-months where z can be defined
+    (``n >= 2``; with one year z is undefined and drawn dark grey). Min and max are 0
+    when no pixel-month has two years; ``(0, 0, 0)`` without data."""
     n_years = int(np.count_nonzero(stack.present.any(axis=1)))
     n = np.isfinite(stack.data).sum(axis=0)
-    n = n[n > 0]
+    n = n[n >= 2]
     if n.size == 0:
         return (n_years, 0, 0)
     return (n_years, int(n.min()), int(n.max()))
@@ -221,16 +223,22 @@ def caption(
     """The caption every frame carries (SDR-063 A: the clip is stated).
 
     ``n_years`` is the number of years that have data; ``n_range`` the smallest and
-    largest number of years per pixel and calendar month (:func:`year_counts`)."""
+    largest number of years per pixel and calendar month where z is defined (n >= 2,
+    :func:`year_counts`; ``(0, 0)`` when z is defined nowhere)."""
     clip_txt = f"|z| clipped at {clip:g}; " if clip is not None else ""
     if n_range is None or n_range[0] == n_range[1] == n_years:
         over = f"over {n_years} years"
+    elif n_range[1] == 0:
+        over = (
+            f"over the years with data ({n_years} years have rasters; z undefined "
+            "everywhere: fewer than 2 years per pixel and month)"
+        )
     else:
         lo, hi = n_range
         per = f"{lo}" if lo == hi else f"{lo}–{hi}"
         over = (
             f"over the years with data ({n_years} years have rasters; n = {per} "
-            "years per pixel and month)"
+            "years per pixel and month where z is defined)"
         )
     return (
         f"z = (x - mean) / s per pixel and calendar month {over} "
