@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 #
 # EEMT workflow image: GRASS GIS 8.5, GDAL 3.12, CCTools (Makeflow, Work Queue),
-# Python 3.14 and the sol/ and eemt/ pipelines.
+# Python 3.14 and the eemt package (eemt-workflow, eemt-task).
 #
 # Build from the repository root (the build context):
 #   docker/build.sh                                   -> eemt:<docker/VERSION>
@@ -78,7 +78,7 @@ ARG EEMT_REVISION=unknown
 ARG EEMT_CREATED=unknown
 
 LABEL org.opencontainers.image.title="eemt" \
-      org.opencontainers.image.description="EEMT workflow runtime: GRASS GIS 8.5, GDAL 3.12, CCTools 7.17, Python 3.14, sol/ and eemt/ pipelines" \
+      org.opencontainers.image.description="EEMT workflow runtime: GRASS GIS 8.5, GDAL 3.12, CCTools 7.17, Python 3.14, eemt-workflow" \
       org.opencontainers.image.version="${EEMT_VERSION}" \
       org.opencontainers.image.revision="${EEMT_REVISION}" \
       org.opencontainers.image.created="${EEMT_CREATED}" \
@@ -89,8 +89,8 @@ LABEL org.opencontainers.image.title="eemt" \
 
 # Static environment. GISBASE and the GRASS Python path are what
 # `grass --config path` and `grass --config python_path` print (checked below).
-# The sol/ and eemt/ shell scripts call GRASS modules directly, hence $GISBASE/bin
-# and $GISBASE/scripts on PATH. PROJ_NETWORK=OFF: grids come from the image only.
+# The task scripts call GRASS modules directly, hence $GISBASE/bin and
+# $GISBASE/scripts on PATH. PROJ_NETWORK=OFF: grids come from the image only.
 ENV EEMT_PREFIX=/opt/eemt/env \
     GISBASE=/opt/eemt/env/lib/grass85 \
     PATH=/opt/eemt/bin:/opt/eemt/env/bin:/opt/eemt/env/lib/grass85/bin:/opt/eemt/env/lib/grass85/scripts:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
@@ -108,11 +108,16 @@ ENV EEMT_PREFIX=/opt/eemt/env \
 
 COPY --from=env /opt/eemt /opt/eemt
 
-# Pipelines and entry points. Sample data is not copied (.dockerignore excludes
-# every *.tif); mount a DEM at run time.
+# The eemt package (eemt_core, eemt_workflow and the GRASS task scripts) is installed
+# into the conda environment from the build context, without dependencies (numpy is
+# in the lock) and without network: the console scripts eemt-workflow and eemt-task
+# land in /opt/eemt/env/bin. The legacy entry points sol/sol/run-workflow and
+# eemt/eemt/run-workflow are thin shims over eemt-workflow. Sample data is not copied
+# (.dockerignore excludes every *.tif); mount a DEM at run time.
+COPY pyproject.toml /opt/eemt/src/pyproject.toml
+COPY src/ /opt/eemt/src/src/
 COPY sol/ /opt/eemt/sol/
 COPY eemt/ /opt/eemt/eemt/
-COPY docker/workflow/container-scripts/ /opt/eemt/bin/
 COPY docker/workflow/entrypoint.sh docker/workflow/eemt-selftest /opt/eemt/bin/
 COPY docker/workflow/conda-lock.yml docker/workflow/environment.yml docker/VERSION /opt/eemt/share/eemt/
 COPY LICENSE /opt/eemt/share/doc/eemt/LICENSE
@@ -125,6 +130,12 @@ COPY LICENSES/ /opt/eemt/share/doc/eemt/LICENSES/
 # - Build-time assertions: the static ENV above equals what GRASS and the conda
 #   activation scripts report, and the image version file matches the build arg.
 RUN set -eu; \
+    python -m pip install --no-deps --no-build-isolation --no-index --no-cache-dir \
+        --root-user-action=ignore /opt/eemt/src; \
+    rm -rf /opt/eemt/src/build /opt/eemt/src/src/*.egg-info; \
+    eemt-workflow --help > /dev/null; \
+    eemt-task --help > /dev/null; \
+    python -c 'import eemt_core, eemt_workflow.task_cli as t; assert (t.TASKS_DIR / "rsun_day.sh").is_file()'; \
     chmod 0755 /opt/eemt/bin/*; \
     userdel -r ubuntu 2>/dev/null || true; \
     groupadd -g 1000 eemt; \

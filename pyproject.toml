@@ -16,8 +16,16 @@ license = "BSD-3-Clause"
 requires-python = ">=3.12"
 dependencies = ["numpy>=2.0"]
 
+[project.scripts]
+eemt-workflow = "eemt_workflow.cli:main"
+eemt-task = "eemt_workflow.task_cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+# GRASS task scripts run by `eemt-task` (src/eemt_workflow/tasks/).
+eemt_workflow = ["tasks/*.sh"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
@@ -28,6 +36,8 @@ markers = [
     "workflow: Makeflow generation and DAG tests that need no GRASS",
     "web: FastAPI tests that use a fake execution backend",
     "grass: must run inside the workflow image (GRASS GIS and CCTools present)",
+    "container: runs inside the built workflow image without the source mounted",
+    "fullyear: full 365-day solar run (several minutes; CI selects it explicitly)",
     "docker: needs a docker CLI and daemon on the host",
     "kubernetes: needs a kind cluster",
     "network: contacts an external service",

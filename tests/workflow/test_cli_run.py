@@ -1,0 +1,282 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+"""``eemt-workflow solar`` run logic with a stub ``makeflow`` (no GRASS, no GDAL):
+exit-code propagation, the Makeflow command line, progress lines, provenance refusal,
+injection-safe argument passing, signal forwarding and the legacy shim."""
+
+from __future__ import annotations
+
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from test_makeflow import option, parse_makeflow, rsun_rules
+
+from eemt_workflow import cli, layout
+
+pytestmark = pytest.mark.workflow
+
+REPO = Path(__file__).resolve().parents[2]
+SHIM = REPO / "sol" / "sol" / "run-workflow"
+
+STUB = """#!/bin/sh
+# Stub makeflow: records its argv and working directory, writes a Makeflow-style log
+# with two completed rules, then exits with $STUB_RC.
+printf '%s\\n' "$@" > "$STUB_ARGS"
+pwd > "$STUB_CWD"
+for a in "$@"; do mf="$a"; done
+log="$mf.makeflowlog"
+printf '# STARTED 1\\n1 0 1 1 1 1 0 0 0 2\\n2 0 2 1 1 0 1 0 0 2\\n' > "$log"
+printf '3 1 2 2 0 0 2 0 0 2\\n# COMPLETED 3\\n' >> "$log"
+if [ -n "${STUB_SLEEP:-}" ]; then
+    trap 'echo TERM > "$STUB_ARGS.signal"; exit 143' TERM
+    sleep "$STUB_SLEEP" & wait $!
+fi
+exit "${STUB_RC:-0}"
+"""
+
+
+@pytest.fixture
+def stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    mf = bindir / "makeflow"
+    mf.write_text(STUB)
+    mf.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("STUB_ARGS", str(tmp_path / "args"))
+    monkeypatch.setenv("STUB_CWD", str(tmp_path / "cwd"))
+    monkeypatch.setattr(cli, "inspect_dem", lambda p: None)
+    return tmp_path
+
+
+@pytest.fixture
+def dem(tmp_path: Path) -> Path:
+    path = tmp_path / "in" / "dem.tif"
+    path.parent.mkdir()
+    path.write_bytes(b"II*\x00fake dem")
+    return path
+
+
+def run(argv: list[str]) -> int:
+    return cli.main(argv)
+
+
+def stub_args(stub: Path) -> list[str]:
+    return (stub / "args").read_text().splitlines()
+
+
+@pytest.mark.parametrize("rc", [0, 1, 3])
+def test_exit_status_is_makeflows(stub: Path, dem: Path, monkeypatch, rc: int) -> None:
+    """F-C-003, F-C-038, F-C-091, F-C-309: the exit status is Makeflow's."""
+    monkeypatch.setenv("STUB_RC", str(rc))
+    out = stub / f"out{rc}"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == rc
+    sidecar = json.loads((out / layout.PROVENANCE).read_text())
+    assert sidecar["status"] == ("complete" if rc == 0 else "failed")
+
+
+def test_makeflow_not_installed(tmp_path: Path, dem: Path, monkeypatch) -> None:
+    monkeypatch.setattr(cli, "inspect_dem", lambda p: None)
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    assert run(["solar", "--dem", str(dem), "--output", str(tmp_path / "o")]) == 127
+
+
+def test_local_makeflow_command(stub: Path, dem: Path) -> None:
+    out = stub / "out"
+    assert (
+        run(["solar", "--dem", str(dem), "--output", str(out), "--num-threads", "3"])
+        == 0
+    )
+    assert stub_args(stub) == [
+        "--batch-type=local",
+        "--local-cores=3",
+        layout.WORK_MAKEFLOW,
+    ]
+    assert Path((stub / "cwd").read_text().strip()) == out
+    assert (out / layout.WORK_DEM).read_bytes() == dem.read_bytes()
+
+
+def test_wq_makeflow_command(stub: Path, dem: Path) -> None:
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    out = stub / "out"
+    argv = ["solar", "--dem", str(dem), "--output", str(out), "--batch-type", "wq"]
+    assert run(argv + ["--password-file", str(pw), "--project-name", "p1"]) == 0
+    assert stub_args(stub) == [
+        "--batch-type=wq",
+        f"--password={pw}",
+        f"--port-file={layout.WORK}/wq.port",
+        "--project-name=p1",
+        layout.WORK_MAKEFLOW,
+    ]
+    out2 = stub / "out2"
+    argv = ["solar", "--dem", str(dem), "--output", str(out2), "--batch-type", "wq"]
+    assert run(argv + ["--password-file", str(pw), "--port", "9123"]) == 0
+    args = stub_args(stub)
+    assert "--port=9123" in args and not any(a.startswith("--port-file") for a in args)
+    # default project name is not derived from the user name (F-C-014, F-C-094)
+    assert [a for a in args if a.startswith("--project-name=eemt-")]
+
+
+def test_progress_lines(stub: Path, dem: Path, capsys) -> None:
+    assert run(["solar", "--dem", str(dem), "--output", str(stub / "o")]) == 0
+    events = [
+        json.loads(line.split(" ", 1)[1])
+        for line in capsys.readouterr().out.splitlines()
+        if line.startswith(cli.PROGRESS_PREFIX)
+    ]
+    assert events[0] == {"stage": "generate", "done": 1, "total": 1}
+    makeflow_events = [e for e in events if e["stage"] == "makeflow"]
+    assert makeflow_events[-1]["done"] == 2
+    assert all(e["total"] == 365 + 12 + 1 for e in makeflow_events)
+
+
+def test_hostile_dem_name_never_reaches_the_makeflow_file(stub: Path) -> None:
+    """F-C-005, F-C-047, F-C-093: the DEM is copied to a fixed name."""
+    name = "a b;touch pwned`id`$(id).tif"
+    hostile = stub / name
+    hostile.write_bytes(b"dem")
+    out = stub / "out dir;x"
+    assert run(["solar", "--dem", str(hostile), "--output", str(out)]) == 0
+    text = (out / layout.WORK_MAKEFLOW).read_text()
+    assert "pwned" not in text and "out dir" not in text and "`" not in text
+    assert (out / layout.WORK_DEM).read_bytes() == b"dem"
+    assert not (stub / "pwned").exists()
+
+
+def test_tiff_suffix_and_case_are_accepted(stub: Path) -> None:
+    """F-C-017, F-C-087, F-C-095: the suffix does not matter."""
+    for name in ("x.tiff", "X.TIF"):
+        dem = stub / name
+        dem.write_bytes(b"dem")
+        assert (
+            run(["solar", "--dem", str(dem), "--output", str(stub / f"o-{name}")]) == 0
+        )
+
+
+def test_output_that_is_a_file_is_refused(stub: Path, dem: Path) -> None:
+    assert run(["solar", "--dem", str(dem), "--output", str(dem)]) == 2
+
+
+def test_rerun_with_other_parameters_is_refused(stub: Path, dem: Path, capsys) -> None:
+    """F-C-007: a tree of one parameter set is never extended with another."""
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    mf = (out / layout.WORK_MAKEFLOW).read_text()
+    rc = run(["solar", "--dem", str(dem), "--output", str(out), "--linke", "3.0"])
+    assert rc == 2
+    assert "refusing" in capsys.readouterr().err
+    assert (out / layout.WORK_MAKEFLOW).read_text() == mf  # nothing rewritten
+    # the same parameters resume
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+
+
+def test_missing_dem_is_refused(tmp_path: Path, capsys) -> None:
+    rc = run(["solar", "--dem", str(tmp_path / "nope.tif"), "--output", str(tmp_path)])
+    assert rc == 2
+    assert "DEM not found" in capsys.readouterr().err
+    assert not (tmp_path / layout.WORK).exists()
+
+
+def test_test_days_restrict_the_rules(stub: Path, dem: Path) -> None:
+    out = stub / "out"
+    argv = ["solar", "--dem", str(dem), "--output", str(out), "--test-days", "3,1,2"]
+    assert run(argv) == 0
+    rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+    assert sorted(int(option(r.argv, "-d")) for r in rsun_rules(rules)) == [1, 2, 3]
+    assert json.loads((out / layout.PROVENANCE).read_text())["parameters"]["days"] == [
+        1,
+        2,
+        3,
+    ]
+
+
+def test_linke_range_is_1_to_8() -> None:
+    """CONTRACT-W2: --linke validated to [1.0, 8.0] (SDR-069 A)."""
+    base = ["solar", "--dem", "d.tif", "--output", "o"]
+    parser = cli.build_parser()
+    for bad in ("0.5", "0.99", "8.01"):
+        with pytest.raises(SystemExit):
+            parser.parse_args([*base, "--linke", bad])
+    for good in ("1", "1.0", "8"):
+        assert parser.parse_args([*base, "--linke", good]).linke == float(good)
+
+
+def test_sigterm_is_forwarded_to_makeflow(stub: Path, dem: Path) -> None:
+    """F-C-129: as PID 1 the launcher must pass docker stop's SIGTERM on."""
+    env = dict(os.environ, STUB_SLEEP="60", PYTHONPATH=str(REPO / "src"))
+    code = (
+        "import sys; from eemt_workflow import cli; "
+        "cli.inspect_dem = lambda p: None; sys.exit(cli.main(sys.argv[1:]))"
+    )
+    proc = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            code,
+            "solar",
+            "--dem",
+            str(dem),
+            "--output",
+            str(stub / "o"),
+        ],
+        env=env,
+    )
+    deadline = time.monotonic() + 20
+    while not (stub / "args").exists() and time.monotonic() < deadline:
+        time.sleep(0.1)
+    time.sleep(0.5)
+    started = time.monotonic()
+    proc.send_signal(signal.SIGTERM)
+    rc = proc.wait(timeout=20)
+    assert time.monotonic() - started < 10
+    assert rc == 143
+    assert (stub / "args.signal").read_text().strip() == "TERM"
+
+
+# --- legacy shim (sol/sol/run-workflow) ----------------------------------------------
+
+
+def shim(argv: list[str], env: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(SHIM), *argv],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+
+
+def test_shim_refuses_bare_step(tmp_path: Path) -> None:
+    env = dict(os.environ, PYTHONPATH=str(REPO / "src"))
+    res = shim(["--step", "15", str(tmp_path / "d.tif")], env)
+    assert res.returncode != 0
+    assert "--step-minutes" in res.stderr
+
+
+def test_shim_gpu_engine_command(tmp_path: Path) -> None:
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    rsun = bindir / "rsun"
+    rsun.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$RSUN_ARGS"\nexit 5\n')
+    rsun.chmod(0o755)
+    env = dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+        RSUN_ARGS=str(tmp_path / "rsun-args"),
+    )
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    res = shim(["--engine", "gpu", "-O", str(tmp_path / "o"), str(dem)], env)
+    assert res.returncode == 5, res.stderr
+    args = (tmp_path / "rsun-args").read_text().splitlines()
+    assert args[:1] == ["compute"]
+    return_step = args[args.index("--step") + 1]
+    assert return_step == "15.0"

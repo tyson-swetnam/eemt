@@ -44,17 +44,18 @@ docker/build.sh --no-cache --pull   # clean rebuild
 docker run --rm --network none --user "$(id -u):$(id -g)" \
   -v "$PWD/sol/examples:/in:ro" eemt:3.0.0 eemt-selftest --dem /in/mcn_10m.tif
 
-# Solar workflow through the container wrapper
+# Solar workflow: 365 daily + 12 monthly r.sun rasters (step in minutes, 1-60)
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD/sol/examples:/data/input:ro" -v "$PWD/test-output:/data/output" \
-  eemt:3.0.0 python /opt/eemt/bin/run-solar-workflow.py \
-  --dem /data/input/mcn_10m.tif --output /data/output --num-threads 2 --job-id test-001
+  eemt:3.0.0 eemt-workflow solar \
+  --dem /data/input/mcn_10m.tif --output /data/output --step-minutes 15 --num-threads 2
 ```
 
-`docker-compose.yml` passes this image to the web interface as `EEMT_WORKFLOW_IMAGE`. The web
-app does not read that variable yet: it still launches `eemt:ubuntu24.04`, which nothing builds
-any more, so jobs submitted through the web interface fail until that is fixed
-(`validation/findings.toml` F-A-039).
+`eemt-workflow` (from the installed `eemt` package, `src/eemt_workflow/cli.py`) writes
+`_workflow/workflow.mf` into the output directory and runs Makeflow there; its exit status
+is Makeflow's. `eemt-workflow --help` lists the options; `eemt-task` is what the Makeflow
+rules run. `docker-compose.yml` passes this image to the web interface as
+`EEMT_WORKFLOW_IMAGE`, and the web app runs the same `eemt-workflow` command.
 
 ### Any user ID
 
@@ -77,8 +78,9 @@ not writable.
 | Path | Contents |
 |---|---|
 | `/opt/eemt/env` | the conda environment (`conda-meta/` lists every package) |
-| `/opt/eemt/bin` | `entrypoint.sh`, `eemt-selftest`, `run-solar-workflow.py`, `run-eemt-workflow.py` |
-| `/opt/eemt/sol`, `/opt/eemt/eemt` | the two pipelines, as in the repository |
+| `/opt/eemt/bin` | `entrypoint.sh`, `eemt-selftest` |
+| `/opt/eemt/env/bin/eemt-workflow`, `eemt-task` | console scripts of the `eemt` package (installed into the conda environment with `pip install --no-deps`) |
+| `/opt/eemt/sol/sol/run-workflow`, `/opt/eemt/eemt/eemt/run-workflow` | compatibility shims over `eemt-workflow` |
 | `/opt/eemt/share/eemt` | `conda-lock.yml`, `environment.yml`, `VERSION` used for the build |
 | `/opt/eemt/share/licenses` | licence files of every conda package that ships them (GRASS and CCTools `COPYING` included) |
 | `/opt/eemt/share/doc/eemt` | the repository's `LICENSE` and `LICENSES/` |

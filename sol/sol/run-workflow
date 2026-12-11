@@ -1,223 +1,65 @@
 #!/usr/bin/env python3
-
 # SPDX-FileCopyrightText: 2017 Tyson Lee Swetnam
-#
 # SPDX-License-Identifier: BSD-3-Clause
+"""Compatibility entry point for the solar workflow; use ``eemt-workflow solar``.
 
-import sys
+    sol/sol/run-workflow [-O OUTPUT] [--step-minutes M] [--linke_value L]
+                         [--albedo_value A] [--num_threads N] [--engine makeflow|gpu]
+                         DEM.tif
+
+The Makeflow engine runs ``eemt-workflow solar`` (src/eemt_workflow/cli.py) and exits
+with its status. ``--engine gpu`` runs the Rust ``rsun compute`` instead. The legacy
+``--step`` flag is refused: callers passed minutes that r.sun read as hours.
+"""
+
+import argparse
 import shutil
-from subprocess import Popen, STDOUT, PIPE
-import argparse, getpass
-import sys, os, datetime
-import urllib.request
-import importlib.util
-from Tiff import Tiff
+import subprocess
+import sys
+from pathlib import Path
 
-quiet=True
-script_location = os.path.abspath(os.path.dirname(sys.argv[0]))
+try:
+    from eemt_workflow import cli
+except ImportError:  # running from a checkout without the package installed
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+    from eemt_workflow import cli
 
-# Print error messages 
-def error(*objs):
-    print("ERROR: ", *objs, file=sys.stderr)
-    sys.exit(1)
-def warning(*objs):
-    print("WARNING: ", *objs, file=sys.stderr)
-def log(*objs):
-    log_file = open("task_output.log","a")
-    print(*objs,file=log_file)
-    log_file.close()
-def error_log(proj_dir,*objs):
-    error_file = open(os.path.join(proj_dir,"sys.err"),"a")
-    print(*objs,file=error_file)
-    error_file.close()
+LEGACY_LINKE_DEFAULT = 3.0
 
-# Create variables for months and days of the month
-MONTHS=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"]
-MONTH_DAYS=[[1,31],[32,59],[60,90],[91,120],[121,150],[152,181],[182,212],[213,243],[244,273],[274,304],[305,334],[335,365]]
 
-# Create project directories for the input and output data
-def create_project_directories(proj_dir):
-    if not os.path.exists(os.path.join(proj_dir,"global")):
-        os.makedirs(os.path.join(proj_dir,"global","daily"))
-        os.makedirs(os.path.join(proj_dir,"global","monthly"))
-    if not os.path.exists(os.path.join(proj_dir,"insol")):
-        os.makedirs(os.path.join(proj_dir,"insol","daily"))
-        os.makedirs(os.path.join(proj_dir,"insol","monthly"))
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="run-workflow", allow_abbrev=False)
+    p.add_argument("-O", dest="output", type=Path)
+    p.add_argument("--step-minutes", default=str(cli.STEP_MINUTES_DEFAULT))
+    p.add_argument("--step", nargs="?", action=cli._RemovedStep, help=argparse.SUPPRESS)
+    p.add_argument("--linke_value", default=str(LEGACY_LINKE_DEFAULT))
+    p.add_argument("--albedo_value", default=str(cli.ALBEDO_DEFAULT))
+    p.add_argument("--num_threads", default="4")
+    p.add_argument("--engine", choices=("makeflow", "gpu"), default="makeflow")
+    p.add_argument("dem", type=Path)
+    a = p.parse_args(argv)
+    output = a.output or Path(f"sol_{a.dem.stem}")
+    if a.engine == "gpu":
+        rsun = shutil.which("rsun")
+        if rsun is None:
+            print("run-workflow: rsun not found on PATH", file=sys.stderr)
+            return 127
+        output.mkdir(parents=True, exist_ok=True)
+        cmd = cli.gpu_rsun_command(
+            rsun,
+            a.dem,
+            output,
+            step_minutes=float(a.step_minutes),
+            linke=float(a.linke_value),
+            albedo=float(a.albedo_value),
+        )
+        return subprocess.run(cmd, check=False).returncode
+    return cli.main(
+        ["solar", "--dem", str(a.dem), "--output", str(output)]
+        + ["--step-minutes", a.step_minutes, "--linke", a.linke_value]
+        + ["--albedo", a.albedo_value, "--num-threads", a.num_threads]
+    )
 
-# Pre-compute slope and aspect once (saves ~30-60s per daily task at high resolution)
-def prep_task(args, makeflow, proj_dir, dem):
-    makeflow += "\n\n\n"
-    makeflow += "CATEGORY=\"prep\"\n"
-    makeflow += "CORES=" + str(args.num_threads) + "\n"
-    makeflow += "MEMORY=" + str(args.num_threads * 1000) + "\n"
-    makeflow += "DISK=" + str(args.num_threads * 2000) + "\n"
-    makeflow += "\n"
-    makeflow += "slope_dec.tif aspect_dec.tif : rsun_prep.sh %s \n" % (dem)
-    makeflow += "\t/bin/bash rsun_prep.sh %s -D .\n" % (dem)
-    return makeflow
 
-# Run r.sun for each day using pre-computed slope and aspect
-def rsun_tasks(args, makeflow, proj_dir, days, dem):
-    tasks=0
-
-    makeflow += "\n\n\n"
-    makeflow += "CATEGORY=\"rsun\"\n"
-    makeflow += "CORES=" + str(args.num_threads) + "\n"
-    makeflow += "MEMORY=" + str(args.num_threads * 1000) + "\n"
-    makeflow += "DISK=" + str(args.num_threads * 2000) + "\n"
-
-    for day in days: #days is equal to range(1,366)
-        makeflow += "\n"
-        makeflow += "global/daily/total_sun_day_%d.tif insol/daily/hours_sun_day_%d.tif : rsun_day.sh %s slope_dec.tif aspect_dec.tif \n" %(day, day, dem)
-        makeflow += "\t/bin/bash rsun_day.sh %s slope_dec.tif aspect_dec.tif -d %d -D . -s %s -l %s -a %s -n %d\n" % (dem, day, args.step, args.linke_value, args.albedo_value, args.num_threads)
-        tasks=tasks+1
-    return makeflow, tasks
-
-# Run r.series and summate the r.sun output
-def monthly_sum(makeflow, proj_dir, dem):
-
-    makeflow += "\n\n\n"
-    makeflow += "CATEGORY=\"summary\"\n"
-    makeflow += "CORES=1\n"
-    makeflow += "MEMORY=3000\n" # increased ram to 3GB from 2.5GB
-    makeflow += "DISK=2000\n" # increased disk from 1GB to 2GB
-    i = 0
-    for month in MONTHS:
-        start_day = MONTH_DAYS[i][0] 
-        end_day   =  MONTH_DAYS[i][1]
-        global_inputs = ""
-        insol_inputs  = ""
-        outputs = ""
-
-        for day in range(start_day,end_day+1):
-            global_inputs=global_inputs + "global/daily/total_sun_day_%d.tif " %(day)
-            insol_inputs=insol_inputs + "insol/daily/hours_sun_day_%d.tif " %(day)
-
-        outputs = "global/monthly/total_sun_%s_sum.tif " %(month) \
-                + "insol/monthly/hours_sun_%s_sum.tif " %(month) \
-
-        makeflow += "\n"
-        makeflow += "%s: rsum.sh %s %s %s \n" %(outputs, dem, global_inputs, insol_inputs)
-        makeflow += "\t./rsum.sh %s -D . %s %s %s \n" %(month, dem, global_inputs, insol_inputs)
-
-        i = i+1
-    return makeflow, i 
-
-def main():
-##--Argument Parser
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--name','-n',dest="name")
-    parser.add_argument('-O',dest="output")
-    parser.add_argument('-v',dest="verbose")
-    parser.add_argument('--step',dest="step")
-    parser.add_argument('--linke_value',dest="linke_value")
-    parser.add_argument('--albedo_value',dest="albedo_value")
-    parser.add_argument('--num_threads',dest="num_threads")
-    parser.add_argument('--engine',dest="engine",default="makeflow",
-                        choices=["makeflow","gpu"],
-                        help="Execution engine: 'makeflow' (legacy GRASS r.sun) or 'gpu' (rsun Rust/wgpu)")
-    parser.add_argument('args',nargs=1)
-    args = parser.parse_args()
-    dem = args.args[0]
-
-    name        = args.name
-    proj_dir    = args.output
-    verbose     = args.verbose
-    port        = 0 # random port
-
-##--Argument Validation
-##--Default WQ name
-    if not name:
-        name=getpass.getuser() + "_SOL"
-##--Verify DEM Exists
-    if not os.path.isfile(dem):
-        error("DEM not found!")
-##--Input DEM Must be *.tif
-    if dem[-4:] != ".tif":
-        error("DEM must be a .tif file.")
-##--If output null, output to current directory
-    if not proj_dir:
-        proj_dir="./"+"sol_"+dem[:-4]
-    if verbose:
-        quiet=False
-    start=datetime.datetime.now()
-    print("run-workflow started at: ",start.strftime("%d%b %H:%M"))
-##--default threads for r.sun.mp
-    if not args.num_threads:
-        args.num_threads = 4
-    # make sure it is an int so we can do arithmetic later
-    args.num_threads = int(args.num_threads) 
-
-##--Create project directory structure
-    create_project_directories(proj_dir)
-
-    # GPU engine: single rsun process for all 365 days (no Makeflow needed)
-    if args.engine == "gpu":
-        rsun_bin = shutil.which("rsun")
-        if rsun_bin is None:
-            error("rsun binary not found in PATH. Build with: cd rsun && cargo build --release")
-
-        print("Engine: GPU (rsun Rust/wgpu)")
-        print("DEM: %s" % dem)
-        print("Output: %s" % proj_dir)
-
-        cmd = [
-            rsun_bin, "compute",
-            "--dem", os.path.abspath(dem),
-            "--day", "1-365",
-            "--step", str(args.step) if args.step else "0.5",
-            "--linke", str(args.linke_value) if args.linke_value else "3.0",
-            "--albedo", str(args.albedo_value) if args.albedo_value else "0.2",
-            "--gpu", "auto",
-            "--output-dir", os.path.abspath(proj_dir),
-        ]
-        print("Running: %s" % " ".join(cmd))
-        process = Popen(cmd)
-        process.communicate()
-
-        elapsed = datetime.datetime.now() - start
-        print("run-workflow (GPU engine) completed in: %s" % str(elapsed))
-        sys.exit(process.returncode)
-
-    # the actual workflow definition (Makeflow engine)
-    makeflow = ""
-    
-    # needed for multicore slots
-    makeflow += "CATEGORY=\"analysis\"\n"
-    makeflow += "CORES=1\n"
-    makeflow += "MEMORY=4000\n" # increased ram to 3GB from 2.5GB
-    makeflow += "DISK=2000\n" # increased disk from 1GB to 2GB
-
-    # Create the full workflow - this means makeflow rules for all the compute steps
-
-    # Copy the DEM into the project directory
-    shutil.copy(dem, proj_dir)
-
-    # Pre-compute slope and aspect once (all daily tasks depend on this)
-    makeflow = prep_task(args, makeflow, proj_dir, os.path.basename(dem))
-
-    # Call GRASS r.sun and calculate for days 1-365 of the year
-    makeflow,tasks_sun = rsun_tasks(args, makeflow, proj_dir, range(1,366), os.path.basename(dem))
-
-    # Call GRASS and calculate sum global radiation and hours of insolation
-    makeflow,tasks_avg = monthly_sum(makeflow, proj_dir, os.path.basename(dem))
-
-    # Copies of binaries (optimized: prep + day scripts, plus legacy rsun.sh and rsum.sh)
-    for binary in ["rsum.sh", "rsun.sh", "rsun_prep.sh", "rsun_day.sh"]:
-        shutil.copy2("%s/%s" %(script_location, binary), "%s/%s" %(proj_dir, binary))
-    
-    os.chdir(proj_dir)
-    f = open("workflow.mf", "w")
-    f.write(makeflow)
-    f.close()
-    sys.stdout.flush()
-
-    # Run makeflow in local mode with parallel execution
-    # Use local-cores to control parallelism (defaults to number of threads specified)
-    local_cores = args.num_threads
-
-    process=Popen("makeflow --retry-count=3 --batch-type=local --local-cores=%d workflow.mf" %(local_cores), shell=True)
-    process.communicate()
-
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    sys.exit(main())

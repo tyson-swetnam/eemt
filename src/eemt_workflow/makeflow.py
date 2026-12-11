@@ -1,0 +1,206 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+"""EEMT workflow: the Makeflow generator for the solar and EEMT pipelines.
+
+One generator writes the ``.mf`` file for both pipelines. Every path in it comes from
+:mod:`eemt_workflow.layout` and is relative to the output directory, which is
+Makeflow's working directory; no user-supplied string (DEM file name, output path,
+job id) is ever written into a rule, so a file name cannot inject shell commands
+(the DEM is copied to the fixed name ``layout.WORK_DEM`` first). Every command
+argument is quoted with :func:`shlex.quote`.
+
+Rules (``eemt-task`` is :mod:`eemt_workflow.task_cli`):
+
+======================  ==================================  =======================
+rule                    command                             outputs
+======================  ==================================  =======================
+prep (x1)               ``eemt-task rsun-prep``             slope, aspect for r.sun
+rsun (x365)             ``eemt-task rsun-day``              daily total and hours
+summary (x12)           ``eemt-task rsum``                  monthly sums
+======================  ==================================  =======================
+
+Each rule asks for one core (``CORES=1``) and nothing else: Makeflow runs a rule only
+when its resource request fits, and the former requests (threads x 1000 MB of memory,
+threads x 2000 MB of disk) made it run nothing on smaller hosts (F-C-004).
+"""
+
+from __future__ import annotations
+
+import shlex
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+
+from eemt_workflow import layout
+
+__all__ = [
+    "LEGACY_MONTH_DAYS",
+    "Rule",
+    "SolarParams",
+    "month_day_table",
+    "render",
+    "solar_rules",
+]
+
+#: Month table of the legacy generators (sol/sol/run-workflow:32,
+#: eemt/eemt/run-workflow:25 at 1bc6e9d), kept unchanged by this refactor: May ends at
+#: day 150 and June starts at 152, so day 151 is in no month (F-C-002, F-C-041).
+LEGACY_MONTH_DAYS = (
+    (1, 31),
+    (32, 59),
+    (60, 90),
+    (91, 120),
+    (121, 150),
+    (152, 181),
+    (182, 212),
+    (213, 243),
+    (244, 273),
+    (274, 304),
+    (305, 334),
+    (335, 365),
+)
+
+
+def month_day_table() -> tuple[tuple[int, int], ...]:
+    """First and last r.sun day of each month (inclusive), index 0 = January."""
+    return LEGACY_MONTH_DAYS
+
+
+@dataclass(frozen=True)
+class SolarParams:
+    """r.sun parameters of every daily task.
+
+    ``step_hours`` is written to ``r.sun step=`` unchanged (decimal hours).
+    """
+
+    step_hours: float
+    linke: float
+    albedo: float
+    nprocs: int = 1
+
+    def __post_init__(self) -> None:
+        if not 0.0 < self.step_hours <= 24.0:
+            raise ValueError(f"r.sun step must be in (0, 24] hours: {self.step_hours}")
+        if not 0.0 < self.linke <= 8.0:
+            raise ValueError(f"Linke turbidity out of range: {self.linke}")
+        if not 0.0 <= self.albedo <= 1.0:
+            raise ValueError(f"albedo out of range: {self.albedo}")
+        if self.nprocs < 1:
+            raise ValueError(f"nprocs must be at least 1: {self.nprocs}")
+
+
+@dataclass(frozen=True)
+class Rule:
+    """One Makeflow rule: ``outputs : inputs`` then ``command``."""
+
+    category: str
+    outputs: tuple[str, ...]
+    inputs: tuple[str, ...]
+    command: tuple[str, ...]
+    local: bool = False
+
+    def text(self) -> str:
+        cmd = " ".join(shlex.quote(a) for a in self.command)
+        prefix = "LOCAL " if self.local else ""
+        return f"{' '.join(self.outputs)} : {' '.join(self.inputs)}\n\t{prefix}{cmd}\n"
+
+
+def _num(x: float) -> str:
+    """A number as text that round-trips exactly (``repr`` of a float)."""
+    return repr(float(x))
+
+
+def prep_rule() -> Rule:
+    return Rule(
+        "prep",
+        (layout.WORK_SLOPE, layout.WORK_ASPECT),
+        (layout.WORK_DEM,),
+        (
+            "eemt-task",
+            "rsun-prep",
+            "--dem",
+            layout.WORK_DEM,
+            "--slope",
+            layout.WORK_SLOPE,
+            "--aspect",
+            layout.WORK_ASPECT,
+        ),
+    )
+
+
+def rsun_rule(day: int, p: SolarParams) -> Rule:
+    outputs = (layout.daily_total(day), layout.daily_hours(day))
+    return Rule(
+        "rsun",
+        outputs,
+        (layout.WORK_DEM, layout.WORK_SLOPE, layout.WORK_ASPECT),
+        (
+            "eemt-task",
+            "rsun-day",
+            "--dem",
+            layout.WORK_DEM,
+            "--slope",
+            layout.WORK_SLOPE,
+            "--aspect",
+            layout.WORK_ASPECT,
+            "-d",
+            str(day),
+            "-s",
+            _num(p.step_hours),
+            "-l",
+            _num(p.linke),
+            "-a",
+            _num(p.albedo),
+            "-n",
+            str(p.nprocs),
+            "--total",
+            outputs[0],
+            "--hours",
+            outputs[1],
+        ),
+    )
+
+
+def summary_rule(month: int, days: Sequence[int]) -> Rule:
+    groups = (
+        (layout.monthly_total(month), [layout.daily_total(d) for d in days]),
+        (layout.monthly_hours(month), [layout.daily_hours(d) for d in days]),
+    )
+    command: list[str] = ["eemt-task", "rsum"]
+    inputs: list[str] = []
+    for out, ins in groups:
+        command += ["--sum", out, *ins]
+        inputs += ins
+    return Rule(
+        "summary", tuple(out for out, _ in groups), tuple(inputs), tuple(command)
+    )
+
+
+def solar_rules(p: SolarParams, days: Iterable[int] = layout.DAYS) -> list[Rule]:
+    """prep, one r.sun rule per day and one summary per month whose days are all in
+    ``days`` (all 12 for the default full year)."""
+    day_set = sorted(set(days))
+    for d in day_set:
+        layout.daily_total(d)  # validates 1..365
+    rules = [prep_rule()]
+    rules += [rsun_rule(d, p) for d in day_set]
+    have = set(day_set)
+    for month, (first, last) in enumerate(month_day_table(), start=1):
+        month_days = list(range(first, last + 1))
+        if have.issuperset(month_days):
+            rules.append(summary_rule(month, month_days))
+    return rules
+
+
+def render(rules: Iterable[Rule]) -> str:
+    """The Makeflow file for ``rules``, grouped by category, one core per rule."""
+    lines = [
+        "# Generated by eemt_workflow.makeflow; paths are relative to the output",
+        "# directory (Makeflow's working directory).",
+    ]
+    category = None
+    for rule in rules:
+        if rule.category != category:
+            category = rule.category
+            lines += ["", f'CATEGORY="{category}"', "CORES=1"]
+        lines += ["", rule.text().rstrip("\n")]
+    return "\n".join(lines) + "\n"

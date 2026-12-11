@@ -1,0 +1,197 @@
+# SPDX-FileCopyrightText: 2026 Tyson Lee Swetnam
+# SPDX-License-Identifier: BSD-3-Clause
+"""Makeflow text and DAG of the generator (src/eemt_workflow/makeflow.py), no GRASS.
+
+``parse_makeflow`` is a small reader of the subset of the Makeflow language the
+generator writes (variable assignments and ``outputs : inputs`` rules followed by a
+tab-indented command); other test modules import it.
+"""
+
+from __future__ import annotations
+
+import re
+import shlex
+from dataclasses import dataclass
+
+import pytest
+
+from eemt_workflow import layout, makeflow
+from eemt_workflow.makeflow import SolarParams
+
+pytestmark = pytest.mark.workflow
+
+DEFAULT = SolarParams(step_hours=0.25, linke=1.9, albedo=0.2)
+
+
+@dataclass
+class ParsedRule:
+    outputs: list[str]
+    inputs: list[str]
+    argv: list[str]
+    local: bool
+    variables: dict[str, str]
+
+
+def parse_makeflow(text: str) -> list[ParsedRule]:
+    rules: list[ParsedRule] = []
+    variables: dict[str, str] = {}
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        i += 1
+        if not line.strip() or line.startswith("#"):
+            continue
+        m = re.fullmatch(r"([A-Z_]+)=(.*)", line)
+        if m:
+            variables[m.group(1)] = m.group(2).strip('"')
+            continue
+        assert " : " in line, f"not a rule line: {line!r}"
+        outs, ins = line.split(" : ", 1)
+        assert i < len(lines) and lines[i].startswith("\t"), f"no command for {line!r}"
+        cmd = lines[i][1:]
+        i += 1
+        local = cmd.startswith("LOCAL ")
+        if local:
+            cmd = cmd[len("LOCAL ") :]
+        rules.append(
+            ParsedRule(
+                outs.split(), ins.split(), shlex.split(cmd), local, dict(variables)
+            )
+        )
+    return rules
+
+
+def option(argv: list[str], flag: str) -> str:
+    return argv[argv.index(flag) + 1]
+
+
+def options(argv: list[str], flag: str) -> list[list[str]]:
+    """Every group following ``flag`` up to the next option."""
+    groups: list[list[str]] = []
+    for k, a in enumerate(argv):
+        if a == flag:
+            group = []
+            for b in argv[k + 1 :]:
+                if b.startswith("--"):
+                    break
+                group.append(b)
+            groups.append(group)
+    return groups
+
+
+@pytest.fixture(scope="module")
+def year() -> list[ParsedRule]:
+    return parse_makeflow(makeflow.render(makeflow.solar_rules(DEFAULT)))
+
+
+def rsun_rules(rules: list[ParsedRule]) -> list[ParsedRule]:
+    return [r for r in rules if r.argv[:2] == ["eemt-task", "rsun-day"]]
+
+
+def sum_rules(rules: list[ParsedRule]) -> list[ParsedRule]:
+    return [r for r in rules if r.argv[:2] == ["eemt-task", "rsum"]]
+
+
+def test_365_rsun_rules_one_per_day(year) -> None:
+    days = [int(option(r.argv, "-d")) for r in rsun_rules(year)]
+    assert sorted(days) == list(range(1, 366))
+
+
+def test_12_monthly_sum_rules(year) -> None:
+    assert len(sum_rules(year)) == 12
+
+
+def test_every_input_is_produced_or_staged(year) -> None:
+    produced = {o for r in year for o in r.outputs}
+    staged = {layout.WORK_DEM}
+    for r in year:
+        for i in r.inputs:
+            assert i in produced or i in staged, i
+
+
+def test_no_duplicate_targets(year) -> None:
+    outs = [o for r in year for o in r.outputs]
+    assert len(outs) == len(set(outs))
+
+
+def test_no_literal_none_and_no_absolute_paths(year) -> None:
+    text = makeflow.render(makeflow.solar_rules(DEFAULT))
+    assert "None" not in text
+    for r in year:
+        for p in r.inputs + r.outputs:
+            assert not p.startswith("/") and ".." not in p
+
+
+def test_commands_write_exactly_the_declared_outputs(year) -> None:
+    """Scripts write the paths on their command line: declared == written."""
+    for r in rsun_rules(year):
+        assert [option(r.argv, "--total"), option(r.argv, "--hours")] == r.outputs
+    for r in sum_rules(year):
+        groups = options(r.argv, "--sum")
+        assert [g[0] for g in groups] == r.outputs
+        assert sorted(x for g in groups for x in g[1:]) == sorted(r.inputs)
+    (prep,) = [r for r in year if r.argv[:2] == ["eemt-task", "rsun-prep"]]
+    assert [option(prep.argv, "--slope"), option(prep.argv, "--aspect")] == prep.outputs
+
+
+def test_declared_outputs_equal_the_layout(year) -> None:
+    declared = {o for r in year for o in r.outputs}
+    expected = {layout.WORK_SLOPE, layout.WORK_ASPECT}
+    for d in layout.DAYS:
+        expected |= {layout.daily_total(d), layout.daily_hours(d)}
+    for m in range(1, 13):
+        expected |= {layout.monthly_total(m), layout.monthly_hours(m)}
+    assert declared == expected
+
+
+def test_parameters_are_written_exactly(year) -> None:
+    for r in rsun_rules(year):
+        assert option(r.argv, "-l") == "1.9"
+        assert option(r.argv, "-a") == "0.2"
+        assert option(r.argv, "-n") == "1"
+
+
+def test_one_core_per_rule_and_no_memory_or_disk_requests(year) -> None:
+    """F-C-004: requests of threads x 1000 MB made Makeflow run nothing."""
+    text = makeflow.render(makeflow.solar_rules(DEFAULT))
+    assert "MEMORY=" not in text and "DISK=" not in text
+    assert all(r.variables["CORES"] == "1" for r in year)
+
+
+def test_rule_arguments_are_shell_quoted() -> None:
+    rule = makeflow.Rule("x", ("o",), ("i",), ("echo", "a b", "$(touch pwned)", ";"))
+    line = rule.text().splitlines()[1]
+    assert shlex.split(line.strip()) == ["echo", "a b", "$(touch pwned)", ";"]
+
+
+def test_restricted_days_keep_only_complete_months() -> None:
+    rules = makeflow.solar_rules(DEFAULT, days=range(1, 32))
+    parsed = parse_makeflow(makeflow.render(rules))
+    assert len(rsun_rules(parsed)) == 31
+    (jan,) = sum_rules(parsed)
+    assert jan.outputs[0] == layout.monthly_total(1)
+    parsed = parse_makeflow(makeflow.render(makeflow.solar_rules(DEFAULT, days=[1, 2])))
+    assert sum_rules(parsed) == []
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"step_hours": 0.0},
+        {"step_hours": 25.0},
+        {"linke": 0.0},
+        {"linke": 8.5},
+        {"albedo": 1.5},
+        {"nprocs": 0},
+    ],
+)
+def test_solar_params_are_validated(kwargs) -> None:
+    base = {"step_hours": 0.25, "linke": 1.9, "albedo": 0.2}
+    with pytest.raises(ValueError):
+        SolarParams(**(base | kwargs))
+
+
+def test_days_out_of_range_are_refused() -> None:
+    with pytest.raises(ValueError):
+        makeflow.solar_rules(DEFAULT, days=[0, 1])
