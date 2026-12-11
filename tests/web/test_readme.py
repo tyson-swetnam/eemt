@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import REPO, WEB
+from web_helpers import REPO, WEB
 
 pytestmark = pytest.mark.web
 

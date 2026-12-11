@@ -7,7 +7,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 import pytest
-from conftest import upload
+from web_helpers import upload
 
 pytestmark = pytest.mark.web
 
@@ -45,7 +45,7 @@ def test_out_of_range_parameters_are_rejected(client, fields) -> None:
 
 @pytest.mark.parametrize("step", ["0.5", "0", "61", "-15", "nan"])
 def test_step_minutes_range(client, step: str) -> None:
-    from conftest import STEP_FIELD
+    from web_helpers import STEP_FIELD
 
     r = post(client, **{STEP_FIELD: step})
     assert r.status_code in (400, 422), r.text

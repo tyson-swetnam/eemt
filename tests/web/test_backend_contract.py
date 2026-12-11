@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import upload, wait_for
+from web_helpers import upload, wait_for
 
 pytestmark = pytest.mark.web
 

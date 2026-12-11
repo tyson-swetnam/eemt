@@ -10,9 +10,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from conftest import AUTH, REPO, TIFF, TOKEN, upload, wait_for
-from conftest import submit as submit_job
 from fakes import FakeBackend
+from web_helpers import AUTH, REPO, TIFF, TOKEN, upload, wait_for
+from web_helpers import submit as submit_job
 
 pytestmark = pytest.mark.web
 

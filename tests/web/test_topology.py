@@ -6,7 +6,7 @@ master/worker launchers (F-C-311, F-C-314..317, F-C-319, F-C-330..335, F-A-019).
 from __future__ import annotations
 
 import pytest
-from conftest import REPO, WEB
+from web_helpers import REPO, WEB
 
 pytestmark = pytest.mark.web
 

@@ -9,9 +9,9 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import AUTH, TOKEN, upload, wait_for
-from conftest import submit as submit_job
 from fakes import FakeBackend, stub_calls, write_stub_docker
+from web_helpers import AUTH, TOKEN, upload, wait_for
+from web_helpers import submit as submit_job
 
 pytestmark = pytest.mark.web
 

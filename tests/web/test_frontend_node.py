@@ -15,7 +15,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from conftest import WEB
+from web_helpers import WEB
 
 pytestmark = [
     pytest.mark.web,

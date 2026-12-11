@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import REPO
+from web_helpers import REPO
 
 pytestmark = pytest.mark.web
 

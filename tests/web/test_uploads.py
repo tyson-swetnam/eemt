@@ -7,8 +7,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import AUTH, TIFF, TOKEN, upload
 from fakes import FakeBackend
+from web_helpers import AUTH, TIFF, TOKEN, upload
 
 pytestmark = pytest.mark.web
 

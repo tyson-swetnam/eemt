@@ -9,8 +9,8 @@ import stat
 from pathlib import Path
 
 import pytest
-from conftest import TIFF
 from fakes import FakeBackend
+from web_helpers import TIFF
 
 pytestmark = pytest.mark.web
 

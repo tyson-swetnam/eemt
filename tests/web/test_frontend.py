@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 
 import pytest
-from conftest import WEB
+from web_helpers import WEB
 
 pytestmark = pytest.mark.web
 
@@ -99,7 +99,7 @@ def test_nosniff_header(client) -> None:
 
 def test_stored_names_are_returned_raw_for_the_client_to_escape(client) -> None:
     """F-C-277 (server side): JSON carries the name as data; pages escape it."""
-    from conftest import submit, upload
+    from web_helpers import submit, upload
 
     name = '<img src=x onerror="alert(1)">.tif'
     job_id = submit(client, upload(client, name=name))

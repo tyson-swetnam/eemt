@@ -8,8 +8,8 @@ import asyncio
 from pathlib import Path
 
 import pytest
-from conftest import WEB
 from fakes import stub_calls, write_stub_docker
+from web_helpers import WEB
 
 pytestmark = pytest.mark.web
 
