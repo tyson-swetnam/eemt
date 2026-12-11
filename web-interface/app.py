@@ -29,6 +29,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import uvicorn
+from cleanup_jobs import cleanup
 from containers.workflow_manager import (
     BackendError,
     ExecutionBackend,
@@ -427,6 +428,24 @@ def create_app(settings: Settings, backend: ExecutionBackend) -> FastAPI:
             store.delete_upload(upload_id)
         store.delete(job_id)
         return {"status": "deleted", "job_id": job_id}
+
+    @app.post("/api/cleanup", dependencies=authorized)
+    async def cleanup_jobs(
+        success_retention_days: float = 7,
+        failed_retention_hours: float = 12,
+        dry_run: bool = True,
+    ) -> dict[str, Any]:
+        """Retention clean-up (same function as cleanup_jobs.py); dry run by default."""
+        if success_retention_days < 0 or failed_retention_hours < 0:
+            raise HTTPException(status_code=400, detail="retention must be >= 0")
+        report = await asyncio.to_thread(
+            cleanup,
+            settings,
+            success_retention_days=success_retention_days,
+            failed_retention_hours=failed_retention_hours,
+            apply=not dry_run,
+        )
+        return report.to_dict()
 
     # --- system ------------------------------------------------------------------
 
