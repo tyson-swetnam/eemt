@@ -726,18 +726,18 @@ id = "F-A-034"
 title = "The eemt-web image ships the Docker CLI binary (Apache-2.0) without its licence text, and its SBOM entry has version UNKNOWN and no licence"
 location = ["docker/web-interface/Dockerfile:16", "docker/web-interface/Dockerfile:33", "sbom/image-eemt-web.cdx.json"]
 severity = "low"
-status = "confirmed"
+status = "fixed"
 evidence = """`COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker` copies only the binary. syft 1.57.1 \
 reads its Go build info as main module github.com/docker/cli/cmd/docker version "UNKNOWN" with no licence \
 (sbom/image-eemt-web.cdx.json; the Go stdlib go1.26.10 is BSD-3-Clause). The image carries no LICENSE/NOTICE for \
 the Docker CLI. Fix (Area A, web Dockerfile): copy the CLI's licence text from the docker:29.9.3-cli image or the \
 docker/cli source tag into /usr/share/doc/docker-cli/, and record the CLI version (29.9.3) as an OCI label or in a \
 declared component."""
-test = ""
+test = "tests/web/test_image_licences.py"
 changes_scientific_output = false
 sdr = ""
-fix_commit = ""
-reason = "Still present: the web image copies the Docker CLI binary without its Apache-2.0 licence text. Integrator fix pending (LICENSES/ + image + SBOM)."
+fix_commit = "952e4a1"
+reason = ""
 
 [[finding]]
 id = "F-A-035"

@@ -94,7 +94,7 @@ Status counts: approved 77, pending-measurement 1, proposed 1.
 
 ## Findings
 
-Status counts: confirmed 23, deferred 19, fixed 583, refuted 4, suspected 1.
+Status counts: confirmed 22, deferred 19, fixed 584, refuted 4, suspected 1.
 
 ### Area A: Containers, locks, SBOM, licensing
 
@@ -136,7 +136,7 @@ Status counts: confirmed 23, deferred 19, fixed 583, refuted 4, suspected 1.
 | F-A-023 | low | deferred | The conda-forge GCC runtime packages in the image ship only the GCC runtime-library exception, not the GPL-3.0 text it modifies |  |
 | F-A-029 | low | fixed | Compose eemt-master runs 'python scripts/start-master.py' from /app, where no scripts/ directory exists, and eemt-cleanup reads a different jobs.db than the web app writes |  |
 | F-A-032 | low | fixed | rsun/rsun-py/pyproject.toml leaves its build backend and runtime dependency unpinned (maturin>=1.0,<2.0; numpy) |  |
-| F-A-034 | low | confirmed | The eemt-web image ships the Docker CLI binary (Apache-2.0) without its licence text, and its SBOM entry has version UNKNOWN and no licence |  |
+| F-A-034 | low | fixed | The eemt-web image ships the Docker CLI binary (Apache-2.0) without its licence text, and its SBOM entry has version UNKNOWN and no licence |  |
 | F-A-035 | low | deferred | Lock-derived SBOMs have licences only where a package record carries them: none for the pip locks, partial for the notebook conda locks |  |
 | F-A-036 | low | deferred | The new workflow image changes GDAL-side numbers (bilinear gdalwarp of Float64 rasters in the last digits; gdal_translate -projwin extent by one row or column versus GDAL 3.8.4); all GRASS outputs are bit-identical | SDR-025 (pending-measurement) |
 
