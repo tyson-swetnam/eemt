@@ -104,6 +104,13 @@ The back end used is printed and written to every output raster's `RSUN_BACKEND`
 item. Invalid parameters (step outside (0, 1] h on the CLI, Linke outside [1, 8], albedo
 outside [0, 1], day outside 1..366) are errors.
 
+The DEM must be a north-up GeoTIFF (no rotation, row 0 at the northern edge) in a projected
+CRS whose unit is the metre, with elevations in metres: Horn's slope and the horizon march
+divide elevation differences by the cell size. A geographic CRS (cell size in degrees), a
+projected CRS in feet, a raster without a CRS, and a south-up or rotated raster are errors;
+reproject or warp the DEM first (e.g. `gdalwarp -t_srs EPSG:<UTM zone>`). The same holds for
+`rsun.compute_day_from_file` in Python (`ValueError` / `OSError`).
+
 ### Python
 
 ```python

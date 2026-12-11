@@ -197,8 +197,9 @@ fn compute_day(
 
 /// Compute solar radiation from a GeoTIFF DEM file.
 ///
-/// Reads the DEM, computes lat/lon from CRS, slope/aspect,
-/// and runs radiation for the specified day.
+/// Reads the DEM, computes lat/lon from its CRS, slope/aspect, and runs radiation for the
+/// specified day. The DEM must be north-up in a projected CRS in metres (a geographic or
+/// non-metre CRS raises ValueError: reproject it first).
 ///
 /// Args:
 ///     dem_path: Path to GeoTIFF DEM file
@@ -222,13 +223,14 @@ fn compute_day_from_file(
 ) -> PyResult<DayResult> {
     let (dem_grid, geo) =
         rsun_core::io::read_geotiff(dem_path).map_err(pyo3::exceptions::PyIOError::new_err)?;
+    // The cell size in metres (a geographic or non-metre CRS is a ValueError).
+    let (ew_res, ns_res) = rsun_core::io::cell_size_metres(&geo).map_err(PyValueError::new_err)?;
 
     let (lat_grid, lon_grid) =
         rsun_core::io::compute_latlon_grid(dem_grid.rows, dem_grid.cols, &geo)
             .map_err(PyValueError::new_err)?;
 
-    let (slope_grid, aspect_grid) =
-        rsun_core::terrain::slope_aspect(&dem_grid, geo.x_res, geo.y_res);
+    let (slope_grid, aspect_grid) = rsun_core::terrain::slope_aspect(&dem_grid, ew_res, ns_res);
 
     let params = SolarParams {
         day,

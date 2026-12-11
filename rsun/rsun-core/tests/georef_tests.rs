@@ -182,3 +182,34 @@ fn write_geotiff_reports_a_crs_it_cannot_write() {
         geo2.crs_wkt
     );
 }
+
+// --- F-C-426: slope and horizons need the cell size in metres --------------------------
+
+/// read_geotiff reports the cell size in CRS units; the CLI and Python passed it to Horn's
+/// slope as metres, so a 1-arcsecond geographic DEM got slopes of 89.98 degrees for 2.42,
+/// and a US-survey-foot DEM 1.75 degrees for 5.71. `cell_size_metres` accepts a projected
+/// CRS in metres only.
+#[test]
+fn cell_size_must_be_metres() {
+    let geo = |crs: String, res: f64| GeoTransform {
+        x_origin: 0.0,
+        y_origin: 0.0,
+        x_res: res,
+        y_res: res,
+        crs_wkt: crs,
+    };
+    assert_eq!(
+        io::cell_size_metres(&geo(wkt(26913), 10.0)),
+        Ok((10.0, 10.0))
+    );
+    let e = io::cell_size_metres(&geo(wkt(4326), 1.0 / 3600.0)).unwrap_err();
+    assert!(e.contains("geographic") && e.contains("metres"), "{e}");
+    // EPSG:2232, NAD83 / Colorado Central (ftUS).
+    let e = io::cell_size_metres(&geo(wkt(2232), 32.8083)).unwrap_err();
+    assert!(
+        e.contains("metres") && e.to_lowercase().contains("foot"),
+        "{e}"
+    );
+    let e = io::cell_size_metres(&geo(String::new(), 10.0)).unwrap_err();
+    assert!(e.contains("no coordinate reference system"), "{e}");
+}

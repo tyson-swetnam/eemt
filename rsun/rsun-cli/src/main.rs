@@ -6,7 +6,7 @@ use clap::{Parser, Subcommand};
 use rsun_core::horizon::compute_horizons;
 use rsun_core::horizon::HorizonGrid;
 use rsun_core::io::{
-    compute_latlon_grid, read_geotiff, write_geotiff, write_geotiff_with_metadata,
+    cell_size_metres, compute_latlon_grid, read_geotiff, write_geotiff, write_geotiff_with_metadata,
 };
 use rsun_core::terrain::slope_aspect;
 use rsun_core::types::{Grid, SolarParams, MONTHS, MONTH_DAYS, MONTH_DAYS_LEAP};
@@ -180,12 +180,13 @@ fn run() -> Result<(), String> {
         } => {
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
+            let (ew_res, ns_res) = cell_size_metres(&geo)?;
             eprintln!(
                 "DEM size: {}x{} (rows x cols)",
                 dem_grid.rows, dem_grid.cols
             );
             eprintln!("Computing slope and aspect...");
-            let (slope_grid, aspect_grid) = slope_aspect(&dem_grid, geo.x_res, geo.y_res);
+            let (slope_grid, aspect_grid) = slope_aspect(&dem_grid, ew_res, ns_res);
             write_geotiff(&slope_out, &slope_grid, &geo, Some(&dem))?;
             write_geotiff(&aspect_out, &aspect_grid, &geo, Some(&dem))?;
             eprintln!("Wrote: {slope_out}, {aspect_out}");
@@ -233,6 +234,7 @@ fn run() -> Result<(), String> {
             // Read DEM
             eprintln!("Reading DEM: {dem}");
             let (dem_grid, geo) = read_geotiff(&dem)?;
+            let (ew_res, ns_res) = cell_size_metres(&geo)?;
             let n_pixels = dem_grid.rows * dem_grid.cols;
             eprintln!(
                 "DEM size: {}x{} ({} pixels)",
@@ -243,7 +245,7 @@ fn run() -> Result<(), String> {
             eprintln!("Computing lat/lon coordinate grids...");
             let (lat_grid, lon_grid) = compute_latlon_grid(dem_grid.rows, dem_grid.cols, &geo)?;
             eprintln!("Computing slope and aspect...");
-            let (slope_grid, aspect_grid) = slope_aspect(&dem_grid, geo.x_res, geo.y_res);
+            let (slope_grid, aspect_grid) = slope_aspect(&dem_grid, ew_res, ns_res);
 
             let request = BackendRequest::parse(&gpu)?;
 
@@ -252,7 +254,8 @@ fn run() -> Result<(), String> {
                 eprintln!("Computing horizon angles ({horizons} directions)...");
                 let t0 = Instant::now();
                 let inputs = [&dem_grid, &slope_grid, &aspect_grid, &lat_grid, &lon_grid];
-                let (hg, label) = compute_horizons_with(request, inputs, &geo, horizons)?;
+                let (hg, label) =
+                    compute_horizons_with(request, inputs, (ew_res, ns_res), horizons)?;
                 eprintln!(
                     "  Horizons computed in {:.1}s on {label}",
                     t0.elapsed().as_secs_f64()
@@ -549,13 +552,13 @@ fn wgpu_context(index: Option<usize>) -> Result<rsun_gpu::context::GpuContext, S
 fn compute_horizons_with(
     request: BackendRequest,
     [dem_grid, slope, aspect, lat, lon]: [&Grid; 5],
-    geo: &rsun_core::types::GeoTransform,
+    (ew_res, ns_res): (f64, f64),
     horizons: usize,
 ) -> Result<(HorizonGrid, String), String> {
     let n_pixels = dem_grid.rows * dem_grid.cols;
     let cpu = || -> Result<(HorizonGrid, String), String> {
         Ok((
-            compute_horizons(dem_grid, geo.x_res, geo.y_res, horizons),
+            compute_horizons(dem_grid, ew_res, ns_res, horizons),
             "cpu".to_string(),
         ))
     };
@@ -563,7 +566,7 @@ fn compute_horizons_with(
     #[cfg(feature = "cuda")]
     let cuda = |dev: usize| -> Result<(HorizonGrid, String), String> {
         let ctx = rsun_cuda::CudaHorizonContext::new(dev)?;
-        let hg = ctx.compute_horizons(dem_grid, geo.x_res, geo.y_res, horizons)?;
+        let hg = ctx.compute_horizons(dem_grid, ew_res, ns_res, horizons)?;
         Ok((hg, format!("cuda:{dev} ({})", ctx.device_name)))
     };
     #[cfg(not(feature = "cuda"))]
@@ -578,7 +581,7 @@ fn compute_horizons_with(
         let buffers = rsun_gpu::buffers::GpuBuffers::new(&ctx, dem_grid, slope, aspect, lat, lon)?;
         let h_pipeline = rsun_gpu::pipeline::HorizonPipeline::new(&ctx);
         let h_buf = h_pipeline.create_buffer(&ctx, buffers.n_pixels, horizons as u32)?;
-        h_pipeline.compute(&ctx, &buffers, &h_buf, geo.x_res, geo.y_res)?;
+        h_pipeline.compute(&ctx, &buffers, &h_buf, ew_res, ns_res)?;
         let angles = h_pipeline.readback(&ctx, &h_buf)?;
         let azimuths = (0..horizons)
             .map(|d| 2.0 * std::f64::consts::PI * d as f64 / horizons as f64)

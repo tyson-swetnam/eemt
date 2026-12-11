@@ -153,6 +153,55 @@ pub fn write_geotiff_with_metadata(
         .map_err(|e| format!("Failed to finish writing {path}: {e}"))
 }
 
+/// The cell size in metres, `(east-west, north-south)`, for slope and horizons.
+///
+/// [`read_geotiff`] reports the cell size in the units of the raster's CRS, but Horn's
+/// gradient ([`crate::terrain::slope_aspect`]) and the horizon march divide elevation
+/// differences in metres by the cell size, so it must be in metres too (Horn 1981 p. 18:
+/// the grid interval in the units of the elevations). Accepted: a projected CRS whose linear
+/// unit is the metre. A geographic CRS (cell size in degrees), a projected CRS in another
+/// unit (e.g. US survey feet) and a raster without a CRS are errors that say to reproject
+/// the DEM; rsun does not convert them.
+#[cfg(feature = "io")]
+pub fn cell_size_metres(geo: &GeoTransform) -> Result<(f64, f64), String> {
+    use gdal::spatial_ref::SpatialRef;
+    const REPROJECT: &str = "reproject the DEM to a projected CRS in metres first (e.g. \
+                             gdalwarp -t_srs EPSG:<UTM zone>)";
+    if geo.crs_wkt.trim().is_empty() {
+        return Err(format!(
+            "the raster has no coordinate reference system, so the unit of its cell size \
+             is unknown; slope and horizons need the cell size in metres: {REPROJECT}"
+        ));
+    }
+    let srs = SpatialRef::from_wkt(&geo.crs_wkt)
+        .map_err(|e| format!("Failed to parse the raster's CRS: {e}"))?;
+    if srs.is_geographic() {
+        return Err(format!(
+            "the raster has a geographic CRS: its cell size ({} x {}) is in degrees, but \
+             slope and horizons need it in metres: {REPROJECT}",
+            geo.x_res, geo.y_res
+        ));
+    }
+    if !srs.is_projected() {
+        return Err(format!(
+            "the raster's CRS is neither projected nor geographic, so the unit of its cell \
+             size is unknown; slope and horizons need the cell size in metres: {REPROJECT}"
+        ));
+    }
+    let metres_per_unit = srs.linear_units();
+    if metres_per_unit != 1.0 {
+        let unit = srs
+            .linear_units_name()
+            .unwrap_or_else(|| "unnamed".to_string());
+        return Err(format!(
+            "the raster's projected CRS has the linear unit '{unit}' ({metres_per_unit} m), \
+             but slope and horizons need the cell size in metres (and rsun reads elevations \
+             as metres): {REPROJECT}"
+        ));
+    }
+    Ok((geo.x_res, geo.y_res))
+}
+
 /// Parse `wkt` and set it as the CRS of `dataset` (written to `path`); `Err` when it cannot
 /// be parsed or set, or does not read back.
 #[cfg(feature = "io")]
