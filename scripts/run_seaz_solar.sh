@@ -5,11 +5,17 @@
 # r.sun daily radiation and monthly sums for one DEM (SE Arizona, Pinaleno or any
 # other projected DEM), in the layout the EEMT drivers read (eemt_workflow.drivers):
 #
-#   $OUTDIR/global/daily/total_sun_day_{d}.tif   S_topo = beam_rad + diff_rad, cast
-#                                                shadows on the real slope/aspect
+#   $OUTDIR/global/daily/beam_sun_day_{d}.tif    r.sun beam_rad, cast shadows on the
+#                                                real slope/aspect
+#   $OUTDIR/global/daily/diff_sun_day_{d}.tif    r.sun diff_rad on the real slope/aspect
+#                                                (S_topo = beam_sun + diff_sun, SDR-009 A;
+#                                                the drivers add the two)
+#   $OUTDIR/global/daily/total_sun_day_{d}.tif   r.sun glob_rad (includes the ground-
+#                                                reflected part; NOT S_topo; diagnostic)
 #   $OUTDIR/global/daily/hours_sun_day_{d}.tif   r.sun insol_time (diagnostic only)
-#   $OUTDIR/flat/daily/flat_total_sun_day_{d}.tif S_flat: same on a flat surface
-#                                                (slope = aspect = 0, -p)  (SDR-009 A)
+#   $OUTDIR/flat/daily/flat_total_sun_day_{d}.tif S_flat: beam + diffuse on a flat
+#                                                surface (slope = aspect = 0, -p)
+# This is the pipeline lane's layout (eemt_workflow.layout).
 #   $OUTDIR/{global,flat}/monthly/*_{mon}_sum.tif       non-leap month table
 #   $OUTDIR/{global,flat}/monthly_leap/*_{mon}_sum.tif  Daymet leap table: Feb 29
 #                                                kept, Dec 31 dropped (SDR-018 A)
@@ -75,7 +81,7 @@ OUTDIR=$(cd "$OUTDIR" && pwd)
 DEM_SHA=$(sha256sum "$DEM" | cut -d' ' -f1)
 GRASS_VERSION=$("$GRASS" --version 2>/dev/null | head -1 || true)
 PROV="$OUTDIR/solar_provenance.json"
-WANT=$(printf '{"schema": "eemt-solar-provenance/1", "dem_sha256": "%s", "step_hours": %s, "linke": %s, "albedo": %s, "grass": "%s", "s_topo": "r.sun beam_rad + diff_rad, cast shadows, real slope and aspect", "s_flat": "r.sun -p beam_rad + diff_rad, slope = aspect = 0"}' \
+WANT=$(printf '{"schema": "eemt-solar-provenance/2", "dem_sha256": "%s", "step_hours": %s, "linke": %s, "albedo": %s, "grass": "%s", "total_sun": "r.sun glob_rad", "s_topo": "beam_sun + diff_sun: r.sun beam_rad + diff_rad, cast shadows, real slope and aspect", "s_flat": "r.sun -p beam_rad + diff_rad, slope = aspect = 0"}' \
     "$DEM_SHA" "$STEP_HOURS" "$LINKE" "$ALBEDO" "$GRASS_VERSION")
 if [ -f "$PROV" ]; then
     if [ "$(cat "$PROV")" != "$WANT" ] && [ "$FORCE" != 1 ]; then
@@ -94,8 +100,11 @@ run_day() {
     local d=$1
     local t="$OUTDIR/global/daily/total_sun_day_${d}.tif"
     local h="$OUTDIR/global/daily/hours_sun_day_${d}.tif"
+    local b="$OUTDIR/global/daily/beam_sun_day_${d}.tif"
+    local df="$OUTDIR/global/daily/diff_sun_day_${d}.tif"
     local f="$OUTDIR/flat/daily/flat_total_sun_day_${d}.tif"
-    if [ "$FORCE" != 1 ] && [ -f "$t" ] && [ -f "$h" ] && [ -f "$f" ]; then
+    if [ "$FORCE" != 1 ] && [ -f "$t" ] && [ -f "$h" ] && [ -f "$b" ] \
+        && [ -f "$df" ] && [ -f "$f" ]; then
         return 0
     fi
     local tmp
@@ -107,18 +116,18 @@ run_day() {
         r.mapcalc "zero = if(isnull(dem), null(), 0)" --quiet
         r.sun elevation=dem slope=slope aspect=aspect day="$EEMT_D" step="$STEP_HOURS" \
             linke_value="$LINKE" albedo_value="$ALBEDO" beam_rad=b diff_rad=df \
-            insol_time=h nprocs="$NPROCS" --quiet
+            glob_rad=t insol_time=h nprocs="$NPROCS" --quiet
         r.sun -p elevation=dem slope=zero aspect=zero day="$EEMT_D" step="$STEP_HOURS" \
             linke_value="$LINKE" albedo_value="$ALBEDO" beam_rad=fb diff_rad=fd \
             nprocs="$NPROCS" --quiet
-        r.mapcalc "t = b + df" --quiet
         r.mapcalc "f = fb + fd" --quiet
-        for m in t h f; do
+        for m in t h b df f; do
             r.out.gdal input=$m output="$EEMT_TMP/$m.tif" type=Float32 \
                 createopt=COMPRESS=LZW --quiet
         done
     ' > "$tmp/log" 2>&1; then
-        mv "$tmp/t.tif" "$t" && mv "$tmp/h.tif" "$h" && mv "$tmp/f.tif" "$f"
+        mv "$tmp/t.tif" "$t" && mv "$tmp/h.tif" "$h" && mv "$tmp/b.tif" "$b" \
+            && mv "$tmp/df.tif" "$df" && mv "$tmp/f.tif" "$f"
         rm -rf "$tmp"
         echo "  day $d: done"
     else
@@ -138,8 +147,14 @@ printf '%s\n' $DAY_LIST | xargs -P "$MAX_PARALLEL" -I{} bash -c 'run_day "$1"' _
 
 missing=0
 for d in $(seq 1 365); do
-    [ -f "$OUTDIR/global/daily/total_sun_day_${d}.tif" ] \
-        && [ -f "$OUTDIR/flat/daily/flat_total_sun_day_${d}.tif" ] || missing=$((missing + 1))
+    for spec in global/daily/total_sun_day global/daily/hours_sun_day \
+                global/daily/beam_sun_day global/daily/diff_sun_day \
+                flat/daily/flat_total_sun_day; do
+        if [ ! -f "$OUTDIR/${spec}_${d}.tif" ]; then
+            missing=$((missing + 1))
+            break
+        fi
+    done
 done
 echo "daily: $((365 - missing))/365 days present"
 if [ "$failed" != 0 ]; then
@@ -161,6 +176,8 @@ sum_month() {  # sub index first last
     local spec
     for spec in "global total_sun_day total_sun_${mon}_sum" \
                 "global hours_sun_day hours_sun_${mon}_sum" \
+                "global beam_sun_day beam_sun_${mon}_sum" \
+                "global diff_sun_day diff_sun_${mon}_sum" \
                 "flat flat_total_sun_day flat_total_sun_${mon}_sum"; do
         set -- $spec
         local top=$1 day=$2 out="$OUTDIR/$1/$sub/$3.tif"

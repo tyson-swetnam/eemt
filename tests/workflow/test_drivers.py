@@ -194,7 +194,7 @@ def _source(
     )
     flat = 3500.0 + 3000.0 * season + 0.0 * rng.random((365, r, c))
     flat = np.broadcast_to(flat, (365, r, c)).copy()
-    total = flat * (0.6 + 0.8 * rng.random((1, r, c)))
+    topo = flat * (0.6 + 0.8 * rng.random((1, r, c)))
     yy, xx = np.mgrid[0:r, 0:c]
     dem = 1800.0 + 25.0 * xx + 60.0 * yy + 15.0 * rng.random((r, c))  # falls north
     src = DR.MemorySource(
@@ -202,14 +202,34 @@ def _source(
         zref_values=np.full((r, c), 2000.0) + 10.0 * rng.random((r, c)),
         latitude_values=35.0 + 0.01 * yy[::-1],
         daily={"tmin": tmin, "tmax": tmax, "prcp": prcp, "vp": vp},
-        solar_daily={"total": total, "flat": flat, "hours": np.full((365, r, c), 15.0)},
+        solar_daily={},
         twi_values=3.0 + 8.0 * rng.random((r, c)),
         dx=10.0,
         dy=10.0,
     )
+    # The pipeline layout's solar files (eemt_workflow.layout): S_topo = beam +
+    # diffuse (SDR-009 A); total_sun is r.sun glob_rad, which adds a ground-reflected
+    # part, so a driver that took glob_rad as S_topo would miss the hand oracle.
+    split = np.random.default_rng(seed + 1000)
+    diffuse = topo * (0.15 + 0.2 * split.random((365, r, c)))
+    beam = topo - diffuse
+    reflected = 0.2 * 0.1 * flat * (1.0 + split.random((365, r, c)))
+    src.solar_daily = {
+        "beam": beam,
+        "diffuse": diffuse,
+        "total": beam + diffuse + reflected,
+        "flat": flat,
+        "hours": np.full((365, r, c), 15.0),
+    }
     for k, v in over.items():
         setattr(src, k, v)
     return src
+
+
+def _set_topo(src: DR.MemorySource, topo: np.ndarray) -> None:
+    """Make S_topo (beam + diffuse) equal ``topo`` exactly: all of it as beam."""
+    src.solar_daily["beam"] = np.array(topo, dtype=np.float64)
+    src.solar_daily["diffuse"] = np.zeros_like(src.solar_daily["beam"])
 
 
 def _probe_inputs(
@@ -222,7 +242,8 @@ def _probe_inputs(
     d = src.daily
     lat = float(src.latitude_values[r, c])
     h = sum(day_length_by_hand(lat, j) for j in range(first, last + 1)) / n
-    s_topo = float(np.sum(src.solar_daily["total"][days, r, c]))
+    sd = src.solar_daily
+    s_topo = float(np.sum(sd["beam"][days, r, c] + sd["diffuse"][days, r, c]))
     s_flat = float(np.sum(src.solar_daily["flat"][days, r, c]))
     z = src.dem_values
     w = z[r - 1 : r + 2, c - 1 : c + 2]
@@ -283,7 +304,10 @@ def test_daily_matches_hand_oracle_summed() -> None:
             tmax=float(d["tmax"][j - 1, r, c]),
             prcp=float(d["prcp"][j - 1, r, c]),
             vp_pa=float(d["vp"][j - 1, r, c]),
-            s_topo_wh=float(src.solar_daily["total"][j - 1, r, c]),
+            s_topo_wh=float(
+                src.solar_daily["beam"][j - 1, r, c]
+                + src.solar_daily["diffuse"][j - 1, r, c]
+            ),
             s_i=monthly_in["s_i"],
             northness_n=monthly_in["northness_n"],
             alpha=monthly_in["alpha"],
@@ -412,7 +436,7 @@ def test_air_density_no_singularity() -> None:
     src.daily["tmin"][:] = -3.0
     src.daily["tmax"][:] = 3.00001
     src.daily["vp"][:] = 300.0  # below e0(-3 degC) = 490 Pa
-    src.solar_daily["total"][:] = src.solar_daily["flat"]  # S_i = 1
+    _set_topo(src, src.solar_daily["flat"])  # S_i = 1
     src.zref_values = src.dem_values.copy()
     got = DR.monthly_arrays(src, 2020, 5)
     assert np.isfinite(got["EEMT_Topo"][1:-1, 1:-1]).all()
@@ -466,7 +490,7 @@ def test_solar_nan_stays_local() -> None:
     only; it does not turn S_i into 1 for the whole grid."""
     src = _source()
     a = DR.monthly_arrays(src, 2020, 8)
-    src.solar_daily["total"][220, 2, 2] = np.nan
+    src.solar_daily["beam"][220, 2, 2] = np.nan
     b = DR.monthly_arrays(src, 2020, 8)
     assert np.isnan(b["EEMT_Topo"][2, 2])
     other = np.isfinite(a["EEMT_Topo"])
@@ -611,8 +635,43 @@ def test_layout_paths() -> None:
     assert DR.output_path(Path("/o"), "EEMT_Topo", 2020, 12) == Path(
         "/o/EEMT_Topo_dec_2020.tif"
     )
+    assert DR.solar_month_path(s, "beam", 2020, 7) == Path(
+        "/s/global/monthly_leap/beam_sun_jul_sum.tif"
+    )
+    assert DR.solar_day_path(s, "diffuse", 9) == Path(
+        "/s/global/daily/diff_sun_day_9.tif"
+    )
     with pytest.raises(ValueError):
         DR.solar_day_path(s, "total", 366)
+
+
+def test_s_topo_is_beam_plus_diffuse_not_glob_rad() -> None:
+    """SDR-009 A: S_topo = r.sun beam_rad + diff_rad (shadows on). The layout's
+    total_sun is glob_rad, which also holds the ground-reflected part; supplying it
+    as S_topo puts reflected radiation in the numerator of S_i only. The drivers form
+    S_topo from beam_sun and diff_sun and never read total_sun."""
+    src = _source()
+    got = DR.monthly_arrays(src, 2020, 7)
+    r, c = 2, 3
+    st = DR.CANONICAL.prepare(src, DR.Params())
+    inp = _probe_inputs(src, 2020, 7, r, c, st)
+    assert got["T_mean_topo"][r, c] - got["T_mean_loc"][r, c] == pytest.approx(
+        (inp["s_i"] - 1.0 / inp["s_i"]) / 2.0, rel=1e-9
+    )
+    # glob_rad as S_topo: what the merged pipeline tree would give if total_sun were
+    # read; the driver result must differ from it.
+    days = slice(182, 213)  # July 2020, Daymet leap calendar
+    sd = src.solar_daily
+    s_i_glob = float(np.sum(sd["total"][days, r, c]) / np.sum(sd["flat"][days, r, c]))
+    assert s_i_glob > inp["s_i"] * 1.01
+    assert got["T_mean_topo"][r, c] - got["T_mean_loc"][r, c] != pytest.approx(
+        (s_i_glob - 1.0 / s_i_glob) / 2.0, rel=1e-6
+    )
+    # total_sun is not read at all: poisoning it changes nothing
+    sd["total"][:] = np.nan
+    again = DR.monthly_arrays(src, 2020, 7)
+    for k in got:
+        np.testing.assert_array_equal(got[k], again[k])
 
 
 def test_negative_vapour_pressure_deficit_is_nan_pending_decision() -> None:
@@ -625,7 +684,7 @@ def test_negative_vapour_pressure_deficit_is_nan_pending_decision() -> None:
     src.daily["tmin"][:] = -3.0
     src.daily["tmax"][:] = 3.00001
     src.daily["vp"][:] = 1000.0  # RH far above 100 % at these temperatures
-    src.solar_daily["total"][:] = src.solar_daily["flat"]
+    _set_topo(src, src.solar_daily["flat"])
     src.zref_values = src.dem_values.copy()
     got = DR.monthly_arrays(src, 2020, 5)
     assert np.all(got["PET_Penman"][1:-1, 1:-1] < 0.0)

@@ -59,16 +59,20 @@ def inputs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     rr, cc = np.mgrid[0:40, 0:50].astype(np.float64)
     doy = np.arange(1, 366, dtype=np.float64)[:, None, None]
     flat = 4500.0 + 3000.0 * np.sin(2 * np.pi * (doy - 80) / 365) + 0.0 * rr
-    total = flat * (0.8 + 0.4 * cc / 49.0) * (1.0 - 0.1 * rr / 39.0)
+    topo = flat * (0.8 + 0.4 * cc / 49.0) * (1.0 - 0.1 * rr / 39.0)
+    # pipeline layout: S_topo = beam_sun + diff_sun (SDR-009 A)
+    parts = {"beam": 0.8 * topo, "diffuse": 0.2 * topo}
     solar = tmp / "solar"
-    for d in range(1, 366):
-        R.write(DR.solar_day_path(solar, "total", d), total[d - 1], gs)
+    for kind, a in parts.items():
+        for d in range(1, 366):
+            R.write(DR.solar_day_path(solar, kind, d), a[d - 1], gs)
+        for m in range(1, 13):
+            R.write(
+                DR.solar_month_path(solar, kind, 2020, m),
+                monthly_sum(2, a.astype(np.float32), m),
+                gs,
+            )
     for m in range(1, 13):
-        R.write(
-            DR.solar_month_path(solar, "total", 2020, m),
-            monthly_sum(2, total.astype(np.float32), m),
-            gs,
-        )
         R.write(
             DR.solar_month_path(solar, "flat", 2020, m),
             monthly_sum(2, flat.astype(np.float32), m),

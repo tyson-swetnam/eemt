@@ -11,8 +11,8 @@ accumulators are held in memory, and Daymet is resampled from its native grid da
 day (no warped-day cache on disk).
 
 Arguments, inputs and outputs are those of ``scripts/eemt_smoke_test.py`` (``--help``);
-the daily driver additionally reads ``global/daily/total_sun_day_{d}.tif``. Run with
-the ``eemt`` package installed (the workflow image) or ``PYTHONPATH=src``::
+the daily driver additionally reads ``global/daily/{beam,diff}_sun_day_{d}.tif``.
+Run with the ``eemt`` package installed (the workflow image) or ``PYTHONPATH=src``::
 
     python3 scripts/seaz_eemt_streaming.py --dem DEM --solar-dir SOLAR \\
         --daymet-dir DAYMET --output-dir OUT/2020 --year 2020

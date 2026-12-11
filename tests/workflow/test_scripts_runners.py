@@ -329,6 +329,12 @@ def test_solar_full_year_month_tables(tmp_path: Path) -> None:
         range(336, 366)
     )
     assert (out / "global/monthly_leap/hours_sun_jan_sum.tif").exists()
+    # the pipeline layout (SDR-009 A): S_topo = beam_sun + diff_sun, each summed
+    assert days(out / "global/monthly/beam_sun_may_sum.tif") == list(range(121, 152))
+    assert days(out / "global/monthly_leap/diff_sun_feb_sum.tif") == list(range(32, 61))
+    for d in (1, 365):
+        for name in ("total", "hours", "beam", "diff"):
+            assert (out / f"global/daily/{name}_sun_day_{d}.tif").exists()
 
 
 def test_solar_failure_and_provenance(tmp_path: Path) -> None:
@@ -401,6 +407,20 @@ def test_solar_real_grass_one_day(tmp_path: Path) -> None:
     assert np.nanmax(h) == pytest.approx(14.5, abs=0.3)
     assert len(np.unique(h[np.isfinite(h)])) > 2
     assert np.all(f > 9000.0)
+    # total_sun is r.sun glob_rad (beam + diffuse + reflected; SDR-009 A takes
+    # S_topo = beam_sun + diff_sun): on tilted cells with albedo 0.2 the reflected
+    # part is positive, so glob_rad exceeds beam + diffuse there.
+    t, _ = R.read(tmp_path / "s/global/daily/total_sun_day_172.tif")
+    b, _ = R.read(tmp_path / "s/global/daily/beam_sun_day_172.tif")
+    df, _ = R.read(tmp_path / "s/global/daily/diff_sun_day_172.tif")
+    ok = np.isfinite(t) & np.isfinite(b) & np.isfinite(df)
+    assert ok.sum() > 50
+    assert np.all(t[ok] >= b[ok] + df[ok] - 0.05)
+    assert np.max(t[ok] - (b[ok] + df[ok])) > 1.0
+    prov = (tmp_path / "s" / "solar_provenance.json").read_text()
+    assert (
+        '"schema": "eemt-solar-provenance/2"' in prov and "beam_sun + diff_sun" in prov
+    )
 
 
 def test_precompute_twi_calls_the_sdr016_module(tmp_path: Path) -> None:

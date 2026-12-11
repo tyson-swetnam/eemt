@@ -22,11 +22,14 @@ given that script's formulas.)
 Input layout (shared with the pipeline lane; ``{mon}`` = ``jan`` .. ``dec``,
 ``{d}`` = 1..365 without padding; leap years under ``*/monthly_leap/``):
 
-* ``solar_dir/global/monthly[_leap]/total_sun_{mon}_sum.tif``: S_topo [Wh m-2 month-1]
-  (r.sun beam + diffuse with cast shadows on the real slope and aspect, SDR-009 A);
+* ``solar_dir/global/monthly[_leap]/beam_sun_{mon}_sum.tif`` and
+  ``diff_sun_{mon}_sum.tif``: r.sun ``beam_rad`` and ``diff_rad`` with cast shadows on
+  the real slope and aspect [Wh m-2 month-1]; S_topo is their sum (SDR-009 A). The
+  layout's ``total_sun`` is r.sun ``glob_rad``, which also holds the ground-reflected
+  part; it is NOT S_topo and the canonical formulas never read it;
 * ``solar_dir/flat/monthly[_leap]/flat_total_sun_{mon}_sum.tif``: S_flat, the same on a
-  flat surface (slope = aspect = 0, ``-p``);
-* ``solar_dir/global/daily/total_sun_day_{d}.tif`` (daily driver);
+  flat surface (slope = aspect = 0, ``-p``; there r.sun's reflected part is 0);
+* ``solar_dir/global/daily/{beam,diff}_sun_day_{d}.tif`` (daily driver);
 * ``daymet_dir/{var}_{year}.nc`` (tmin, tmax, prcp, vp; eemt_workflow.daymet layout)
   and ``daymet_dir/elevation.nc`` (SDR-046 A reference elevation).
 
@@ -147,6 +150,8 @@ __all__ = [
     "output_path",
     "provenance",
     "run_year",
+    "S_TOPO_KINDS",
+    "s_topo",
     "solar_day_path",
     "solar_month_path",
 ]
@@ -197,21 +202,41 @@ def _mon(month: int) -> str:
     return MONTHS[int(month) - 1]
 
 
+# Solar files of the shared layout (eemt_workflow.layout of the pipeline lane):
+# total = r.sun glob_rad (beam + diffuse + ground-reflected), hours = insol_time,
+# beam = beam_rad, diffuse = diff_rad (terrain, cast shadows), flat = the -p run on a
+# horizontal surface. "topo" is not a file: S_topo = beam + diffuse (SDR-009 A),
+# formed by the Source from the two files (:func:`s_topo`).
 _SOLAR_MONTH = {
     "total": ("global", "total_sun_{mon}_sum.tif"),
     "hours": ("global", "hours_sun_{mon}_sum.tif"),
+    "beam": ("global", "beam_sun_{mon}_sum.tif"),
+    "diffuse": ("global", "diff_sun_{mon}_sum.tif"),
     "flat": ("flat", "flat_total_sun_{mon}_sum.tif"),
 }
 _SOLAR_DAY = {
     "total": ("global", "total_sun_day_{d}.tif"),
     "hours": ("global", "hours_sun_day_{d}.tif"),
+    "beam": ("global", "beam_sun_day_{d}.tif"),
+    "diffuse": ("global", "diff_sun_day_{d}.tif"),
     "flat": ("flat", "flat_total_sun_day_{d}.tif"),
 }
+#: The files S_topo is formed from (SDR-009 A: beam_rad + diff_rad, shadows on).
+S_TOPO_KINDS = ("beam", "diffuse")
+
+
+def s_topo(beam_wh: Array, diffuse_wh: Array) -> Array:
+    """S_topo = r.sun beam_rad + diff_rad on the terrain with cast shadows [Wh m-2 per
+    period] (SDR-009 A; the reflected part of glob_rad is excluded). The component
+    definition of the numerator of ``eemt_core.equations.solar_index``."""
+    return np.asarray(beam_wh, dtype=np.float64) + np.asarray(
+        diffuse_wh, dtype=np.float64
+    )
 
 
 def solar_month_path(solar_dir: Path, kind: str, year: int, month: int) -> Path:
-    """Monthly solar sum of ``kind`` (total, hours, flat); leap years read
-    ``monthly_leap`` (SDR-018 A)."""
+    """Monthly solar sum of ``kind`` (total, hours, beam, diffuse, flat); leap years
+    read ``monthly_leap`` (SDR-018 A)."""
     top, name = _SOLAR_MONTH[kind]
     sub = "monthly_leap" if bool(is_leap_year(int(year))) else "monthly"
     return Path(solar_dir) / top / sub / name.format(mon=_mon(month))
@@ -237,7 +262,11 @@ def output_path(out_dir: Path, product: str, year: int, month: int) -> Path:
 
 
 class Source(Protocol):
-    """Inputs on the DEM grid (float64, NaN as nodata)."""
+    """Inputs on the DEM grid (float64, NaN as nodata).
+
+    Solar kinds are the layout's files (``total``, ``hours``, ``beam``, ``diffuse``,
+    ``flat``) plus ``topo`` = S_topo = beam + diffuse (SDR-009 A).
+    """
 
     shape: tuple[int, int]
     dx: float
@@ -339,9 +368,13 @@ class FileSource:
         return daymet.to_grid(d.values[int(yday) - 1], d.x, d.y, self.grid)
 
     def solar_month(self, kind: str, year: int, month: int) -> Array:
+        if kind == "topo":
+            return s_topo(*(self.solar_month(k, year, month) for k in S_TOPO_KINDS))
         return self._read(solar_month_path(self.solar_dir, kind, year, month))
 
     def solar_day(self, kind: str, yday: int) -> Array:
+        if kind == "topo":
+            return s_topo(*(self.solar_day(k, yday) for k in S_TOPO_KINDS))
         return self._read(solar_day_path(self.solar_dir, kind, yday))
 
 
@@ -350,7 +383,8 @@ class MemorySource:
     """Inputs given as arrays already on the DEM grid (tests, characterisation).
 
     ``daily[var]`` holds 365 days of each Daymet variable and ``solar_daily[kind]`` 365
-    days of each solar kind; monthly values are aggregated from them with
+    days of each solar kind (``topo`` may be given directly or as ``beam`` and
+    ``diffuse``); monthly values are aggregated from them with
     ``eemt_core.aggregate`` on the Daymet calendar of the year (sum for prcp and the
     solar kinds, mean otherwise).
     """
@@ -397,10 +431,14 @@ class MemorySource:
     def solar_month(self, kind: str, year: int, month: int) -> Array:
         if (kind, int(month)) in self.solar_monthly:
             return self.solar_monthly[(kind, int(month))]
+        if kind == "topo" and "topo" not in self.solar_daily:
+            return s_topo(*(self.solar_month(k, year, month) for k in S_TOPO_KINDS))
         cal = int(daymet_calendar(int(year)))
         return np.asarray(monthly_sum(cal, self.solar_daily[kind], int(month)))
 
     def solar_day(self, kind: str, yday: int) -> Array:
+        if kind == "topo" and "topo" not in self.solar_daily:
+            return s_topo(*(self.solar_day(k, yday) for k in S_TOPO_KINDS))
         return np.asarray(self.solar_daily[kind][int(yday) - 1], dtype=np.float64)
 
 
@@ -505,7 +543,7 @@ class Canonical:
             st["_cache"] = {k: v for k, v in st["_cache"].items() if k[0] != "S_i"}
             s_flat = src.solar_month("flat", year, month)
             with np.errstate(divide="ignore", invalid="ignore"):
-                s_i = solar_index(src.solar_month("total", year, month), s_flat)
+                s_i = solar_index(src.solar_month("topo", year, month), s_flat)
             # SDR-009 A: NULL where the flat sum is 0 (polar night)
             st["_cache"][key] = np.where(s_flat == 0.0, np.nan, s_i)
         return st["_cache"][key]
@@ -602,7 +640,7 @@ class Canonical:
             "n_days": float(month_days(cal, month)),
             "h": self._h_month(st, year, month),
             "s_i": self._s_i(src, st, year, month),
-            "s_topo_wh": src.solar_month("total", year, month),
+            "s_topo_wh": src.solar_month("topo", year, month),
             "tmin": src.daymet_month("tmin", year, month),
             "tmax": src.daymet_month("tmax", year, month),
             "prcp": src.daymet_month("prcp", year, month),
@@ -622,7 +660,7 @@ class Canonical:
             "n_days": 1.0,
             "h": daylight_hours(st["lat"], yday),
             "s_i": self._s_i(src, st, year, month),
-            "s_topo_wh": src.solar_day("total", yday),
+            "s_topo_wh": src.solar_day("topo", yday),
             "tmin": src.daymet_day("tmin", year, yday),
             "tmax": src.daymet_day("tmax", year, yday),
             "prcp": src.daymet_day("prcp", year, yday),
@@ -905,10 +943,14 @@ def _solar_digest(solar_dir: Path, year: int, mode: str) -> dict[str, Any]:
 
     names = []
     for m in range(1, 13):
-        for kind in ("total", "flat"):
+        for kind in (*S_TOPO_KINDS, "flat"):
             names.append(solar_month_path(solar_dir, kind, year, m))
     if mode == "daily":
-        names += [solar_day_path(solar_dir, "total", d) for d in range(1, 366)]
+        names += [
+            solar_day_path(solar_dir, kind, d)
+            for d in range(1, 366)
+            for kind in S_TOPO_KINDS
+        ]
     h = hashlib.sha256()
     for p in names:
         rel = p.relative_to(solar_dir)

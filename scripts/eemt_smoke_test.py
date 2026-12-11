@@ -12,8 +12,9 @@ Inputs (no built-in paths):
 
 * ``--dem``: projected DEM GeoTIFF;
 * ``--solar-dir``: r.sun outputs in the pipeline layout (``global/monthly[_leap]/
-  total_sun_{mon}_sum.tif``, ``flat/monthly[_leap]/flat_total_sun_{mon}_sum.tif`` and,
-  for ``--mode daily``, ``global/daily/total_sun_day_{d}.tif``), e.g. from
+  {beam,diff}_sun_{mon}_sum.tif``, whose sum is S_topo (SDR-009 A),
+  ``flat/monthly[_leap]/flat_total_sun_{mon}_sum.tif`` and, for ``--mode daily``,
+  ``global/daily/{beam,diff}_sun_day_{d}.tif``), e.g. from
   ``scripts/run_seaz_solar.sh`` or ``eemt-workflow solar``;
 * ``--daymet-dir``: ``{var}_{year}.nc`` for tmin, tmax, prcp, vp and ``elevation.nc``
   (``eemt_workflow.daymet.fetch``, ``scripts/download_seaz_daymet.py``).

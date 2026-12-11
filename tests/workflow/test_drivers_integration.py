@@ -59,17 +59,24 @@ def run(tmp_path_factory: pytest.TempPathFactory) -> dict[str, object]:
     grid = R.info(MCN)
     rr, cc = np.mgrid[0 : grid.rows, 0 : grid.cols].astype(np.float64)
     solar = tmp / "solar"
-    tot_sum = np.zeros(grid.shape)
-    flat_sum = np.zeros(grid.shape)
+    # Pipeline layout: S_topo = beam_sun + diff_sun (SDR-009 A); total_sun is r.sun
+    # glob_rad (adds a reflected part) and must not be read as S_topo.
+    sums = {k: np.zeros(grid.shape) for k in ("beam", "diffuse", "total", "flat")}
     for d in JULY:
         flat = _flat(d, rr)
-        total = flat * (0.7 + 0.6 * cc / 227.0) * (1.0 + 0.2 * rr / 210.0)
-        R.write(DR.solar_day_path(solar, "total", d), total, grid)
-        R.write(DR.solar_day_path(solar, "flat", d), flat, grid)
-        tot_sum += total.astype(np.float32)
-        flat_sum += flat.astype(np.float32)
-    R.write(DR.solar_month_path(solar, "total", 2020, 7), tot_sum, grid)
-    R.write(DR.solar_month_path(solar, "flat", 2020, 7), flat_sum, grid)
+        topo = flat * (0.7 + 0.6 * cc / 227.0) * (1.0 + 0.2 * rr / 210.0)
+        diffuse = topo * (0.15 + 0.1 * rr / 210.0)
+        day = {
+            "beam": topo - diffuse,
+            "diffuse": diffuse,
+            "total": topo + 0.03 * flat * (1.0 + cc / 227.0),
+            "flat": flat,
+        }
+        for kind, a in day.items():
+            R.write(DR.solar_day_path(solar, kind, d), a, grid)
+            sums[kind] += a.astype(np.float32)
+    for kind, a in sums.items():
+        R.write(DR.solar_month_path(solar, kind, 2020, 7), a, grid)
     twi = T.compute_twi(MCN, tmp / "twi.tif")
     products = tuple(k for k in DR.PRODUCTS if k != "PPT") + ("PPT",)
     monthly = DR.monthly(
@@ -108,6 +115,14 @@ def run(tmp_path_factory: pytest.TempPathFactory) -> dict[str, object]:
 def _pixel(path: Path, r: int, c: int) -> float:
     ds = gdal.Open(str(path))
     return float(ds.GetRasterBand(1).ReadAsArray(c, r, 1, 1)[0, 0])
+
+
+def _s_topo_month(run: dict, r: int, c: int) -> float:
+    """S_topo of July 2020 at (r, c): beam_sun + diff_sun monthly sums (SDR-009 A)."""
+    return sum(
+        _pixel(DR.solar_month_path(run["solar"], k, 2020, 7), r, c)
+        for k in ("beam", "diffuse")
+    )
 
 
 def _lcc_and_lat(grid: R.Grid, r: int, c: int) -> tuple[float, float, float]:
@@ -187,7 +202,7 @@ def test_monthly_july_matches_independent_oracle(run: dict, probe: tuple[int, in
         v, x, y = _nc(var)
         agg = v[days].sum(axis=0) if var == "prcp" else v[days].mean(axis=0)
         clim[var] = _bilinear(agg, x, y, s["lx"], s["ly"])
-    s_topo = _pixel(DR.solar_month_path(run["solar"], "total", 2020, 7), r, c)
+    s_topo = _s_topo_month(run, r, c)
     s_flat = _pixel(DR.solar_month_path(run["solar"], "flat", 2020, 7), r, c)
     h = sum(TD.day_length_by_hand(s["lat"], d) for d in JULY) / 31.0
     want = TD.hand_period(
@@ -213,7 +228,7 @@ def test_monthly_july_matches_independent_oracle(run: dict, probe: tuple[int, in
 def test_daily_july_matches_independent_oracle(run: dict, probe: tuple[int, int]):
     r, c = probe
     s = _static(run, r, c)
-    s_i = _pixel(DR.solar_month_path(run["solar"], "total", 2020, 7), r, c) / _pixel(
+    s_i = _s_topo_month(run, r, c) / _pixel(
         DR.solar_month_path(run["solar"], "flat", 2020, 7), r, c
     )
     fields = {var: _nc(var) for var in ("tmin", "tmax", "prcp", "vp")}
@@ -232,7 +247,8 @@ def test_daily_july_matches_independent_oracle(run: dict, probe: tuple[int, int]
             tmax=clim["tmax"],
             prcp=clim["prcp"],
             vp_pa=clim["vp"],
-            s_topo_wh=_pixel(DR.solar_day_path(run["solar"], "total", d), r, c),
+            s_topo_wh=_pixel(DR.solar_day_path(run["solar"], "beam", d), r, c)
+            + _pixel(DR.solar_day_path(run["solar"], "diffuse", d), r, c),
             s_i=s_i,
             northness_n=s["northness_n"],
             alpha=s["alpha"],
@@ -245,6 +261,22 @@ def test_daily_july_matches_independent_oracle(run: dict, probe: tuple[int, int]
         got = _pixel(run["daily"][f"{k}_jul"], r, c)
         assert got == pytest.approx(v, rel=5e-6, abs=1e-6), (k, probe)
     assert run["seen"] == [7]
+
+
+def test_glob_rad_is_not_s_topo(run: dict) -> None:
+    """SDR-009 A: total_sun (r.sun glob_rad) in the solar tree differs from beam +
+    diffuse; the driver's S_i is the beam + diffuse ratio (T_topo - T_loc =
+    (S_i - 1/S_i)/2), and glob_rad would give another value at every probe."""
+    for r, c in PROBES:
+        flat = _pixel(DR.solar_month_path(run["solar"], "flat", 2020, 7), r, c)
+        glob = _pixel(DR.solar_month_path(run["solar"], "total", 2020, 7), r, c)
+        s_i = _s_topo_month(run, r, c) / flat
+        got = _pixel(run["monthly"]["T_mean_topo"], r, c) - _pixel(
+            run["monthly"]["T_mean_loc"], r, c
+        )
+        assert got == pytest.approx((s_i - 1 / s_i) / 2, rel=1e-4, abs=1e-5)
+        s_glob = glob / flat
+        assert abs(got - (s_glob - 1 / s_glob) / 2) > 1e-3
 
 
 def test_outputs_are_float32_lzw_with_nodata(run: dict) -> None:
