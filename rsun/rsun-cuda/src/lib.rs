@@ -200,6 +200,16 @@ impl CudaRadiationContext {
         lat_grid: &Grid,
         horizons: Option<&HorizonGrid>,
     ) -> Result<Self, String> {
+        // The kernel indexes every input with the DEM's pixel index (and the horizon table with
+        // pixel * n_directions): reject grids of another shape before anything is uploaded.
+        let no_lon = Grid {
+            data: vec![0.0; dem.rows * dem.cols],
+            rows: dem.rows,
+            cols: dem.cols,
+            nodata: f32::NAN,
+        };
+        let probe = SolarParams::default();
+        rsun_core::check_inputs(dem, slope, aspect, lat_grid, &no_lon, horizons, &probe)?;
         let ctx = CudaContext::new(device_idx)
             .map_err(|e| format!("Failed to create CUDA context: {e}"))?;
         let device_name = ctx
@@ -291,6 +301,8 @@ impl CudaRadiationContext {
     /// the full sunrise→sunset time loop, solar geometry, beam/diffuse/reflected
     /// radiation, and horizon shadow checks per pixel.
     pub fn compute_day(&self, params: &SolarParams) -> Result<DayResult, String> {
+        // A step <= 0 never ends the kernel's time loop; reject what rsun-core rejects.
+        params.validate()?;
         let stream = self.ctx.default_stream();
 
         // Allocate output buffers (fresh each day since kernel overwrites)

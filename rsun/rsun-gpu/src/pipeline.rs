@@ -105,6 +105,11 @@ impl RadiationPipeline {
         buffers: &GpuBuffers,
         params: &SolarParams,
     ) -> DayResult {
+        // A step <= 0 never ends the shader's time loop and 15 (minutes taken for hours)
+        // integrates 15 h per sample: reject what rsun-core's compute_day rejects.
+        if let Err(e) = params.validate() {
+            panic!("RadiationPipeline::compute_day: {e}");
+        }
         let decl = solar::declination(params.day) as f32;
         let g_norm_extra =
             solar::corrected_solar_constant(params.day, params.solar_constant) as f32;

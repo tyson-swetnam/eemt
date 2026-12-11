@@ -51,6 +51,25 @@ impl GpuBuffers {
         lat: &Grid,
         lon: &Grid,
     ) -> Self {
+        // The shaders index every input with the DEM's pixel index: a grid of another shape
+        // would be read out of range (wgpu clamps, so the result would be plausible and
+        // wrong). Same contract as rsun_core::check_inputs.
+        for (name, g) in [
+            ("slope", slope),
+            ("aspect", aspect),
+            ("latitude", lat),
+            ("longitude", lon),
+        ] {
+            assert!(
+                dem.same_shape(g),
+                "GpuBuffers::new: {name} grid is {} x {} ({} values), DEM is {} x {}",
+                g.rows,
+                g.cols,
+                g.data.len(),
+                dem.rows,
+                dem.cols
+            );
+        }
         let n_pixels = (dem.rows * dem.cols) as u32;
         let buf_size = (n_pixels as u64) * 4; // f32 = 4 bytes
 

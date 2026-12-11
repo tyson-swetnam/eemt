@@ -12,6 +12,49 @@ pub struct SolarParams {
     pub solar_constant: f64,
 }
 
+impl SolarParams {
+    /// Largest time step r.sun accepts [h] (GRASS 8.5.0 raster/r.sun/main.c:639-642 rejects
+    /// steps outside (0, 24]).
+    pub const MAX_STEP_H: f64 = 24.0;
+    /// Range accepted for the Linke turbidity factor (the documented parameter range; below
+    /// about 0.52 the diffuse transmission of `radiation::drad` turns negative).
+    pub const LINKE_RANGE: (f64, f64) = (1.0, 8.0);
+
+    /// Check that every parameter is finite and inside the range the model is defined for:
+    /// day of year 1..=366, step in (0, 24] hours, Linke turbidity in [1, 8], albedo in
+    /// [0, 1], solar constant > 0. Returns a message naming the first offending parameter.
+    pub fn validate(&self) -> Result<(), String> {
+        if !(1..=366).contains(&self.day) {
+            return Err(format!("day {} is outside 1..=366", self.day));
+        }
+        if !(self.step.is_finite() && self.step > 0.0 && self.step <= Self::MAX_STEP_H) {
+            return Err(format!(
+                "step {} h is outside (0, {}] hours (the step is in decimal hours: 15 minutes \
+                 is 0.25)",
+                self.step,
+                Self::MAX_STEP_H
+            ));
+        }
+        let (lo, hi) = Self::LINKE_RANGE;
+        if !(self.linke.is_finite() && self.linke >= lo && self.linke <= hi) {
+            return Err(format!(
+                "Linke turbidity {} is outside [{lo}, {hi}]",
+                self.linke
+            ));
+        }
+        if !(self.albedo.is_finite() && (0.0..=1.0).contains(&self.albedo)) {
+            return Err(format!("albedo {} is outside [0, 1]", self.albedo));
+        }
+        if !(self.solar_constant.is_finite() && self.solar_constant > 0.0) {
+            return Err(format!(
+                "solar constant {} W m-2 is not positive",
+                self.solar_constant
+            ));
+        }
+        Ok(())
+    }
+}
+
 impl Default for SolarParams {
     fn default() -> Self {
         Self {
@@ -49,6 +92,14 @@ impl Grid {
 
     pub fn set(&mut self, row: usize, col: usize, value: f32) {
         self.data[row * self.cols + col] = value;
+    }
+
+    /// Whether `other` has this grid's rows and columns (and a matching data length).
+    pub fn same_shape(&self, other: &Grid) -> bool {
+        self.rows == other.rows
+            && self.cols == other.cols
+            && self.data.len() == self.rows * self.cols
+            && other.data.len() == other.rows * other.cols
     }
 
     pub fn is_nodata(&self, row: usize, col: usize) -> bool {

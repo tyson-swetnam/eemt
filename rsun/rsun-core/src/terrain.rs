@@ -20,8 +20,10 @@ pub fn slope_aspect(dem: &Grid, ew_res: f64, ns_res: f64) -> (Grid, Grid) {
     let mut slope = Grid::new(dem.rows, dem.cols, nodata);
     let mut aspect = Grid::new(dem.rows, dem.cols, nodata);
 
-    for r in 1..dem.rows - 1 {
-        for c in 1..dem.cols - 1 {
+    // saturating_sub: grids with fewer than 3 rows or columns have no interior cell (and an
+    // empty grid must not underflow).
+    for r in 1..dem.rows.saturating_sub(1) {
+        for c in 1..dem.cols.saturating_sub(1) {
             // Check for nodata in 3x3 neighborhood
             let mut has_nodata = false;
             for dr in 0..3 {

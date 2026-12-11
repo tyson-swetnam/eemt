@@ -218,6 +218,64 @@ pub fn cell_day(
     (glob_acc, insol_acc)
 }
 
+/// Check the inputs of [`compute_day`]: `params` must pass [`SolarParams::validate`], and
+/// slope, aspect, latitude and longitude grids (and the horizon grid, if any) must have the
+/// DEM's shape.
+pub fn check_inputs(
+    dem: &Grid,
+    slope: &Grid,
+    aspect: &Grid,
+    lat_grid: &Grid,
+    lon_grid: &Grid,
+    horizons: Option<&HorizonGrid>,
+    params: &SolarParams,
+) -> Result<(), String> {
+    params.validate()?;
+    if dem.data.len() != dem.rows * dem.cols {
+        return Err(format!(
+            "DEM holds {} values for {} x {} cells",
+            dem.data.len(),
+            dem.rows,
+            dem.cols
+        ));
+    }
+    for (name, g) in [
+        ("slope", slope),
+        ("aspect", aspect),
+        ("latitude", lat_grid),
+        ("longitude", lon_grid),
+    ] {
+        if !dem.same_shape(g) {
+            return Err(format!(
+                "{name} grid is {} x {} ({} values), DEM is {} x {}",
+                g.rows,
+                g.cols,
+                g.data.len(),
+                dem.rows,
+                dem.cols
+            ));
+        }
+    }
+    if let Some(h) = horizons {
+        if h.rows != dem.rows
+            || h.cols != dem.cols
+            || h.n_directions == 0
+            || h.angles.len() != dem.rows * dem.cols * h.n_directions
+        {
+            return Err(format!(
+                "horizon grid is {} x {} x {} directions ({} values), DEM is {} x {}",
+                h.rows,
+                h.cols,
+                h.n_directions,
+                h.angles.len(),
+                dem.rows,
+                dem.cols
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Compute a full day of solar radiation for every pixel in the DEM.
 ///
 /// Ported from GRASS GIS r.sun `joules2()` + `calculate()`.
@@ -234,6 +292,10 @@ pub fn cell_day(
 /// Returns a [`DayResult`] containing:
 /// * `glob_rad`  - Global radiation [Wh/m²]
 /// * `insol_time`- Sunshine duration [hours]
+///
+/// # Panics
+/// If `params` fails [`SolarParams::validate`] or a grid (or the horizon grid) does not have
+/// the DEM's shape. Front ends call [`check_inputs`] first and report the error instead.
 pub fn compute_day(
     dem: &Grid,
     slope: &Grid,
@@ -243,6 +305,9 @@ pub fn compute_day(
     horizons: Option<&HorizonGrid>,
     params: &SolarParams,
 ) -> DayResult {
+    if let Err(e) = check_inputs(dem, slope, aspect, lat_grid, _lon_grid, horizons, params) {
+        panic!("compute_day: {e}");
+    }
     let rows = dem.rows;
     let cols = dem.cols;
 
