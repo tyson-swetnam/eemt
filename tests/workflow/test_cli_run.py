@@ -60,6 +60,7 @@ def stub(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("STUB_ARGS", str(tmp_path / "args"))
     monkeypatch.setenv("STUB_CWD", str(tmp_path / "cwd"))
     monkeypatch.setattr(cli, "inspect_dem", lambda p: None)
+    monkeypatch.setattr(cli, "daymet_fetch_problem", lambda p: None)
     return tmp_path
 
 
@@ -450,6 +451,44 @@ def test_eemt_without_daymet_dir_fetches(stub: Path, dem: Path) -> None:
     rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
     fetches = [r for r in rules if r.argv[1] == "daymet-fetch"]
     assert len(fetches) == 2 and all(r.local for r in fetches)
+
+
+def test_eemt_fetch_mode_refused_without_cell_elevations(
+    stub: Path, dem: Path, monkeypatch, capsys
+) -> None:
+    """Pipeline note 12 / SDR-046 A: when the Daymet backend for the DEM cannot
+    provide elevation.nc, fetch mode is refused at generation time, before any rule
+    runs or anything is written."""
+    monkeypatch.setattr(
+        cli, "daymet_fetch_problem", lambda p: "256 cells ... elevation.nc (SDR-046 A)"
+    )
+    out = stub / "out"
+    argv = ["eemt", "--dem", str(dem), "--output", str(out)]
+    assert run(argv + ["--start-year", "2020", "--end-year", "2020"]) == 2
+    assert "elevation.nc (SDR-046 A)" in capsys.readouterr().err
+    assert not out.exists() and not (stub / "args").exists()
+    # staged Daymet files skip the check
+    src = daymet_dir(stub, [2020])
+    staged = argv + ["--daymet-dir", str(src), "--start-year", "2020"]
+    assert run(staged + ["--end-year", "2020"]) == 0
+
+
+def test_daymet_fetch_problem_follows_the_fetch_plan(monkeypatch) -> None:
+    """cli.daymet_fetch_problem projects the DEM like eemt-task daymet-fetch and asks
+    eemt_workflow.daymet whether the backend gives elevation.nc (no network)."""
+    from eemt_workflow import daymet, task_cli
+
+    def box(win):
+        x, y = daymet.cell_centres(win)
+        return (x[0] - 400, y[-1] - 400, x[-1] + 400, y[0] + 400)
+
+    small = daymet.Window(5671, 5673, 3984, 3986)  # 3 x 3, + 2-cell buffer = 7 x 7
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: box(small))
+    assert cli.daymet_fetch_problem(Path("d.tif")) is None
+    big = daymet.Window(5600, 5615, 3950, 3965)  # 16 x 16, + buffer = 20 x 20
+    monkeypatch.setattr(task_cli, "dem_bbox_lcc", lambda dem: box(big))
+    msg = cli.daymet_fetch_problem(Path("d.tif"))
+    assert msg is not None and "400 cells" in msg and "--daymet-dir" in msg
 
 
 def test_eemt_missing_daymet_file_is_refused(stub: Path, dem: Path, capsys) -> None:

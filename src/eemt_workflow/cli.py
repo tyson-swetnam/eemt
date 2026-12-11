@@ -540,6 +540,18 @@ def _run_parameters(args: argparse.Namespace, step_hours: float) -> dict[str, An
     return params
 
 
+def daymet_fetch_problem(dem: Path) -> str | None:
+    """Why the pipeline's ``daymet-fetch`` rules could not produce every Daymet input
+    of ``dem`` (``None`` when they can): the window and backend are those of
+    ``eemt-task daymet-fetch`` (``eemt_workflow.daymet.fetch`` with the DEM's LCC
+    bounds), and the Earthdata backend writes no ``elevation.nc``
+    (``eemt_workflow.daymet.elevation_problem``). Needs GDAL, no network."""
+    from eemt_workflow.daymet import elevation_problem
+    from eemt_workflow.task_cli import dem_bbox_lcc
+
+    return elevation_problem(dem_bbox_lcc(dem))
+
+
 def _copy_if_changed(src: Path, dst: Path, sha: str) -> None:
     if dst.exists() and provenance.sha256_file(dst) == sha:
         return
@@ -587,6 +599,15 @@ def run_workflow(args: argparse.Namespace) -> int:
             )
             return 2
         daymet_src[layout.daymet_elevation()] = elev
+
+    if eemt and not daymet_src:
+        # Fetch mode: the first year's daymet-fetch rule must also write
+        # daymet/elevation.nc (SDR-046 A); refuse now rather than after the solar run
+        # when the Daymet backend for this DEM cannot provide it.
+        problem = daymet_fetch_problem(args.dem)
+        if problem is not None:
+            print(f"eemt-workflow: {problem}", file=sys.stderr)
+            return 2
 
     # The one conversion from the user's minutes to r.sun's decimal hours (SDR-017).
     step_hours = float(step_minutes_to_hours(args.step_minutes))

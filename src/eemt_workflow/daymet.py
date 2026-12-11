@@ -60,6 +60,7 @@ from eemt_workflow import layout
 
 __all__ = [
     "AGGREGATION",
+    "ELEVATION_BACKENDS",
     "FILL_VALUE",
     "LCC",
     "LCC_PROJ4",
@@ -77,7 +78,9 @@ __all__ = [
     "cell_centres",
     "download",
     "download_main",
+    "elevation_problem",
     "fetch",
+    "fetch_plan",
     "grid_index",
     "lcc_forward",
     "lcc_inverse",
@@ -88,6 +91,7 @@ __all__ = [
     "read_elevation",
     "to_grid",
     "window_for_bbox_lcc",
+    "window_cells",
     "window_for_grid",
     "write_elevation",
     "write_netcdf",
@@ -757,7 +761,7 @@ def _single_pixel(
     timeout: float,
     retries: int,
 ) -> Path:
-    ncell = (win.row_max - win.row_min + 1) * (win.col_max - win.col_min + 1)
+    ncell = window_cells(win)
     if ncell > MAX_SINGLE_PIXEL_CELLS:
         raise ValueError(
             f"{ncell} cells exceed the single-pixel limit of {MAX_SINGLE_PIXEL_CELLS}; "
@@ -848,6 +852,64 @@ def _buffered(win: Window, n: int) -> Window:
     )
 
 
+#: Backends whose downloads include the Daymet cell elevations (``elevation.nc``,
+#: the reference elevation of SDR-046 A). The Earthdata OPeNDAP granules carry none.
+ELEVATION_BACKENDS = frozenset({"single-pixel"})
+
+
+def fetch_plan(
+    bbox_lcc: tuple[float, float, float, float],
+    *,
+    backend: str = "auto",
+    buffer_cells: int = 2,
+) -> tuple[Window, str]:
+    """The window and the backend :func:`fetch` uses for ``bbox_lcc``: the cells whose
+    footprint intersects the box plus ``buffer_cells`` on each side, and
+    ``single-pixel`` (at most :data:`MAX_SINGLE_PIXEL_CELLS` cells) or ``earthdata``
+    when ``backend`` is ``auto``. Needs no network."""
+    if int(buffer_cells) < 0:
+        raise ValueError("buffer_cells must be >= 0")
+    if backend not in ("auto", "single-pixel", "earthdata"):
+        raise ValueError(f"unknown backend {backend!r}")
+    win = _buffered(window_for_bbox_lcc(bbox_lcc), int(buffer_cells))
+    if backend == "auto":
+        backend = (
+            "single-pixel"
+            if window_cells(win) <= MAX_SINGLE_PIXEL_CELLS
+            else "earthdata"
+        )
+    return win, backend
+
+
+def window_cells(win: Window) -> int:
+    """Number of Daymet cells in ``win``."""
+    return (win.row_max - win.row_min + 1) * (win.col_max - win.col_min + 1)
+
+
+def elevation_problem(
+    bbox_lcc: tuple[float, float, float, float],
+    *,
+    backend: str = "auto",
+    buffer_cells: int = 2,
+) -> str | None:
+    """Why :func:`fetch` would write no ``elevation.nc`` for ``bbox_lcc`` (``None``
+    when it does). The EEMT driver needs it (SDR-046 A: the reference elevation is the
+    elevation Daymet assigns to each 1 km cell); only the single-pixel service reports
+    it, for at most :data:`MAX_SINGLE_PIXEL_CELLS` cells per window."""
+    win, chosen = fetch_plan(bbox_lcc, backend=backend, buffer_cells=buffer_cells)
+    if chosen in ELEVATION_BACKENDS:
+        return None
+    return (
+        f"the Daymet window of this DEM has {window_cells(win)} cells (rows "
+        f"{win.row_min}..{win.row_max}, cols {win.col_min}..{win.col_max}); more than "
+        f"{MAX_SINGLE_PIXEL_CELLS} go to the NASA Earthdata backend, whose files carry "
+        "no cell elevations, but the EEMT driver needs elevation.nc, the Daymet cell "
+        "elevation used as the reference elevation of the lapse-rate adjustment "
+        "(SDR-046 A). Stage {var}_{year}.nc and elevation.nc for this window and pass "
+        "--daymet-dir"
+    )
+
+
 def fetch(
     var: str,
     year: int,
@@ -877,7 +939,8 @@ def fetch(
             ``bbox_lcc`` already names the exact window (:func:`download`).
         out_path: the ``{var}_{year}.nc`` file to write (layout in the module
             docstring). The single-pixel backend also writes ``elevation.nc`` next to
-            it.
+            it; the earthdata backend cannot (:func:`elevation_problem` says so before
+            anything is downloaded).
         backend: ``single-pixel`` (no credentials, at most 121 cells), ``earthdata``
             (``EARTHDATA_TOKEN`` bearer token, else the netrc entry ``requests`` finds),
             or ``auto``: single-pixel when the window has at most 121 cells, else
@@ -891,12 +954,7 @@ def fetch(
     """
     if var not in VARIABLES:
         raise ValueError(f"unknown Daymet variable {var!r}")
-    if int(buffer_cells) < 0:
-        raise ValueError("buffer_cells must be >= 0")
-    win = _buffered(window_for_bbox_lcc(bbox_lcc), int(buffer_cells))
-    ncell = (win.row_max - win.row_min + 1) * (win.col_max - win.col_min + 1)
-    if backend == "auto":
-        backend = "single-pixel" if ncell <= MAX_SINGLE_PIXEL_CELLS else "earthdata"
+    win, backend = fetch_plan(bbox_lcc, backend=backend, buffer_cells=buffer_cells)
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     if backend == "single-pixel":
