@@ -15,6 +15,11 @@ name.
   (bit-equal for ``exact`` entries).
 * ``divergent`` rows are strict expected failures: the test passes only while at least
   one case differs, so fixing the code forces a registry update.
+* ``call = 'linear_series'`` in ``code.python`` marks a row whose vector inputs
+  parametrise a daily series instead of being kernel arguments: the inputs are
+  ``(a, b, calendar[, month])`` and the kernel sees ``x_d = a + b d`` for
+  ``d = 1..N(calendar)`` (``linSeries`` in ``EEMTKernel/Cases/Time.lean``). The symbol
+  is called as ``symbol(calendar, x[, month])``; the array pass evaluates it per case.
 * A row with a symbol but no canonical vectors (its Lean port is not done) is skipped
   with that reason.
 
@@ -56,6 +61,23 @@ LINKED = sorted(
 def _resolve(symbol: str) -> Any:
     mod, _, func = symbol.partition(":")
     return getattr(importlib.import_module(mod), func)
+
+
+def _linear_series(fn: Any) -> Any:
+    """Adapter for ``call = 'linear_series'`` rows (see the module docstring)."""
+    import numpy as np
+
+    def one(a: float, b: float, calendar: float, *rest: float) -> Any:
+        n = {0: 365, 1: 366, 2: 365}[int(calendar)]
+        x = a + b * np.arange(1, n + 1, dtype=np.float64)
+        return fn(int(calendar), x, *(int(r) for r in rest))
+
+    def call(*xs: Any) -> Any:
+        if np.ndim(xs[0]) == 0:
+            return one(*(float(x) for x in xs))
+        return np.array([float(one(*row)) for row in zip(*xs, strict=True)])
+
+    return call
 
 
 def _outputs(value: Any, names: Sequence[str]) -> list[Any]:
@@ -101,6 +123,10 @@ def test_core_matches_vectors(rid: str, link: dict[str, Any]) -> None:
     if entry is None:
         pytest.skip(f"{rid}: no canonical reference vectors (Lean port not done)")
     fn = _resolve(link["symbol"])
+    if link.get("call") == "linear_series":
+        fn = _linear_series(fn)
+    else:
+        assert "call" not in link, f"{rid}: unknown code.python.call {link['call']!r}"
     bad = _mismatches(fn, entry)
     if link.get("status") == "divergent":
         assert bad, (

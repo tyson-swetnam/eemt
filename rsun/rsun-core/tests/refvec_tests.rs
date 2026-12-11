@@ -150,36 +150,7 @@ fn rust_rows() -> Vec<(String, String, String)> {
 /// the integrator) still says `divergent`. For these rows "rsun matches every case" passes
 /// with a note instead of failing; once the registry says `linked` they pass as usual. Each
 /// entry names the decision that fixed it. A row listed here that still differs fails.
-const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[
-    (
-        "terrain.aspect_compass",
-        "SDR-021 A: terrain::slope_aspect returns atan2(-p, -q) (E/W mirror fixed)",
-    ),
-    (
-        "radiation.cos_incidence",
-        "SDR-021 A: compass-frame dot product, compute_day passes the compass aspect",
-    ),
-    (
-        "terrain.aspect_kernel_frame",
-        "SDR-021 A: the kernel takes the compass aspect, no 90-/450- conversion",
-    ),
-    (
-        "solar.azimuth",
-        "SDR-021 A: solar_position returns the compass azimuth (north component -L_y)",
-    ),
-    (
-        "horizon.shadow_test",
-        "SDR-021 A: shadow iff H > h (horizon::is_shadowed), was h <= H",
-    ),
-    (
-        "horizon.height",
-        "SDR-037 A: curvature drop L^2/(2R), cell-centre distances, nodata never obstructs",
-    ),
-    (
-        "radiation.daily_sample_times",
-        "SDR-030 A: half-step-centred samples and r.sun's do-while (was ceil(t_sr/Δt)Δt)",
-    ),
-];
+const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[];
 
 /// Legacy oracles of rsun code that a decision has replaced: rsun must now *differ* from the
 /// Lean transcription of its former behaviour on at least one case (the strict inverse of a

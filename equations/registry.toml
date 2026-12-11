@@ -975,7 +975,7 @@ locator = "OSGeo/grass@8.5.0 raster/r.sun/main.c:1935-1936 (sinlat = sin(-latitu
 verification = 'primary-read'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { status = 'divergent', symbol = 'rsun_core::solar::solar_position (uses astronomical signs with GRASS consumers)' }
+rust = { status = 'n/a', reason = 'not-in-rsun', note = 'rsun uses geographic signs with compass-frame formulas (SDR-021 A)' }
 grass = { symbol = 'r.sun main.c:calculate (sinlat/coslat), main.c:com_declin', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -1069,7 +1069,7 @@ locator = 'OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:223-237; sunradstruct.h:33 (
 verification = 'primary-read'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::solar::solar_position', status = 'divergent' }
+rust = { symbol = 'rsun_core::solar::azimuth_from_vector', status = 'linked' }
 grass = { symbol = 'r.sun rsunlib.c:com_par (solarAzimuth)', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -1240,7 +1240,7 @@ key = 'HofierkaSuri2002'
 locator = 'p. 5, Eq. (19)'
 verification = 'primary-read'
 [equation.code]
-python = { status = 'pending', symbol = 'eemt_core.equations:sunrise_hour_angle (SDR-028 A, approved 2026-11-15)' }
+python = { symbol = 'eemt_core.equations:sunrise_hour_angle', status = 'pending' }
 rust = { symbol = 'rsun_core::solar::sunrise_sunset', status = 'pending' }
 grass = { symbol = 'r.sun rsunlib.c:com_par_const', status = 'pending' }
 [equation.docs]
@@ -1349,7 +1349,7 @@ key = 'GRASS850'
 locator = 'OSGeo/grass@8.5.0 raster/r.sun/rsunlib.c:153-175 (normal branch written as (90 - p)/15 + 6 and (p - 90)/15 + 18 with p in degrees; polar day 0/24; polar night 12/12 only when pom - 1 <= EPS, otherwise the fields are left unchanged); rsunlib.c:199-217 (|C31| < EPS handled per time step in com_par)'
 verification = 'primary-read'
 [equation.code]
-python = { status = 'pending', symbol = 'eemt_core.equations:sunrise_sunset (SDR-028 A, approved 2026-11-15)' }
+python = { symbol = 'eemt_core.equations:sunrise_sunset', status = 'pending' }
 rust = { symbol = 'rsun_core::solar::sunrise_sunset', status = 'pending' }
 grass = { symbol = 'r.sun rsunlib.c:com_par_const', status = 'pending' }
 [equation.docs]
@@ -1444,7 +1444,7 @@ key = 'FAO56'
 locator = 'Chapter 3, Eq. (34): N = (24/pi) omega_s'
 verification = 'primary-read'
 [equation.code]
-python = { status = 'pending', symbol = 'eemt_core.equations:day_length (SDR-028 A, approved 2026-11-15)' }
+python = { symbol = 'eemt_core.equations:day_length', status = 'pending' }
 rust = { status = 'n/a', reason = 'not-implemented' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
@@ -2033,7 +2033,7 @@ locator = 'consequence of solar.sign_convention_grass and solar.azimuth (arccos(
 verification = 'unsourced'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { status = 'divergent', symbol = '(missing in rsun; needed between solar_position and HorizonGrid::interpolate / drad)' }
+rust = { symbol = 'rsun_core::solar::solar_position', status = 'pending', note = 'north component -L_y inside solar_position' }
 grass = { status = 'n/a', reason = 'not-implemented' }
 [equation.docs]
 status = 'pending'
@@ -4473,7 +4473,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::drad', status = 'divergent' }
+rust = { symbol = 'rsun_core::radiation::drad', status = 'pending', note = 'compass frame since ea7810d; inline in drad' }
 wgsl = { symbol = 'drad', status = 'divergent' }
 cuda = { symbol = 'drad', status = 'divergent' }
 [equation.docs]
@@ -4682,7 +4682,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::drad', status = 'divergent' }
+rust = { symbol = 'rsun_core::radiation::drad', status = 'pending', note = 'compass frame; inline in drad' }
 wgsl = { symbol = 'drad', status = 'divergent' }
 cuda = { symbol = 'drad', status = 'divergent' }
 [equation.docs]
@@ -4994,7 +4994,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'divergent' }
+rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'pending', note = 'local in radiation::cos_incidence; no refvec adapter' }
 wgsl = { symbol = 'cos_incidence', status = 'divergent' }
 cuda = { symbol = 'cos_incidence', status = 'divergent' }
 [equation.docs]
@@ -5092,7 +5092,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'divergent' }
+rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'pending', note = 'locals in radiation::cos_incidence; no refvec adapter' }
 wgsl = { symbol = 'cos_incidence', status = 'divergent' }
 cuda = { symbol = 'cos_incidence', status = 'divergent' }
 [equation.docs]
@@ -5172,7 +5172,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'divergent' }
+rust = { status = 'n/a', reason = 'not-in-rsun', note = 'no relative longitude is computed' }
 wgsl = { symbol = 'cos_incidence', status = 'divergent' }
 cuda = { symbol = 'cos_incidence', status = 'divergent' }
 [equation.docs]
@@ -5255,7 +5255,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'divergent' }
+rust = { status = 'n/a', reason = 'not-in-rsun', note = 'no relative longitude or 12-hour shift is computed' }
 wgsl = { symbol = 'cos_incidence', status = 'divergent' }
 cuda = { symbol = 'cos_incidence', status = 'divergent' }
 [equation.docs]
@@ -5377,7 +5377,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'divergent' }
+rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'linked' }
 wgsl = { symbol = 'cos_incidence', status = 'divergent' }
 cuda = { symbol = 'cos_incidence', status = 'divergent' }
 [equation.docs]
@@ -5494,7 +5494,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'divergent' }
+rust = { status = 'n/a', reason = 'not-in-rsun', note = 'the Jenco 12-hour-shift form is no longer computed' }
 wgsl = { symbol = 'cos_incidence', status = 'divergent' }
 cuda = { symbol = 'cos_incidence', status = 'divergent' }
 [equation.docs]
@@ -5798,7 +5798,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::radiation::drad', status = 'divergent' }
+rust = { symbol = 'rsun_core::radiation::drad', status = 'pending', note = 'slope == 0 exactly in drad and both GPU kernels; no refvec adapter' }
 wgsl = { symbol = 'drad', status = 'divergent' }
 cuda = { symbol = 'drad', status = 'divergent' }
 [equation.docs]
@@ -6037,7 +6037,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::compute_day', status = 'divergent' }
+rust = { symbol = 'rsun_core::first_sample_time', status = 'linked' }
 wgsl = { symbol = 'main', status = 'divergent' }
 cuda = { symbol = 'compute_day_radiation', status = 'divergent' }
 [equation.docs]
@@ -6175,7 +6175,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::compute_day', status = 'divergent' }
+rust = { symbol = 'rsun_core::cell_day', status = 'pending', note = 'SDR-030 sample times (fc2cc03); no refvec adapter' }
 wgsl = { symbol = 'main', status = 'divergent' }
 cuda = { symbol = 'compute_day_radiation', status = 'divergent' }
 [equation.docs]
@@ -6284,7 +6284,7 @@ verification = 'primary-read'
 [equation.code]
 grass = { status = 'n/a', reason = 'external-tool' }
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::compute_day', status = 'divergent' }
+rust = { symbol = 'rsun_core::cell_day', status = 'pending', note = 'Instant::sunlit; SDR-030 sample times; no refvec adapter' }
 wgsl = { symbol = 'main', status = 'divergent' }
 cuda = { symbol = 'compute_day_radiation', status = 'divergent' }
 [equation.docs]
@@ -7120,7 +7120,7 @@ tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Rational kernel (adds, one division). Consumers that add the stencil terms in another order (rsun terrain.rs, NumPy slicing) differ in the last bits; with elevations up to 9000 m an ulp of a stencil sum is about 2e-12 m, divided by 8 dx >= 0.08 m, hence abs 1e-9 (dimensionless gradient) for near-zero results and rel 1e-12 (design tolerance table, short kernels). Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.terrain:horn_dzdx', status = 'pending' }
-rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'pending' }
+rust = { symbol = 'rsun_core::terrain::horn_dzdx', status = 'linked' }
 grass = { symbol = 'r.slope.aspect dx=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -7230,7 +7230,7 @@ tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Rational kernel (adds, one division). Consumers that add the stencil terms in another order (rsun terrain.rs, NumPy slicing) differ in the last bits; with elevations up to 9000 m an ulp of a stencil sum is about 2e-12 m, divided by 8 dx >= 0.08 m, hence abs 1e-9 (dimensionless gradient) for near-zero results and rel 1e-12 (design tolerance table, short kernels). Not fitted to any observed result.'
 [equation.code]
 python = { symbol = 'eemt_core.terrain:horn_dzdy', status = 'pending' }
-rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'pending' }
+rust = { symbol = 'rsun_core::terrain::horn_dzdy', status = 'linked' }
 grass = { symbol = 'r.slope.aspect dy=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -7564,7 +7564,7 @@ tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result. Flat cells (p = q = 0) are excluded: the R value is 0, the Float value pi (atan2(-0, -0) = -pi); callers gate on slope > 0. The case wrap_rounds_to_2pi pins the kernel's guard: -1e-17 + 2 pi rounds to 2 pi in binary64 and the kernel returns 0 (a plain modulo returns 2 pi there)."
 [equation.code]
 python = { symbol = 'eemt_core.terrain:aspect_compass', status = 'pending' }
-rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'divergent' }
+rust = { symbol = 'rsun_core::terrain::slope_aspect', status = 'linked' }
 grass = { symbol = 'r.slope.aspect -n aspect=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -7721,7 +7721,7 @@ locator = 'OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.slope.aspect/main.c:
 verification = 'primary-read'
 [equation.code]
 python = { symbol = 'eemt_core.terrain:swap_angle_frame', status = 'pending' }
-rust = { symbol = 'rsun_core::compute_day (lib.rs:80-86: g transcribed correctly; the frame defect is recorded under terrain.aspect_rsun_grass_internal)', status = 'pending' }
+rust = { status = 'n/a', reason = 'not-in-rsun', note = 'the frame conversion was removed (ea7810d)' }
 grass = { symbol = 'r.slope.aspect -n', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -7808,7 +7808,7 @@ tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::compute_day', status = 'divergent' }
+rust = { status = 'n/a', reason = 'not-in-rsun', note = 'the 90-/450- conversion was removed (ea7810d)' }
 grass = { symbol = 'r.sun aspect=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -7889,7 +7889,7 @@ tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Sum of three products of sines and cosines (one cancellation step): rel 1e-12 (design tolerance table, short kernels) with abs 1e-12 for results near 0. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { symbol = 'rsun_core::compute_day', status = 'divergent' }
+rust = { symbol = 'rsun_core::radiation::cos_incidence', status = 'linked' }
 grass = { symbol = 'r.sun (mode 1 beam_rad on tilted planes)', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -8053,7 +8053,7 @@ domain = { p = [-1000.0, 1000.0], q = [-1000.0, 1000.0] }
 tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'n = -q/sqrt(1+p^2+q^2) is one sqrt and one division; n_from_angles evaluates the documented cos(c) sin(beta) through atan2, atan, sin and cos (the documented-equals-implemented theorem northnessAngles_eq_northness), so the two outputs agree to a few ulp, not bit for bit. rel 1e-12, abs 1e-12 near 0. On a flat cell n_from_angles is cos(pi) sin(0) = -0 in binary64 (aspect pi, see terrain.aspect_compass). Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_core.terrain:northness', status = 'divergent' }
+python = { symbol = 'eemt_core.terrain:northness', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -8264,7 +8264,7 @@ tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = "A running maximum of short rational terms and one atan; three samples (L_k, z_k) per case in march order. rel 1e-12 (design tolerance table, short kernels), abs 1e-12 for zero horizons. Not fitted to any observed result. Remote sample elevations z1..z3 reach down to -9999, r.horizon's null value UNDEFZ (main.c:55, :670-673), so that guard cases exercise SDR-037 A (undefined remote cells never obstruct); z0 stays in [-500, 9000]."
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
-rust = { symbol = 'rsun_core::horizon::compute_horizons', status = 'divergent' }
+rust = { symbol = 'rsun_core::horizon::horizon_tan', status = 'linked' }
 grass = { symbol = 'r.horizon', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -8367,7 +8367,7 @@ tolerance = { rel = 1e-12, abs = 2e-09 }
 tolerance_note = 'kappa_exact = R (1 - cos(L/R)) cancels for small L (at L = 10 m, 1 - cos is 1.2e-12): an ulp of cos near 1 is 1.1e-16, times R = 6.371e6 m gives 7e-10 m, hence abs 2e-9 m (absolute, not relative, as the module header says); rel 1e-12 for large L. kappa_approx is rational. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { status = 'n/a', reason = 'not-implemented' }
+rust = { symbol = 'rsun_core::horizon::curvature_drop', status = 'pending', reason = 'not-implemented', note = 'approximation L^2/2R (26e4c32)' }
 grass = { symbol = 'r.sun / r.horizon', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -8545,7 +8545,7 @@ tolerance = { rel = 0.0, abs = 0.0 }
 tolerance_note = 'Output is 0 or 1 from one comparison (exact).'
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
-rust = { symbol = 'rsun_core::compute_day', status = 'divergent' }
+rust = { symbol = 'rsun_core::horizon::is_shadowed', status = 'linked' }
 grass = { symbol = 'r.sun horizon_basename=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -8652,7 +8652,7 @@ tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'One rational angle and sin/cos: rel 1e-12 (design tolerance table); abs 1e-12 because the components at cardinal angles are rounding residues (cos(pi/2) = 6.1e-17 in binary64). Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
-rust = { symbol = 'rsun_core::horizon::compute_horizons', status = 'pending' }
+rust = { symbol = 'rsun_core::horizon::march_steps', status = 'pending', note = 'f64 rounded to f32, shared by CPU, CUDA and WGSL; positions rounded by rsun_core::horizon::cell_offset (nearest cell; exact half-cell ties away from the pixel along columns, towards it along rows; f28cdff, SDR-037 A)' }
 grass = { symbol = 'r.horizon -c', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -8748,7 +8748,7 @@ tolerance = { rel = 1e-12, abs = 1e-12 }
 tolerance_note = 'Short elementary kernel (sqrt, atan, atan2 or sin/cos once or twice): rel 1e-12 (design tolerance table); abs 1e-12 for outputs at or near 0. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
-rust = { symbol = 'rsun_core::compute_day', status = 'divergent' }
+rust = { symbol = 'rsun_core::compute_day', status = 'pending', note = 'compass azimuth looked up directly in the 0 = N grid; no refvec adapter' }
 grass = { symbol = 'r.sun horizon_basename=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -8982,7 +8982,7 @@ tolerance = { rel = 1e-15, abs = 0.0 }
 tolerance_note = 'Products and one sum: rel 1e-15 for a consumer that writes dist (dx + dy) / 2. Not fitted to any observed result.'
 [equation.code]
 python = { status = 'n/a', reason = 'not-implemented' }
-rust = { symbol = 'rsun_core::horizon::compute_horizons', status = 'pending' }
+rust = { symbol = 'rsun_core::horizon::compute_horizons', status = 'pending', note = 'L_k is the distance between the sampled cell centre and the pixel centre (r.horizon form, SDR-037 A) since 26e4c32; s = (ew+ns)/2 unchanged' }
 grass = { symbol = 'r.horizon distance=', status = 'pending' }
 [equation.docs]
 status = 'pending'
@@ -9415,7 +9415,7 @@ locator = 'OSGeo/grass tag 8.5.0 (commit 8d6ceba2) raster/r.horizon/main.c:753-8
 verification = 'primary-read'
 [equation.code]
 python = { status = 'n/a', reason = 'external-tool' }
-rust = { status = 'n/a', reason = 'not-in-rsun' }
+rust = { status = 'n/a', reason = 'not-in-rsun', note = "rsun marches in grid directions (no true-north projection, as r.sun's line of sight). Measured on mcn_10m (UTM 13N, true north +0.95 deg from grid north), 36 directions, share of cells > 1/300 rad from r.horizon: native CRS 0.167, same cells in a Mercator CRS 0.013 (rsun/scripts/compare_horizons_grass.sh at f28cdff)" }
 grass = { symbol = 'r.horizon (com_par) / r.sun (com_par)', status = 'pending' }
 [equation.docs]
 status = 'n/a'
@@ -10161,7 +10161,7 @@ domain = { a = [-10000.0, 10000.0], b = [-10.0, 10.0], calendar = [0.0, 2.0], mo
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:monthly_sum', status = 'pending' }
+python = { symbol = 'eemt_core.aggregate:monthly_sum', status = 'pending', call = 'linear_series' }
 rust = { symbol = 'rsun-cli main.rs::sum_daily_geotiffs', status = 'pending' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10276,7 +10276,7 @@ domain = { a = [-10000.0, 10000.0], b = [-10.0, 10.0], calendar = [0.0, 2.0], mo
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:monthly_mean', status = 'pending' }
+python = { symbol = 'eemt_core.aggregate:monthly_mean', status = 'pending', call = 'linear_series' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -10382,7 +10382,7 @@ domain = { a = [-10000.0, 10000.0], b = [-10.0, 10.0], calendar = [0.0, 2.0] }
 tolerance = { rel = 1e-12, abs = 1e-09 }
 tolerance_note = 'Left fold in ascending day (month) order; a consumer that sums in another order (NumPy pairwise np.sum, r.series) differs in the last bits, so rel 1e-12 (design tolerance table, short kernels) and abs 1e-9 for sums near zero. Not fitted to any observed result. Vectors use the daily series x_d = a + b d.'
 [equation.code]
-python = { symbol = 'eemt_core.aggregate:annual_sum', status = 'pending' }
+python = { symbol = 'eemt_core.aggregate:annual_sum', status = 'pending', call = 'linear_series' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'replaced-by-python-core' }
 [equation.docs]
@@ -11300,7 +11300,7 @@ domain = { step_minutes = [1.0, 60.0] }
 tolerance = { rel = 4.5e-16, abs = 0.0 }
 tolerance_note = 'One correctly rounded binary64 operation on a decimal constant: bit-identical in any IEEE-754 implementation that evaluates the same expression (exact = true in the vectors); rel 4.5e-16 (2 ulp) admits an algebraically equal form with one more rounding. Not fitted to any observed result.'
 [equation.code]
-python = { symbol = 'eemt_workflow.cli:step_minutes_to_hours', status = 'pending' }
+python = { symbol = 'eemt_workflow.cli:step_minutes_to_hours', status = 'linked' }
 rust = { status = 'n/a', reason = 'not-in-rsun' }
 grass = { status = 'n/a', reason = 'external-tool' }
 [equation.docs]
@@ -12123,7 +12123,7 @@ key = 'SIBrochure9'
 locator = 'BIPM, The International System of Units (SI Brochure), 9th ed. v4.01, Table 7 p.138 (SI prefixes: hecto 10^2, kilo 10^3, mega 10^6, centi 10^-2, milli 10^-3)'
 verification = 'primary-read'
 [equation.lean]
-kernel = 'EEMT.Kernel.paToKPa'
+kernel = 'EEMT.Climate.paToKPa'
 bridge = 'EEMTVerify.Time.paToKPa_real'
 theorems = [
   'EEMTVerify.Time.paToKPa_inverse',
@@ -16028,7 +16028,7 @@ inventory = [
 ]
 legacy = []
 notes = "Not computed separately anywhere in the repo; folded into the 29.8 coefficient of pet.hamon_daily. The published EEMT_TRAD method (VZJ2015Supp Eq. 8) does not use it: its 2.1 coefficient already contains the vapour-density factor. The docs' Hamon formula drops it (SDR-024)."
-lean = { existing = [], kernel = 'EEMT.Kernel.satVapourDensity', planned = [
+lean = { existing = [], kernel = 'EEMT.satVapourDensity', planned = [
   { kind = 'W', statement = 'for T > -273.3 the denominator T + 273.3 is positive' },
   { kind = 'B', statement = '0 <= e and T > -273.3 imply 0 <= satVapourDensity e T' },
   { kind = 'M', statement = 'strictly increasing in e for fixed T > -273.3; strictly decreasing in T for fixed e > 0' },
@@ -25608,7 +25608,7 @@ family = 'support'
 tier = 3
 claim = 'identity'
 name = 'Per-pixel monthly standardised anomaly (z-score) of EEMT'
-latex = 'z_{y,m} = \mathrm{clip}\!\left(\frac{x_{y,m}-\mu_m}{\sigma_m},\,-5,\,5\right),\quad \mu_m = \frac1N\sum_y x_{y,m},\quad \sigma_m = \sqrt{\frac1N\sum_y (x_{y,m}-\mu_m)^2}'
+latex = 'z_{y,m} = \mathrm{clip}\!\left(\frac{x_{y,m}-\mu_m}{s_m},\,-5,\,5\right),\quad \mu_m = \frac1N\sum_y x_{y,m},\quad s_m = \sqrt{\frac{1}{N-1}\sum_y (x_{y,m}-\mu_m)^2}\ (s_m \le 0.001 \Rightarrow \text{missing})'
 domain = 'N >= 2 years of finite values for the month; sigma_m > 0.001 (otherwise z is NaN). Values < -9000 are treated as missing and excluded from mu, sigma (nanmean/nanstd).'
 decision = 'SDR-063'
 inventory = [
@@ -27331,7 +27331,7 @@ id = 'support.rolling_mean_5yr'
 family = 'support'
 tier = 3
 claim = 'model'
-name = "5-year rolling mean with zero-padded ends (np.convolve mode='same')"
+name = "5-year centred rolling mean ('valid' NaN ends or edge-truncated windows; legacy zero-padded np.convolve mode='same')"
 latex = 'rm_i = \frac15\sum_{j=i-2}^{i+2} x_j\,\mathbf 1[0\le j<N]'
 domain = 'N = 45 annual values (1980-2024). The two first and two last values average over 3 and 4 real years but still divide by 5, so they are biased low: for a constant series c they are 3c/5 and 4c/5.'
 decision = 'SDR-063'

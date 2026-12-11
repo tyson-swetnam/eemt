@@ -11514,8 +11514,10 @@
      "status": "n/a"
     },
     "rust": {
+     "note": "approximation L^2/2R (26e4c32)",
      "reason": "not-implemented",
-     "status": "n/a"
+     "status": "pending",
+     "symbol": "rsun_core::horizon::curvature_drop"
     }
    },
    "decision": "SDR-037",
@@ -11672,8 +11674,9 @@
      "status": "n/a"
     },
     "rust": {
+     "note": "f64 rounded to f32, shared by CPU, CUDA and WGSL; positions rounded by rsun_core::horizon::cell_offset (nearest cell; exact half-cell ties away from the pixel along columns, towards it along rows; f28cdff, SDR-037 A)",
      "status": "pending",
-     "symbol": "rsun_core::horizon::compute_horizons"
+     "symbol": "rsun_core::horizon::march_steps"
     }
    },
    "decision": "SDR-021",
@@ -11986,8 +11989,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::horizon::compute_horizons"
+     "status": "linked",
+     "symbol": "rsun_core::horizon::horizon_tan"
     }
    },
    "decision": "SDR-037",
@@ -12639,7 +12642,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
+     "note": "compass azimuth looked up directly in the 0 = N grid; no refvec adapter",
+     "status": "pending",
      "symbol": "rsun_core::compute_day"
     }
    },
@@ -12813,6 +12817,7 @@
      "status": "n/a"
     },
     "rust": {
+     "note": "rsun marches in grid directions (no true-north projection, as r.sun's line of sight). Measured on mcn_10m (UTM 13N, true north +0.95 deg from grid north), 36 directions, share of cells > 1/300 rad from r.horizon: native CRS 0.167, same cells in a Mercator CRS 0.013 (rsun/scripts/compare_horizons_grass.sh at f28cdff)",
      "reason": "not-in-rsun",
      "status": "n/a"
     }
@@ -13216,8 +13221,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::compute_day"
+     "status": "linked",
+     "symbol": "rsun_core::horizon::is_shadowed"
     }
    },
    "decision": "SDR-021",
@@ -13377,6 +13382,7 @@
      "status": "n/a"
     },
     "rust": {
+     "note": "L_k is the distance between the sampled cell centre and the pixel centre (r.horizon form, SDR-037 A) since 26e4c32; s = (ew+ns)/2 unchanged",
      "status": "pending",
      "symbol": "rsun_core::horizon::compute_horizons"
     }
@@ -24210,7 +24216,7 @@
    "latex": "\\rho_{sat} = \\frac{216.7\\, e_{s,mb}}{T + 273.3}",
    "lean": {
     "existing": [],
-    "kernel": "EEMT.Kernel.satVapourDensity",
+    "kernel": "EEMT.satVapourDensity",
     "planned": [
      {
       "kind": "W",
@@ -25481,7 +25487,7 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
+     "status": "linked",
      "symbol": "rsun_core::radiation::cos_incidence"
     },
     "wgsl": {
@@ -26078,8 +26084,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::radiation::cos_incidence"
+     "note": "the Jenco 12-hour-shift form is no longer computed",
+     "reason": "not-in-rsun",
+     "status": "n/a"
     },
     "wgsl": {
      "status": "divergent",
@@ -26255,8 +26262,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::compute_day"
+     "note": "SDR-030 sample times (fc2cc03); no refvec adapter",
+     "status": "pending",
+     "symbol": "rsun_core::cell_day"
     },
     "wgsl": {
      "status": "divergent",
@@ -26529,8 +26537,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::compute_day"
+     "status": "linked",
+     "symbol": "rsun_core::first_sample_time"
     },
     "wgsl": {
      "status": "divergent",
@@ -28090,7 +28098,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
+     "note": "compass frame; inline in drad",
+     "status": "pending",
      "symbol": "rsun_core::radiation::drad"
     },
     "wgsl": {
@@ -29650,7 +29659,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
+     "note": "slope == 0 exactly in drad and both GPU kernels; no refvec adapter",
+     "status": "pending",
      "symbol": "rsun_core::radiation::drad"
     },
     "wgsl": {
@@ -29938,8 +29948,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::compute_day"
+     "note": "Instant::sunlit; SDR-030 sample times; no refvec adapter",
+     "status": "pending",
+     "symbol": "rsun_core::cell_day"
     },
     "wgsl": {
      "status": "divergent",
@@ -30132,7 +30143,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
+     "note": "local in radiation::cos_incidence; no refvec adapter",
+     "status": "pending",
      "symbol": "rsun_core::radiation::cos_incidence"
     },
     "wgsl": {
@@ -30295,7 +30307,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
+     "note": "locals in radiation::cos_incidence; no refvec adapter",
+     "status": "pending",
      "symbol": "rsun_core::radiation::cos_incidence"
     },
     "wgsl": {
@@ -30465,8 +30478,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::radiation::cos_incidence"
+     "note": "no relative longitude is computed",
+     "reason": "not-in-rsun",
+     "status": "n/a"
     },
     "wgsl": {
      "status": "divergent",
@@ -30591,8 +30605,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::radiation::cos_incidence"
+     "note": "no relative longitude or 12-hour shift is computed",
+     "reason": "not-in-rsun",
+     "status": "n/a"
     },
     "wgsl": {
      "status": "divergent",
@@ -32992,7 +33007,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
+     "note": "compass frame since ea7810d; inline in drad",
+     "status": "pending",
      "symbol": "rsun_core::radiation::drad"
     },
     "wgsl": {
@@ -33282,8 +33298,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::solar::solar_position"
+     "status": "linked",
+     "symbol": "rsun_core::solar::azimuth_from_vector"
     }
    },
    "decision": "SDR-021",
@@ -33649,8 +33665,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "(missing in rsun; needed between solar_position and HorizonGrid::interpolate / drad)"
+     "note": "north component -L_y inside solar_position",
+     "status": "pending",
+     "symbol": "rsun_core::solar::solar_position"
     }
    },
    "decision": "SDR-021",
@@ -33979,7 +33996,7 @@
     },
     "python": {
      "status": "pending",
-     "symbol": "eemt_core.equations:day_length (SDR-028 A, approved 2026-11-15)"
+     "symbol": "eemt_core.equations:day_length"
     },
     "rust": {
      "reason": "not-implemented",
@@ -36188,8 +36205,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::solar::solar_position (uses astronomical signs with GRASS consumers)"
+     "note": "rsun uses geographic signs with compass-frame formulas (SDR-021 A)",
+     "reason": "not-in-rsun",
+     "status": "n/a"
     }
    },
    "decision": "SDR-021",
@@ -36849,7 +36867,7 @@
     },
     "python": {
      "status": "pending",
-     "symbol": "eemt_core.equations:sunrise_hour_angle (SDR-028 A, approved 2026-11-15)"
+     "symbol": "eemt_core.equations:sunrise_hour_angle"
     },
     "rust": {
      "status": "pending",
@@ -37039,7 +37057,7 @@
     },
     "python": {
      "status": "pending",
-     "symbol": "eemt_core.equations:sunrise_sunset (SDR-028 A, approved 2026-11-15)"
+     "symbol": "eemt_core.equations:sunrise_sunset"
     },
     "rust": {
      "status": "pending",
@@ -40043,7 +40061,7 @@
     "notebooks/gordon_gulch_eemt_report.ipynb cell 1 lines 88-90 (rolling_mean)",
     "notebooks/gordon_gulch_eemt_report.ipynb cell 5 lines 13-14 (EEMT) and 53-54 (temperature)"
    ],
-   "name": "5-year rolling mean with zero-padded ends (np.convolve mode='same')",
+   "name": "5-year centred rolling mean ('valid' NaN ends or edge-truncated windows; legacy zero-padded np.convolve mode='same')",
    "origin": "biomass-support.final.registry.toml",
    "source": {
     "key": "none",
@@ -41251,7 +41269,7 @@
    "inventory": [
     "math-code:stats.zscore"
    ],
-   "latex": "z_{y,m} = \\mathrm{clip}\\!\\left(\\frac{x_{y,m}-\\mu_m}{\\sigma_m},\\,-5,\\,5\\right),\\quad \\mu_m = \\frac1N\\sum_y x_{y,m},\\quad \\sigma_m = \\sqrt{\\frac1N\\sum_y (x_{y,m}-\\mu_m)^2}",
+   "latex": "z_{y,m} = \\mathrm{clip}\\!\\left(\\frac{x_{y,m}-\\mu_m}{s_m},\\,-5,\\,5\\right),\\quad \\mu_m = \\frac1N\\sum_y x_{y,m},\\quad s_m = \\sqrt{\\frac{1}{N-1}\\sum_y (x_{y,m}-\\mu_m)^2}\\ (s_m \\le 0.001 \\Rightarrow \\text{missing})",
    "lean_existing": {
     "exists": false
    },
@@ -41498,7 +41516,7 @@
      "symbol": "eemt_core.terrain:aspect_compass"
     },
     "rust": {
-     "status": "divergent",
+     "status": "linked",
      "symbol": "rsun_core::terrain::slope_aspect"
     }
    },
@@ -41776,8 +41794,9 @@
      "symbol": "eemt_core.terrain:swap_angle_frame"
     },
     "rust": {
-     "status": "pending",
-     "symbol": "rsun_core::compute_day (lib.rs:80-86: g transcribed correctly; the frame defect is recorded under terrain.aspect_rsun_grass_internal)"
+     "note": "the frame conversion was removed (ea7810d)",
+     "reason": "not-in-rsun",
+     "status": "n/a"
     }
    },
    "decision": "SDR-021",
@@ -41889,8 +41908,8 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::compute_day"
+     "status": "linked",
+     "symbol": "rsun_core::radiation::cos_incidence"
     }
    },
    "decision": "SDR-021",
@@ -42058,8 +42077,9 @@
      "status": "n/a"
     },
     "rust": {
-     "status": "divergent",
-     "symbol": "rsun_core::compute_day"
+     "note": "the 90-/450- conversion was removed (ea7810d)",
+     "reason": "not-in-rsun",
+     "status": "n/a"
     }
    },
    "decision": "SDR-021",
@@ -43075,8 +43095,8 @@
      "symbol": "eemt_core.terrain:horn_dzdx"
     },
     "rust": {
-     "status": "pending",
-     "symbol": "rsun_core::terrain::slope_aspect"
+     "status": "linked",
+     "symbol": "rsun_core::terrain::horn_dzdx"
     }
    },
    "docs": {
@@ -43363,8 +43383,8 @@
      "symbol": "eemt_core.terrain:horn_dzdy"
     },
     "rust": {
-     "status": "pending",
-     "symbol": "rsun_core::terrain::slope_aspect"
+     "status": "linked",
+     "symbol": "rsun_core::terrain::horn_dzdy"
     }
    },
    "docs": {
@@ -43675,7 +43695,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "divergent",
+     "status": "linked",
      "symbol": "eemt_core.terrain:northness"
     },
     "rust": {
@@ -45244,6 +45264,7 @@
      "status": "n/a"
     },
     "python": {
+     "call": "linear_series",
      "status": "pending",
      "symbol": "eemt_core.aggregate:annual_sum"
     },
@@ -48937,6 +48958,7 @@
      "status": "n/a"
     },
     "python": {
+     "call": "linear_series",
      "status": "pending",
      "symbol": "eemt_core.aggregate:monthly_mean"
     },
@@ -49243,6 +49265,7 @@
      "status": "n/a"
     },
     "python": {
+     "call": "linear_series",
      "status": "pending",
      "symbol": "eemt_core.aggregate:monthly_sum"
     },
@@ -49711,7 +49734,7 @@
    "latex": "p\\,[\\mathrm{kPa}] = \\frac{p\\,[\\mathrm{Pa}]}{1000}",
    "lean": {
     "bridge": "EEMTVerify.Time.paToKPa_real",
-    "kernel": "EEMT.Kernel.paToKPa",
+    "kernel": "EEMT.Climate.paToKPa",
     "theorems": [
      "EEMTVerify.Time.paToKPa_inverse",
      "EEMTVerify.Time.magnusRef_units"
@@ -50737,7 +50760,7 @@
      "status": "n/a"
     },
     "python": {
-     "status": "pending",
+     "status": "linked",
      "symbol": "eemt_workflow.cli:step_minutes_to_hours"
     },
     "rust": {
