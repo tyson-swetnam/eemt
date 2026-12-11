@@ -357,3 +357,44 @@ def test_cli_skips_rows_whose_container_was_never_confirmed_gone(
     assert cleanup_main_at(settings, later, "--apply") == 0
     assert store.get(job) is not None
     assert (settings.results_dir / job).exists()
+
+
+def test_cli_on_a_database_the_new_app_has_not_opened(tmp_path: Path) -> None:
+    """The cleanup CLI runs before the upgraded app has started once: it
+    migrates the database itself (no 'no such column: container_gone'), and
+    the rows whose container may still run are kept (F-C-553, F-C-554)."""
+    from settings import Settings
+    from store import JobStore
+
+    settings = Settings.for_data_dir(tmp_path / "data", api_token=TOKEN)
+    settings.data_dir.mkdir(parents=True)
+    old = ago(days=30)
+    ids = {"failed": "a" * 32, "completed": "b" * 32}
+    with sqlite3.connect(settings.db_path) as db:
+        db.execute(
+            "CREATE TABLE jobs (id TEXT PRIMARY KEY, workflow_type TEXT NOT NULL, "
+            "status TEXT NOT NULL, created_at TEXT NOT NULL, started_at TEXT, "
+            "completed_at TEXT, parameters TEXT NOT NULL, upload_id TEXT, "
+            "dem_name TEXT, error_message TEXT, exit_code INTEGER, "
+            "progress INTEGER NOT NULL DEFAULT 0)"
+        )
+        db.execute(
+            "CREATE TABLE uploads (id TEXT PRIMARY KEY, original_name TEXT NOT "
+            "NULL, size INTEGER NOT NULL, created_at TEXT NOT NULL)"
+        )
+        for status, job in ids.items():
+            db.execute(
+                "INSERT INTO jobs (id, workflow_type, status, created_at, "
+                "completed_at, parameters) VALUES (?, 'solar', ?, ?, ?, '{}')",
+                (job, status, old, old),
+            )
+    db.close()
+    for job in ids.values():
+        (settings.results_dir / job).mkdir(parents=True)
+    assert run_cli(settings, "--apply") == 0
+    store = JobStore(settings.db_path)
+    # The failed row's container is not known to be gone: kept.
+    assert store.get(ids["failed"])["container_gone"] == 0
+    assert (settings.results_dir / ids["failed"]).is_dir()
+    # The completed row's results are past retention: removed.
+    assert not (settings.results_dir / ids["completed"]).exists()

@@ -35,7 +35,8 @@ Without ``--apply`` it only reports what it would remove. Defaults for the
 retention periods come from ``EEMT_SUCCESS_RETENTION_DAYS`` and
 ``EEMT_FAILED_RETENTION_HOURS``; options given on the command line win. Exit
 status: 0 done, 1 some items could not be removed, 2 usage error. It writes
-nothing but the deletions (report on stdout, messages on stderr).
+nothing but the deletions (report on stdout, messages on stderr), and, on a
+database of an earlier version, the schema change the app makes at start-up.
 """
 
 from __future__ import annotations
@@ -117,6 +118,11 @@ def cleanup(
     if not settings.db_path.is_file():
         report.errors.append(f"no job database at {settings.db_path}")
         return report
+    # A database the current app has not opened yet (an upgrade, with the
+    # cleanup run first) gains the container_gone column here, with the rows
+    # whose container may still run marked unconfirmed. Idempotent; the same
+    # schema change the app makes at start-up, also on a dry run.
+    store.init()
 
     def remove_files(job_id: str) -> bool:
         targets = [
