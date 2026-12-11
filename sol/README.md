@@ -16,7 +16,9 @@ Makeflow runs one GRASS `r.sun` task per day (days 1-365) and one sum per month,
 |---|---|
 | `global/daily/total_sun_day_{d}.tif` | daily global irradiation on the terrain, with cast shadows [Wh m-2 d-1] |
 | `global/daily/hours_sun_day_{d}.tif` | daily insolation time [h] |
+| `flat/daily/flat_total_sun_day_{d}.tif` | daily global irradiation of a horizontal, unshaded surface at the same elevation (r.sun `-p`, slope = aspect = 0): the denominator of the solar index S_i (SDR-009) |
 | `global/monthly/total_sun_{mon}_sum.tif`, `hours_sun_{mon}_sum.tif` | monthly sums |
+| `flat/monthly/flat_total_sun_{mon}_sum.tif` | monthly sums of the flat run |
 | `eemt-provenance.json` | code version, parameters and input sha256 of the run |
 | `_workflow/` | Makeflow file and log, DEM copy, slope and aspect |
 

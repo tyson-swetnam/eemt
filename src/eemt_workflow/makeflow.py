@@ -15,7 +15,7 @@ Rules (``eemt-task`` is :mod:`eemt_workflow.task_cli`):
 rule                    command                             outputs
 ======================  ==================================  =======================
 prep (x1)               ``eemt-task rsun-prep``             slope, aspect for r.sun
-rsun (x365)             ``eemt-task rsun-day``              daily total and hours
+rsun (x365)             ``eemt-task rsun-day``              daily total, hours, flat
 summary (x12, +12)      ``eemt-task rsum``                  monthly sums
 ======================  ==================================  =======================
 
@@ -121,7 +121,10 @@ def prep_rule() -> Rule:
 
 
 def rsun_rule(day: int, p: SolarParams) -> Rule:
-    outputs = (layout.daily_total(day), layout.daily_hours(day))
+    """r.sun on the terrain (global irradiation, insolation time) and, in the same
+    task, on a horizontal unshaded surface at the same elevation (slope = aspect =
+    0, ``-p``): the denominator of the solar index S_i (SDR-009 A)."""
+    outputs = (layout.daily_total(day), layout.daily_hours(day), layout.daily_flat(day))
     return Rule(
         "rsun",
         outputs,
@@ -149,6 +152,8 @@ def rsun_rule(day: int, p: SolarParams) -> Rule:
             outputs[0],
             "--hours",
             outputs[1],
+            "--flat",
+            outputs[2],
         ),
     )
 
@@ -157,6 +162,7 @@ def summary_rule(month: int, days: Sequence[int], *, leap: bool = False) -> Rule
     groups = (
         (layout.monthly_total(month, leap=leap), [layout.daily_total(d) for d in days]),
         (layout.monthly_hours(month, leap=leap), [layout.daily_hours(d) for d in days]),
+        (layout.monthly_flat(month, leap=leap), [layout.daily_flat(d) for d in days]),
     )
     command: list[str] = ["eemt-task", "rsum"]
     inputs: list[str] = []

@@ -126,7 +126,8 @@ def test_no_literal_none_and_no_absolute_paths(year) -> None:
 def test_commands_write_exactly_the_declared_outputs(year) -> None:
     """Scripts write the paths on their command line: declared == written."""
     for r in rsun_rules(year):
-        assert [option(r.argv, "--total"), option(r.argv, "--hours")] == r.outputs
+        written = [option(r.argv, f) for f in ("--total", "--hours", "--flat")]
+        assert written == r.outputs
     for r in sum_rules(year):
         groups = options(r.argv, "--sum")
         assert [g[0] for g in groups] == r.outputs
@@ -139,10 +140,26 @@ def test_declared_outputs_equal_the_layout(year) -> None:
     declared = {o for r in year for o in r.outputs}
     expected = {layout.WORK_SLOPE, layout.WORK_ASPECT}
     for d in layout.DAYS:
-        expected |= {layout.daily_total(d), layout.daily_hours(d)}
+        expected |= {layout.daily_total(d), layout.daily_hours(d), layout.daily_flat(d)}
     for m in range(1, 13):
         expected |= {layout.monthly_total(m), layout.monthly_hours(m)}
+        expected |= {layout.monthly_flat(m)}
     assert declared == expected
+    assert declared == {layout.WORK_SLOPE, layout.WORK_ASPECT} | set(
+        layout.solar_outputs(months=range(1, 13))
+    )
+
+
+def test_flat_run_for_every_day_and_month(year) -> None:
+    """SDR-009 A: S_flat (horizontal, unshaded r.sun) for every day, summed over
+    the same days as the terrain totals."""
+    flats = {option(r.argv, "--flat") for r in rsun_rules(year)}
+    assert flats == {layout.daily_flat(d) for d in layout.DAYS}
+    for r in sum_rules(year):
+        total, hours, flat = options(r.argv, "--sum")
+        days_of = [p.rsplit("_", 1)[1] for p in total[1:]]
+        assert [p.rsplit("_", 1)[1] for p in flat[1:]] == days_of
+        assert flat[0].startswith("flat/monthly/flat_total_sun_")
 
 
 def test_parameters_are_written_exactly(year) -> None:

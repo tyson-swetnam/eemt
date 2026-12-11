@@ -179,5 +179,5 @@ def test_sol_readme_describes_the_pipeline() -> None:
     """F-C-029: no reprojection claim; the real output directories."""
     text = (REPO / "sol" / "README.md").read_text()
     assert "Lambert" not in text
-    for word in ("eemt-workflow solar", "global/daily", "global/monthly"):
+    for word in ("eemt-workflow solar", "global/daily", "global/monthly", "flat/daily"):
         assert word in text
