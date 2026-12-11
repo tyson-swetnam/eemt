@@ -25,11 +25,33 @@
 # Cleanup: no service. Schedule on the host, for example daily:
 #   docker-compose exec -T eemt-web python /app/cleanup_jobs.py --data-dir "$EEMT_DATA_DIR" --apply
 #
-# Distributed execution (profile "distributed") is added in a later step: native
-# Makeflow Work Queue workers (work_queue_worker --password FILE) connecting to the
-# manager that `eemt-workflow ... --batch-type wq` starts. The former eemt-master,
-# eemt-worker and eemt-worker-extra services ran stub launchers that never started a
-# manager and are removed.
+# Distributed execution (profile "distributed"): one Work Queue manager and N
+# workers, all running the workflow image. The manager is
+#   eemt-workflow <EEMT_WQ_WORKFLOW> --batch-type wq --password-file ... --port 9123
+# on the DEM EEMT_WQ_DEM (a file name in EEMT_WQ_INPUT_DIR), writing to
+# EEMT_WQ_OUTPUT_DIR; its exit status is the workflow's status. Workers are plain
+# CCTools `work_queue_worker` processes that connect to the manager over the compose
+# network; tasks run in each worker's own scratch directory (only declared files
+# are transferred). Both read the same password file, which the user creates once:
+#   eemt-workflow wq-password init ~/.config/eemt/wq-password     (mode 0600)
+# and names in EEMT_WQ_PASSWORD_FILE; it is mounted read-only as a compose secret.
+# Nothing in this repository or in an image ships or defaults a password.
+#   docker-compose --profile distributed up --scale eemt-wq-worker=4 \
+#       eemt-wq-manager eemt-wq-worker
+# The manager port is not published: workers on other hosts need an explicit,
+# firewalled publish of port 9123 added by the operator.
+# Variables (profile "distributed" only; the first four are required: unset, their
+# placeholder values make the services fail at start, not silently run elsewhere):
+#   EEMT_WQ_PASSWORD_FILE  absolute path of the password file (mode 0600).
+#   EEMT_WQ_INPUT_DIR      host directory holding the DEM (mounted read-only).
+#   EEMT_WQ_DEM            DEM file name inside EEMT_WQ_INPUT_DIR.
+#   EEMT_WQ_OUTPUT_DIR     host output directory (owned by EEMT_UID).
+#   EEMT_WQ_WORKFLOW       solar (default) or eemt; for eemt also set
+#                          EEMT_WQ_EXTRA_ARGS, e.g. "--start-year 2020 --end-year 2020".
+#   EEMT_WQ_STEP_MINUTES   r.sun time step in minutes (default 15).
+#   EEMT_WQ_WORKER_CORES   cores each worker offers (default 1).
+# The former eemt-master, eemt-worker and eemt-worker-extra services ran stub
+# launchers that never started a manager and are removed.
 
 services:
   eemt-web:
@@ -97,3 +119,56 @@ services:
       - ./docs:/site-src/docs:ro
     profiles:
       - docs
+
+  # Work Queue manager: runs the workflow and waits for workers (profile
+  # "distributed"; see the header).
+  eemt-wq-manager:
+    image: ${EEMT_WORKFLOW_IMAGE:-eemt:${EEMT_VERSION:-3.0.0}}
+    profiles:
+      - distributed
+    user: "${EEMT_UID:-1000}:${EEMT_GID:-1000}"
+    entrypoint: ["/opt/eemt/bin/entrypoint.sh", "/bin/bash", "-c"]
+    command:
+      - >-
+        exec eemt-workflow "${EEMT_WQ_WORKFLOW:-solar}"
+        --dem "/data/input/${EEMT_WQ_DEM:-EEMT_WQ_DEM-is-not-set}"
+        --output /data/output
+        --step-minutes "${EEMT_WQ_STEP_MINUTES:-15}"
+        --batch-type wq --password-file /run/secrets/eemt-wq-password
+        --port 9123 --project-name eemt-compose
+        ${EEMT_WQ_EXTRA_ARGS:-}
+    volumes:
+      - type: bind
+        source: ${EEMT_WQ_INPUT_DIR:-/EEMT_WQ_INPUT_DIR-is-not-set}
+        target: /data/input
+        read_only: true
+      - type: bind
+        source: ${EEMT_WQ_OUTPUT_DIR:-/EEMT_WQ_OUTPUT_DIR-is-not-set}
+        target: /data/output
+    secrets:
+      - eemt-wq-password
+    restart: "no"
+
+  # Work Queue workers: scale with --scale eemt-wq-worker=N.
+  eemt-wq-worker:
+    image: ${EEMT_WORKFLOW_IMAGE:-eemt:${EEMT_VERSION:-3.0.0}}
+    profiles:
+      - distributed
+    user: "${EEMT_UID:-1000}:${EEMT_GID:-1000}"
+    command:
+      - work_queue_worker
+      - --password=/run/secrets/eemt-wq-password
+      - --cores=${EEMT_WQ_WORKER_CORES:-1}
+      - --workdir=/tmp
+      - --timeout=900
+      - eemt-wq-manager
+      - "9123"
+    depends_on:
+      - eemt-wq-manager
+    secrets:
+      - eemt-wq-password
+    restart: "no"
+
+secrets:
+  eemt-wq-password:
+    file: ${EEMT_WQ_PASSWORD_FILE:-/EEMT_WQ_PASSWORD_FILE-is-not-set}
