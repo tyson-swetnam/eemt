@@ -86,7 +86,10 @@ not writable.
 | `/opt/eemt/share/doc/eemt` | the repository's `LICENSE` and `LICENSES/` |
 
 No sample data is copied in: mount a DEM at run time. No password file is baked in: for Work
-Queue, generate one per run (`--password FILE` on both `makeflow` and `work_queue_worker`).
+Queue, create one with `eemt-workflow wq-password init PATH` (random secret, mode 0600; it
+refuses to overwrite) and give it to the manager as `eemt-workflow ... --batch-type wq
+--password-file PATH` and to every worker as `work_queue_worker --password=PATH`. Local batch
+mode (the default) needs no password.
 
 ## What is not in the image
 
@@ -96,7 +99,7 @@ Queue, generate one per run (`--password FILE` on both `makeflow` and `work_queu
 | `r.sun.mp` and other GRASS add-ons | Not installed and not used: the task scripts call core `r.sun` with `nprocs=` (OpenMP, `libgomp` linked). |
 | QGIS, PDAL tools, Jupyter, pandas, xarray, rasterio | No pipeline code uses them. `libpdal-core` is present only as a GRASS dependency. |
 | opencv, ffmpeg, matplotlib | Needed only by the report script `scripts/eemt_zscore_animation.py`, which therefore does not run in this image. Adding them solves on Python 3.14 but adds 77 packages (Qt-free "headless" opencv, openvino, a GPL ffmpeg build) and changes the build of `snappy` and `blosc` under GDAL/netCDF; matplotlib with pillow alone adds 13 packages and changes nothing else. |
-| `docker` and `psutil` Python packages | `scripts/start-worker.py` imports the web interface's workflow manager, which needs both, so the compose `distributed` worker cannot start in this image. |
+| `docker` and `psutil` Python packages | Only the web interface needs them (it has its own image). The compose `distributed` profile runs `eemt-workflow --batch-type wq` as the manager and plain `work_queue_worker` processes as workers, both from this image. |
 
 ## Updating the lock
 
