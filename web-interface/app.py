@@ -218,9 +218,13 @@ _TAIL_BLOCK = 64 * 1024
 def _tail(path: Path, lines: int) -> str:
     """The last ``lines`` lines of the log (see LOG_TAIL_* for the limits).
 
-    Blocks are read backwards from the end until more than ``lines`` newlines (or
-    the start of the file, or LOG_TAIL_MAX_BYTES) are reached; the first, partial
-    line of what was read is then never among the lines returned.
+    Blocks are read backwards from the end until more than ``lines`` newlines,
+    the start of the file, or LOG_TAIL_MAX_BYTES are reached. Only whole lines
+    are returned: when the read stopped inside a line, that cut first line
+    (which may begin inside a multi-byte character) is dropped. The one
+    exception is a single line longer than LOG_TAIL_MAX_BYTES: then its last
+    LOG_TAIL_MAX_BYTES bytes are returned (an undecodable first character is
+    replaced by U+FFFD).
     """
     if lines <= 0:
         lines = LOG_TAIL_DEFAULT
@@ -241,6 +245,10 @@ def _tail(path: Path, lines: int) -> str:
             blocks.append(block)
             newlines += block.count(b"\n")
     data = b"".join(reversed(blocks))
+    if pos > 0:  # the read began inside a line: drop that cut line
+        cut = data.find(b"\n")
+        if cut >= 0:
+            data = data[cut + 1 :]
     return "".join(data.decode("utf-8", errors="replace").splitlines(True)[-lines:])
 
 

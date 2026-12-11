@@ -85,6 +85,25 @@ def test_tail_is_capped_and_never_the_whole_file(tmp_path: Path) -> None:
     assert len(_tail(log, 1)) == LOG_TAIL_MAX_BYTES
 
 
+def test_byte_cap_never_returns_a_partial_first_line(tmp_path: Path) -> None:
+    """When LOG_TAIL_MAX_BYTES stops the backward read before enough lines
+    are found, the cut first line (which may start inside a multi-byte
+    character) is dropped: only whole lines are returned."""
+    from app import LOG_TAIL_MAX, LOG_TAIL_MAX_BYTES, _tail
+
+    log = tmp_path / "eemt-job.log"
+    # 4000 lines of 401 bytes (1.5 MiB) with a 2-byte character in each.
+    lines = [f"{i:08d} " + "é" * 196 + "\n" for i in range(4000)]
+    log.write_text("".join(lines), encoding="utf-8")
+    assert log.stat().st_size > LOG_TAIL_MAX_BYTES
+    got = _tail(log, LOG_TAIL_MAX)
+    assert "\ufffd" not in got
+    kept = got.splitlines(True)
+    assert kept == lines[-len(kept) :]
+    assert len(got.encode()) <= LOG_TAIL_MAX_BYTES
+    assert len(kept) == LOG_TAIL_MAX_BYTES // len(lines[0].encode())
+
+
 def test_logs_endpoint_tail_zero_is_the_default(tmp_path: Path) -> None:
     from app import LOG_TAIL_DEFAULT, create_app
     from fastapi.testclient import TestClient
