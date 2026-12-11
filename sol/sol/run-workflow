@@ -11,13 +11,15 @@ The Makeflow engine runs ``eemt-workflow solar`` (src/eemt_workflow/cli.py) and 
 with its status. ``--engine gpu`` runs the Rust ``rsun compute`` instead, with
 ``--num_threads`` as its Rayon thread count, then moves its insolation files into the
 pipeline layout and writes the monthly sums of the CPU pipeline's month table
-(``eemt_workflow.cli.gpu_monthly_sums``). The legacy ``--step`` flag is refused:
+(``eemt_workflow.cli.gpu_monthly_sums``). Like the pipeline, the GPU engine writes
+and checks the provenance sidecar (``eemt_workflow.cli.run_gpu_engine``), so a GRASS
+tree and a GPU tree are never mixed in one output directory. The legacy ``--step``
+flag is refused:
 callers passed minutes that r.sun read as hours.
 """
 
 import argparse
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -50,22 +52,15 @@ def main(argv: list[str] | None = None) -> int:
         if rsun is None:
             print("run-workflow: rsun not found on PATH", file=sys.stderr)
             return 127
-        output.mkdir(parents=True, exist_ok=True)
-        cmd = cli.gpu_rsun_command(
+        return cli.run_gpu_engine(
             rsun,
             a.dem,
             output,
             step_minutes=a.step_minutes,
             linke=a.linke_value,
             albedo=a.albedo_value,
+            num_threads=a.num_threads,
         )
-        env = cli.gpu_environment(a.num_threads)
-        rc = subprocess.run(cmd, check=False, env=env).returncode
-        if rc != 0:
-            return rc
-        written = cli.gpu_monthly_sums(output)
-        print(f"run-workflow: {len(written)} monthly sums in {output}")
-        return 0
     return cli.main(
         ["solar", "--dem", str(a.dem), "--output", str(output)]
         + ["--step-minutes", repr(a.step_minutes), "--linke", repr(a.linke_value)]

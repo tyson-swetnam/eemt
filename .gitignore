@@ -54,7 +54,11 @@ site/
 rsun/target/
 
 # Local runtime state (never commit)
+# Work Queue password files the user creates (eemt-workflow wq-password init
+# PATH; keep them outside the checkout, e.g. ~/.config/eemt/wq-password).
 .eemt-makeflow-password
+*wq-password*
+*.password
 *.db
 *.sqlite
 docker/kubernetes/kind

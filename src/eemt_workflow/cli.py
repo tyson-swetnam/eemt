@@ -23,6 +23,13 @@ Local batch mode (the default) uses no password. Work Queue mode
 example with ``eemt-workflow wq-password init``) that is not readable by group or
 others. Nothing ships or defaults a password file.
 
+Work Queue workers connect to the manager by host and port (``work_queue_worker
+HOST PORT``). The manager gets no project name unless ``--project-name`` is given:
+with a project name Makeflow advertises the manager (host address, port, working
+directory, which is the output path) to the CCTools catalog servers
+(``$CATALOG_HOST``, by default the public :data:`DEFAULT_CATALOG_HOSTS`), so that
+is opt-in only (F-C-543).
+
 A run writes the Makeflow file (:mod:`eemt_workflow.makeflow`) into
 ``OUTPUT/_workflow/`` and runs ``makeflow`` in ``OUTPUT`` with ``subprocess`` (an
 argument list, never a shell). Progress is reported on stdout, one event per line, as
@@ -73,6 +80,7 @@ __all__ = [
     "DemError",
     "DemInfo",
     "gpu_rsun_command",
+    "run_gpu_engine",
     "inspect_dem",
     "makeflow_command",
     "run_workflow",
@@ -95,6 +103,10 @@ LINKE_RANGE = (1.0, 8.0)
 ALBEDO_DEFAULT = 0.2
 PROGRESS_PREFIX = "::eemt-progress::"
 BATCH_TYPES = ("local", "wq")
+#: Catalog servers CCTools 7.17.6 advertises a named Work Queue manager to when
+#: $CATALOG_HOST is unset (makeflow -d wq: "Advertising manager status to the catalog
+#: server(s) at catalog.cse.nd.edu,backup-catalog.cse.nd.edu").
+DEFAULT_CATALOG_HOSTS = "catalog.cse.nd.edu,backup-catalog.cse.nd.edu"
 
 
 @equation("time.step_minutes_to_hours")
@@ -331,7 +343,14 @@ def _add_run_options(p: argparse.ArgumentParser) -> None:
         help="Work Queue password file (wq only; mode 0600, never defaulted)",
     )
     p.add_argument("--port", type=_port, help="Work Queue manager port (wq only)")
-    p.add_argument("--project-name", help="Work Queue project name (wq only)")
+    p.add_argument(
+        "--project-name",
+        help="Work Queue project name (wq only; default: none). Opt-in: with a "
+        "project name the manager advertises its host, port and output path to the "
+        f"CCTools catalog servers ($CATALOG_HOST, default the public "
+        f"{DEFAULT_CATALOG_HOSTS}); workers do not need it, they connect by host "
+        "and port",
+    )
     p.add_argument("--test-days", type=_days, help=argparse.SUPPRESS)
 
 
@@ -448,7 +467,7 @@ def makeflow_command(
             cmd.append(f"--port={args.port}")
         elif port_file is not None:
             cmd.append(f"--port-file={port_file}")
-        if args.project_name:
+        if args.project_name:  # opt-in only: it publishes the manager (F-C-543)
             cmd.append(f"--project-name={args.project_name}")
     cmd.append(mf)
     return cmd
@@ -646,6 +665,19 @@ def run_workflow(args: argparse.Namespace) -> int:
         rules = makeflow.eemt_rules(params, years, fetch_daymet=not daymet_src)
     else:
         rules = makeflow.solar_rules(params, days)
+    # Every task checks that it runs the code recorded in the sidecar (F-C-546).
+    rules = makeflow.with_code_check(rules, provenance.code_digest(prov.code))
+    if args.batch_type == "wq" and prov.code.get("toolchain_lock_sha256") == "none":
+        # Outside the image both sides record "none": the check then covers the
+        # eemt sources only, not the GRASS, GDAL or CCTools builds of the workers.
+        print(
+            f"eemt-workflow: warning: no toolchain lock at "
+            f"{provenance.toolchain_lock()}: the workers' code check covers the "
+            "eemt sources only, not their GRASS, GDAL or CCTools builds; run the "
+            "workers from the manager's image",
+            file=sys.stderr,
+            flush=True,
+        )
     (out / layout.WORK_MAKEFLOW).write_text(makeflow.render(rules))
     provenance.write(out, prov)
     emit_progress("generate", 1, 1)
@@ -827,6 +859,98 @@ def gpu_monthly_sums(output: Path, *, block_cells: int = 1 << 16) -> list[Path]:
     return written
 
 
+def gpu_expected_outputs() -> list[str]:
+    """Paths, relative to the output directory, that a complete GPU run leaves: the
+    daily totals and insolation times of every day, then the monthly sums of both
+    (:func:`gpu_monthly_sums` writes all 24 when every day exists)."""
+    paths = [layout.daily_total(d) for d in layout.DAYS]
+    paths += [layout.daily_hours(d) for d in layout.DAYS]
+    paths += [layout.monthly_total(m) for m in range(1, 13)]
+    paths += [layout.monthly_hours(m) for m in range(1, 13)]
+    return paths
+
+
+def run_gpu_engine(
+    rsun: str,
+    dem: Path,
+    output: Path,
+    *,
+    step_minutes: float,
+    linke: float,
+    albedo: float,
+    num_threads: int,
+    job_id: str | None = None,
+) -> int:
+    """Run ``rsun compute`` into ``output`` under the same provenance rule as the
+    Makeflow pipeline; return the exit status (rsun's, or 2 when refused).
+
+    The sidecar (:mod:`eemt_workflow.provenance`) names the workflow ``solar-gpu``
+    and records the step, Linke turbidity and albedo, the DEM sha256, and, with the
+    package code version, the sha256 of the ``rsun`` executable that computes the
+    rasters. Both engines write ``global/daily/total_sun_day_{d}.tif``, so a GPU
+    run into a GRASS tree, a GRASS run into a GPU tree, a GPU rerun with other
+    parameters or another rsun build, and a run into a non-empty directory without
+    a sidecar are refused before anything is written (F-C-544; CONTRACT-W2: pre-fix
+    and post-fix products are never mixed silently). ``rsun --gpu auto`` chooses its
+    backend at run time; the choice is not part of the sidecar. The sidecar says
+    ``complete`` only when rsun exits 0 and every :func:`gpu_expected_outputs` file
+    exists; otherwise ``failed``, with exit status 1 when rsun itself exited 0.
+    """
+    cmd = gpu_rsun_command(
+        rsun, dem, output, step_minutes=step_minutes, linke=linke, albedo=albedo
+    )
+    env = gpu_environment(num_threads)
+    out = output.absolute()
+    if out.exists() and not out.is_dir():
+        print(f"run-workflow: output {out} is not a directory", file=sys.stderr)
+        return 2
+    if not dem.is_file():
+        print(f"run-workflow: DEM not found: {dem}", file=sys.stderr)
+        return 2
+    step_hours = float(step_minutes_to_hours(float(step_minutes)))
+    prov = provenance.Provenance(
+        workflow="solar-gpu",
+        parameters={
+            "engine": "rsun",
+            "step_minutes": float(step_minutes),
+            "step_hours": step_hours,
+            "linke": float(linke),
+            "albedo": float(albedo),
+            "days": "all",
+        },
+        inputs={"dem": provenance.sha256_file(dem)},
+        code={
+            **provenance.code_version(),
+            "rsun_sha256": provenance.sha256_file(Path(rsun)),
+        },
+        job_id=job_id,
+    )
+    try:
+        provenance.check_reuse(out, prov)
+    except provenance.ProvenanceMismatch as exc:
+        print(f"run-workflow: {exc}", file=sys.stderr)
+        return 2
+    out.mkdir(parents=True, exist_ok=True)
+    provenance.write(out, prov)
+    rc = subprocess.run(cmd, check=False, env=env).returncode
+    if rc == 0:
+        written = gpu_monthly_sums(out)
+        print(f"run-workflow: {len(written)} monthly sums in {out}")
+        # rsun's exit status alone is not the outcome: a build without a compute
+        # backend (rsun-cli --no-default-features) writes nothing and exits 0.
+        missing = [p for p in gpu_expected_outputs() if not (out / p).is_file()]
+        if missing:
+            print(
+                f"run-workflow: rsun exited 0 but {len(missing)} of "
+                f"{len(gpu_expected_outputs())} expected outputs are missing "
+                f"(first: {missing[0]})",
+                file=sys.stderr,
+            )
+            rc = 1
+    provenance.write(out, replace(prov, status="complete" if rc == 0 else "failed"))
+    return rc
+
+
 # --- entry point ------------------------------------------------------------------
 
 
@@ -848,10 +972,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _wq_password(args)
     if args.job_id is None:
         args.job_id = uuid.uuid4().hex[:12]
-    if args.batch_type == "wq" and not args.project_name:
-        # Never derived from getpass.getuser(): an arbitrary container UID has no
-        # passwd entry (F-C-014, F-C-050, F-C-094).
-        args.project_name = f"eemt-{args.job_id}"
+    # No default project name (F-C-543): Makeflow advertises a named manager to the
+    # catalog server; workers find the manager by host and port instead.
+    if args.batch_type == "wq" and args.project_name:
+        catalog = os.environ.get("CATALOG_HOST") or DEFAULT_CATALOG_HOSTS
+        print(
+            f"eemt-workflow: --project-name given: the Work Queue manager will be "
+            f"advertised (host, port, output path) to the catalog server(s) {catalog}",
+            file=sys.stderr,
+            flush=True,
+        )
     return run_workflow(args)
 
 

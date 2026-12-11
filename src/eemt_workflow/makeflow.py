@@ -31,6 +31,10 @@ first year also declares ``daymet/elevation.nc`` (the SDR-046 A reference elevat
 the EEMT driver reads), so exactly one rule writes it. The EEMT arithmetic is in
 ``eemt_workflow.drivers.monthly``; ``eemt-task eemt-month`` only calls it.
 
+:func:`with_code_check` adds ``--expect-code DIGEST`` to every ``eemt-task``
+command: the task refuses to run when its own code version is not the manager's
+(F-C-546; :mod:`eemt_workflow.provenance`).
+
 Each rule asks for one core (``CORES=1``) and nothing else: Makeflow runs a rule only
 when its resource request fits, and the former requests (threads x 1000 MB of memory,
 threads x 2000 MB of disk) made it run nothing on smaller hosts (F-C-004).
@@ -40,7 +44,7 @@ from __future__ import annotations
 
 import shlex
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from eemt_core.calendar import Calendar, is_leap_year, month_ranges
 from eemt_workflow import layout
@@ -53,6 +57,7 @@ __all__ = [
     "month_day_table",
     "render",
     "solar_rules",
+    "with_code_check",
 ]
 
 
@@ -308,6 +313,21 @@ def eemt_rules(
         rules += [daymet_fetch_rule(y, elevation=k == 0) for k, y in enumerate(years)]
     rules += [eemt_month_rule(y, m) for y in years for m in range(1, 13)]
     return rules
+
+
+def with_code_check(rules: Iterable[Rule], digest: str) -> list[Rule]:
+    """``rules`` with ``--expect-code digest`` after the task name of every
+    ``eemt-task`` command (``eemt-task TASK --expect-code DIGEST ...``)."""
+    if not digest or not all(c in "0123456789abcdef" for c in digest):
+        raise ValueError(f"not a hex digest: {digest!r}")
+    out = []
+    for r in rules:
+        if r.command[:1] == ("eemt-task",) and "--expect-code" not in r.command:
+            r = replace(
+                r, command=(*r.command[:2], "--expect-code", digest, *r.command[2:])
+            )
+        out.append(r)
+    return out
 
 
 def render(rules: Iterable[Rule]) -> str:

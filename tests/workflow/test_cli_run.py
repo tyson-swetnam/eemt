@@ -158,8 +158,113 @@ def test_wq_makeflow_command(stub: Path, dem: Path) -> None:
     assert run(argv + ["--password-file", str(pw), "--port", "9123"]) == 0
     args = stub_args(stub)
     assert "--port=9123" in args and not any(a.startswith("--port-file") for a in args)
-    # default project name is not derived from the user name (F-C-014, F-C-094)
-    assert [a for a in args if a.startswith("--project-name=eemt-")]
+
+
+def _advertises(args: list[str]) -> list[str]:
+    """Makeflow options that give the manager a project name, which makes it
+    advertise itself (host, port, working directory) to the catalog server."""
+    return [
+        a
+        for a in args
+        if a in ("-N", "--project-name") or a.startswith(("-N", "--project-name"))
+    ]
+
+
+def test_wq_default_command_advertises_nothing(stub: Path, dem: Path) -> None:
+    """F-C-543: without --project-name the manager gets no project name, so
+    Makeflow (CCTools 7.17.6) sends nothing to catalog.cse.nd.edu; workers connect
+    by host and port."""
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    for extra in ([], ["--port", "9123"]):
+        out = stub / f"out{len(extra)}"
+        argv = ["solar", "--dem", str(dem), "--output", str(out), "--batch-type", "wq"]
+        assert run(argv + ["--password-file", str(pw), *extra]) == 0
+        assert _advertises(stub_args(stub)) == []
+    ns = cli.build_parser().parse_args(
+        ["solar", "--dem", str(dem), "--output", "o", "--batch-type", "wq"]
+        + ["--password-file", str(pw)]
+    )
+    assert ns.project_name is None
+    assert _advertises(cli.makeflow_command(ns, "x.mf", "p")) == []
+
+
+def test_project_name_is_opt_in_and_announced(stub: Path, dem: Path, capsys) -> None:
+    """F-C-543: an explicit --project-name is passed through, with a warning that
+    the manager is then published on the catalog server."""
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    argv = ["solar", "--dem", str(dem), "--output", str(stub / "o"), "--batch-type"]
+    assert run(argv + ["wq", "--password-file", str(pw), "--project-name", "p"]) == 0
+    assert _advertises(stub_args(stub)) == ["--project-name=p"]
+    assert "catalog" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["solar", "--help"])
+    assert "catalog" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("catalog_host", "named"),
+    [
+        # CCTools 7.17.6 default: "Advertising manager status to the catalog
+        # server(s) at catalog.cse.nd.edu,backup-catalog.cse.nd.edu" (audit log)
+        (None, ["catalog.cse.nd.edu", "backup-catalog.cse.nd.edu"]),
+        ("cat.example.org:9097", ["cat.example.org:9097"]),
+    ],
+)
+def test_project_name_warning_names_every_catalog_server(
+    stub: Path, dem: Path, capsys, monkeypatch, catalog_host, named
+) -> None:
+    """F-C-543: the opt-in warning names every server Makeflow advertises to: by
+    default both the primary and the backup catalog, else $CATALOG_HOST."""
+    if catalog_host is None:
+        monkeypatch.delenv("CATALOG_HOST", raising=False)
+    else:
+        monkeypatch.setenv("CATALOG_HOST", catalog_host)
+    pw = stub / "pw"
+    assert cli.main(["wq-password", "init", str(pw)]) == 0
+    capsys.readouterr()
+    argv = ["solar", "--dem", str(dem), "--output", str(stub / "o"), "--batch-type"]
+    assert run(argv + ["wq", "--password-file", str(pw), "--project-name", "p"]) == 0
+    warning = [ln for ln in capsys.readouterr().err.splitlines() if "catalog" in ln]
+    assert len(warning) == 1
+    servers = warning[0].rsplit(" ", 1)[1].split(",")
+    assert servers == named
+    with pytest.raises(SystemExit):
+        cli.build_parser().parse_args(["solar", "--help"])
+    assert "backup-catalog.cse.nd.edu" in " ".join(capsys.readouterr().out.split())
+
+
+@pytest.mark.parametrize(
+    ("batch", "lock", "warned"),
+    [("wq", False, True), ("wq", True, False), ("local", False, False)],
+)
+def test_wq_without_toolchain_lock_warns_the_check_is_partial(
+    stub: Path, dem: Path, capsys, monkeypatch, batch, lock, warned
+) -> None:
+    """F-C-546 residual: outside the image there is no conda lock, so manager and
+    workers both record toolchain_lock_sha256 "none" and --expect-code cannot tell
+    their GRASS, GDAL or CCTools builds apart. A Work Queue run says so; inside the
+    image (lock present) and in local batch mode (one host) it does not."""
+    prefix = stub / "prefix" / "env"
+    if lock:
+        (prefix.parent / "share" / "eemt").mkdir(parents=True)
+        (prefix.parent / "share" / "eemt" / "conda-lock.yml").write_text("lock\n")
+    monkeypatch.setenv("EEMT_PREFIX", str(prefix))
+    argv = ["solar", "--dem", str(dem), "--output", str(stub / "o")]
+    if batch == "wq":
+        pw = stub / "pw"
+        assert cli.main(["wq-password", "init", str(pw)]) == 0
+        argv += ["--batch-type", "wq", "--password-file", str(pw)]
+    capsys.readouterr()
+    assert run(argv) == 0
+    side = json.loads((stub / "o" / layout.PROVENANCE).read_text())
+    assert (side["code"]["toolchain_lock_sha256"] == "none") is not lock
+    err = capsys.readouterr().err
+    assert ("no toolchain lock" in err) is warned
+    if warned:
+        assert str(prefix.parent / "share" / "eemt" / "conda-lock.yml") in err
+        assert "manager's image" in err
 
 
 def test_progress_lines(stub: Path, dem: Path, capsys) -> None:
@@ -358,6 +463,127 @@ def test_shim_gpu_engine_command(tmp_path: Path) -> None:
     assert args[args.index("--step") + 1] == "0.05"
 
 
+# A stub rsun that writes the day-1 global raster where `rsun compute` writes it
+# (rsun-cli write_outputs: <out>/global/daily/total_sun_day_{d}.tif, the path of
+# layout.daily_total) and leaves a marker that it ran.
+GPU_STUB = """#!/bin/sh
+while [ $# -gt 0 ]; do
+    [ "$1" = --output-dir ] && out="$2"
+    shift
+done
+mkdir -p "$out/global/daily"
+printf GPU > "$out/global/daily/total_sun_day_1.tif"
+: > "$RSUN_RAN"
+exit 0
+"""
+
+
+def gpu_env(tmp_path: Path) -> dict[str, str]:
+    bindir = tmp_path / "gpu-bin"
+    bindir.mkdir(exist_ok=True)
+    rsun = bindir / "rsun"
+    rsun.write_text(GPU_STUB)
+    rsun.chmod(0o755)
+    return dict(
+        os.environ,
+        PYTHONPATH=str(REPO / "src"),
+        PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+        RSUN_RAN=str(tmp_path / "rsun-ran"),
+    )
+
+
+def test_gpu_engine_refuses_a_grass_tree(stub: Path, dem: Path) -> None:
+    """F-C-544: --engine gpu checks the provenance sidecar like the pipeline, so it
+    can never overwrite the dailies of a GRASS (Makeflow) tree."""
+    out = stub / "out"
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 0
+    sidecar = (out / layout.PROVENANCE).read_text()
+    day1 = out / layout.daily_total(1)
+    before = day1.read_bytes()
+    env = gpu_env(stub)
+    step30 = ["--engine", "gpu", "--step-minutes", "30", "-O", str(out), str(dem)]
+    res = shim(step30, env)
+    assert res.returncode == 2, res.stderr
+    assert "refusing" in res.stderr and "workflow" in res.stderr
+    assert not (stub / "rsun-ran").exists()  # refused before rsun runs
+    assert day1.read_bytes() == before
+    assert (out / layout.PROVENANCE).read_text() == sidecar
+
+
+def test_gpu_tree_has_its_own_provenance(stub: Path, dem: Path) -> None:
+    """F-C-544: the GPU engine writes a sidecar (workflow solar-gpu, step, Linke,
+    albedo, DEM sha256, rsun binary sha256); the Makeflow pipeline then refuses to
+    write into that tree, and a GPU rerun with other parameters is refused."""
+    out = stub / "gpu"
+    env = gpu_env(stub)
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    # the stub writes day 1 only, so the run is incomplete (status failed); the
+    # complete run is test_shim_gpu_engine_writes_the_pipeline_layout (needs GDAL)
+    assert res.returncode == 1, res.stderr
+    assert (out / layout.daily_total(1)).read_text() == "GPU"
+    side = json.loads((out / layout.PROVENANCE).read_text())
+    assert side["workflow"] == "solar-gpu" and side["status"] == "failed"
+    assert side["parameters"]["step_hours"] == 0.25
+    assert side["parameters"]["linke"] == 1.9
+    assert side["inputs"]["dem"] == cli.provenance.sha256_file(dem)
+    rsun = Path(env["PATH"].split(os.pathsep)[0]) / "rsun"
+    assert side["code"]["rsun_sha256"] == cli.provenance.sha256_file(rsun)
+    # the same run again resumes (same key): not refused, rsun runs again
+    (stub / "rsun-ran").unlink()
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    assert res.returncode == 1 and "refusing" not in res.stderr
+    assert (stub / "rsun-ran").exists()
+    # the Makeflow pipeline refuses the GPU tree
+    assert run(["solar", "--dem", str(dem), "--output", str(out)]) == 2
+    assert not (out / layout.WORK_MAKEFLOW).exists()
+    # another step is refused, and rsun does not run
+    (stub / "rsun-ran").unlink()
+    step30 = ["--engine", "gpu", "--step-minutes", "30", "-O", str(out), str(dem)]
+    res = shim(step30, env)
+    assert res.returncode == 2 and "parameters" in res.stderr
+    assert not (stub / "rsun-ran").exists()
+
+
+@pytest.mark.parametrize("writes", ["nothing", "day 1"])
+def test_gpu_run_without_every_output_is_not_complete(tmp_path: Path, writes) -> None:
+    """F-C-544 follow-up: rsun exiting 0 is not success. ``rsun-cli
+    --no-default-features`` computes nothing and exits 0 (INTERFACES, S1); like the
+    Makeflow path (check_outcome), the GPU run fails and its sidecar says failed
+    unless the 365 daily totals and insolation times and the 24 monthly sums exist."""
+    env = gpu_env(tmp_path)
+    if writes == "nothing":
+        (tmp_path / "gpu-bin" / "rsun").write_text('#!/bin/sh\n: > "$RSUN_RAN"\n')
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    out = tmp_path / "o"
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
+    assert (tmp_path / "rsun-ran").exists()
+    assert res.returncode == 1, res.stderr
+    assert "rsun exited 0 but" in res.stderr and "missing" in res.stderr
+    assert json.loads((out / layout.PROVENANCE).read_text())["status"] == "failed"
+
+
+def test_gpu_expected_outputs_are_the_pipeline_layout() -> None:
+    want = [layout.daily_total(d) for d in layout.DAYS]
+    want += [layout.daily_hours(d) for d in layout.DAYS]
+    want += [layout.monthly_total(m) for m in range(1, 13)]
+    want += [layout.monthly_hours(m) for m in range(1, 13)]
+    assert cli.gpu_expected_outputs() == want
+    assert len(want) == 2 * 365 + 24
+
+
+def test_gpu_engine_refuses_files_of_unknown_origin(tmp_path: Path) -> None:
+    out = tmp_path / "o"
+    (out / "global" / "daily").mkdir(parents=True)
+    (out / "global" / "daily" / "total_sun_day_1.tif").write_text("OLD")
+    dem = tmp_path / "d.tif"
+    dem.write_bytes(b"x")
+    res = shim(["--engine", "gpu", "-O", str(out), str(dem)], gpu_env(tmp_path))
+    assert res.returncode == 2
+    assert (out / "global" / "daily" / "total_sun_day_1.tif").read_text() == "OLD"
+    assert not (tmp_path / "rsun-ran").exists()
+
+
 @pytest.mark.parametrize(
     ("bad", "message"),
     [
@@ -437,6 +663,31 @@ def daymet_dir(tmp_path: Path, years: list[int]) -> Path:
             (d / f"{v}_{y}.nc").write_bytes(f"{v}{y}".encode())
     (d / "elevation.nc").write_bytes(b"elevation")
     return d
+
+
+def test_every_task_checks_the_managers_code(stub: Path, dem: Path) -> None:
+    """F-C-546: every eemt-task rule carries the digest of the code version recorded
+    in the sidecar, so a worker running other code refuses the task."""
+    from eemt_workflow import provenance
+
+    for workflow, extra in (("solar", []), ("eemt", ["--start-year", "2020"])):
+        out = stub / f"out-{workflow}"
+        argv = [workflow, "--dem", str(dem), "--output", str(out), *extra]
+        if workflow == "eemt":
+            argv += [
+                "--end-year",
+                "2020",
+                "--daymet-dir",
+                str(daymet_dir(stub, [2020])),
+            ]
+        assert run(argv) == 0
+        side = json.loads((out / layout.PROVENANCE).read_text())
+        digest = provenance.code_digest(side["code"])
+        rules = parse_makeflow((out / layout.WORK_MAKEFLOW).read_text())
+        assert rules
+        for r in rules:
+            assert r.argv[0] == "eemt-task"
+            assert r.argv[2:4] == ["--expect-code", digest], r.argv[:4]
 
 
 def test_eemt_with_staged_daymet(stub: Path, dem: Path) -> None:
@@ -618,6 +869,7 @@ def test_shim_gpu_engine_writes_the_pipeline_layout(tmp_path: Path) -> None:
     res = shim(["--engine", "gpu", "-O", str(out), str(dem)], env)
     assert res.returncode == 0, res.stderr
     assert "24 monthly sums" in res.stdout
+    assert json.loads((out / layout.PROVENANCE).read_text())["status"] == "complete"
     assert not (out / "insol").exists()
     assert (out / layout.daily_hours(365)).is_file()
 

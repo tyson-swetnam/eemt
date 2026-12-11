@@ -54,7 +54,7 @@ def manager(dem: Path, out: Path, pw: Path, log: Path) -> subprocess.Popen:
     return subprocess.Popen(
         ["eemt-workflow", "solar", "--dem", str(dem), "--output", str(out)]
         + ["--batch-type", "wq", "--password-file", str(pw)]
-        + ["--project-name", "eemt-loopback", "--test-days", DAYS],
+        + ["--test-days", DAYS],
         stdout=log.open("w"),
         stderr=subprocess.STDOUT,
     )

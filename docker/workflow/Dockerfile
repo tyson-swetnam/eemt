@@ -153,7 +153,7 @@ RUN set -eu; \
     if [ "${EEMT_VERSION}" != unset ]; then \
         test "$(tr -d '[:space:]' < /opt/eemt/share/eemt/VERSION)" = "${EEMT_VERSION}"; \
     fi; \
-    if find / -xdev \( -name '.eemt-makeflow-password' -o -name '*.password' \) -print -quit | grep -q .; then \
+    if find / -xdev \( -name '.eemt-makeflow-password' -o -name '*.password' -o -name '*wq-password*' \) -print -quit | grep -q .; then \
         echo "password file found in image" >&2; exit 1; \
     fi
 

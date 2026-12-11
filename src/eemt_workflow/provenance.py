@@ -13,7 +13,18 @@ The code version is the package version plus a sha256 over the package's own sou
 files (``eemt_core``, ``eemt_workflow`` and the task scripts), so it changes with any
 code change even when the version string does not, plus the sha256 of the image's
 conda lock (the GRASS, GDAL and CCTools builds), so a tree is not resumed with
-another toolchain.
+another toolchain. Outside the image there is no lock and that component is
+``"none"`` on every host, so two hosts with different GRASS, GDAL or CCTools builds
+get the same code version; only the eemt sources tell them apart.
+
+The rasters are computed by ``eemt-task`` wherever Makeflow runs it (a Work Queue
+worker may run another image or host). So the manager passes
+:func:`code_digest` of the code version it records to every task
+(``eemt-task TASK --expect-code DIGEST``) and a task whose own code version differs
+exits non-zero before computing anything (F-C-546): the sidecar's code version is
+then the code of every task that wrote into the tree. Inside the image that includes
+the toolchain; outside it, the eemt sources only (``eemt-workflow`` warns when a Work
+Queue run has no lock).
 """
 
 from __future__ import annotations
@@ -34,6 +45,7 @@ __all__ = [
     "Provenance",
     "ProvenanceMismatch",
     "check_reuse",
+    "code_digest",
     "code_version",
     "toolchain_lock",
     "read",
@@ -107,7 +119,9 @@ def code_version() -> dict[str, str]:
     Hashes every ``*.py`` and ``*.sh`` file of ``eemt_core`` and ``eemt_workflow``
     by relative path and content, in sorted order (bytecode caches are ignored). The
     lock pins the GRASS and CCTools builds that compute the rasters, so a tree is
-    not resumed in an image with another toolchain.
+    not resumed in an image with another toolchain. Without the lock (a host
+    install) the toolchain is not identified: ``"none"`` matches any other host's
+    ``"none"``.
     """
     import eemt_core
     import eemt_workflow
@@ -130,6 +144,14 @@ def code_version() -> dict[str, str]:
         "source_sha256": h.hexdigest(),
         "toolchain_lock_sha256": sha256_file(lock) if lock.is_file() else "none",
     }
+
+
+def code_digest(code: Mapping[str, str]) -> str:
+    """Hex sha256 of a code-version mapping (canonical JSON, keys sorted): the value
+    every Makeflow task is given with ``--expect-code`` and compares with its own
+    :func:`code_version`."""
+    text = json.dumps(dict(code), sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def read(out_dir: Path) -> dict[str, Any] | None:

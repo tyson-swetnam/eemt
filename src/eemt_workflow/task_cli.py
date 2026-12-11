@@ -15,6 +15,15 @@
     eemt-task eemt-month --dem DEM --solar-dir DIR --daymet-dir DIR --twi TWI
                         --year Y --month M --product NAME OUT [--product NAME OUT]
 
+Every task also accepts ``--expect-code DIGEST`` (the generator always passes it):
+the :func:`eemt_workflow.provenance.code_digest` of the code version the manager
+records in the sidecar. A task whose own code version (eemt sources and the image's
+toolchain lock) has another digest exits with :data:`EXIT_CODE_MISMATCH` before it
+computes anything, so a Work Queue worker running other eemt sources, or another
+image's toolchain, cannot add rasters to a tree whose sidecar names the manager's
+code (F-C-546). Outside the image there is no toolchain lock (``"none"`` on both
+sides), so there only the eemt sources are compared.
+
 Every task writes exactly the paths given on its command line (the generator takes
 them from :mod:`eemt_workflow.layout`). The GRASS tasks run the packaged scripts in
 ``eemt_workflow/tasks/`` as ``grass --tmp-project <georeferenced input> --exec bash
@@ -45,10 +54,21 @@ from pathlib import Path
 
 from eemt_workflow.layout import DAYMET_ELEVATION_NAME, DAYMET_VARS
 
-__all__ = ["TASKS_DIR", "build_parser", "dem_bbox_lcc", "grass_command", "main"]
+__all__ = [
+    "EXIT_CODE_MISMATCH",
+    "TASKS_DIR",
+    "build_parser",
+    "check_code",
+    "dem_bbox_lcc",
+    "grass_command",
+    "main",
+]
 
 #: The packaged GRASS task scripts.
 TASKS_DIR = Path(__file__).resolve().parent / "tasks"
+
+#: Exit status of a task whose code is not the manager's (sysexits EX_CONFIG).
+EXIT_CODE_MISMATCH = 78
 
 
 def grass_command(script: str, georef: Path | str, args: Sequence[str]) -> list[str]:
@@ -281,23 +301,50 @@ def _month(text: str) -> int:
 # --- parser ---------------------------------------------------------------------
 
 
+def check_code(expected: str) -> str | None:
+    """``None`` when this process's code version has the digest ``expected``,
+    otherwise the reason (both digests and this side's components)."""
+    from eemt_workflow.provenance import code_digest, code_version
+
+    own = code_version()
+    digest = code_digest(own)
+    if digest == expected:
+        return None
+    return (
+        f"this worker's code version {digest} is not the manager's {expected} "
+        f"(here: {own}); run the workers from the manager's image"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="eemt-task",
         description="EEMT workflow tasks (run by Makeflow rules).",
         allow_abbrev=False,
     )
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument(
+        "--expect-code",
+        metavar="DIGEST",
+        help="refuse to run unless this code version's digest is DIGEST "
+        "(passed by the workflow generator)",
+    )
     sub = parser.add_subparsers(dest="task", required=True, metavar="TASK")
 
     p = sub.add_parser(
-        "rsun-prep", help="slope and aspect for r.sun", allow_abbrev=False
+        "rsun-prep",
+        help="slope and aspect for r.sun",
+        allow_abbrev=False,
+        parents=[common],
     )
     p.add_argument("--dem", required=True)
     p.add_argument("--slope", required=True)
     p.add_argument("--aspect", required=True)
     p.set_defaults(func=rsun_prep)
 
-    p = sub.add_parser("rsun-day", help="r.sun for one day", allow_abbrev=False)
+    p = sub.add_parser(
+        "rsun-day", help="r.sun for one day", allow_abbrev=False, parents=[common]
+    )
     p.add_argument("--dem", required=True)
     p.add_argument("--slope", required=True)
     p.add_argument("--aspect", required=True)
@@ -319,7 +366,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--flat")
     p.set_defaults(func=rsun_day)
 
-    p = sub.add_parser("rsum", help="per-cell sums of rasters", allow_abbrev=False)
+    p = sub.add_parser(
+        "rsum", help="per-cell sums of rasters", allow_abbrev=False, parents=[common]
+    )
     p.add_argument(
         "--sum",
         nargs="+",
@@ -330,13 +379,18 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.set_defaults(func=rsum)
 
-    p = sub.add_parser("twi", help="topographic wetness index", allow_abbrev=False)
+    p = sub.add_parser(
+        "twi", help="topographic wetness index", allow_abbrev=False, parents=[common]
+    )
     p.add_argument("--dem", required=True)
     p.add_argument("--out", required=True)
     p.set_defaults(func=twi)
 
     p = sub.add_parser(
-        "daymet-fetch", help="download a year of Daymet files", allow_abbrev=False
+        "daymet-fetch",
+        help="download a year of Daymet files",
+        allow_abbrev=False,
+        parents=[common],
     )
     p.add_argument("--dem", required=True)
     p.add_argument("--year", type=int, required=True)
@@ -351,7 +405,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--elevation", help="also write the Daymet cell elevations here")
     p.set_defaults(func=daymet_fetch)
 
-    p = sub.add_parser("eemt-month", help="EEMT for one month", allow_abbrev=False)
+    p = sub.add_parser(
+        "eemt-month", help="EEMT for one month", allow_abbrev=False, parents=[common]
+    )
     p.add_argument("--dem", required=True)
     p.add_argument("--solar-dir", required=True)
     p.add_argument("--daymet-dir", required=True)
@@ -373,6 +429,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """Entry point of ``eemt-task``; returns the task's exit status."""
     args = build_parser().parse_args(argv)
+    if args.expect_code is not None:
+        problem = check_code(args.expect_code)
+        if problem is not None:
+            print(f"eemt-task {args.task}: {problem}", file=sys.stderr)
+            return EXIT_CODE_MISMATCH
     return int(args.func(args))
 
 
