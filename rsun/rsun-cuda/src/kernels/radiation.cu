@@ -56,6 +56,9 @@ __device__ void sunrise_sunset(float latitude, float decl, float* rise, float* s
     }
 }
 
+// Solar altitude and compass azimuth (0 = North, clockwise) with geographic latitude and
+// declination; lum_ly is the south component, so the north component is -lum_ly (SDR-021 A,
+// as rsun-core solar::solar_position).
 __device__ void solar_position(float latitude, float decl, float time_angle,
                                 float* solar_alt, float* solar_az) {
     float sin_lat = sinf(latitude);
@@ -72,15 +75,16 @@ __device__ void solar_position(float latitude, float decl, float time_angle,
     float cos_time = cosf(time_angle);
     float sin_time = sinf(time_angle);
 
-    float lum_lx = -lum_c22 * sin_time;
-    float lum_ly = lum_c11 * cos_time + lum_c13;
+    float lum_lx = -lum_c22 * sin_time;          // east
+    float lum_ly = lum_c11 * cos_time + lum_c13; // south
     float sin_solar_alt = lum_c31 * cos_time + lum_c33;
 
     *solar_alt = asinf(fminf(fmaxf(sin_solar_alt, -1.0f), 1.0f));
 
-    float pom = sqrtf(lum_lx * lum_lx + lum_ly * lum_ly);
+    float north = -lum_ly;
+    float pom = sqrtf(lum_lx * lum_lx + north * north);
     if (pom > 1e-4f) {
-        float az = acosf(fminf(fmaxf(lum_ly / pom, -1.0f), 1.0f));
+        float az = acosf(fminf(fmaxf(north / pom, -1.0f), 1.0f));
         if (lum_lx < 0.0f) az = PI2 - az;
         *solar_az = az;
     } else {
@@ -147,7 +151,7 @@ __device__ void drad(float s0, float beam_h_val, float solar_alt, float solar_az
     float dh = cdh * g_norm_extra * fd * tn;
     float gh = beam_h_val + dh;
 
-    if (fabsf(slope) < 1e-6f) {
+    if (slope == 0.0f) {  // flat: slope exactly 0 (SDR-021 A)
         *diffuse = dh; *reflected = 0.0f; return;
     }
 
@@ -176,32 +180,18 @@ __device__ void drad(float s0, float beam_h_val, float solar_alt, float solar_az
     *reflected = albedo * gh * (1.0f - cos_slope) / 2.0f;
 }
 
+// Cosine of incidence: dot product of the surface normal (slope, compass aspect) and the sun
+// vector (SDR-021 A; rsun-core radiation::cos_incidence). No inverse trigonometry and no
+// 12-hour-shift branch, so cardinal aspects are exact in f32 too.
 __device__ float cos_incidence(float slope, float aspect, float latitude,
                                 float decl, float time_angle) {
-    float sin_lat = sinf(latitude);
-    float cos_lat = cosf(latitude);
-    float cos_decl = cosf(decl);
-    float sin_decl = sinf(decl);
-
-    float cos_u = cosf(PI / 2.0f - slope); // = sin(slope)
-    float sin_u = sinf(PI / 2.0f - slope); // = cos(slope)
-    float cos_v = cosf(PI / 2.0f + aspect);
-    float sin_v = sinf(PI / 2.0f + aspect);
-
-    float sin_phi_l = -cos_lat * cos_u * sin_v + sin_lat * sin_u;
-    float q1 = sin_lat * cos_u * sin_v + cos_lat * sin_u;
-
-    float longit_l = (fabsf(q1) > 1e-10f) ? atanf(-cos_u * cos_v / q1) : (PI / 2.0f);
-
-    int is_best_am = (fabsf(q1) > 1e-10f) ? ((-cos_u * cos_v / q1) > 0.0f) : 1;
-    int should_be_best_am = (aspect > 0.0f && aspect <= PI) ? 1 : 0;
-    float time_offset = (should_be_best_am != is_best_am) ? PI : 0.0f;
-
-    float latid_l = asinf(fminf(fmaxf(sin_phi_l, -1.0f), 1.0f));
-    float lum_c31_l = cosf(latid_l) * cos_decl;
-    float lum_c33_l = sin_phi_l * sin_decl;
-
-    return lum_c31_l * cosf(-time_angle - longit_l + time_offset) + lum_c33_l;
+    float sin_lat = sinf(latitude), cos_lat = cosf(latitude);
+    float sin_g = sinf(slope), cos_g = cosf(slope);
+    float sin_a = sinf(aspect), cos_a = cosf(aspect);
+    float sin_lat_eq = sin_lat * cos_g + cos_lat * sin_g * cos_a;
+    float p = sin_g * sin_a;
+    float q = cos_lat * cos_g - sin_lat * sin_g * cos_a;
+    return sin_lat_eq * sinf(decl) + cosf(decl) * (q * cosf(time_angle) - p * sinf(time_angle));
 }
 
 // ---- Horizon interpolation ----
@@ -222,7 +212,7 @@ __device__ float horizon_interpolate(const float* angles, int n_directions,
 extern "C" __global__ void compute_day_radiation(
     const float* __restrict__ dem,           // elevation [n_pixels]
     const float* __restrict__ slope_grid,    // slope in radians [n_pixels]
-    const float* __restrict__ aspect_grid,   // aspect in degrees, GRASS CW from N [n_pixels]
+    const float* __restrict__ aspect_grid,   // compass aspect, degrees CW from N [n_pixels]
     const float* __restrict__ lat_grid,      // latitude in radians [n_pixels]
     const int*   __restrict__ validity,      // 1=valid, 0=nodata [n_pixels]
     const float* __restrict__ horizons,      // horizon angles [n_pixels * n_directions] (or NULL)
@@ -252,17 +242,9 @@ extern "C" __global__ void compute_day_radiation(
     float elev = dem[pixel_idx];
     float slope_rad = slope_grid[pixel_idx];
 
-    // Convert GRASS cartographic aspect (degrees CW from North) to
-    // r.sun internal convention (radians, 0 = east, CCW positive)
-    float asp_deg = aspect_grid[pixel_idx];
-    float aspect_rad;
-    if (asp_deg == 0.0f) {
-        aspect_rad = 0.0f;
-    } else if (asp_deg < 90.0f) {
-        aspect_rad = (90.0f - asp_deg) * (PI / 180.0f);
-    } else {
-        aspect_rad = (450.0f - asp_deg) * (PI / 180.0f);
-    }
+    // Compass aspect (degrees clockwise from North) in radians: the kernel works in the
+    // compass frame throughout (SDR-021 A), no frame conversion and no special case for 0.
+    float aspect_rad = aspect_grid[pixel_idx] * (PI / 180.0f);
 
     // Sunrise/sunset
     float sunrise_h, sunset_h;

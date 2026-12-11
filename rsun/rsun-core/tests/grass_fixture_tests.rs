@@ -385,3 +385,82 @@ fn grass_plane_slope_and_aspect_match_r_slope_aspect() {
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
+
+/// r.sun mode 1 at each plane's centre: lit/unlit decision, incidence angle (`incidout`),
+/// beam and global irradiance (SDR-021 A: compass aspect, compass solar azimuth,
+/// dot-product incidence). Bounds, from the stated causes: the GRASS values are FCELL
+/// printed by r.what to 7 significant digits (<= 5e-4 W m-2 and 5e-6 deg of rounding);
+/// slope and aspect enter both programs as f32 degrees (<= 2e-5 deg, which moves a beam of
+/// ~1100 W m-2 by < 5e-4 W m-2). Bounds: 5e-4 deg for the incidence angle and 0.005 W m-2
+/// for beam and global irradiance.
+#[test]
+fn grass_plane_mode1_incidence_beam_global_match_r_sun() {
+    let j = fixture();
+    let mut failures = Vec::new();
+    let mut n = 0;
+    for name in names(&j, "planes") {
+        let (_, _, recs) = plane_records(&j, &name);
+        for m in recs {
+            n += 1;
+            let ri = m.rsun_incid_deg();
+            let bad_incid = match (ri, m.grass_incid_deg) {
+                (Some(a), Some(b)) => (a - b).abs() > 5e-4,
+                (None, None) => false,
+                _ => true,
+            };
+            let bad_beam = (m.rsun.beam - m.grass_beam).abs() > 0.005;
+            let bad_glob = (m.rsun.global() - m.grass_glob).abs() > 0.005;
+            if bad_incid || bad_beam || bad_glob {
+                failures.push(format!(
+                    "{name} {}: incid rsun {ri:?} GRASS {:?}; beam rsun {:.4} GRASS {:.4}; glob \
+                     rsun {:.4} GRASS {:.4}",
+                    m.key,
+                    m.grass_incid_deg,
+                    m.rsun.beam,
+                    m.grass_beam,
+                    m.rsun.global(),
+                    m.grass_glob
+                ));
+            }
+        }
+    }
+    assert_eq!(n, 36);
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}
+
+/// The 60 noon shadow decisions at the wall probes (GRASS beam 0 <=> shaded), and the beam at
+/// the lit probes of the centre row (same latitude as the centre, bound as above), with the
+/// horizon looked up at the compass solar azimuth (SDR-021 A). Physical expectation, asserted
+/// independently: at 32.5 N the noon sun is due south, so only a wall on the south side can
+/// shade a probe, and only when the sun is lower than the wall (days 80 and 355, not 172).
+#[test]
+fn grass_wall_noon_shadows_match_r_sun() {
+    let j = fixture();
+    let mut failures = Vec::new();
+    let mut n = 0;
+    for name in names(&j, "walls") {
+        for w in wall_records(&j, &name) {
+            n += 1;
+            let grass_shaded = w.grass_beam == 0.0;
+            let rsun_shaded = w.rsun.beam == 0.0;
+            let expected = w.wall == "wall_S" && w.probe == "near_S" && w.day != 172;
+            if grass_shaded != rsun_shaded || rsun_shaded != expected {
+                failures.push(format!(
+                    "{} d{} {}: GRASS beam {:.3}, rsun beam {:.3} (shadowed {}), expected shaded \
+                     {expected}",
+                    w.wall, w.day, w.probe, w.grass_beam, w.rsun.beam, w.rsun.shadowed
+                ));
+            } else if !grass_shaded
+                && ["centre", "near_E", "near_W"].contains(&w.probe.as_str())
+                && (w.rsun.beam - w.grass_beam).abs() > 0.005
+            {
+                failures.push(format!(
+                    "{} d{} {}: beam rsun {:.4} GRASS {:.4}",
+                    w.wall, w.day, w.probe, w.rsun.beam, w.grass_beam
+                ));
+            }
+        }
+    }
+    assert_eq!(n, 60);
+    assert!(failures.is_empty(), "\n{}", failures.join("\n"));
+}

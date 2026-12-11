@@ -105,8 +105,8 @@ fn drad(s0: f32, beam_h: f32, solar_alt: f32, solar_azimuth: f32,
     let dh = g_norm_extra * fd * tn;
     let gh = beam_h + dh;
 
-    // Flat surface
-    if abs(slp) < 1e-6 {
+    // Flat surface: slope exactly 0 (SDR-021 A)
+    if slp == 0.0 {
         return vec2<f32>(dh, 0.0);
     }
 
@@ -136,45 +136,25 @@ fn drad(s0: f32, beam_h: f32, solar_alt: f32, solar_azimuth: f32,
     return vec2<f32>(diffuse, reflected);
 }
 
-// Cosine of incidence angle (port of GRASS lumcline2 / Jenco formula)
+// Cosine of incidence: dot product of the surface normal (slope, compass aspect) and the sun
+// vector (SDR-021 A; rsun-core radiation::cos_incidence). No inverse trigonometry and no
+// 12-hour-shift branch, so cardinal aspects are exact in f32 too.
 fn cos_incidence(slp: f32, asp: f32, lat: f32, decl: f32, time_angle: f32) -> f32 {
     let sin_lat = sin(lat);
     let cos_lat = cos(lat);
-    let cos_decl = cos(decl);
-    let sin_decl = sin(decl);
-
-    let cos_u = cos(PI / 2.0 - slp); // = sin(slope)
-    let sin_u = sin(PI / 2.0 - slp); // = cos(slope)
-    let cos_v = cos(PI / 2.0 + asp);
-    let sin_v = sin(PI / 2.0 + asp);
-
-    let sin_phi_l = -cos_lat * cos_u * sin_v + sin_lat * sin_u;
-    let q1 = sin_lat * cos_u * sin_v + cos_lat * sin_u;
-
-    var longit_l: f32;
-    var is_best_am: bool;
-    if abs(q1) > 1e-10 {
-        longit_l = atan(-cos_u * cos_v / q1);
-        is_best_am = (-cos_u * cos_v / q1) > 0.0;
-    } else {
-        longit_l = PI / 2.0;
-        is_best_am = true;
-    }
-
-    let should_be_best_am = asp > 0.0 && asp <= PI;
-    var time_offset: f32 = 0.0;
-    if should_be_best_am != is_best_am {
-        time_offset = PI;
-    }
-
-    let latid_l = asin(clamp(sin_phi_l, -1.0, 1.0));
-    let lum_c31_l = cos(latid_l) * cos_decl;
-    let lum_c33_l = sin_phi_l * sin_decl;
-
-    return lum_c31_l * cos(-time_angle - longit_l + time_offset) + lum_c33_l;
+    let sin_g = sin(slp);
+    let cos_g = cos(slp);
+    let sin_a = sin(asp);
+    let cos_a = cos(asp);
+    let sin_lat_eq = sin_lat * cos_g + cos_lat * sin_g * cos_a;
+    let p = sin_g * sin_a;
+    let q = cos_lat * cos_g - sin_lat * sin_g * cos_a;
+    return sin_lat_eq * sin(decl) + cos(decl) * (q * cos(time_angle) - p * sin(time_angle));
 }
 
-// Solar position: compute altitude and azimuth
+// Solar altitude and compass azimuth (0 = North, clockwise) with geographic latitude and
+// declination; lum_ly is the south component, so the north component is -lum_ly (SDR-021 A,
+// as rsun-core solar::solar_position).
 fn solar_position(lat: f32, decl: f32, time_angle: f32) -> vec2<f32> {
     let sin_lat = sin(lat);
     let cos_lat = cos(lat);
@@ -190,16 +170,17 @@ fn solar_position(lat: f32, decl: f32, time_angle: f32) -> vec2<f32> {
     let cos_time = cos(time_angle);
     let sin_time = sin(time_angle);
 
-    let lum_lx = -lum_c22 * sin_time;
-    let lum_ly = lum_c11 * cos_time + lum_c13;
+    let lum_lx = -lum_c22 * sin_time;          // east
+    let lum_ly = lum_c11 * cos_time + lum_c13; // south
     let sin_solar_alt = lum_c31 * cos_time + lum_c33;
 
     let solar_altitude = asin(clamp(sin_solar_alt, -1.0, 1.0));
 
-    let pom = sqrt(lum_lx * lum_lx + lum_ly * lum_ly);
+    let north = -lum_ly;
+    let pom = sqrt(lum_lx * lum_lx + north * north);
     var solar_azimuth: f32 = 0.0;
     if pom > 1e-4 {
-        solar_azimuth = acos(clamp(lum_ly / pom, -1.0, 1.0));
+        solar_azimuth = acos(clamp(north / pom, -1.0, 1.0));
         if lum_lx < 0.0 {
             solar_azimuth = PI2 - solar_azimuth;
         }
@@ -261,16 +242,9 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     let step_hours = params.step;
     let step_rad = step_hours * HOURANGLE;
 
-    // Aspect conversion: GRASS cartographic (degrees CW from north) → r.sun internal (radians)
-    let asp_deg = aspect[pixel_idx];
-    var asp_rad: f32;
-    if asp_deg == 0.0 {
-        asp_rad = 0.0;
-    } else if asp_deg < 90.0 {
-        asp_rad = (90.0 - asp_deg) * PI / 180.0;
-    } else {
-        asp_rad = (450.0 - asp_deg) * PI / 180.0;
-    }
+    // Compass aspect (degrees clockwise from North) in radians: the shader works in the
+    // compass frame throughout (SDR-021 A), no frame conversion and no special case for 0.
+    let asp_rad = aspect[pixel_idx] * PI / 180.0;
 
     // Sunrise/sunset
     let sun_times = sunrise_sunset(lat, decl);

@@ -39,7 +39,8 @@ pub struct Cell {
 pub struct Instant {
     /// Solar altitude [rad].
     pub altitude: f64,
-    /// Solar azimuth [rad] in the frame `solar::solar_position` returns.
+    /// Solar compass azimuth [rad] (0 = North, clockwise), the frame of the aspect grid and
+    /// of the horizon grid.
     pub azimuth: f64,
     /// Cosine of the angle of incidence on the surface (the r.sun `s0`).
     pub cos_incidence: f64,
@@ -66,20 +67,6 @@ impl Instant {
     }
 }
 
-/// Aspect argument of the incidence kernel for an aspect-grid value (degrees clockwise from
-/// North).
-fn kernel_aspect(asp_deg: f64) -> f64 {
-    // Convert GRASS cartographic aspect (degrees CW from North) to
-    // r.sun internal convention (radians, 0 = east, CCW positive).
-    if asp_deg == 0.0 {
-        0.0
-    } else if asp_deg < 90.0 {
-        (90.0 - asp_deg).to_radians()
-    } else {
-        (450.0 - asp_deg).to_radians()
-    }
-}
-
 /// Irradiance on one cell at hour angle `time_angle` (radians, 0 = solar noon): the body of
 /// r.sun's per-sample computation. `horizon` is the cell's horizon angles (`angles[d]` at
 /// azimuth `2π d / N`, see [`horizon::pixel_horizons`]); `None` disables cast shadows.
@@ -95,7 +82,9 @@ pub fn irradiance_at(
 ) -> Instant {
     let lat = cell.latitude;
     let slope_rad = cell.slope;
-    let aspect_rad = kernel_aspect(cell.aspect_deg);
+    // One frame for every direction (SDR-021 A): compass aspect, compass solar azimuth,
+    // horizon grid indexed 0 = North clockwise.
+    let aspect_rad = cell.aspect_deg.to_radians();
     let (solar_alt, solar_az) = solar_position(lat, declination, time_angle);
 
     let mut out = Instant {

@@ -150,10 +150,24 @@ fn rust_rows() -> Vec<(String, String, String)> {
 /// the integrator) still says `divergent`. For these rows "rsun matches every case" passes
 /// with a note instead of failing; once the registry says `linked` they pass as usual. Each
 /// entry names the decision that fixed it. A row listed here that still differs fails.
-const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[(
-    "terrain.aspect_compass",
-    "SDR-021 A: terrain::slope_aspect returns atan2(-p, -q) (E/W mirror fixed)",
-)];
+const FIXED_PENDING_REGISTRY: &[(&str, &str)] = &[
+    (
+        "terrain.aspect_compass",
+        "SDR-021 A: terrain::slope_aspect returns atan2(-p, -q) (E/W mirror fixed)",
+    ),
+    (
+        "radiation.cos_incidence",
+        "SDR-021 A: compass-frame dot product, compute_day passes the compass aspect",
+    ),
+    (
+        "terrain.aspect_kernel_frame",
+        "SDR-021 A: the kernel takes the compass aspect, no 90-/450- conversion",
+    ),
+    (
+        "solar.azimuth",
+        "SDR-021 A: solar_position returns the compass azimuth (north component -L_y)",
+    ),
+];
 
 /// Legacy oracles of rsun code that a decision has replaced: rsun must now *differ* from the
 /// Lean transcription of its former behaviour on at least one case (the strict inverse of a
@@ -165,6 +179,14 @@ const RETIRED_LEGACY: &[(&str, &str)] = &[
     ),
     (
         "terrain-horizon_legacy.json:EEMT.Legacy.Terrain.kernelAspectRsun",
+        "SDR-021 A",
+    ),
+    (
+        "radiation_legacy.json:EEMT.Radiation.Legacy.rsunPipelineCosIncidence",
+        "SDR-021 A",
+    ),
+    (
+        "solar_legacy.json:EEMT.Solar.Legacy.Rsun.solarAzimuth",
         "SDR-021 A",
     ),
 ];
@@ -328,13 +350,37 @@ fn adapters() -> Vec<Adapter> {
         },
         Adapter {
             target: "radiation.cos_incidence",
-            how: "compute_day's chain: compass A_N (rad) -> degrees -> lib.rs:77-86 conversion -> \
-                  radiation::cos_incidence(γ, a, lat, decl, T)",
+            how: "radiation::cos_incidence(γ, A_N, lat, decl, T): compass aspect, as compute_day \
+                  passes it",
             run: |x| {
-                let a = rsun_aspect_internal(x[4].to_degrees());
                 Some(vec![(
                     "s0",
-                    radiation::cos_incidence(x[3], a, x[0], x[1], x[2]),
+                    radiation::cos_incidence(x[3], x[4], x[0], x[1], x[2]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "terrain.aspect_kernel_frame",
+            how: "radiation::cos_incidence(β, a, φ, δ, ω): the kernel's argument a is the compass \
+                  aspect (n(β, a)·s(φ, δ, ω))",
+            run: |x| {
+                Some(vec![(
+                    "cos_incidence",
+                    radiation::cos_incidence(x[0], x[1], x[2], x[3], x[4]),
+                )])
+            },
+            f32_tol: None,
+        },
+        Adapter {
+            target: "solar.azimuth",
+            how:
+                "solar::azimuth_from_vector(Lx, Ly), which solar_position calls with the east and \
+                  north components",
+            run: |x| {
+                Some(vec![(
+                    "azimuth_rad",
+                    solar::azimuth_from_vector(x[0], x[1]),
                 )])
             },
             f32_tol: None,
@@ -439,7 +485,8 @@ fn adapters() -> Vec<Adapter> {
         },
         Adapter {
             target: "radiation_legacy.json:EEMT.Radiation.Legacy.rsunPipelineCosIncidence",
-            how: "same chain as the radiation.cos_incidence adapter",
+            how: "the former compute_day chain (lib.rs:77-86 conversion) into today's \
+                  radiation::cos_incidence",
             run: |x| {
                 let a = rsun_aspect_internal(x[4].to_degrees());
                 Some(vec![(

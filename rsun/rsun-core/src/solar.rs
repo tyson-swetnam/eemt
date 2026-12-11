@@ -57,8 +57,14 @@ pub fn sunrise_sunset(latitude: f64, declination: f64) -> (f64, f64) {
 }
 
 /// Compute solar altitude and azimuth for a given time angle.
-/// From GRASS com_par(). time_angle: 0 = noon, negative = morning.
-/// Returns (solar_altitude, solar_azimuth) in radians.
+/// From GRASS com_par(), evaluated with geographic latitude and declination.
+/// time_angle: 0 = noon, negative = morning.
+/// Returns (solar_altitude, solar_azimuth) in radians; the azimuth is the compass azimuth
+/// `A_N` (0 = North, clockwise, in [0, 2π)), the frame of the terrain aspect and of the horizon
+/// grid (SDR-021 A, registry rows `solar.azimuth`, `solar.azimuth_compass_bridge`). GRASS gets
+/// the same angle by negating latitude and declination before evaluating these coefficients
+/// (r.sun main.c:1935-1936, :2126); with geographic signs `lum_ly` is the *south* component of
+/// the sun vector, so the north component `-lum_ly` is used.
 pub fn solar_position(latitude: f64, declination: f64, time_angle: f64) -> (f64, f64) {
     let sin_lat = latitude.sin();
     let cos_lat = latitude.cos();
@@ -74,24 +80,34 @@ pub fn solar_position(latitude: f64, declination: f64, time_angle: f64) -> (f64,
     let cos_time = time_angle.cos();
     let sin_time = time_angle.sin();
 
-    let lum_lx = -lum_c22 * sin_time;
-    let lum_ly = lum_c11 * cos_time + lum_c13;
+    let lum_lx = -lum_c22 * sin_time; // east component
+    let lum_ly = lum_c11 * cos_time + lum_c13; // south component (geographic signs)
     let sin_solar_alt = lum_c31 * cos_time + lum_c33;
 
-    let solar_altitude = sin_solar_alt.asin();
-
-    let pom = (lum_lx * lum_lx + lum_ly * lum_ly).sqrt();
-    let solar_azimuth = if pom > 1e-4 {
-        let mut az = (lum_ly / pom).acos();
-        if lum_lx < 0.0 {
-            az = PI2 - az;
-        }
-        az
-    } else {
-        0.0
-    };
+    // clamp: rounding can push |sin h| a few ulp above 1 at the subsolar point, and asin
+    // would return NaN and drop the sample
+    let solar_altitude = sin_solar_alt.clamp(-1.0, 1.0).asin();
+    let solar_azimuth = azimuth_from_vector(lum_lx, -lum_ly);
 
     (solar_altitude, solar_azimuth)
+}
+
+/// Azimuth of a horizontal vector with east component `lx` and north component `ly`: the
+/// angle from north towards east in [0, 2π) (r.sun `solarAzimuth`, rsunlib.c:223-237;
+/// registry row `solar.azimuth`). 0 when the vector is shorter than 1e-4 (sun at the
+/// zenith; GRASS's UNDEF).
+pub fn azimuth_from_vector(lx: f64, ly: f64) -> f64 {
+    let pom = (lx * lx + ly * ly).sqrt();
+    if pom > 1e-4 {
+        let az = (ly / pom).clamp(-1.0, 1.0).acos();
+        if lx < 0.0 {
+            PI2 - az
+        } else {
+            az
+        }
+    } else {
+        0.0
+    }
 }
 
 /// Time angle from decimal hour. Noon = 0.

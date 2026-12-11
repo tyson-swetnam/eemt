@@ -18,7 +18,7 @@ pub struct GpuBuffers {
     pub dem: wgpu::Buffer,
     /// Slope [f32, rows*cols] in radians
     pub slope: wgpu::Buffer,
-    /// Aspect [f32, rows*cols] in radians (r.sun internal convention)
+    /// Aspect [f32, rows*cols]: compass degrees (0 = North, clockwise), as terrain::slope_aspect writes it
     pub aspect: wgpu::Buffer,
     /// Latitude [f32, rows*cols] in radians
     pub latitude: wgpu::Buffer,
