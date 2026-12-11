@@ -126,3 +126,29 @@ def test_default_bind_address_is_loopback(tmp_path: Path) -> None:
     from settings import Settings
 
     assert Settings.from_env({"EEMT_DATA_DIR": str(tmp_path)}).host == "127.0.0.1"
+
+
+@pytest.mark.parametrize("raw", [TOKEN + "\n", TOKEN + "\r\n", f"  {TOKEN}\t\n"])
+def test_environment_token_from_a_file_with_a_trailing_newline(
+    tmp_path: Path, raw: str
+) -> None:
+    """F-C-557: a Secret made with `kubectl create secret --from-file` keeps the
+    file's trailing newline in EEMT_API_TOKEN; the token is the stripped value."""
+    from app import create_app
+    from settings import Settings
+
+    s = Settings.from_env({"EEMT_DATA_DIR": str(tmp_path / "d"), "EEMT_API_TOKEN": raw})
+    assert s.api_token == TOKEN
+    with anon(create_app(s, FakeBackend())) as c:
+        r = c.post("/api/cleanup", headers=bearer(TOKEN))
+    assert r.status_code == 200, r.text
+
+
+@pytest.mark.parametrize("raw", [" ", "\n", " \t\r\n"])
+def test_blank_environment_token_is_refused(tmp_path: Path, raw: str) -> None:
+    """F-C-557: a token of white space only is a configuration error, not "no
+    token" (which would silently generate a different one)."""
+    from settings import Settings, SettingsError
+
+    with pytest.raises(SettingsError, match="EEMT_API_TOKEN"):
+        Settings.from_env({"EEMT_DATA_DIR": str(tmp_path / "d"), "EEMT_API_TOKEN": raw})
