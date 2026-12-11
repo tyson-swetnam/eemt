@@ -51,5 +51,7 @@ def test_execution_on_fixture(tmp_path: Path) -> None:
     assert "el_nino vs la_nina: t = 3.67, df = 4.0, p = 0.021" in out
     # F-C-516: the narrative numbers are computed from the data
     assert "Highest annual EEMT_TRAD: 1988 (80.00); lowest: 1989 (30.00)" in out
-    # SDR-063: the decadal SD is the sample SD
-    assert re.search(r"1980s\s+10\s+\d+\.\d\d\s+\d+\.\d\d", out)
+    # SDR-063: the decadal SD is the sample SD. 1980-1989 of the fixture: 60, 50,
+    # 70, 60, 40, 50, 40, 70, 80, 30 -> mean 55, sum of squares 2250, sample SD
+    # sqrt(2250 / 9) = 15.81 (the population SD would be sqrt(225) = 15.00)
+    assert re.search(r"1980s\s+10\s+55\.00\s+15\.81\n", out)

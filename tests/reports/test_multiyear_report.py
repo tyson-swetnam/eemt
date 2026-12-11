@@ -158,10 +158,23 @@ def tree(tmp_path: Path) -> Path:
     return base
 
 
+def _t_two_sided_even(t: float, nu: int) -> float:
+    """Two-sided tail of Student's t for even ``nu``, in closed form (Abramowitz and
+    Stegun 26.7.3): p = 1 - x (1 + c/2 + 1*3 c^2/(2*4) + ... + 1*3*...*(nu-3)
+    c^(nu/2-1)/(2*4*...*(nu-2))), x = t / sqrt(nu + t^2), c = 1 - x^2.
+    For nu = 4 this is 1 - x (1 + c/2)."""
+    assert nu >= 2 and nu % 2 == 0
+    x = abs(t) / math.sqrt(nu + t * t)
+    c = 1.0 - x * x
+    term, total = 1.0, 1.0
+    for k in range(1, nu // 2):
+        term *= c * (2 * k - 1) / (2 * k)
+        total += term
+    return 1.0 - x * total
+
+
 def _t_two_sided_nu4(t: float) -> float:
-    """Student t, 4 df, two-sided tail: 1 - x (1 + (1 - x^2)/2), x = t/sqrt(4 + t^2)."""
-    x = abs(t) / math.sqrt(4.0 + t * t)
-    return 1.0 - x * (1.0 + (1.0 - x * x) / 2.0)
+    return _t_two_sided_even(t, 4)
 
 
 def _load_script():
@@ -247,6 +260,13 @@ def test_trend_uses_slope_t_test(tree: Path) -> None:
     assert f"Slope: {slope:.4f} MJ m-2 yr-1 per year" in text
     assert f"r: {rr:.3f}" in text
     assert f"Total change 1980-1991: {slope * 11:+.2f}" in text
+    # p of the slope: t = r sqrt((n - 2) / (1 - r^2)), Student t with n - 2 = 10 df,
+    # from the closed form above (independent of eemt_workflow.stats).
+    t = rr * math.sqrt((n - 2) / (1.0 - rr * rr))
+    p = _t_two_sided_even(t, n - 2)
+    assert f"p (t test of the slope, n - 2 df): {p:.4f}" in text
+    # The closed form itself, against a tabulated value: t(0.975, 10) = 2.228.
+    assert _t_two_sided_even(2.228, 10) == pytest.approx(0.05, abs=1e-4)
 
 
 # ---------------------------------------------------------------- incomplete inputs
