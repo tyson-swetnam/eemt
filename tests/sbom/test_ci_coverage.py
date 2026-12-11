@@ -12,7 +12,10 @@ supply-chain tests (tests/sbom), which the tests.yml "python" job runs.
 from __future__ import annotations
 
 import ast
+import importlib.util
 import re
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -213,3 +216,59 @@ def test_no_separate_rsun_py_lock_helper() -> None:
 def test_rsun_workflow_documents_the_refresh_command() -> None:
     text = (WORKFLOWS / "rsun.yml").read_text(encoding="utf-8")
     assert REFRESH_PIP in text
+
+
+# --- one Ruff configuration for src, tests and tools (F-C-564 follow-up) ----------
+
+RUFF_CONFIGS = ("ruff.toml", ".ruff.toml", "pyproject.toml")
+
+
+def _frozen_legacy_files() -> list[str]:
+    """Keys of FROZEN in tests/legacy_oracles/oracles.py (parsed, not imported)."""
+    tree = ast.parse((TESTS / "legacy_oracles" / "oracles.py").read_text("utf-8"))
+    for node in tree.body:
+        target = node.target if isinstance(node, ast.AnnAssign) else None
+        if isinstance(node, ast.Assign) and len(node.targets) == 1:
+            target = node.targets[0]
+        if isinstance(target, ast.Name) and target.id == "FROZEN":
+            assert isinstance(node.value, ast.Dict)
+            return [k.value for k in node.value.keys if isinstance(k, ast.Constant)]
+    raise AssertionError("FROZEN not found in tests/legacy_oracles/oracles.py")
+
+
+def test_no_nested_ruff_configuration() -> None:
+    """A nested config moves Ruff's project root (first-party detection for isort)
+    for every file below it, so files in that directory are checked differently."""
+    nested = [
+        p.relative_to(ROOT).as_posix()
+        for top in ("src", "tests", "tools")
+        for name in RUFF_CONFIGS
+        for p in (ROOT / top).rglob(name)
+    ]
+    assert nested == []
+
+
+def test_frozen_legacy_oracles_are_excluded_in_pyproject() -> None:
+    ruff = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"][
+        "ruff"
+    ]
+    excluded = set(ruff.get("extend-exclude", []))
+    frozen = _frozen_legacy_files()
+    assert len(frozen) == 3
+    assert {f"tests/legacy_oracles/{name}" for name in frozen} <= excluded
+
+
+def test_ruff_settings_for_the_oracle_harness_come_from_pyproject() -> None:
+    if importlib.util.find_spec("ruff") is None:
+        pytest.skip("ruff is not installed")
+    out = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "--no-cache", "--show-settings"]
+        + ["tests/legacy_oracles/oracles.py"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    m = re.search(r'^Settings path: "(.*)"$', out, re.M)
+    assert m, out[:500]
+    assert Path(m.group(1)) == ROOT / "pyproject.toml"

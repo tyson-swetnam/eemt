@@ -48,7 +48,17 @@ markers = [
 
 [tool.ruff]
 target-version = "py312"
-extend-exclude = ["site", "rsun/target", "lean4-verification/.lake"]
+extend-exclude = [
+    "site",
+    "rsun/target",
+    "lean4-verification/.lake",
+    # Frozen legacy oracles: byte copies of the legacy scripts, pinned by sha256 in
+    # tests/legacy_oracles/oracles.py (FROZEN) and never edited, so neither formatted
+    # nor linted. The harness next to them (oracles.py, capture.py, conftest.py) is.
+    "tests/legacy_oracles/eemt_pinaleno_year.py",
+    "tests/legacy_oracles/eemt_smoke_test.py",
+    "tests/legacy_oracles/seaz_eemt_streaming.py",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B"]
